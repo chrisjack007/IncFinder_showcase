@@ -80,16 +80,16 @@ At **Save default** press **Enter** to keep this location. The launcher checks t
 
 ## Advanced · Original rc2 and research builds
 
-[Install original rc2 from a server home directory with Conda](../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.en.md#linux-cli-fresh)
+[Install original rc2 from a server home directory with Conda](../../../rc2/tutorial.en.md#linux-cli-fresh)
 
 | Feature or evidence | Applicable version |
 |---|---|
-| [Installation preflight with plan](../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.en.md#linux-script-reuse) | Local single-language rc2 launcher build. The public dist.1 action menu provides install, run and configuration. |
-| [Native B after incfinder setup](../../IncFinder_0.5.0rc2/截图指南发布稿/cli.en.md#native-b) | Local native CLI candidate `0.5.0rc2+cli.1` |
-| [Adjust both forest cutoffs](../../IncFinder_0.5.0rc2/截图指南发布稿/research.en.md#tune-both) | Local research candidate `0.5.0rc2+research.1` |
-| [Four reports from the historical native A run](../../IncFinder_0.5.0rc2/截图指南发布稿/usage.en.md#files) | `0.5.0rc2+cli.1` · `ct` · `d7ec94b4-e003-4e6f-b261-5db06e98ec12` |
+| [Installation preflight with plan](../../../rc2/tutorial.en.md#linux-script-reuse) | Local single-language rc2 launcher build. The public dist.1 action menu provides install, run and configuration. |
+| [Native B after incfinder setup](../../../rc2/cli.en.md#native-b) | Local native CLI candidate `0.5.0rc2+cli.1` |
+| [Adjust both forest cutoffs](../../../rc2/research.en.md#tune-both) | Local research candidate `0.5.0rc2+research.1` |
+| [Four reports from the historical native A run](../../../rc2/usage.en.md#files) | `0.5.0rc2+cli.1` · `ct` · `d7ec94b4-e003-4e6f-b261-5db06e98ec12` |
 
-The historical 1,024-record CPU/GPU comparison used the original rc2 CLI in one V100 host environment with PyTorch 2.11.0+cu126, FP32, `ct`, batch size 1, four threads and one RF job. The published launcher runs on CPU. The original benchmark page also identifies the separate official CPU-lock baseline and the precomputed-feature runs. [Original benchmark and methods](../../IncFinder_0.5.0rc2/截图指南发布稿/benchmark.en.md#performance)
+The historical 1,024-record CPU/GPU comparison used the original rc2 CLI in one V100 host environment with PyTorch 2.11.0+cu126, FP32, `ct`, batch size 1, four threads and one RF job. The published launcher runs on CPU. The original benchmark page also identifies the separate official CPU-lock baseline and the precomputed-feature runs. [Original benchmark and methods](../../../rc2/benchmark.en.md#performance)
 
 <a id="evidence"></a>
 

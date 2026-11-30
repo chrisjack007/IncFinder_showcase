@@ -88,7 +88,7 @@ blockquote{margin:14px 0;padding:9px 16px;border-left:4px solid #218777;backgrou
 <p>At <strong>Save default</strong> press <strong>Enter</strong> to keep this location. The launcher checks the official model SHA-256 hashes and then prints <strong>Saved</strong> with the configuration path. If the check reports an incomplete directory, check that you selected the parent of both subdirectories. Return to menu <strong>2</strong> for the reference check, or menu <strong>3</strong> on a prepared installation.</p>
 <p><a id="advanced"></a></p>
 <h2>Advanced · Original rc2 and research builds</h2>
-<p><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.en.html#linux-cli-fresh">Install original rc2 from a server home directory with Conda</a></p>
+<p><a href="../../../rc2/tutorial.en.html#linux-cli-fresh">Install original rc2 from a server home directory with Conda</a></p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -98,24 +98,24 @@ blockquote{margin:14px 0;padding:9px 16px;border-left:4px solid #218777;backgrou
 </thead>
 <tbody>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.en.html#linux-script-reuse">Installation preflight with plan</a></td>
+<td><a href="../../../rc2/tutorial.en.html#linux-script-reuse">Installation preflight with plan</a></td>
 <td>Local single-language rc2 launcher build. The public dist.1 action menu provides install, run and configuration.</td>
 </tr>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/cli.en.html#native-b">Native B after incfinder setup</a></td>
+<td><a href="../../../rc2/cli.en.html#native-b">Native B after incfinder setup</a></td>
 <td>Local native CLI candidate <code>0.5.0rc2+cli.1</code></td>
 </tr>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/research.en.html#tune-both">Adjust both forest cutoffs</a></td>
+<td><a href="../../../rc2/research.en.html#tune-both">Adjust both forest cutoffs</a></td>
 <td>Local research candidate <code>0.5.0rc2+research.1</code></td>
 </tr>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/usage.en.html#files">Four reports from the historical native A run</a></td>
+<td><a href="../../../rc2/usage.en.html#files">Four reports from the historical native A run</a></td>
 <td><code>0.5.0rc2+cli.1</code> · <code>ct</code> · <code>d7ec94b4-e003-4e6f-b261-5db06e98ec12</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>The historical 1,024-record CPU/GPU comparison used the original rc2 CLI in one V100 host environment with PyTorch 2.11.0+cu126, FP32, <code>ct</code>, batch size 1, four threads and one RF job. The published launcher runs on CPU. The original benchmark page also identifies the separate official CPU-lock baseline and the precomputed-feature runs. <a href="../../IncFinder_0.5.0rc2/截图指南发布稿/benchmark.en.html#performance">Original benchmark and methods</a></p>
+<p>The historical 1,024-record CPU/GPU comparison used the original rc2 CLI in one V100 host environment with PyTorch 2.11.0+cu126, FP32, <code>ct</code>, batch size 1, four threads and one RF job. The published launcher runs on CPU. The original benchmark page also identifies the separate official CPU-lock baseline and the precomputed-feature runs. <a href="../../../rc2/benchmark.en.html#performance">Original benchmark and methods</a></p>
 <p><a id="evidence"></a></p>
 <h2>Verification and release files</h2>
 <p>The public four-platform gate passed on Windows, WSL2, native Linux and Docker. Each receipt identifies three runs: the first demo, an offline repeat and a separate FASTQ. The downloadable CSVs above come from the native Linux receipt.</p>

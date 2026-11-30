@@ -88,7 +88,7 @@ blockquote{margin:14px 0;padding:9px 16px;border-left:4px solid #218777;backgrou
 <p>在“默认保存”提示处按 <strong>Enter</strong>，供后续运行沿用。启动器核对官方模型 SHA-256 后，会打印“已保存”和配置文件路径。若提示模型目录不完整，请检查选中的是否为这两个子目录共同的上一级目录。回到菜单 <strong>2</strong> 核对官方样例，已完成安装的设备也可进入菜单 <strong>3</strong>。</p>
 <p><a id="advanced"></a></p>
 <h2>高级入口 · 原版 rc2 与研究候选版</h2>
-<p><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.zh-CN.html#linux-cli-fresh">从服务器家目录手动安装原版 rc2（Conda）</a></p>
+<p><a href="../../../rc2/tutorial.zh-CN.html#linux-cli-fresh">从服务器家目录手动安装原版 rc2（Conda）</a></p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -98,24 +98,24 @@ blockquote{margin:14px 0;padding:9px 16px;border-left:4px solid #218777;backgrou
 </thead>
 <tbody>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.zh-CN.html#linux-script-reuse">用 plan 预检安装</a></td>
+<td><a href="../../../rc2/tutorial.zh-CN.html#linux-script-reuse">用 plan 预检安装</a></td>
 <td>原版 rc2 本地单语启动器构建。公开 dist.1 使用本文的安装试跑、分析和配置菜单。</td>
 </tr>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/cli.zh-CN.html#native-b">首次 setup 后的原生 B</a></td>
+<td><a href="../../../rc2/cli.zh-CN.html#native-b">首次 setup 后的原生 B</a></td>
 <td>本地原生 CLI 候选版 <code>0.5.0rc2+cli.1</code></td>
 </tr>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/research.zh-CN.html#tune-both">分别调整两级随机森林阈值</a></td>
+<td><a href="../../../rc2/research.zh-CN.html#tune-both">分别调整两级随机森林阈值</a></td>
 <td>本地研究候选版 <code>0.5.0rc2+research.1</code></td>
 </tr>
 <tr>
-<td><a href="../../IncFinder_0.5.0rc2/截图指南发布稿/usage.zh-CN.html#files">历史原生 A 实测的四份报告</a></td>
+<td><a href="../../../rc2/usage.zh-CN.html#files">历史原生 A 实测的四份报告</a></td>
 <td><code>0.5.0rc2+cli.1</code> · <code>ct</code> · <code>d7ec94b4-e003-4e6f-b261-5db06e98ec12</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>历史 1,024 条 CPU/GPU 对照在同一台 V100 主机的同一环境中运行原版 rc2 CLI。使用 PyTorch 2.11.0+cu126、FP32、<code>ct</code>、批大小 1、4 个线程、1 个 RF 任务。公开启动器使用 CPU。原基准页另列官方 CPU 锁环境基线及预计算特征的运行条件。 <a href="../../IncFinder_0.5.0rc2/截图指南发布稿/benchmark.zh-CN.html#performance">原基准与测量方法</a></p>
+<p>历史 1,024 条 CPU/GPU 对照在同一台 V100 主机的同一环境中运行原版 rc2 CLI。使用 PyTorch 2.11.0+cu126、FP32、<code>ct</code>、批大小 1、4 个线程、1 个 RF 任务。公开启动器使用 CPU。原基准页另列官方 CPU 锁环境基线及预计算特征的运行条件。 <a href="../../../rc2/benchmark.zh-CN.html#performance">原基准与测量方法</a></p>
 <p><a id="evidence"></a></p>
 <h2>验收与发行依据</h2>
 <p>公开门禁覆盖 Windows、WSL2、原生 Linux 和 Docker，四端全部通过。每端记录首次样例、断网重复样例和单独的 FASTQ 运行。上面两份可打开的 CSV 均来自原生 Linux 的 dist.1 回执。</p>

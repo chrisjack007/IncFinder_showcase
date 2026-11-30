@@ -80,16 +80,16 @@ head -n 3 -- "$csv"  # 读取 CSV 表头和前两条记录。
 
 ## 高级入口 · 原版 rc2 与研究候选版
 
-[从服务器家目录手动安装原版 rc2（Conda）](../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.zh-CN.md#linux-cli-fresh)
+[从服务器家目录手动安装原版 rc2（Conda）](../../../rc2/tutorial.zh-CN.md#linux-cli-fresh)
 
 | 功能或资料 | 适用版本 |
 |---|---|
-| [用 plan 预检安装](../../IncFinder_0.5.0rc2/截图指南发布稿/tutorial.zh-CN.md#linux-script-reuse) | 原版 rc2 本地单语启动器构建。公开 dist.1 使用本文的安装试跑、分析和配置菜单。 |
-| [首次 setup 后的原生 B](../../IncFinder_0.5.0rc2/截图指南发布稿/cli.zh-CN.md#native-b) | 本地原生 CLI 候选版 `0.5.0rc2+cli.1` |
-| [分别调整两级随机森林阈值](../../IncFinder_0.5.0rc2/截图指南发布稿/research.zh-CN.md#tune-both) | 本地研究候选版 `0.5.0rc2+research.1` |
-| [历史原生 A 实测的四份报告](../../IncFinder_0.5.0rc2/截图指南发布稿/usage.zh-CN.md#files) | `0.5.0rc2+cli.1` · `ct` · `d7ec94b4-e003-4e6f-b261-5db06e98ec12` |
+| [用 plan 预检安装](../../../rc2/tutorial.zh-CN.md#linux-script-reuse) | 原版 rc2 本地单语启动器构建。公开 dist.1 使用本文的安装试跑、分析和配置菜单。 |
+| [首次 setup 后的原生 B](../../../rc2/cli.zh-CN.md#native-b) | 本地原生 CLI 候选版 `0.5.0rc2+cli.1` |
+| [分别调整两级随机森林阈值](../../../rc2/research.zh-CN.md#tune-both) | 本地研究候选版 `0.5.0rc2+research.1` |
+| [历史原生 A 实测的四份报告](../../../rc2/usage.zh-CN.md#files) | `0.5.0rc2+cli.1` · `ct` · `d7ec94b4-e003-4e6f-b261-5db06e98ec12` |
 
-历史 1,024 条 CPU/GPU 对照在同一台 V100 主机的同一环境中运行原版 rc2 CLI。使用 PyTorch 2.11.0+cu126、FP32、`ct`、批大小 1、4 个线程、1 个 RF 任务。公开启动器使用 CPU。原基准页另列官方 CPU 锁环境基线及预计算特征的运行条件。 [原基准与测量方法](../../IncFinder_0.5.0rc2/截图指南发布稿/benchmark.zh-CN.md#performance)
+历史 1,024 条 CPU/GPU 对照在同一台 V100 主机的同一环境中运行原版 rc2 CLI。使用 PyTorch 2.11.0+cu126、FP32、`ct`、批大小 1、4 个线程、1 个 RF 任务。公开启动器使用 CPU。原基准页另列官方 CPU 锁环境基线及预计算特征的运行条件。 [原基准与测量方法](../../../rc2/benchmark.zh-CN.md#performance)
 
 <a id="evidence"></a>
 
