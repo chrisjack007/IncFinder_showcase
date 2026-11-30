@@ -10,12 +10,12 @@ The installation, output and validation tables below identify the software versi
 
 [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/README.md?plain=1#L5) · [Chinese original](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/README.zh-CN.md?plain=1#L5)
 
-Choose one original rc2 platform row. The first column names the environment and the second gives the command to run in the extracted package root. Windows and Linux use their respective Conda locks. WSL2 shares the Linux lock with native Linux. The Docker row builds the Linux image.
+Choose one original rc2 platform row. The first column names the environment and the second gives the command to run in the extracted package root. Windows and Linux use their respective Conda locks. The Docker row builds the Linux image.
 
 | Platform | Setup command |
 |---|---|
 | Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| WSL2 / Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
+| Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
 | Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
 
 <a id="options"></a>

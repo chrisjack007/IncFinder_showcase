@@ -1,6 +1,6 @@
 # IncFinder usage
 
-WSL2 的输出目录放在发行版自己的 Linux 文件系统中，例如 `~/incfinder-results`。在本次配置中，向 Windows 挂载盘发布已计算的目录时，DrvFS 返回了 EINVAL。Docker 可用 Linux 数据卷保存结果。
+Docker 可用 Linux 数据卷保存结果。
 
 
 默认在 Windows Git Bash / Linux Bash 中使用。核心计算语言为 Python；`incfinder` 是 Python 标准控制台入口。

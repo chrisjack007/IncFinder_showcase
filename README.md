@@ -4,7 +4,7 @@
 
 IncFinder assigns candidate plasmid incompatibility (Inc) labels to individual sequenced records. Give it a FASTA or FASTQ file. Open **inc_results.csv** for one row per record, then inspect the probabilities and run provenance as needed.
 
-**Research preview** · [Signed rc2 release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) · [Model card](docs/MODEL_CARD.en.md) · [Package table guide](docs/PACKAGE-TABLES.en.md) · [Input and output examples](#sample-results) · [Architecture](#rc2-architecture)
+**Research preview** · [First run](#quick-start) · [Signed rc2 release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) · [Model card](docs/MODEL_CARD.en.md) · [Package table guide](docs/PACKAGE-TABLES.en.md) · [Input and output examples](#sample-results) · [Architecture](#rc2-architecture)
 
 **Where the 21 Inc labels come from**
 
@@ -26,41 +26,48 @@ Read down the rows in execution order. The first column names the stage and the 
 
 ## Quick start
 
-Choose your platform row, download **one script** from either Original rc2 (Conda) or Portable rc2 (bundled runtime), then follow **Open the menu** in that row. For Docker, start a Linux container engine and choose the script for your host.
+[**dist.1 installation and usage tutorials**](docs/guides/v0.5.0rc2-dist.1/README.md) · Windows, native Linux and Docker.
 
-| Platform (x86-64) | Original rc2 | Portable rc2 | Open the menu |
-| --- | --- | --- | --- |
-| Windows | [Windows script](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/IncFinder-Start.cmd) | [Windows script](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/IncFinder-Start.cmd) | Double-click `IncFinder-Start.cmd` |
-| WSL2 | [WSL2 script](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-start.sh) | [WSL2 script](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/incfinder-start.sh) | In WSL2, run `bash incfinder-start.sh` |
-| Native Linux | [Linux script](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-start.sh) | [Linux script](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/incfinder-start.sh) | Run `bash incfinder-start.sh` |
-| Docker | [Windows](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/IncFinder-Start.cmd) · [Linux](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-start.sh) | [Windows](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/IncFinder-Start.cmd) · [Linux](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/incfinder-start.sh) | Open the host script and select **2 · Docker** |
+The example runs on **CPU**. Official model files total **27.36 GB**. Allow **60 GB** of free space on the model drive for initial setup. Your Hugging Face account needs access to both the NTv3 weights and the base implementation for the first download. If you already have verified weights, choose **4 · Config → models** and select that directory. [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model)
 
-**For your first run, choose a runtime, then choose 2 · Install + demo.** At the first prompt, press Enter for native execution or enter 2 for Docker. The script selects the correct archive, verifies its release signature and SHA-256, prepares the environment and official models, runs `version`, `doctor`, and `models verify`, and analyzes the two records in `sample.fasta`. It prints both calls and the full paths to the CSV and Excel workbook. The raw-read preview uses CPU, batch size 1, four threads and one RF job. The run records encoder equivalence as `NOT_ESTABLISHED`.
+<!-- dist-table-en -->
+| Platform (x86-64) | Download the launcher | Open the menu |
+| --- | --- | --- |
+| Windows | [incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe) | Double-click the downloaded program. Press Enter for native. |
+| Native Linux | [incfinder-start-0.5.0rc2-dist.1-linux-amd64](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) | Run `chmod +x incfinder-start-0.5.0rc2-dist.1-linux-amd64`, then `./incfinder-start-0.5.0rc2-dist.1-linux-amd64`. |
+| Docker | [Windows host](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe) · [Linux host](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) | Start the Linux container engine. Run the host launcher and choose runtime 2. |
+<!-- /dist-table-en -->
+
+1. After choosing the runtime, select **2 · Install + demo**. The launcher verifies the software and models, then runs the bundled `sample.fasta` using CPU, `ct` thresholds, batch size 1, four threads and one RF job.
+2. Look for **Official example verified: 2/2** beside your platform and `ct`. Both records, their order, the two probability stages, missing values, gate, 21 class decisions and displayed CSV must match the signed platform reference. The first record reads `IncFIA;IncFIB;IncFII`, the second `Inc Unclassified` with 21 missing stage-two probabilities. Open the full `inc_results.csv` path printed on this screen.
+3. Choose **3 · Run** and enter your own FASTA or FASTQ. The launcher prints a new CSV path for this run. The example verification applies only to the two bundled records. Raw-sequence predictions retain `RESEARCH_PREVIEW / NOT_ESTABLISHED`.
 
 Each row is one action you can choose. **Menu** gives its number and name, **Short command** gives the equivalent argument after the launcher filename, and **Action** describes the outcome.
 
 | Menu | Short command | Action |
 | --- | --- | --- |
 | 1 · Download | `download` | Verify and unpack the selected software. Use this to prepare the package in advance. |
-| 2 · Install + demo | `install` | Complete setup and run the bundled FASTA using official `ct` thresholds. |
+| 2 · Install + demo | `install` | Run and verify the two official `ct` records and print the full CSV path. |
 | 3 · Run | `run` | Enter a FASTA/FASTQ path, including gzip input. On Windows, press Enter to choose a file. Each run gets a new folder. |
 | 4 · Config | `config` | Edit settings, choose a verified model directory, or review an existing run with different thresholds. |
 
 From the directory containing your downloaded script, use one short command for your own file. For Docker, add `--docker` before `run`.
 
 ```powershell
-.\IncFinder-Start.cmd run reads.fasta
+.\incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe run reads.fasta
 ```
 
 ```bash
-bash incfinder-start.sh run reads.fasta
+./incfinder-start-0.5.0rc2-dist.1-linux-amd64 run reads.fasta
 ```
 
-**Models and offline use.** Request access to NTv3 before first setup. The official models occupy about 27.36 GB. Allow 60 GB of free space for initial preparation. Enter your token in the official login prompt. A complete, verified model directory can be reused by both releases. In native Conda mode, install Conda first if the launcher prompts, then reopen it to resume. After preparation, inference and threshold review run offline. [NTv3 access](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Miniforge](https://github.com/conda-forge/miniforge)
+**Offline use.** After setup, inference and threshold review work offline. Enter your access token only at the official login prompt.
 
 **Thresholds and reports.** Menu 4 saves settings for this release and platform or applies them to the next run only. `ct` uses the 21 official class thresholds. `0.5` is the official `u05` mode. To use custom thresholds, enter a number in [0, 1], edit a named class, or export and re-import the 21-row UTF-8 TSV. Choose **Review** and give it a completed rc2 results directory to reapply thresholds without rerunning the models. A new `review-…` directory holds the summary CSV, 21-class decisions CSV, actual thresholds, a three-sheet Excel workbook and `review.json` with the source run ID and hashes. Stage 1 still requires a probability of at least 0.5. [Official threshold table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/config/thresholds.tsv)
 
-The script verifies its host helper before starting. To prepare it offline, place the matching helper from the same release beside the script. The software archives retain their original signed manifests. [Original launcher checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/LAUNCHER-SHA256SUMS) · [Portable launcher checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/LAUNCHER-SHA256SUMS) · [Original signature](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/LAUNCHER-SHA256SUMS.sig) · [Portable signature](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-portable.1/LAUNCHER-SHA256SUMS.sig) · [Launcher source](launcher/)
+For offline use, set `INCFINDER_START_ASSETS` to the directory containing the downloaded runtime archive. The launcher verifies the runtime, RF index and example reference. [Release checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS) · [Signature](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS.sig) · [Evidence index](docs/distribution-evidence.md)
+
+Release signing key fingerprint `SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY`. [OpenSSH allowed signers](https://github.com/chrisjack007/IncFinder_showcase/blob/2c459af6795eac200a4ccbf45b9537bd2ff792bd/launcher/trust/allowed_signers)
 
 <details>
 <summary>Short configuration commands and offline preparation</summary>
@@ -81,12 +88,13 @@ By default, results go under `IncFinder/results/<release tag>/<platform>/` in yo
 
 ## Manual installation and use
 
+**Advanced installation with Conda.** The original rc2 scripts and platform-specific installation commands remain available for a managed Conda environment. [Original rc2 release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
+
 Choose one platform row for its signed installation archive, copyable terminal commands and matching recording. Start in a writable working directory and keep using the same terminal. Each guide ends with the two records supplied in the archive.
 
 | Platform | Installation archive | Copy commands | Watch · WebM |
 | --- | --- | --- | --- |
 | Windows x64 | [Windows ZIP](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-win-64.zip) | [PowerShell](#windows) | [Windows recording](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/windows.webm) |
-| WSL2 x64 | [Linux TAR.GZ](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-linux-64.tar.gz) | [WSL Bash](#wsl2) | [WSL2 recording](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/wsl2.webm) |
 | Native Linux x64 | [Linux TAR.GZ](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-linux-64.tar.gz) | [Bash](#linux) | [Native Linux recording](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/linux.webm) |
 | Docker linux/amd64 | [Linux TAR.GZ](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-linux-64.tar.gz) | [Docker Desktop / PowerShell](#docker) | [Docker recording](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/docker.webm) |
 
@@ -218,107 +226,6 @@ incfinder predict examples/sample.fastq --model-dir "$Models" --device cpu --bat
 Import-Csv "$Runs/fasta-ct/inc_results.csv" | Format-Table row_index,Header,Result,gate_pass,internal_status -AutoSize
 incfinder lineage "$Runs/fasta-ct" --row 0 > "$Runs/lineage.json"
 (Get-Content -Raw "$Runs/lineage.json" | ConvertFrom-Json).row | Select-Object internal_status,gate_pass,called_labels | Format-List
-```
-
-Open `fasta-ct/inc_predictions.xlsx` inside the result directory to browse the same two records in Excel. [Interpret the example](#sample-results)
-
-</details>
-
-## WSL2
-
-<details>
-<summary>WSL2 — manual installation and prediction commands</summary>
-
-Open Bash inside the WSL2 distribution. Run `cd ~` first so extraction and output publication use its native Linux filesystem. [Watch this platform](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/wsl2.webm)
-
-**1. Download, verify and extract**
-
-<details>
-<summary>Show copyable download commands</summary>
-
-```bash
-set -e -o pipefail
-work=$(mktemp -d "$PWD/incfinder-rc2.XXXXXXXX")
-cd "$work"
-archive=incfinder-0.5.0rc2-linux-64.tar.gz
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2
-for name in "$archive" SHA256SUMS SHA256SUMS.sig allowed_signers; do
-    curl --fail --location --silent --show-error --connect-timeout 15 --max-time 120 --retry 2 --output "$name" "$release/$name"
-done
-printf '%s  %s\n' 25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b allowed_signers | sha256sum --check -
-ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
-awk -v name="$archive" '$2 == name {print}' SHA256SUMS > selected.sha256
-test "$(wc -l < selected.sha256)" -eq 1
-sha256sum --check selected.sha256
-tar -xzf "$archive"
-cd incfinder-0.5.0rc2
-```
-
-</details>
-
-**2. Install IncFinder in Conda**
-
-```bash
-set -e -o pipefail
-conda create --override-channels -c conda-forge -n IncFinder_Test1 --file environments/linux-64.lock
-conda activate IncFinder_Test1
-conda install --offline --override-channels -c conda-forge ./dist/channel/noarch/incfinder-0.5.0rc2-py_0.conda
-```
-
-**3. Configure the model and result directories**
-
-The default model directory is `models` under the extracted package. To reuse a verified cache, set `INCFINDER_MODEL_DIR` to that directory before this block. A new result directory is created for each session.
-
-```bash
-models="${INCFINDER_MODEL_DIR:-$PWD/models}"
-mkdir -p "$HOME/incfinder-results"
-runs=$(mktemp -d "$HOME/incfinder-results/run.XXXXXXXX")
-```
-
-For the first model installation, run the following after receiving official access. When using a verified cache, proceed to the checks.
-
-```bash
-hf auth login
-incfinder models install --model-dir "$models" --download-rf --download-ntv3
-```
-
-**4. Check software and models**
-
-`version` prints `incfinder 0.5.0rc2`. `doctor` checks dependencies, package resources and model file sizes. `models verify` reads the full model files and checks SHA-256. Both checks should print `PASS`. The result directory holds their complete JSON reports.
-
-```bash
-incfinder version
-incfinder doctor --model-dir "$models" > "$runs/doctor.json"
-python -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$runs/doctor.json"
-incfinder models verify --model-dir "$models" > "$runs/verify.json"
-python -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$runs/verify.json"
-```
-
-**5. Run a FASTA and a FASTQ example**
-
-The first command uses the default `ct` thresholds. The second uses `u05`. Each writes to a new directory. `--allow-encoder-drift` acknowledges that raw-sequence encoding can vary across supported platforms. The run records `NOT_ESTABLISHED` for scientific equivalence.
-
-```bash
-incfinder predict examples/sample.fasta --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --output "$runs/fasta-ct" > "$runs/fasta-ct.json"
-incfinder predict examples/sample.fastq --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --threshold-mode u05 --output "$runs/fastq-u05" > "$runs/fastq-u05.json"
-```
-
-<details>
-<summary>Run both threshold modes on each file (optional)</summary>
-
-```bash
-incfinder predict examples/sample.fasta --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --threshold-mode u05 --output "$runs/fasta-u05" > "$runs/fasta-u05.json"
-incfinder predict examples/sample.fastq --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --output "$runs/fastq-ct" > "$runs/fastq-ct.json"
-```
-
-</details>
-
-**6. Open the calls and trace row 0**
-
-```bash
-head -n 3 "$runs/fasta-ct/inc_results.csv"
-incfinder lineage "$runs/fasta-ct" --row 0 > "$runs/lineage.json"
-python -c 'import json, sys; r=json.load(open(sys.argv[1]))["row"]; print(r["internal_status"], r["gate_pass"], r["called_labels"])' "$runs/lineage.json"
 ```
 
 Open `fasta-ct/inc_predictions.xlsx` inside the result directory to browse the same two records in Excel. [Interpret the example](#sample-results)
@@ -616,9 +523,12 @@ The training length range was **200–10,000 bp**. On 200,095 previously evaluat
 
 ## Installation and run issues
 
+- **Model verification failed.** Check the model directory named in the message. Select a complete verified directory in menu 4 or restore the default model location and retry menu 2.
+- **Official example mismatch.** Save the printed results directory and first differing field. Check the platform, software version and signed reference, then rerun menu 2 from the verified package. Keep the two run IDs if the difference recurs.
+
 - **Model access.** A Hugging Face 401/403 requires access to the official checkpoint and login with the same approved account. The Docker model-install container uses the network. The prediction containers run offline. [Official access page](https://huggingface.co/InstaDeepAI/NTv3_650M_pre)
 - **GitHub download or rate limit.** If the public RF download is interrupted, rerun the model installer. If the anonymous API quota is exhausted, download `stage1.joblib` and `stage2.joblib.part-001` through `part-022` from the same signed release into `rf-parts`. From the extracted directory, use `incfinder models install --model-dir ./models --parts-dir ./rf-parts --download-ntv3`. The installer verifies the volumes and both reconstructed RFs. [Release assets](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
-- **Paths.** `predict` needs a new output directory for every run. Use a short writable path on Windows. On WSL2, publish output on its native Linux filesystem. On Docker Desktop, write to a Linux volume and use `docker cp` to retrieve results.
+- **Paths.** `predict` needs a new output directory for every run. Use a short writable path on Windows. On Docker Desktop, write to a Linux volume and use `docker cp` to retrieve results.
 - **Wheel installation.** In a fresh platform-locked environment, the signed archive also supports `python -m pip install --no-deps ./dist/wheels/incfinder_ntv3_tsrf-0.5.0rc2-py3-none-any.whl`.
 
 [Research licence](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/LICENSE) · [Third-party notices](https://chrisjack007.github.io/IncFinder_showcase/notices.html)

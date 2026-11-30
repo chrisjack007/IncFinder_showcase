@@ -33,13 +33,13 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 2332,
-      "sha256": "da4ff7ec144d41eadcea2db74c20c8e4721544a874b7f89139209b00d37501b0"
+      "size_bytes": 2317,
+      "sha256": "96345e7598caac9621f5e8c413dc8d565f0a04a0af061a5b4a344f3734698cdf"
     },
     {
       "path": "README.zh-CN.md",
-      "size_bytes": 2149,
-      "sha256": "8c181191eb8cda750740f9d808422a0f1fc3eecd447cc89ae2694d8a321396d5"
+      "size_bytes": 2134,
+      "sha256": "75ec715fa013027bf0ae7bc8e30eeb1d255b4258743d969bb992aa1f5424219e"
     },
     {
       "path": "config/assets.json",
@@ -138,8 +138,8 @@
     },
     {
       "path": "docs/usage.md",
-      "size_bytes": 14729,
-      "sha256": "419180370534540275ba2080dff8d0548a8688e6fe1b9bcb999a5716a6ea0a7f"
+      "size_bytes": 14532,
+      "sha256": "e5b2aad9fa0c7c67d8c0b0967a9b47e464b036195a7ed2ea7d0226b97918d63a"
     },
     {
       "path": "docs/validation.md",

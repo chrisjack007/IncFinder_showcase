@@ -10,12 +10,12 @@
 
 [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/README.zh-CN.md?plain=1#L5) · [同表英文原文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/README.md?plain=1#L5)
 
-每行选一种原版 rc2 环境。左列是平台，右列是在解压后的软件包根目录运行的命令。Windows 和 Linux 使用各自的锁文件创建 Conda 环境，WSL2 与原生 Linux 共用 Linux 锁文件，Docker 行构建 Linux 镜像。
+每行选一种原版 rc2 环境。左列是平台，右列是在解压后的软件包根目录运行的命令。Windows 和 Linux 使用各自的锁文件创建 Conda 环境，Docker 行构建 Linux 镜像。
 
 | 平台 | 环境准备命令 |
 |---|---|
 | Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| WSL2 / Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
+| Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
 | Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
 
 <a id="options"></a>
