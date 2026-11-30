@@ -26,15 +26,16 @@ IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群�
 
 ## 快速开始
 
+[**dist.1 中英文全流程教程**](docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · Windows、原生 Linux 和 Docker。
+
 官方示例使用 **CPU**。官方模型共 **27.36 GB**，首次准备建议在模型盘预留 **60 GB**。首次下载需先用同一个 Hugging Face 账号取得 NTv3 权重和基础实现两个仓库的访问权限。已有校验通过的模型可在**菜单 4 → 模型目录**中选用。[NTv3 权重授权](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [基础实现授权](https://huggingface.co/InstaDeepAI/ntv3_base_model)
 
 <!-- dist-table-zh -->
 | 平台（x86-64） | 下载启动器 | 打开菜单 |
 | --- | --- | --- |
 | Windows | [incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe) | 双击下载的程序，按 Enter 选择本机运行。 |
-| WSL2 | [incfinder-start-0.5.0rc2-dist.1-linux-amd64](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) | 在终端运行 `chmod +x incfinder-start-0.5.0rc2-dist.1-linux-amd64`，再运行 `./incfinder-start-0.5.0rc2-dist.1-linux-amd64`。 |
 | 原生 Linux | [incfinder-start-0.5.0rc2-dist.1-linux-amd64](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) | 在终端运行 `chmod +x incfinder-start-0.5.0rc2-dist.1-linux-amd64`，再运行 `./incfinder-start-0.5.0rc2-dist.1-linux-amd64`。 |
-| Docker | [Windows 宿主](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe) · [Linux / WSL2 宿主](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) | 启动 Linux 容器引擎，运行宿主启动器，在运行方式中选择 2。 |
+| Docker | [Windows 宿主](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe) · [Linux 宿主](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) | 启动 Linux 容器引擎，运行宿主启动器，在运行方式中选择 2。 |
 <!-- /dist-table-zh -->
 
 1. 选好运行方式后，选**菜单 2 安装并试跑**。启动器核验软件和模型，用随包 `sample.fasta` 跑一次 CPU 预测，采用 `ct` 阈值、批大小 1、4 线程和 1 个 RF 作业。
@@ -94,7 +95,6 @@ IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群�
 | 平台 | 原 rc2 安装包 | 可复制命令 | 使用视频 · WebM |
 | --- | --- | --- | --- |
 | Windows x64 | [Windows ZIP](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-win-64.zip) | [PowerShell](#windows) | [Windows 实录](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/windows.webm) |
-| WSL2 x64 | [Linux TAR.GZ](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-linux-64.tar.gz) | [WSL Bash](#wsl2) | [WSL2 实录](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/wsl2.webm) |
 | 原生 Linux x64 | [Linux TAR.GZ](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-linux-64.tar.gz) | [Bash](#linux) | [原生 Linux 实录](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/linux.webm) |
 | Docker linux/amd64 | [Linux TAR.GZ](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2/incfinder-0.5.0rc2-linux-64.tar.gz) | [Docker Desktop / PowerShell](#docker) | [Docker 实录](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/docker.webm) |
 
@@ -226,107 +226,6 @@ incfinder predict examples/sample.fastq --model-dir "$Models" --device cpu --bat
 Import-Csv "$Runs/fasta-ct/inc_results.csv" | Format-Table row_index,Header,Result,gate_pass,internal_status -AutoSize
 incfinder lineage "$Runs/fasta-ct" --row 0 > "$Runs/lineage.json"
 (Get-Content -Raw "$Runs/lineage.json" | ConvertFrom-Json).row | Select-Object internal_status,gate_pass,called_labels | Format-List
-```
-
-打开结果目录下的 `fasta-ct/inc_predictions.xlsx`，即可在 Excel 中查看这两条记录。[对照示例结果](#sample-results)
-
-</details>
-
-## WSL2
-
-<details>
-<summary>WSL2 手动安装、检查与预测命令</summary>
-
-在 WSL2 发行版内打开 Bash，先运行 `cd ~`。解压目录和结果目录都放在发行版自己的 Linux 文件系统。 [观看本平台实录](https://chrisjack007.github.io/IncFinder_showcase/docs/media/rc2/wsl2.webm)
-
-**1. 下载、验签和解压**
-
-<details>
-<summary>展开可复制的下载命令</summary>
-
-```bash
-set -e -o pipefail
-work=$(mktemp -d "$PWD/incfinder-rc2.XXXXXXXX")
-cd "$work"
-archive=incfinder-0.5.0rc2-linux-64.tar.gz
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2
-for name in "$archive" SHA256SUMS SHA256SUMS.sig allowed_signers; do
-    curl --fail --location --silent --show-error --connect-timeout 15 --max-time 120 --retry 2 --output "$name" "$release/$name"
-done
-printf '%s  %s\n' 25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b allowed_signers | sha256sum --check -
-ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
-awk -v name="$archive" '$2 == name {print}' SHA256SUMS > selected.sha256
-test "$(wc -l < selected.sha256)" -eq 1
-sha256sum --check selected.sha256
-tar -xzf "$archive"
-cd incfinder-0.5.0rc2
-```
-
-</details>
-
-**2. 在 Conda 环境中安装 IncFinder**
-
-```bash
-set -e -o pipefail
-conda create --override-channels -c conda-forge -n IncFinder_Test1 --file environments/linux-64.lock
-conda activate IncFinder_Test1
-conda install --offline --override-channels -c conda-forge ./dist/channel/noarch/incfinder-0.5.0rc2-py_0.conda
-```
-
-**3. 配置模型与结果目录**
-
-默认模型目录为解压目录下的 `models`。若复用已有模型，在执行本段前将 `INCFINDER_MODEL_DIR` 设为已校验目录。每次会话都会创建新的结果目录。
-
-```bash
-models="${INCFINDER_MODEL_DIR:-$PWD/models}"
-mkdir -p "$HOME/incfinder-results"
-runs=$(mktemp -d "$HOME/incfinder-results/run.XXXXXXXX")
-```
-
-首次安装模型时，取得官方授权后执行下列命令。复用已校验缓存时可直接进入检查步骤。
-
-```bash
-hf auth login
-incfinder models install --model-dir "$models" --download-rf --download-ntv3
-```
-
-**4. 检查软件与模型**
-
-`version` 应显示 `incfinder 0.5.0rc2`。`doctor` 检查依赖、软件资源和模型文件大小。`models verify` 读取完整模型并核对 SHA-256。两项都应输出 `PASS`，完整 JSON 报告保存在结果目录。
-
-```bash
-incfinder version
-incfinder doctor --model-dir "$models" > "$runs/doctor.json"
-python -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$runs/doctor.json"
-incfinder models verify --model-dir "$models" > "$runs/verify.json"
-python -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$runs/verify.json"
-```
-
-**5. 运行 FASTA 和 FASTQ 示例**
-
-第一条使用默认 `ct` 阈值，第二条使用 `u05`，分别写入新目录。`--allow-encoder-drift` 表示接受原始序列编码在不同平台可能出现的差异，运行摘要中的科学等价状态记为 `NOT_ESTABLISHED`。
-
-```bash
-incfinder predict examples/sample.fasta --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --output "$runs/fasta-ct" > "$runs/fasta-ct.json"
-incfinder predict examples/sample.fastq --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --threshold-mode u05 --output "$runs/fastq-u05" > "$runs/fastq-u05.json"
-```
-
-<details>
-<summary>补齐每种格式的两种阈值模式（可选）</summary>
-
-```bash
-incfinder predict examples/sample.fasta --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --threshold-mode u05 --output "$runs/fasta-u05" > "$runs/fasta-u05.json"
-incfinder predict examples/sample.fastq --model-dir "$models" --device cpu --batch-size 1 --threads 4 --jobs 1 --allow-encoder-drift --output "$runs/fastq-ct" > "$runs/fastq-ct.json"
-```
-
-</details>
-
-**6. 打开分型结果并追溯第 0 行**
-
-```bash
-head -n 3 "$runs/fasta-ct/inc_results.csv"
-incfinder lineage "$runs/fasta-ct" --row 0 > "$runs/lineage.json"
-python -c 'import json, sys; r=json.load(open(sys.argv[1]))["row"]; print(r["internal_status"], r["gate_pass"], r["called_labels"])' "$runs/lineage.json"
 ```
 
 打开结果目录下的 `fasta-ct/inc_predictions.xlsx`，即可在 Excel 中查看这两条记录。[对照示例结果](#sample-results)
@@ -629,7 +528,7 @@ flowchart TD
 
 - **模型访问。** Hugging Face 返回 401/403 时，检查当前账号是否已经取得官方模型访问权，并用该账号交互登录。Docker 的模型安装命令会在这一次容器会话中启用联网。[官方授权页](https://huggingface.co/InstaDeepAI/NTv3_650M_pre)
 - **GitHub 下载中断或限流。** 可重新运行模型安装命令。匿名 API 配额耗尽时，将同一发行页的 `stage1.joblib` 和 `stage2.joblib.part-001` 至 `part-022` 下载到 `rf-parts`，从解压目录执行 `incfinder models install --model-dir ./models --parts-dir ./rf-parts --download-ntv3`。安装器会核对各分卷和两层完整 RF。[发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
-- **路径。** 每次 `predict` 都需要新的输出目录。Windows 使用较短的可写路径，WSL2 将结果写入原生 Linux 文件系统，Docker Desktop 将结果写入 Linux 数据卷后用 `docker cp` 取回。
+- **路径。** 每次 `predict` 都需要新的输出目录。Windows 使用较短的可写路径，Docker Desktop 将结果写入 Linux 数据卷后用 `docker cp` 取回。
 - **wheel 安装。** 若使用新建的平台锁定环境，也可从签名解压目录执行 `python -m pip install --no-deps ./dist/wheels/incfinder_ntv3_tsrf-0.5.0rc2-py3-none-any.whl`。
 
 [科研使用许可](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/LICENSE) · [第三方声明](https://chrisjack007.github.io/IncFinder_showcase/notices.html)

@@ -8,7 +8,6 @@ from release import CFG, ROOT
 URL = "https://github.com/" + CFG["repository"] + "/releases/download/" + CFG["tag"] + "/"
 ROWS = [
     ("Windows", "Windows", "windows"),
-    ("WSL2", "WSL2", "linux"),
     ("原生 Linux", "Native Linux", "linux"),
     ("Docker", "Docker", "docker"),
 ]
@@ -45,7 +44,7 @@ def table(lang):
         title = words((zh, en)) if zh != en else en
         if system == "docker":
             a = link(CFG["launchers"]["windows"], words(("Windows 宿主", "Windows host")))
-            b = link(CFG["launchers"]["linux"], words(("Linux / WSL2 宿主", "Linux / WSL2 host")))
+            b = link(CFG["launchers"]["linux"], words(("Linux 宿主", "Linux host")))
             action = words(
                 (
                     "启动 Linux 容器引擎，运行宿主启动器，在运行方式中选择 2。",

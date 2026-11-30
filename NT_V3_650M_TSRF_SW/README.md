@@ -1,11 +1,11 @@
 # IncFinder 0.5.0rc2
 
-This research preview returns Inc candidate labels, probabilities and a run summary per sequenced record. Extract the Windows ZIP on Windows or the Linux TAR.GZ on native Linux or WSL2. Create a new environment before installing IncFinder.
+This research preview returns Inc candidate labels, probabilities and a run summary per sequenced record. Extract the Windows ZIP on Windows or the Linux TAR.GZ on native Linux. Create a new environment before installing IncFinder.
 
 | Platform | Conda |
 |---|---|
 | Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| WSL2 / Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
+| Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
 | Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
 
 Run these commands from the extracted archive. Obtain official access to NTv3 and log into Hugging Face before downloading it. The public release delivers both RFs.

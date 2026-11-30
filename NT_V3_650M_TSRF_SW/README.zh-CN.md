@@ -1,11 +1,11 @@
 # IncFinder 0.5.0rc2
 
-科研预览版对每条已有序列提供 Inc 候选标签、概率和运行摘要。Windows 使用 ZIP，WSL2 和原生 Linux 使用 TAR.GZ。解压发行包后，新建独立 Conda 环境。
+科研预览版对每条已有序列提供 Inc 候选标签、概率和运行摘要。Windows 使用 ZIP，原生 Linux 使用 TAR.GZ。解压发行包后，新建独立 Conda 环境。
 
 | Platform | Conda |
 |---|---|
 | Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| WSL2 / Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
+| Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
 | Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
 
 在解压目录中执行下列命令。先取得官方 NTv3 访问权并登录 Hugging Face。公开 RF 可匿名获取。
