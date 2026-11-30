@@ -1,0 +1,405 @@
+{
+  "software": "NT_V3_650M_TSRF_SW",
+  "version": "0.5.0rc2+cli.1",
+  "run_id": "d7ec94b4-e003-4e6f-b261-5db06e98ec12",
+  "status": "RESEARCH_PREVIEW",
+  "execution_status": "PASS",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "started_utc": "2026-11-25T04:52:43.064919+00:00",
+  "completed_utc": "2026-11-25T04:53:16.855236+00:00",
+  "input": {
+    "name": "reads.fasta",
+    "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "record_count": 2,
+    "format": "fasta",
+    "length_min": 889,
+    "length_max": 901
+  },
+  "input_unit": "one_sequence_record",
+  "fastq_quality_used_for_inference": false,
+  "out_of_domain_rows": [],
+  "assets": {
+    "status": "PASS",
+    "files": 14,
+    "bytes": 27355546961,
+    "manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa"
+  },
+  "model_location": {
+    "path": "/var/tmp/IncFinderPortablePublicP1/wsl2/data/models/0.5.0rc2",
+    "source": "INCFINDER_MODEL_DIR"
+  },
+  "timings": {
+    "asset_verification_seconds": 8.720562770000015,
+    "encoding_seconds": 4.383315908999975,
+    "rf_seconds": 19.574959872000022,
+    "report_seconds": 0.20475328300005913
+  },
+  "package": {
+    "status": "PASS",
+    "kind": "installed",
+    "manifested_files": 56
+  },
+  "resource_plan": {
+    "status": "PASS",
+    "input": {
+      "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+      "stored_bytes": 1838,
+      "format": "fasta",
+      "gzip": false,
+      "record_count": 2,
+      "total_bases": 1790,
+      "header_utf8_bytes": 38,
+      "record_id_utf8_bytes": 38,
+      "length_min": 889,
+      "length_max": 901,
+      "outside_count": 0,
+      "length_buckets_by_upper_bp": {
+        "128": 0,
+        "512": 0,
+        "2048": 2,
+        "8192": 0,
+        "10000": 0,
+        "above_10000": 0
+      }
+    },
+    "records_sha256": "a65c537bc3dc482f5661b482c4936b55eef1ffa47c76ff8f41a03c154b941889",
+    "external_features": false,
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "external_feature_files_bytes": null,
+    "device": "cpu",
+    "threads": 4,
+    "jobs": 1,
+    "required_model_files": [
+      {
+        "path": "models/rf/stage1.joblib",
+        "bytes": 1883287385
+      },
+      {
+        "path": "models/rf/stage2.joblib",
+        "bytes": 22864832025
+      },
+      {
+        "path": "models/ntv3/config.json",
+        "bytes": 1755
+      },
+      {
+        "path": "models/ntv3/model.safetensors",
+        "bytes": 2607356620
+      },
+      {
+        "path": "models/ntv3/tokenizer_config.json",
+        "bytes": 1479
+      },
+      {
+        "path": "models/ntv3/special_tokens_map.json",
+        "bytes": 149
+      },
+      {
+        "path": "models/ntv3/vocab.json",
+        "bytes": 138
+      },
+      {
+        "path": "models/ntv3/MODEL-LICENSE.md",
+        "bytes": 9003
+      },
+      {
+        "path": "models/ntv3/README.md",
+        "bytes": 6749
+      }
+    ],
+    "required_model_store_bytes": 27355495303,
+    "retained_feature_data_bytes": 12288,
+    "stored_result_array_data_bytes": 320,
+    "volumes": [
+      {
+        "path": "/var/tmp/incfinder-native-quick/study-nUja7H/en/work",
+        "roles": [
+          "output",
+          "temporary",
+          "checkpoints"
+        ],
+        "available_bytes": 683458727936,
+        "phases": {
+          "input index": {
+            "required_bytes": 1866,
+            "estimated_bytes": 135444
+          },
+          "prediction outputs": {
+            "required_bytes": 27082,
+            "estimated_bytes": 165150
+          },
+          "encoding": {
+            "required_bytes": 26442,
+            "estimated_bytes": 161210
+          },
+          "XLSX report": {
+            "required_bytes": 26762,
+            "estimated_bytes": 181330
+          }
+        }
+      }
+    ],
+    "memory": {
+      "available_bytes": 49133588480,
+      "kind": "system snapshot",
+      "minimum_memory_required_bytes": null,
+      "max_padded_bases_per_record": 1024,
+      "encoding_batch_size": 1,
+      "checkpoint_row_coverage_bytes": 2,
+      "feature_validation_window_data_bytes": 12288,
+      "dynamic_model_memory": "depends on platform, device and active batch; measure with the locked environment"
+    },
+    "warnings": []
+  },
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "runtime_policy_sha256": "1becec96d5ef3f82ba3d951b62db02d4f91476911b2deb0d24b8fca936a41b6a",
+  "output_schema_version": 2,
+  "classification_policy_id": "external_unclassified_final21zero_v1",
+  "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+  "launcher_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "report_environment": {
+    "python": "3.12.15",
+    "openpyxl": "3.1.5",
+    "packaging": "26.3"
+  },
+  "features_sha256": "78c2cf4859e48e184fbd86ab980dc9b8f3533fcbbdb7bd6e9ba85ee359bbea9a",
+  "embedding_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "embedding_device": "cpu",
+  "prediction": {
+    "status": "PASS",
+    "scientific_status": "RESEARCH_PREVIEW",
+    "record_count": 2,
+    "threshold_mode": "ct",
+    "output_schema_version": 2,
+    "classification_policy_id": "external_unclassified_final21zero_v1",
+    "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+    "stage1_threshold": 0.5,
+    "stage2_thresholds": [
+      0.39,
+      0.25,
+      0.31,
+      0.43,
+      0.21,
+      0.33,
+      0.24,
+      0.27,
+      0.21,
+      0.2,
+      0.17,
+      0.21,
+      0.22,
+      0.17,
+      0.18,
+      0.17,
+      0.15,
+      0.15,
+      0.19,
+      0.18,
+      0.24
+    ],
+    "label_order": [
+      "Inc18",
+      "IncC",
+      "IncFIA",
+      "IncFIB",
+      "IncFIC",
+      "IncFII",
+      "IncHI1",
+      "IncHI2",
+      "IncI",
+      "IncK",
+      "IncL",
+      "IncN",
+      "IncP",
+      "IncQ",
+      "IncR",
+      "IncU",
+      "IncX1",
+      "IncX3",
+      "IncX_other",
+      "IncY",
+      "Inc_other"
+    ],
+    "counts": {
+      "Inc_unclassified": 1,
+      "Inc_classified": 1
+    },
+    "internal_counts": {
+      "Unclassified": 1,
+      "Inc_no_call": 0,
+      "Inc_called": 1
+    },
+    "gate_counts": {
+      "passed": 1,
+      "rejected": 1
+    },
+    "environment": {
+      "python": "3.12.15",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "packaging": "26.3"
+    },
+    "tables": {
+      "layer1_decisions.csv": [
+        "row_index",
+        "Header",
+        "Length_bp",
+        "Stage1_Probability",
+        "Stage1_threshold",
+        "Stage1_pred",
+        "Scientific_status"
+      ],
+      "layer2_probabilities.csv": [
+        "row_index",
+        "Header",
+        "gate_pass",
+        "probability__Inc18",
+        "probability__IncC",
+        "probability__IncFIA",
+        "probability__IncFIB",
+        "probability__IncFIC",
+        "probability__IncFII",
+        "probability__IncHI1",
+        "probability__IncHI2",
+        "probability__IncI",
+        "probability__IncK",
+        "probability__IncL",
+        "probability__IncN",
+        "probability__IncP",
+        "probability__IncQ",
+        "probability__IncR",
+        "probability__IncU",
+        "probability__IncX1",
+        "probability__IncX3",
+        "probability__IncX_other",
+        "probability__IncY",
+        "probability__Inc_other",
+        "Scientific_status"
+      ],
+      "inc_label_predictions.csv": [
+        "row_index",
+        "Header",
+        "Inc_unclassified",
+        "Inc_classified",
+        "threshold_mode",
+        "Inc18",
+        "IncC",
+        "IncFIA",
+        "IncFIB",
+        "IncFIC",
+        "IncFII",
+        "IncHI1",
+        "IncHI2",
+        "IncI",
+        "IncK",
+        "IncL",
+        "IncN",
+        "IncP",
+        "IncQ",
+        "IncR",
+        "IncU",
+        "IncX1",
+        "IncX3",
+        "IncX_other",
+        "IncY",
+        "Inc_other",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ],
+      "inc_results.csv": [
+        "row_index",
+        "Header",
+        "Result",
+        "final_status",
+        "predicted_label_count",
+        "predicted_labels",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ]
+    },
+    "file_descriptor_limit": {
+      "soft_before": 10240,
+      "soft_effective": 32768,
+      "hard_unchanged": 1048576,
+      "requested_soft": 32768,
+      "scope": "RF worker only"
+    }
+  },
+  "outputs": {
+    "probabilities.npz": "d7ff871fc55600c58111a1bb9d53ba034925a137db398e3eb93d634ceeb52fc5",
+    "prediction.json": "18637007cf3643055b409dcbada23cb65059234b81389c34bf9f4ccd6dc567a7",
+    "inc_results.csv.metadata.json": "e9845c47918c46c538f43f60b7556e3e30157bfc504bd44cd58af4aee030e2ed",
+    "inc_results.csv": "8d5c9d609ccce14a62ba9c5ed0ce7abb6ebaea0db6eb3052f97da0615bafeec5",
+    "layer2_probabilities.csv": "890fc37e904239a1220d0fad2dd69170571d30c910769872e421415f33b18ee1",
+    "probabilities.npz.metadata.json": "d527fb76c9efa795bfd18dddb1d1419537b385f8c65d4f5eb1e805e211dcf726",
+    "layer1_decisions.csv.metadata.json": "7d780305add1fe68e5c8437487d385943fd2a11776d9a5e748bba101048a08d2",
+    "layer2_probabilities.csv.metadata.json": "96ffdba803c04b4ef89b7967401910c86f7dd2e6bb27a65a3c162ae87c8f5df8",
+    "inc_label_predictions.csv": "bedf23c9e0a611bd09a27f4e2a18b6a7c936c2dacd318fbc455a122adb0de763",
+    "layer1_decisions.csv": "f3580faf11de1027edddabac53fcb01693b36280566e57ce81733f4abd6b06c8",
+    "inc_label_predictions.csv.metadata.json": "eeb93836ac2869e1c15071875cd802c04a05f64fb6e6779b39259972fcbe50f9",
+    "inc_predictions.xlsx": "e5286d90ed2bad3c966a171c495bee374400df5260c997402f4d7e49d184ccc1",
+    "inc_predictions.xlsx.metadata.json": "8c49b384a25a22296663300afc83a3a86da798483bdf99a37d396e8cf99d161c",
+    "report_environment.json": "9af655d4f4c0cdfda4e637d03be5a58ea6335e211ae5e5d5927f80f9c61d0029"
+  },
+  "cli_selection": {
+    "output_source": "argument",
+    "encoder_preview_source": "argument"
+  },
+  "model_lineage": {
+    "schema": 1,
+    "candidate_id": "incfinder-0-5-0rc2",
+    "index_sha256": "642827ef2acc9b272ab97cfcc0545112b5d4c7dfc1ea85b46a0814f9e0eaa47c",
+    "pointer_sha256": "0e917a03fc2bd1b6458940084feb0c1b0916a80215a88f89abfb6c0df1238132",
+    "run_id": "d7ec94b4-e003-4e6f-b261-5db06e98ec12",
+    "input_sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "software_manifest_sha256": "df6d39c9cbec8252c48cf95df6710c21852ade12136b61d700e59f9b791e7403",
+    "installation": {
+      "kind": "wheel",
+      "filename": "incfinder_ntv3_tsrf-0.5.0rc2+cli.1-py3-none-any.whl",
+      "sha256": "ef6424eaf26968a9094adae6b88650f02a8d26fa182d2a30c60b3f243063920a"
+    }
+  },
+  "delivery": {
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "produced_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "report_status": "succeeded",
+    "computation_sha256": "52b4221d4cac967a983133e375b6b22b15b79faa89a48bac7f44051a936c76ce"
+  }
+}

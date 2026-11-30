@@ -1,0 +1,230 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IncFinder 使用指南 · Windows x86-64</title><style>
+:root{color-scheme:light;--ink:#182d35;--muted:#4a6268;--accent:#0e625c;--rule:#d4dfda;--soft:#f2f6f2;--code:#14232e}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:1.3rem}
+body{margin:0;background:#fbfcf9;color:var(--ink);font:16px/1.8 "Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere}
+a{color:var(--accent);text-underline-offset:.2em}a:focus-visible,button:focus-visible{outline:3px solid #c65d17;outline-offset:3px}
+header{background:#153b3c;color:#fff;padding:34px max(26px,calc((100% - 1140px)/2)) 38px;border-bottom:4px solid #88b5a6}
+header h1{font-size:clamp(30px,4.2vw,54px);margin:0;line-height:1.25;letter-spacing:-.035em}header p{font-size:clamp(17px,2.1vw,23px);margin:9px 0 0;color:#d9ece4}
+.layout{max-width:1190px;margin:auto;display:grid;grid-template-columns:185px minmax(0,1fr);gap:42px;padding:32px 25px 64px}
+aside{align-self:start;position:sticky;top:20px}aside strong{font-size:.85rem;display:block;margin-bottom:9px;color:var(--muted)}
+nav a{display:block;padding:6px 9px;text-decoration:none;color:var(--ink);border-left:2px solid var(--rule)}
+nav a:hover,nav a.active{color:var(--accent);background:#eaf2eb;border-color:var(--accent)}
+aside .files{margin-top:22px;border-top:1px solid var(--rule);padding-top:12px}aside .files a{display:block;font-size:.86rem;margin:4px 0}
+main{min-width:0}main>p:first-child{margin-top:0;font-size:1.06rem}
+h2{border-top:1px solid var(--rule);margin:2.35rem 0 .8rem;padding-top:1.45rem;font-size:clamp(23px,2.5vw,30px);line-height:1.4;letter-spacing:-.02em}
+h3{font-size:1.2rem;margin:1.6rem 0 .45rem;color:var(--accent)}p{margin:.7rem 0 1.05rem}
+code{font: .91em/1.55 Consolas,"Cascadia Mono","Microsoft YaHei",monospace;background:#e9f0ec;padding:.11em .3em;border-radius:3px}
+pre{background:var(--code);color:#f3f7f6;margin:12px 0 16px;padding:16px 18px;border-radius:6px;overflow:auto;tab-size:4;overflow-wrap:normal}
+pre code{padding:0;background:transparent;line-height:1.65;font-size:14px;white-space:pre}
+.code-panel{position:relative;background:var(--code);border-radius:6px;padding-top:33px;margin:10px 0 18px}
+.code-panel pre{margin:0;padding-top:6px}.copy{position:absolute;right:11px;top:7px;color:#e6f4ee;border:1px solid #708b90;background:transparent;padding:2px 10px;border-radius:3px;cursor:pointer;font:inherit;font-size:12px}.copy:hover{background:#28424c}
+figure{margin:1.15rem 0 1.5rem}figure img{display:block;max-width:100%;height:auto;border:1px solid #d2dbd7;border-radius:5px}figcaption{font-size:.9rem;color:var(--muted);line-height:1.6;margin:.39rem 0 0}
+.table-scroll{overflow-x:auto;margin:1rem 0 1.3rem}table{border-collapse:collapse;width:100%;font-size:.94rem}th,td{border-bottom:1px solid var(--rule);padding:8px 11px;text-align:left;vertical-align:top}th{background:#e8efea;font-weight:650}
+.skip{position:absolute;left:-999em}.skip:focus{left:6px;top:5px;color:white}footer{padding:1rem 0;color:var(--muted);border-top:1px solid var(--rule);font-size:.9rem}
+@media(max-width:800px){.layout{display:block;padding:15px 18px 40px}aside{position:static;margin-bottom:18px;border-bottom:1px solid var(--rule);padding-bottom:12px}nav{display:grid;grid-template-columns:1fr 1fr}aside .files{margin:8px 0 0;padding:0;border:0}aside .files a{display:inline-block;margin-right:12px}figure img{max-width:100%}header{padding:25px 18px}th,td{padding:6px}}
+@media print{body{background:white;font-size:10pt}.layout{display:block;padding:0}header{background:white;color:var(--ink);padding:0 0 8px}header p{color:var(--muted)}aside,.copy,.skip{display:none}figure,table{break-inside:avoid}h2,h3{break-after:avoid}.code-panel{padding-top:0}pre{white-space:pre-wrap}pre code{white-space:pre-wrap}}
+
+header code{background:transparent;color:inherit;padding:0}
+figcaption{max-width:78ch}h3[id]{scroll-margin-top:1.1rem}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:620px){.table-scroll table{min-width:33rem}.table-scroll{max-width:100%}header h1{font-size:clamp(24px,6.5vw,32px)}}
+</style></head>
+<body><a class="skip" href="#content">跳到操作步骤</a><header><h1>IncFinder 使用指南 · Windows x86-64</h1><p><code>v0.5.0rc2-dist.1</code> · 从已有模型到第一份 CSV</p></header><div class="layout">
+<aside><strong>操作步骤</strong><nav aria-label="Windows x86-64 操作步骤"><a href="#start">1　打开启动器</a><a href="#models">2　复用已有模型</a><a href="#example">3　核对官方示例</a><a href="#own">4　换入自己的输入</a><a href="#record">5　填写复核清单</a><a href="#transfer">可选　取回远程 CSV</a></nav><div class="files"><a href="使用指南.md">中文 Markdown 版</a><a href="checklist.html">打开打印清单</a><a href="复核清单.pdf" download="复核清单.pdf">一页 A4 清单（PDF）</a><a href="examples/own-reads.fastq" download="own-reads.fastq">练习 FASTQ</a></div></aside><main id="content">
+
+<p>准备完整的官方模型和一个可写的结果目录。先用菜单 2 核对官方示例，再用菜单 3 换入一份两条记录的 FASTQ。你可以边操作边填写<a href="checklist.html">本版复核清单</a>。</p>
+<h2 id="start">1　打开启动器</h2>
+<p>下载 <code>incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe</code>，双击文件打开启动器。<a href="https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe">Windows 启动器下载</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1">官方发行页</a></p>
+<p>第一屏显示 <strong>运行方式 / Runtime</strong>。输入 <code>1</code> 并按 Enter，选择 <strong>本机 Native</strong>。</p>
+<figure><img alt="运行方式菜单中的本机选项" height="36" src="media/windows-runtime.png" width="641"/><figcaption>图 1 · 第一屏的 1 表示本机运行。</figcaption></figure>
+
+<p>进入主菜单后，标题应显示 <code>v0.5.0rc2-dist.1 · windows</code>。在这层菜单，<code>2</code> 是安装并试跑，<code>3</code> 是使用，<code>4</code> 是配置。先选 <code>4</code>。</p>
+<figure><img alt="Windows x86-64 主菜单与平台名称" height="80" src="media/windows-menu.png" width="808"/><figcaption>图 2 · 核对标题末尾的 windows，再从这一屏选择所需功能。</figcaption></figure>
+
+<h2 id="models">2　复用已有模型，指定结果目录</h2>
+<p>在配置菜单输入 <code>10</code>。当启动器询问“值或路径”，粘贴官方模型根目录的完整路径。打开这个目录时，应能直接看到下面两个子目录。</p>
+<pre><code class="language-text">所选模型目录/
+├── rf/
+└── ntv3/
+</code></pre>
+<figure><img alt="配置菜单的第 9 项和第 10 项" height="102" src="media/windows-config.png" width="1019"/><figcaption>图 3 · 10 指定官方模型目录，9 指定结果目录。</figcaption></figure>
+
+<p>含空格的路径可整段粘贴。若资源管理器复制的路径带一对外层双引号，粘贴到启动器前先去掉这对引号。按 Enter 确认路径。启动器询问是否默认保存时，再按 Enter。模型 SHA-256 核验完成后应显示 <code>Saved / 已保存</code>。</p>
+<figure><img alt="核对官方模型摘要并保存配置" height="80" src="media/windows-models.png" width="835"/><figcaption>图 4 · 看到“已保存”后再继续。该行末尾的 config.json 是配置文件。</figcaption></figure>
+
+<p>要指定结果位置，回到主菜单选 <code>4 → 9</code>。输入一个可写的结果根目录，按 Enter 确认，再按 Enter 保存。之后每次运行都会在这里生成自己的 <code>run-…</code> 子目录。</p>
+<p>若显示 <code>Official model directory incomplete</code>，先核对所选层级，再检查缺失或摘要不符的模型文件。补齐后回到 <code>4 → 10</code>。若首次运行菜单 2 时提示下载或解压本平台运行包，请等软件环境准备完成，现有模型可继续使用。</p>
+<h2 id="example">3　运行官方示例，打开第一份 CSV</h2>
+<p>在主菜单选 <code>2 安装并试跑</code>。直到终端显示 <strong><code>官方示例核验通过 / Official example verified: 2/2 · windows · CPU · ct</code></strong>，再核对本次结果。</p>
+<figure><img alt="官方示例的核验结论和 CSV 路径" height="212" src="media/windows-example.png" width="1019"/><figcaption>图 5 · 找到同一段输出中的 RESULT_DIR 和 CSV:。图中遮住了实拍路径，操作时复制你自己终端中的完整路径。</figcaption></figure>
+
+<p>将 <code>RESULT_DIR</code> 后的完整目录粘贴到文件资源管理器地址栏，按 Enter，然后双击 <strong><code>inc_results.csv</code></strong>。核对地址栏中的运行目录和本次 <code>CSV:</code> 指向的位置。</p>
+<figure><img alt="电子表格中打开的官方示例 CSV" height="85" src="media/windows-sheet.png" width="464"/><figcaption>图 6 · 从原始第一行开始读 Header 和 Result。表格软件列宽不足时，可拉宽相应列。</figcaption></figure>
+
+<p>对照这两行。<code>Scientific_status</code> 在结果表更右侧，也可以用下方 PowerShell 命令直接查看。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th scope="col">row_index</th>
+<th scope="col">Header</th>
+<th scope="col">Result</th>
+<th scope="col">Scientific_status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>test_frag_000000001</td>
+<td>IncFIA;IncFIB;IncFII</td>
+<td>RESEARCH_PREVIEW</td>
+</tr>
+<tr>
+<td>1</td>
+<td>test_frag_000000002</td>
+<td>Inc Unclassified</td>
+<td>RESEARCH_PREVIEW</td>
+</tr>
+</tbody>
+</table></div>
+
+<h3 id="read-csv">在 PowerShell 按列查看本次结果</h3>
+<p>在另一个 PowerShell 窗口执行整段命令，按提示粘贴刚才的 <code>CSV:</code> 完整路径。命令按列名读取 CSV，并读取同目录的 <code>run_summary.json</code>。<a href="https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/import-csv">PowerShell 官方说明</a></p>
+<div class="code-panel"><button aria-live="polite" class="copy" type="button">复制命令</button><pre><code class="language-powershell">&amp; {
+    $csvPath = (Read-Host '粘贴本次 CSV 的完整路径').Trim('"')
+    $folder = Split-Path -LiteralPath $csvPath
+    $summaryPath = Join-Path $folder 'run_summary.json'
+    $summary = Get-Content -Raw -Encoding UTF8 -LiteralPath $summaryPath | ConvertFrom-Json
+    $rows = @(Import-Csv -Encoding UTF8 -LiteralPath $csvPath)
+    $rows | Format-Table row_index, Header, Result, Scientific_status -AutoSize -Wrap
+    "run_id = $($summary.run_id)"
+    "input.record_count = $($summary.input.record_count)    CSV 行数 = $($rows.Count)"
+    $stream = [System.IO.File]::Open($csvPath, 'Open', 'Read', 'ReadWrite')
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        'SHA-256 = ' + ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '')
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+}
+</code></pre></div>
+<p>记下这次的 <code>run_id</code>、CSV 完整路径和 SHA-256。<code>input.record_count</code> 与 CSV 数据行数都应是 <code>2</code>。</p>
+<p><strong>怎样解释 2/2</strong>　启动器已用本平台签名参考核对官方示例的输入、两条记录的 ID 与顺序、两层概率、缺失值位置、门控、21 类判定和写入 CSV 的分型。<code>2/2</code> 只对应这次官方示例。核验失败时，请保留终端给出的具体差异和结果目录，排查后重跑菜单 2。</p>
+<h2 id="own">4　换入练习 FASTQ，核对新结果</h2>
+<p>使用随本版提供的 <a download="own-reads.fastq" href="examples/own-reads.fastq">own-reads.fastq</a>。它把官方示例两条序列调换了顺序，并改用 <code>read-z</code>、<code>read-a</code> 作为 ID。下面的对照使用发行默认的 <code>ct</code>。若曾修改阈值，可先在 <code>4 → 1</code> 选择 <code>ct</code> 并按 Enter 保存。</p>
+<p>在主菜单选 <code>3 使用</code>。看到 <strong>Input file</strong> 后，直接粘贴 <code>own-reads.fastq</code> 的完整路径并按 Enter。含空格的路径同样可用。这是本次练习实跑采用的方式。</p>
+<figure><img alt="菜单 3 的文件路径提示" height="102" src="media/windows-input.png" width="808"/><figcaption>图 7 · 在 Input file 后输入文件路径，再按 Enter 开始预测。</figcaption></figure>
+
+<p>也可以在空白的输入提示处按 Enter 调出选文件框，选中练习文件并点击“打开”。若桌面没有显示选窗，重新打开启动器，选 <code>1 本机 → 3 使用</code>，直接输入路径。</p>
+<figure><img alt="原生选文件框中的文件名和打开按钮" height="69" src="media/windows-picker.png" width="1056"/><figcaption>图 8 · 本版原生选文件控件在独立可见窗口中的实拍。文件名栏显示 own-reads.fastq。</figcaption></figure>
+
+<p>运行结束后，从<strong>这一次</strong>输出重新复制 <code>CSV:</code> 的完整路径。两次文件都叫 <code>inc_results.csv</code>，运行目录各不相同。</p>
+<figure><img alt="菜单 3 的两行练习结果与新的 CSV 位置" height="124" src="media/windows-own.png" width="923"/><figcaption>图 9 · RESULT_DIR 给出练习运行目录，CSV: 指向其中的结果文件。</figcaption></figure>
+
+<p>可在新目录双击 CSV，或再次执行<a href="#read-csv">按列读取命令</a>并粘贴新路径。现在 <code>run_id</code> 应与菜单 2 不同，<code>input.record_count</code> 与 CSV 数据行数应同为 <code>2</code>。</p>
+<figure><img alt="练习 CSV 中的 Header、Result、Scientific_status 及记录数" height="190" src="media/windows-columns.png" width="518"/><figcaption>图 10 · 本次 CSV 的第一条是 read-z，第二条是 read-a。依照原始行序核对。</figcaption></figure>
+
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th scope="col">row_index</th>
+<th scope="col">Header</th>
+<th scope="col">Result</th>
+<th scope="col">Scientific_status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>read-z</td>
+<td>Inc Unclassified</td>
+<td>RESEARCH_PREVIEW</td>
+</tr>
+<tr>
+<td>1</td>
+<td>read-a</td>
+<td>IncFIA;IncFIB;IncFII</td>
+<td>RESEARCH_PREVIEW</td>
+</tr>
+</tbody>
+</table></div>
+<p>换成自己的 FASTA 或 FASTQ 时，重复菜单 3。按自己的输入核对记录数、<code>Header</code> 顺序、输出位置和 <code>Scientific_status</code>。两份教学输入的状态均为 <code>RESEARCH_PREVIEW</code>，个人数据的分型以当次 CSV 为准。</p>
+<h2 id="record">5　记录两次运行</h2>
+<p>分别记录两次的 <code>run_id</code>、CSV 完整路径与记录数。下次复查时，可用 SHA-256 确认手中的 CSV 是同一份文件。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th scope="col">填写项目</th>
+<th scope="col">菜单 2 · 官方示例</th>
+<th scope="col">菜单 3 · 练习或个人输入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入文件</td>
+<td><strong><em>_</em></strong>___</td>
+<td><strong><em>_</em></strong>___</td>
+</tr>
+<tr>
+<td>run_id</td>
+<td><strong><em>_</em></strong>___</td>
+<td><strong><em>_</em></strong>___</td>
+</tr>
+<tr>
+<td>CSV 完整路径</td>
+<td><strong><em>_</em></strong>___</td>
+<td><strong><em>_</em></strong>___</td>
+</tr>
+<tr>
+<td>input.record_count / CSV 行数</td>
+<td><strong><em>_</em> / </strong>___</td>
+<td><strong><em>_</em> / </strong>___</td>
+</tr>
+<tr>
+<td>Header 顺序 / Scientific_status</td>
+<td><strong><em>_</em></strong>___</td>
+<td><strong><em>_</em></strong>___</td>
+</tr>
+<tr>
+<td>CSV SHA-256</td>
+<td><strong><em>_</em></strong>___</td>
+<td><strong><em>_</em></strong>___</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="checklist.html">打开本版可打印清单</a> · <a download="复核清单.pdf" href="复核清单.pdf">下载本版一页 A4 清单</a></p>
+<h2 id="transfer">可选　把远程 CSV 取回这台电脑</h2>
+<p>在<strong>接收文件的 Windows 电脑</strong>上操作。准备要取回的那一次 CSV 的远程完整路径、它在源端的 SHA-256 和你平时使用的 SSH 目标。在一个可写的本地接收目录中打开 PowerShell，执行下面整段命令。命令使用已配置的 OpenSSH 客户端及现代 <code>scp</code> 默认的 SFTP 传输方式。<a href="https://man.openbsd.org/scp.1">OpenSSH 手册</a></p>
+<div class="code-panel"><button aria-live="polite" class="copy" type="button">复制命令</button><pre><code class="language-powershell">&amp; {
+    $target = Read-Host '输入平时使用的 SSH 目标'
+    $remoteCsv = Read-Host '粘贴远程主机上本次运行的 CSV 完整路径'
+    $parent = ($remoteCsv -split '/')[-2]
+    $dest = Join-Path (Get-Location) ($parent + '-inc_results.csv')
+    if (Test-Path -LiteralPath $dest) { throw '目标文件已存在，请换一个空目录再执行。' }
+    $source = '{0}:{1}' -f $target, $remoteCsv
+    scp $source $dest
+    if ($LASTEXITCODE -ne 0) { throw '传输未完成，请检查 SSH 目标和 CSV 路径。' }
+    $stream = [System.IO.File]::Open($dest, 'Open', 'Read', 'ReadWrite')
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        'SHA-256 = ' + ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '')
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+}
+</code></pre></div>
+<p>取回的文件名带有远程运行目录名。对照源文件的 SHA-256，两边应逐位相同，字母大小写可以忽略。</p></main></div>
+<script>
+document.querySelectorAll('.copy').forEach(button=>button.addEventListener('click',async()=>{
+ const text=button.parentElement.querySelector('code').textContent;
+ let copied=false;
+ try{await navigator.clipboard.writeText(text);copied=true}catch{}
+ if(!copied){let t=document.createElement('textarea');t.value=text;t.setAttribute('aria-label','命令');t.style.position='fixed';t.style.left='-9999px';document.body.append(t);t.select();try{copied=document.execCommand('copy')}catch{}t.remove();button.focus()}
+ button.textContent=copied?'已复制':'请选择命令文本复制';setTimeout(()=>button.textContent='复制命令',2200);
+}));
+const entries=Array.from(document.querySelectorAll('main h2'));const activate=()=>{
+ let selected=entries[0];for(const h of entries){if(h.getBoundingClientRect().top<=120)selected=h}
+ for(const a of document.querySelectorAll('nav a'))a.classList.toggle('active',a.hash==='#'+selected.id)
+};window.addEventListener('scroll',activate,{passive:true});activate();
+</script></body></html>

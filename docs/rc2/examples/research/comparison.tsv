@@ -1,0 +1,3 @@
+row_index	record_id	length_bp	stage1_probability	rc2_gate	research_gate	stage2_newly_scored	rc2_labels	research_labels	gate_changed	labels_changed
+0	test_frag_000000001	889	0.515999972820282	1	1	0	IncFIA;IncFIB;IncFII	Inc Unclassified	0	1
+1	test_frag_000000002	901	0.34599998593330383	0	1	1	Inc Unclassified	Inc Unclassified	1	0
