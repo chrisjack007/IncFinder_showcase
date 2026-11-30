@@ -28,6 +28,8 @@ Read down the rows in execution order. The first column names the stage and the 
 
 [**dist.1 installation and usage tutorials**](docs/guides/v0.5.0rc2-dist.1/README.md) · Windows, native Linux and Docker.
 
+[Original rc2 illustrated guide](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.en.html) · [dist.1 illustrated guide](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [dist.1 manual checks](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/) · [Earlier launcher source](candidates/README.md)
+
 The example runs on **CPU**. Official model files total **27.36 GB**. Allow **60 GB** of free space on the model drive for initial setup. Your Hugging Face account needs access to both the NTv3 weights and the base implementation for the first download. If you already have verified weights, choose **4 · Config → models** and select that directory. [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model)
 
 <!-- dist-table-en -->

@@ -1,0 +1,4 @@
+input_dir = "mixed"
+results_dir = "project-results"
+stage1 = 0.3
+stage2_file = "thresholds.tsv"

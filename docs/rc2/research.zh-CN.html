@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>两级阈值对照 · IncFinder</title><style>html{color-scheme:light}*{box-sizing:border-box}body{max-width:1220px;margin:0 auto;padding:36px 5vw 66px;background:#fff;color:#202832;font:17px/1.65 Inter,'Segoe UI','Microsoft YaHei',sans-serif}a{color:#14568c;text-underline-offset:.18em;overflow-wrap:anywhere}h1,h2,h3{line-height:1.32;letter-spacing:-.018em;color:#152635}h1{font-size:2.13rem;margin:.2rem 0 1rem}h2{font-size:1.55rem;border-top:1px solid #d6e0e7;padding-top:1rem;margin-top:2.1rem}h3{font-size:1.18rem;margin-top:1.55rem}img{max-width:100%;height:auto;display:block;margin:.7rem auto 1.5rem}pre{overflow:auto;background:#f3f6f8;padding:12px 16px;border-radius:5px;line-height:1.45}code{font: .92em/1.5 'Cascadia Mono',Consolas,monospace;overflow-wrap:anywhere}pre code{overflow-wrap:normal}table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.48}td,th{text-align:left;border-bottom:1px solid #d7e0e6;padding:.5rem .6rem;vertical-align:top}th{background:#edf3f6}td:first-child{overflow-wrap:anywhere}details{margin:.8rem 0;padding:.55rem .85rem;border:1px solid #c9d7e1;border-radius:4px}summary{cursor:pointer;font-weight:650;color:#184363}details[open]>summary{margin-bottom:1rem}.scroll{overflow-x:auto;width:100%}p{margin:.8em 0}@media(max-width:650px){body{padding:20px 16px;font-size:16px}h1{font-size:1.65rem}td,th{min-width:88px}}body{overflow-wrap:anywhere}.code-panel{position:relative}.copy-command{position:absolute;z-index:1;right:8px;top:7px;background:#233c4d;color:#e4f2ff;border:1px solid #638393;border-radius:4px;cursor:pointer;font:600 12px/1.6 Inter,'Segoe UI',sans-serif;padding:1px 8px}.code-panel .commands{padding-right:68px}.commands code{color:#dcf8e8}.commands{background:#112332;border-left:5px solid #36b38d;color:#eef6fa;line-height:1.55;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere}.commands code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.commands .c,.commands .c1{color:#a9c6ca;font-style:italic}.commands .nb,.commands .k,.commands .kd,.commands .kc,.commands .nv{color:#7ee7c5;font-weight:600}.commands .s1,.commands .s2,.commands .s,.commands .sd{color:#ffdc9a}.commands .o,.commands .p{color:#cde1ff}.commands .mi{color:#e7baf9}kbd{background:#183649;color:#c9f2dd;border-radius:4px;padding:.22em .55em;font:600 1em Consolas,monospace}p:has(>img){margin-bottom:.25rem}p:has(>img)+p:has(>em){font-size:.93rem;color:#475865;margin-top:.2rem;margin-bottom:1.4rem}img{margin-bottom:0}details>h3{margin-top:2.3rem}</style><style>
+body{max-width:none;padding:0;margin:0;color:#203340;font:16px/1.52 'Segoe UI','Microsoft YaHei',sans-serif;background:white}.doc-top{height:54px;border-bottom:1px solid #d6e1e3;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1380px)/2 + 22px));gap:18px}.brand{font-size:20px;color:#133f43;font-weight:750;letter-spacing:-.6px}.brand span{font-weight:450;letter-spacing:0;color:#53666d;font-size:13px;margin-left:7px}.doc-top a,.rail a,.toc a,.mobile a{text-decoration:none}.langlink{color:#18595e;font-size:14px}.grid{max-width:1380px;margin:auto;display:grid;grid-template-columns:192px minmax(0,1fr) 179px;gap:32px;padding:0 24px}.rail,.toc{position:sticky;top:12px;align-self:start;padding:28px 0 16px;font-size:14px;max-height:95vh;overflow:auto}.rail a,.toc a{display:block;padding:6px 10px;color:#3c525b}.rail a.active{border-left:3px solid #167363;background:#eaf5f0;color:#11584b;font-weight:650}.toc{padding-top:32px}.toc a{padding:4px 3px}.toc b{font-weight:650;font-size:13px;color:#4a5c64}.reader{padding:27px 0 62px;min-width:0}.reader h1{font-size:clamp(1.65rem,2.25vw,2.25rem);margin:0 0 .42em;color:#123d40}.reader h2{margin:1.6em 0 .5em;font-size:1.37rem;border-top:1px solid #d6e2de;padding-top:.72em}.reader h3{font-size:1.11rem;margin:1.4em 0 .3em}.reader p{margin:.57em 0 .84em}.reader a,.doc-top a{color:#116353}.reader table{font-size:.91rem;margin:.36em 0 .63em}.reader th{background:#edf4f1;color:#26443d}.reader th,.reader td{padding:.42rem .62rem}.reader .commands{background:#142c2d;border-left-color:#42ae81}.reader .code-panel{margin:.6rem 0}.reader .commands{margin:0}.reader img{border:1px solid #d9e3df;border-radius:3px}.mobile{display:none}.foot{border-top:1px solid #d8e3df;margin-top:2.2em;padding-top:1em;font-size:.9em}.run-switch{display:flex;gap:4px;margin:.65rem 0 .8rem;border-bottom:1px solid #c4d3cd}.run-switch a{padding:.42em .76em;color:#425955;text-decoration:none;border-bottom:3px solid transparent;font-weight:600;font-size:.92rem}.run-switch a[aria-selected=true]{color:#135647;border-color:#177459;background:#eff7f2}.run-panel h2{margin:.35rem 0;border:0;padding:0;font-size:1.12rem}.run-panel .scroll{margin:.48em 0}.reader [id]{scroll-margin-top:15px}code{font-family:'Cascadia Mono',Consolas,'Microsoft YaHei',monospace}.reader details>summary{color:#155a4f}.reader .scroll{overscroll-behavior-inline:contain}.doc-top a:focus-visible,aside a:focus-visible,.run-switch a:focus-visible,.reader button:focus-visible{outline:3px solid #9c6110;outline-offset:2px}
+@media(max-width:1080px){.grid{grid-template-columns:180px minmax(0,1fr);gap:22px}.toc{display:none}}
+@media(max-width:720px){.grid{display:block;padding:0 15px}.rail{display:none}.reader{padding:16px 0 38px}.doc-top{height:46px;padding:0 15px}.mobile{display:block;border:0;border-bottom:1px solid #d8e3df;border-radius:0;padding:6px 15px;margin:0;font-size:14px}.mobile nav{display:flex;gap:10px 18px;flex-wrap:wrap;padding:6px 0}.reader table th,.reader table td{min-width:0;padding:4px 7px}.reader table{font-size:.83rem}.reader .commands{font-size:.89rem}.run-switch a{padding:.34rem .55rem}.reader h1{font-size:1.55rem}.reader h2{font-size:1.18rem}}
+@media print{.rail,.toc,.doc-top,.mobile,.run-switch,.copy-command,.foot{display:none}.grid{display:block}.reader{padding:0}.run-panel[hidden]{display:block}a{color:inherit}}
+</style></head><body><header class="doc-top"><a class="brand" href="guide.zh-CN.html">IncFinder <span>0.5.0rc2</span></a><a class="langlink" href="research.en.html" lang="en">English</a></header><details class="mobile"><summary>文档目录</summary><nav><a href="guide.zh-CN.html">使用入口</a><a href="script.zh-CN.html">脚本控制</a><a href="cli.zh-CN.html">原生命令</a><a href="downloads.zh-CN.html">下载与安装</a><a href="usage.zh-CN.html">命令与结果</a><a aria-current="page" class="active" href="research.zh-CN.html">两级阈值对照</a><a href="benchmark.zh-CN.html">硬件与性能基准</a><a href="tutorial.zh-CN.html">完整实拍</a></nav><strong>本页目录</strong><nav><a href="#tune-both">用一条命令设置两级阈值</a><a href="#file-batch">默认输入、指定文件与目录批处理</a><a href="#project-policy">用一份配置处理整批文件</a><a href="#study-output">找到输入、实际参数和报告</a></nav></details><div class="grid"><aside class="rail"><nav aria-label="文档导航"><a href="guide.zh-CN.html">使用入口</a><a href="script.zh-CN.html">脚本控制</a><a href="cli.zh-CN.html">原生命令</a><a href="downloads.zh-CN.html">下载与安装</a><a href="usage.zh-CN.html">命令与结果</a><a aria-current="page" class="active" href="research.zh-CN.html">两级阈值对照</a><a href="benchmark.zh-CN.html">硬件与性能基准</a><a href="tutorial.zh-CN.html">完整实拍</a></nav></aside><main class="reader" id="main-content"><h1>对照两级预测阈值</h1>
+<p>本地候选版 <code>0.5.0rc2+research.1</code> 使用同一份 DNA 编码和冻结的双层森林做对照。每个输入文件都产生一份 rc2 默认设置结果（第一级 0.5，第二级逐类 ct）及一份按研究阈值计算的结果。</p>
+<p><a download="" href="candidate/incfinder-research-kit.zip">Linux 研究安装包</a> · <a href="downloads.zh-CN.html#research-install">安装与首次设置</a></p>
+<a id="tune-both"></a>
+<h2>用一条命令设置两级阈值</h2>
+<div class="code-panel"><button aria-label="复制本组命令及注释" class="copy-command" data-copied="已复制" type="button">复制</button><pre class="commands"><code class="language-bash">incfinder<span class="w"> </span>research<span class="w"> </span>input/reads.fasta<span class="w"> </span>-o<span class="w"> </span>results/trial<span class="w"> </span>--stage1<span class="w"> </span><span class="m">0</span>.3<span class="w"> </span>--stage2<span class="w"> </span><span class="m">0</span>.5<span class="w">  </span><span class="c1"># 将第一级门控设为 0.3，第二级 21 类阈值统一设为 0.5。</span>
+</code></pre></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>记录</th>
+<th>第一级概率</th>
+<th>门控（默认 → 研究）</th>
+<th>默认分型</th>
+<th>研究分型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>test_frag_000000001</td>
+<td>0.516</td>
+<td>通过 → 通过</td>
+<td>IncFIA;IncFIB;IncFII</td>
+<td>Inc Unclassified</td>
+</tr>
+<tr>
+<td>test_frag_000000002</td>
+<td>0.346</td>
+<td>未通过 → 通过</td>
+<td>Inc Unclassified</td>
+<td>Inc Unclassified</td>
+</tr>
+</tbody>
+</table></div>
+<p>表中第一级概率保留三位小数。第二条在默认侧缺少全部 21 个第二级概率。放宽门控后，它的特征实际进入第二级森林，得到的 21 个概率均未达到 0.5。第一条始终通过门控，标签变化来自第二级阈值。</p>
+<p>打开 <code>results/trial/file-0001/research/comparison.tsv</code>，或同目录的 <code>comparison.xlsx</code>。工作簿 Comparison 表按行比较判定，Thresholds 表列出两侧实际使用的逐类阈值。</p>
+<p><a download="" href="examples/research/comparison.tsv">样例对照 TSV</a> · <a download="" href="examples/research/comparison.xlsx">样例对照工作簿</a> · <a href="data/research-probabilities.tsv">21 类完整概率对照</a></p>
+<details>
+<summary>查看实际工作簿中的判定表和阈值表</summary>
+<p><a href="media/research-workbook-comparison.png"><img alt="Comparison 工作表" decoding="async" height="395" loading="lazy" src="media/research-workbook-comparison.png" width="1366"/></a></p>
+<p>Comparison 工作表的 G3 为 1，表示第二条记录实际新增了第二级森林评分。H3、I3 分别显示该条在两种设置下的最终标签。</p>
+<p><a href="media/research-workbook-thresholds.png"><img alt="Thresholds 工作表" decoding="async" height="395" loading="lazy" src="media/research-workbook-thresholds.png" width="1366"/></a></p>
+<p>Thresholds 工作表第 5 行给出统一阈值示例中的 IncFIB。D5 是冻结值 0.43，E5 是研究值 0.5。此工作簿的全部 21 个研究阈值都是 0.5。</p>
+</details>
+<a id="file-batch"></a>
+<h2>默认输入、指定文件与目录批处理</h2>
+<div class="code-panel"><button aria-label="复制本组命令及注释" class="copy-command" data-copied="已复制" type="button">复制</button><pre class="commands"><code class="language-bash">incfinder<span class="w"> </span>research<span class="w">  </span><span class="c1"># 默认读取当前目录下的 input/，在 results/ 下新建 run-… 目录。</span>
+</code></pre></div>
+<div class="code-panel"><button aria-label="复制本组命令及注释" class="copy-command" data-copied="已复制" type="button">复制</button><pre class="commands"><code class="language-bash">incfinder<span class="w"> </span>research<span class="w"> </span>mixed<span class="w"> </span>-o<span class="w"> </span>results/mixed-run<span class="w">  </span><span class="c1"># 将目录中的独立 FASTA 和 FASTQ 文件组成一批，写入指定的新目录。</span>
+</code></pre></div>
+<p>安装包的 mixed/ 用 FASTA 和压缩 FASTQ 分别保存同一组公开记录，可用来核对两种格式的兼容性。程序按文件分别计算，行号在每个文件内从头编号。一个文件可以包含同格式的多条记录，将两种格式拼进一个文件会在输入校验时报错。</p>
+<a id="project-policy"></a>
+<h2>用一份配置处理整批文件</h2>
+<p>在项目目录的 study.toml 中保存以下设置。配置内相对路径从该文件所在目录起算，命令行显式传入的相对输入和输出路径从当前工作目录起算。</p>
+<div class="code-panel"><button aria-label="复制 TOML 配置和注释" class="copy-command" data-copied="已复制" type="button">复制</button><pre class="commands"><code class="language-toml"><span class="n">input_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"mixed"</span><span class="w">  </span><span class="c1"># 逐个读取此目录下的输入文件。</span>
+<span class="n">results_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"project-results"</span><span class="w">  </span><span class="c1"># 每个批次在此根目录下新建 run 目录。</span>
+<span class="n">stage1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.3</span><span class="w">  </span><span class="c1"># 第一级概率达到 0.3 即进入第二级。</span>
+<span class="n">stage2_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"thresholds.tsv"</span><span class="w">  </span><span class="c1"># 按冻结的类别顺序读取 21 个第二级阈值。</span>
+</code></pre></div>
+<p><a download="" href="examples/research/study.toml">study.toml</a> · <a download="" href="examples/research/thresholds.tsv">调节前的阈值表</a> · <a download="" href="examples/research/thresholds-edited.tsv">实拍调节后的阈值表</a></p>
+<p>阈值表四列依次为 model_key、label_order（0–20）、label_name、threshold。只改最后一列。实拍中将 IncFIB 从 0.43 改为 0.50，其余类别沿用 ct。若各类共用数值，可将 stage2_file 整行换成 <code>stage2 = 0.5</code>。要使用默认逐类阈值则写 <code>stage2 = "ct"</code>。</p>
+<div class="code-panel"><button aria-label="复制本组命令及注释" class="copy-command" data-copied="已复制" type="button">复制</button><pre class="commands"><code class="language-bash">incfinder<span class="w"> </span>research<span class="w"> </span>--config<span class="w"> </span>study.toml<span class="w">  </span><span class="c1"># 用同一门控和同一张逐类阈值表处理目录中的两个文件。</span>
+</code></pre></div>
+<p>命令行显式阈值优先于 TOML 的对应项。显式传入 <code>--stage2</code> 会替换整组已配置阈值。TOML 中第二级只选一种写法。两级均按“大于或等于”判定。两级阈值均省略时，两侧都使用 0.5 和 ct。</p>
+<a id="study-output"></a>
+<h2>找到输入、实际参数和报告</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>批次内路径</th>
+<th>如何阅读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>batch_summary.json</code></td>
+<td>逐文件记录状态、输入路径与摘要、file 编号及运行 ID。失败时可定位停止处理的文件。</td>
+</tr>
+<tr>
+<td><code>policy.json</code></td>
+<td>本批使用的第一级门控、第二级模式及按类别排列的完整数值。</td>
+</tr>
+<tr>
+<td><code>file-0001/reference/</code></td>
+<td>默认设置的 CSV、Excel、概率数组、DNA 特征矩阵及可校验的 run_summary.json。</td>
+</tr>
+<tr>
+<td><code>file-0001/research/</code></td>
+<td>包含 comparison.tsv、comparison.xlsx、thresholds.tsv、probabilities.npz 和 summary.json。新放行的记录有第二级森林新算的概率，未通过的记录以 NaN 记。</td>
+</tr>
+</tbody>
+</table></div>
+<p>本次混合目录实拍中每批实际读取的文件　<code>reads.fasta</code>, <code>reads.fastq.gz</code>.</p>
+<p><a href="tutorial.zh-CN.html#research-gallery">查看安装、目录树与调参前后实拍</a> · <a href="data/research-validation.json">运行编号与验证口径</a> · <a href="data/research-runs.tsv">逐文件运行回执</a></p>
+<p>公开 FASTA 另用已签名 rc2 独立运行。候选版在默认设置下复现了两级概率、缺失位置、门控和最终标签。此次对照验证实现行为，调整后的阈值预测准确度需另行评估。</p>
+<p><a href="data/linux-candidate-runs.json">原生 Linux 配对运行与报告核对</a></p><footer class="foot"><a href="research.zh-CN.md">Markdown 版本</a></footer></main><aside class="toc"><b>本页目录</b><nav><a href="#tune-both">用一条命令设置两级阈值</a><a href="#file-batch">默认输入、指定文件与目录批处理</a><a href="#project-policy">用一份配置处理整批文件</a><a href="#study-output">找到输入、实际参数和报告</a></nav></aside></div><script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-command');if(!b)return;const text=b.parentElement.querySelector('pre code').textContent;let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(_){const box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.append(box);box.select();ok=document.execCommand('copy');box.remove()}if(ok){const old=b.textContent;b.textContent=b.dataset.copied;setTimeout(()=>b.textContent=old,1000)}},false);</script></body></html>

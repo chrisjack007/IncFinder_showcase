@@ -1,0 +1,2516 @@
+{
+  "download": {
+    "en": [
+      {
+        "title": "Save the Linux Bash script",
+        "explanation": "In Chrome on the review workstation, select the launcher and the FASTA. The last image shows both saved files in the actual destination directory.",
+        "shots": [
+          {
+            "file": "linux-en-downloads-before.png",
+            "caption": "Destination before download"
+          },
+          {
+            "file": "linux-en-choose-download.png",
+            "caption": "Select the download link"
+          },
+          {
+            "file": "linux-en-downloads-saved.png",
+            "caption": "Destination after download"
+          }
+        ]
+      },
+      {
+        "title": "Save the Windows Docker launcher",
+        "explanation": "In Chrome on the review workstation, select the launcher and the FASTA. The last image shows both saved files in the actual destination directory.",
+        "shots": [
+          {
+            "file": "docker-en-downloads-before.png",
+            "caption": "Destination before download"
+          },
+          {
+            "file": "docker-en-choose-download.png",
+            "caption": "Select the download link"
+          },
+          {
+            "file": "docker-en-downloads-saved.png",
+            "caption": "Destination after download"
+          }
+        ]
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "保存 Linux Bash 脚本",
+        "explanation": "在审阅工作站的 Chrome 中点击启动脚本和 FASTA。末图为实际保存目录，可见两个下载文件。",
+        "shots": [
+          {
+            "file": "linux-zh-CN-downloads-before.png",
+            "caption": "下载前的保存目录"
+          },
+          {
+            "file": "linux-zh-CN-choose-download.png",
+            "caption": "点击下载入口"
+          },
+          {
+            "file": "linux-zh-CN-downloads-saved.png",
+            "caption": "下载后的保存目录"
+          }
+        ]
+      },
+      {
+        "title": "保存 Windows Docker 启动器",
+        "explanation": "在审阅工作站的 Chrome 中点击启动脚本和 FASTA。末图为实际保存目录，可见两个下载文件。",
+        "shots": [
+          {
+            "file": "docker-zh-CN-downloads-before.png",
+            "caption": "下载前的保存目录"
+          },
+          {
+            "file": "docker-zh-CN-choose-download.png",
+            "caption": "点击下载入口"
+          },
+          {
+            "file": "docker-zh-CN-downloads-saved.png",
+            "caption": "下载后的保存目录"
+          }
+        ]
+      }
+    ]
+  },
+  "linux-cli-fresh": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "for path in env models conda-packages hub incfinder-0.5.0rc2; do test ! -e \"$path\" || exit 3; done; tree -a -L 1 input results",
+        "note": "Inspect the starting directory",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-en-01-state-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "Download and save the files",
+        "command": "curl -fsSL --retry 2 --max-time 180 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$RC2_URL/$PACKAGE\" && for f in SHA256SUMS SHA256SUMS.sig allowed_signers; do curl -fsSL --retry 2 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$RC2_URL/$f\" || exit; done",
+        "note": "Download and save the files",
+        "shell": "bash",
+        "explanation": "curl reports the local filenames and the body bytes received. The launcher and the signed software archive are separate downloads.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-en-02-download-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "704750d6c54a5a9724d47507880132f05cd175ee89e165c874b6fb04d20868dc"
+      },
+      {
+        "title": "Verify the release or models",
+        "command": "printf \"%s  %s\\n\" cc80bd39c4e9a7eb1d0ba223c37b72786b625e322e2e27f3013e08ab7662c20e SHA256SUMS | sha256sum -c - && ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS && awk -v p=\"$PACKAGE\" '$2==p || $2==\"*\"p' SHA256SUMS | sha256sum -c - && tar -xzf \"$PACKAGE\"",
+        "note": "Verify the release or models",
+        "shell": "bash",
+        "explanation": "Check the filenames and OK or signature verification output before using the downloaded file. For a release archive, the command also checks the signed manifest.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-en-03-verify-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "76816bd21ebfaf0b45075dc458b76e3a23141f7c7b7a122a19ff8974b292f43b"
+      },
+      {
+        "title": "Create the locked environment",
+        "command": "CONDA_OVERRIDE_CUDA=\"\" \"$CONDA_EXE\" create -y --override-channels -c conda-forge -p \"$ENV_PREFIX\" --file incfinder-0.5.0rc2/environments/linux-64.lock",
+        "note": "Create the locked environment",
+        "shell": "bash",
+        "explanation": "Conda lists the packages from the Linux lock and reports the transaction status. The directory following -p holds this installation.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-en-04-env-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-en-04-env-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-en-04-env-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "50a51f4d992220f256b1f6a26c8a6050313cd9c3cf6c165b9d1febcf208d871e"
+      },
+      {
+        "title": "Install the scientific package",
+        "command": "\"$CONDA_EXE\" install --offline --override-channels -c \"$ENV_PREFIX/../incfinder-0.5.0rc2/dist/channel\" -y -p \"$ENV_PREFIX\" \"$ENV_PREFIX/../incfinder-0.5.0rc2/dist/channel/noarch/incfinder-0.5.0rc2-py_0.conda\"",
+        "note": "Install the scientific package",
+        "shell": "bash",
+        "explanation": "Conda installs the IncFinder package from the signed archive’s local channel into the selected environment. Read the build and transaction status in the output.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-05-package-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-05-package-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-05-package-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "87c4f7bb6b50eaf8dd38ea516d3d5c82466810fb74f3aec0102c094f877f3a31"
+      },
+      {
+        "title": "Verify or prepare models",
+        "command": "incfinder models install --model-dir $WORK/models --download-rf --download-ntv3",
+        "note": "Verify or prepare models",
+        "shell": "bash",
+        "explanation": "The model installer reports the files it found, transferred or verified. The --model-dir argument points to the installed model tree, including the encoder and the two forests.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-06d-models-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-06d-models-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-06d-models-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "73c662c5e700c2f31f31000d8ecd79c7da900b5d9b1dcd905c93ca63cf0d8289"
+      },
+      {
+        "title": "Verify the release or models",
+        "command": "incfinder models verify --model-dir $WORK/models",
+        "note": "Verify the release or models",
+        "shell": "bash",
+        "explanation": "The IncFinder verification output identifies the model directory and the result of checking its contents against the release manifest.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-07-verify-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-07-verify-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-07-verify-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "92008f13fa528a1ea1ba395715d1ea82151f2736e4bb6eb798c25a5b3eeddb41"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "incfinder predict $WORK/incfinder-0.5.0rc2/examples/sample.fasta -o results/run-01 --allow-encoder-drift",
+        "note": "Run the prediction",
+        "shell": "bash",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-08-run-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-08-run-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-08-run-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "e06a2fda6c4db75d2ad7afc7b2b8fae73be39e15fc83f817b38ee19b9ecdf92a"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree -L 2 ../linux-cli-fresh-en/models results && cat results/run-*/inc_results.csv",
+        "note": "Open the result directory",
+        "shell": "bash",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-11-reports-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-11-reports-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-en-11-reports-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "06b5df10f819006af4902f5337b3bca57b8fcf67478a352e1e7f554bf9c58ef0"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "for path in env models conda-packages hub incfinder-0.5.0rc2; do test ! -e \"$path\" || exit 3; done; tree -a -L 1 input results",
+        "note": "查看操作前的目录",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-zh-CN-01-state-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "下载并保存文件",
+        "command": "curl -fsSL --retry 2 --max-time 180 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$RC2_URL/$PACKAGE\" && for f in SHA256SUMS SHA256SUMS.sig allowed_signers; do curl -fsSL --retry 2 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$RC2_URL/$f\" || exit; done",
+        "note": "下载并保存文件",
+        "shell": "bash",
+        "explanation": "curl 给出保存的文件名和接收的文件字节数。启动脚本和签名软件包分两步下载。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-zh-CN-02-download-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "704750d6c54a5a9724d47507880132f05cd175ee89e165c874b6fb04d20868dc"
+      },
+      {
+        "title": "核对发行或模型身份",
+        "command": "printf \"%s  %s\\n\" cc80bd39c4e9a7eb1d0ba223c37b72786b625e322e2e27f3013e08ab7662c20e SHA256SUMS | sha256sum -c - && ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS && awk -v p=\"$PACKAGE\" '$2==p || $2==\"*\"p' SHA256SUMS | sha256sum -c - && tar -xzf \"$PACKAGE\"",
+        "note": "核对发行或模型身份",
+        "shell": "bash",
+        "explanation": "使用下载文件前，先核对文件名及 OK 或验签输出。发行包还需核对清单的签名。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-zh-CN-03-verify-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "76816bd21ebfaf0b45075dc458b76e3a23141f7c7b7a122a19ff8974b292f43b"
+      },
+      {
+        "title": "创建锁定的环境",
+        "command": "CONDA_OVERRIDE_CUDA=\"\" \"$CONDA_EXE\" create -y --override-channels -c conda-forge -p \"$ENV_PREFIX\" --file incfinder-0.5.0rc2/environments/linux-64.lock",
+        "note": "创建锁定的环境",
+        "shell": "bash",
+        "explanation": "Conda 列出 Linux 锁文件中的依赖与事务执行状态。-p 后的路径是本次环境目录。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-zh-CN-04-env-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-zh-CN-04-env-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-en-zh-CN-04-env-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "50a51f4d992220f256b1f6a26c8a6050313cd9c3cf6c165b9d1febcf208d871e"
+      },
+      {
+        "title": "安装科研程序包",
+        "command": "\"$CONDA_EXE\" install --offline --override-channels -c \"$ENV_PREFIX/../incfinder-0.5.0rc2/dist/channel\" -y -p \"$ENV_PREFIX\" \"$ENV_PREFIX/../incfinder-0.5.0rc2/dist/channel/noarch/incfinder-0.5.0rc2-py_0.conda\"",
+        "note": "安装科研程序包",
+        "shell": "bash",
+        "explanation": "Conda 从签名发行包内的本地频道将 IncFinder 装入选定环境。输出可核对构建版本及事务状态。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-05-package-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-05-package-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-05-package-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "87c4f7bb6b50eaf8dd38ea516d3d5c82466810fb74f3aec0102c094f877f3a31"
+      },
+      {
+        "title": "校验或准备模型",
+        "command": "incfinder models install --model-dir $WORK/models --download-rf --download-ntv3",
+        "note": "校验或准备模型",
+        "shell": "bash",
+        "explanation": "模型安装器列出找到、下载和校验的文件。--model-dir 指向安装后的模型树，其中包含编码模型和两级森林。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-06d-models-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-06d-models-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-06d-models-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "73c662c5e700c2f31f31000d8ecd79c7da900b5d9b1dcd905c93ca63cf0d8289"
+      },
+      {
+        "title": "核对发行或模型身份",
+        "command": "incfinder models verify --model-dir $WORK/models",
+        "note": "核对发行或模型身份",
+        "shell": "bash",
+        "explanation": "IncFinder 的模型检查输出标明所选模型目录，以及与发行清单逐件比对的结果。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-07-verify-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-07-verify-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-07-verify-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "92008f13fa528a1ea1ba395715d1ea82151f2736e4bb6eb798c25a5b3eeddb41"
+      },
+      {
+        "title": "运行预测",
+        "command": "incfinder predict $WORK/incfinder-0.5.0rc2/examples/sample.fasta -o results/run-01 --allow-encoder-drift",
+        "note": "运行预测",
+        "shell": "bash",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-08-run-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-08-run-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-08-run-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "e06a2fda6c4db75d2ad7afc7b2b8fae73be39e15fc83f817b38ee19b9ecdf92a"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree -L 2 ../linux-cli-fresh-en/models results && cat results/run-*/inc_results.csv",
+        "note": "打开结果目录",
+        "shell": "bash",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-11-reports-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-11-reports-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-fresh-linux-cli-fresh-continue2-zh-CN-11-reports-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "06b5df10f819006af4902f5337b3bca57b8fcf67478a352e1e7f554bf9c58ef0"
+      }
+    ]
+  },
+  "linux-cli-reuse": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "tree -a -L 1 input results",
+        "note": "Inspect the starting directory",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-01-state-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "Check the installed version",
+        "command": "command -v incfinder && incfinder version",
+        "note": "Check the installed version",
+        "shell": "bash",
+        "explanation": "The version line identifies the IncFinder program actually run. When shown, the executable path or image ID identifies the installation that supplied it.",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-02-version-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "6c223c5213ef7185273b38dc4ac4980b2b237dd720e5ed712f0428ecbdc49cb0"
+      },
+      {
+        "title": "Place the previously downloaded input",
+        "command": "cp /var/tmp/incfinder-local-guide/assets/reads.fasta input/reads.fasta && sha256sum input/reads.fasta",
+        "note": "Place the previously downloaded input",
+        "shell": "bash",
+        "explanation": "This command copies an example already saved on this device into input/reads.fasta and prints its digest. The download section shows how to obtain the original file.",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-03-input-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "36ce3ccc957c3357473fc805b5f441cb0108e430b367c36e1dee1114e4b5ef59"
+      },
+      {
+        "title": "Verify the release or models",
+        "command": "incfinder models verify --model-dir \"$INCFINDER_MODEL_DIR\"",
+        "note": "Verify the release or models",
+        "shell": "bash",
+        "explanation": "The IncFinder verification output identifies the model directory and the result of checking its contents against the release manifest.",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-04-verify-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-04-verify-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-04-verify-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "d9e65bacbc07ec4b7806c7b8e6044a65ca4b02230304139af619e59470d45b88"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "incfinder predict input/reads.fasta -o results/run-01 --allow-encoder-drift",
+        "note": "Run the prediction",
+        "shell": "bash",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-05-run-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-05-run-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-05-run-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "852abfbc3e0e3dafbffa851c394990cf99672a9863e09d21ccdcfbd6c4375f97"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "ls -lh results/run-01/{inc_results.csv,inc_predictions.xlsx,probabilities.npz,run_summary.json} && cat results/run-01/inc_results.csv",
+        "note": "Open the result directory",
+        "shell": "bash",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-en-06-reports-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "d4bc7c672952b56c06babb172a278608ba8dde6d4139ec07e586ecd7f5b1ecc8"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "tree -a -L 1 input results",
+        "note": "查看操作前的目录",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-01-state-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "核对程序版本",
+        "command": "command -v incfinder && incfinder version",
+        "note": "核对程序版本",
+        "shell": "bash",
+        "explanation": "版本行标明实际运行的 IncFinder 版本。若同时显示可执行文件路径或镜像 ID，可据此定位本次安装。",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-02-version-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "6c223c5213ef7185273b38dc4ac4980b2b237dd720e5ed712f0428ecbdc49cb0"
+      },
+      {
+        "title": "放置已下载的输入文件",
+        "command": "cp /var/tmp/incfinder-local-guide/assets/reads.fasta input/reads.fasta && sha256sum input/reads.fasta",
+        "note": "放置已下载的输入文件",
+        "shell": "bash",
+        "explanation": "本次将设备上已保存的样例复制到 input/reads.fasta，并打印摘要。“下载启动脚本和样例”一节演示如何取得原件。",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-03-input-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "36ce3ccc957c3357473fc805b5f441cb0108e430b367c36e1dee1114e4b5ef59"
+      },
+      {
+        "title": "核对发行或模型身份",
+        "command": "incfinder models verify --model-dir \"$INCFINDER_MODEL_DIR\"",
+        "note": "核对发行或模型身份",
+        "shell": "bash",
+        "explanation": "IncFinder 的模型检查输出标明所选模型目录，以及与发行清单逐件比对的结果。",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-04-verify-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-04-verify-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-04-verify-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "d9e65bacbc07ec4b7806c7b8e6044a65ca4b02230304139af619e59470d45b88"
+      },
+      {
+        "title": "运行预测",
+        "command": "incfinder predict input/reads.fasta -o results/run-01 --allow-encoder-drift",
+        "note": "运行预测",
+        "shell": "bash",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-05-run-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-05-run-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-05-run-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "852abfbc3e0e3dafbffa851c394990cf99672a9863e09d21ccdcfbd6c4375f97"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "ls -lh results/run-01/{inc_results.csv,inc_predictions.xlsx,probabilities.npz,run_summary.json} && cat results/run-01/inc_results.csv",
+        "note": "打开结果目录",
+        "shell": "bash",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-linux-cli-reuse-linux-cli-reuse-r2-zh-CN-06-reports-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "d4bc7c672952b56c06babb172a278608ba8dde6d4139ec07e586ecd7f5b1ecc8"
+      }
+    ]
+  },
+  "linux-script-fresh": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "tree -a -L 1 input results; test ! -e \"$STORE\"",
+        "note": "Inspect the starting directory",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-01-before-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "Download and save the files",
+        "command": "curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o \"$ENTRY\" \"$SOURCE/launchers/$ENTRY\" && curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && curl -fLsS -o SHA256SUMS \"$SOURCE/launchers/SHA256SUMS\"",
+        "note": "Download and save the files",
+        "shell": "bash",
+        "explanation": "curl reports the local filenames and the body bytes received. The launcher and the signed software archive are separate downloads.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-03-download-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "fd91eebaac3a56a89656bb9bc45678014d3522379e72c1ae6f765be6a170247e"
+      },
+      {
+        "title": "Verify download integrity",
+        "command": "awk -v f=\"$ENTRY\" '$2==f' SHA256SUMS | sha256sum -c - && sha256sum input/reads.fasta && tree -a -L 2 -I logs .",
+        "note": "Verify download integrity",
+        "shell": "bash",
+        "explanation": "A checksum line associates a digest or OK with one local filename. Compare against the checksum list for the selected launcher language.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-04-check-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "80b2999b4275d944c0ff485c5e4e48ae0f3cacb87292240fa61ff24f6d76d8c7"
+      },
+      {
+        "title": "Read the installation plan",
+        "command": "bash \"$ENTRY\" $OPT plan && test ! -e \"$STORE\"",
+        "note": "Read the installation plan",
+        "shell": "bash",
+        "explanation": "Each row lists a component, its anticipated action and location. The launcher checks the model contents during install.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-05-plan-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "2c40aea0d66e1db94f2d60e8ddd8a01ccc9b9685a870d291c1ec1a5ffb25f2e0"
+      },
+      {
+        "title": "First installation: create the Conda environment",
+        "command": "bash \"$ENTRY\" $OPT install",
+        "note": "First installation: create the Conda environment",
+        "shell": "bash",
+        "explanation": "The launcher began creating the locked Conda environment in this first attempt. A later download stopped the command. The final screen and exit code document that interruption.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-06-install-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-06-install-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-06-install-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "a027ee2e62d7fbf24267f378f88f31beb63317d72440f9dec052e41e32c635e1"
+      },
+      {
+        "title": "Install and run the demo",
+        "command": "bash incfinder-start.sh install",
+        "note": "Install and run the demo",
+        "shell": "bash",
+        "explanation": "The launcher prints the signed environment or image identity, model directory and demo report directory in its installation summary.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-06i-install-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-06i-install-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-06i-install-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "33fafda09fc010327b8ce05b297f7ec466fffd879bedf774cbd8fdd51494823d"
+      },
+      {
+        "title": "Set the results directory",
+        "command": "bash incfinder-start.sh config results $WORK/results",
+        "note": "Set the results directory",
+        "shell": "bash",
+        "explanation": "The launcher saves this host results root. The next run creates its own directory beneath it.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-08-output-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "ea44deb0cda7016434e56f8aa3d1acc1a657666ede5a1d4b8bfb213fa833537e"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "bash incfinder-start.sh run $WORK/input/reads.fasta",
+        "note": "Run the prediction",
+        "shell": "bash",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-09-run-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-09-run-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-09-run-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "67368a92d70e69a94aca0bedf7f8b81074699821e4bd497863bd341b34cb2064"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree -a -L 2 start/v0.5.0rc2/linux results && cat results/run-*/inc_results.csv",
+        "note": "Open the result directory",
+        "shell": "bash",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-11-reports-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-11-reports-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-en-11-reports-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "3167044225d4a313dd031c682b8719e3500f612ac9ae053dea07d1dbbc5b3424"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "tree -a -L 1 input results; test ! -e \"$STORE\"",
+        "note": "查看操作前的目录",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-01-before-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "下载并保存文件",
+        "command": "curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o \"$ENTRY\" \"$SOURCE/launchers/$ENTRY\" && curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && curl -fLsS -o SHA256SUMS \"$SOURCE/launchers/SHA256SUMS\"",
+        "note": "下载并保存文件",
+        "shell": "bash",
+        "explanation": "curl 给出保存的文件名和接收的文件字节数。启动脚本和签名软件包分两步下载。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-03-download-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "fd91eebaac3a56a89656bb9bc45678014d3522379e72c1ae6f765be6a170247e"
+      },
+      {
+        "title": "核验下载文件",
+        "command": "awk -v f=\"$ENTRY\" '$2==f' SHA256SUMS | sha256sum -c - && sha256sum input/reads.fasta && tree -a -L 2 -I logs .",
+        "note": "核验下载文件",
+        "shell": "bash",
+        "explanation": "校验行把摘要或 OK 与一个本地文件名对应起来。请使用与当前语言启动器配套的校验清单。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-04-check-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "80b2999b4275d944c0ff485c5e4e48ae0f3cacb87292240fa61ff24f6d76d8c7"
+      },
+      {
+        "title": "查看安装预检",
+        "command": "bash \"$ENTRY\" $OPT plan && test ! -e \"$STORE\"",
+        "note": "查看安装预检",
+        "shell": "bash",
+        "explanation": "启动器逐行列出组件、预计操作及实际位置。完整模型校验在 install 时运行。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-05-plan-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "2c40aea0d66e1db94f2d60e8ddd8a01ccc9b9685a870d291c1ec1a5ffb25f2e0"
+      },
+      {
+        "title": "首次安装时创建 Conda 环境",
+        "command": "bash \"$ENTRY\" $OPT install",
+        "note": "首次安装时创建 Conda 环境",
+        "shell": "bash",
+        "explanation": "这是启动器从空状态创建锁定 Conda 环境的首次尝试。后续下载中断，末屏和退出码记录了这次中断。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-06-install-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-06-install-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-06-install-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "a027ee2e62d7fbf24267f378f88f31beb63317d72440f9dec052e41e32c635e1"
+      },
+      {
+        "title": "安装并试跑",
+        "command": "bash incfinder-start.sh install",
+        "note": "安装并试跑",
+        "shell": "bash",
+        "explanation": "启动器的安装摘要列出签名环境或镜像标识、模型目录和随包试跑的报告位置。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-06i-install-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-06i-install-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-06i-install-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "33fafda09fc010327b8ce05b297f7ec466fffd879bedf774cbd8fdd51494823d"
+      },
+      {
+        "title": "指定结果目录",
+        "command": "bash incfinder-start.sh config results $WORK/results",
+        "note": "指定结果目录",
+        "shell": "bash",
+        "explanation": "启动器保存这里指定的宿主机结果根目录，下次运行会在其中新建独立目录。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-08-output-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "ea44deb0cda7016434e56f8aa3d1acc1a657666ede5a1d4b8bfb213fa833537e"
+      },
+      {
+        "title": "运行预测",
+        "command": "bash incfinder-start.sh run $WORK/input/reads.fasta",
+        "note": "运行预测",
+        "shell": "bash",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-09-run-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-09-run-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-09-run-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "67368a92d70e69a94aca0bedf7f8b81074699821e4bd497863bd341b34cb2064"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree -a -L 2 start/v0.5.0rc2/linux results && cat results/run-*/inc_results.csv",
+        "note": "打开结果目录",
+        "shell": "bash",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-11-reports-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-11-reports-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-script-fresh-linux-script-fresh-en2-zh-CN-11-reports-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "3167044225d4a313dd031c682b8719e3500f612ac9ae053dea07d1dbbc5b3424"
+      }
+    ]
+  },
+  "linux-script-reuse": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "tree -a -L 1 input results; test ! -e \"$STORE\"",
+        "note": "Inspect the starting directory",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-01-before-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "Download and save the files",
+        "command": "curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o \"$ENTRY\" \"$SOURCE/launchers/$ENTRY\" && curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && curl -fLsS -o SHA256SUMS \"$SOURCE/launchers/SHA256SUMS\"",
+        "note": "Download and save the files",
+        "shell": "bash",
+        "explanation": "curl reports the local filenames and the body bytes received. The launcher and the signed software archive are separate downloads.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-03-download-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "fd91eebaac3a56a89656bb9bc45678014d3522379e72c1ae6f765be6a170247e"
+      },
+      {
+        "title": "Verify download integrity",
+        "command": "awk -v f=\"$ENTRY\" '$2==f' SHA256SUMS | sha256sum -c - && sha256sum input/reads.fasta && tree -a -L 2 -I logs .",
+        "note": "Verify download integrity",
+        "shell": "bash",
+        "explanation": "A checksum line associates a digest or OK with one local filename. Compare against the checksum list for the selected launcher language.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-04-check-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "80b2999b4275d944c0ff485c5e4e48ae0f3cacb87292240fa61ff24f6d76d8c7"
+      },
+      {
+        "title": "Read the installation plan",
+        "command": "bash \"$ENTRY\" $OPT plan && test ! -e \"$STORE\"",
+        "note": "Read the installation plan",
+        "shell": "bash",
+        "explanation": "Each row lists a component, its anticipated action and location. The launcher checks the model contents during install.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-05-plan-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "aac855e41542ca156bc429adf461f0a9ed70a75a1e1072d148e5705d14326b15"
+      },
+      {
+        "title": "Install and run the demo",
+        "command": "bash \"$ENTRY\" $OPT install",
+        "note": "Install and run the demo",
+        "shell": "bash",
+        "explanation": "The launcher prints the signed environment or image identity, model directory and demo report directory in its installation summary.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-06-install-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-06-install-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-06-install-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "49494b02776a91b8d9e6260427f559b630d07c559086b6738ccb75f37518c07c"
+      },
+      {
+        "title": "Inspect the installed files",
+        "command": "tree -L 4 \"$STORE\"",
+        "note": "Inspect the installed files",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-07-tree-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "fe19910d3d4195820df40b40f21b0831e3d742f84ce5b5d1558eaf0278c652b2"
+      },
+      {
+        "title": "Set the results directory",
+        "command": "bash \"$ENTRY\" $OPT config results \"$PWD/results\"",
+        "note": "Set the results directory",
+        "shell": "bash",
+        "explanation": "The launcher saves this host results root. The next run creates its own directory beneath it.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-08-output-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "caaedd61763f3b405ee5677bde194f18eb98ca2ab63612b7aec43b02bd4050a1"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "bash \"$ENTRY\" $OPT run \"$PWD/input/reads.fasta\"",
+        "note": "Run the prediction",
+        "shell": "bash",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-09-run-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-09-run-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-09-run-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "137a739990755cfbb26c33f545c86a146c90f46a5d9e6b6467ee4a2d72d1d1fc"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree -a -L 2 results && cat results/run-*/inc_results.csv",
+        "note": "Open the result directory",
+        "shell": "bash",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-10-result-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-10-result-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-en2-en-10-result-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "2b4675c8509dd593d18e919a2afb63d331088cd11619bc71752730fa2fa9ad7b"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "tree -a -L 1 input results; test ! -e \"$STORE\"",
+        "note": "查看操作前的目录",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-01-before-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "44dab3c25eb9eb5aea6654506c80a09ff3805b69c596dfa43641fe12953c3bf7"
+      },
+      {
+        "title": "下载并保存文件",
+        "command": "curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o \"$ENTRY\" \"$SOURCE/launchers/$ENTRY\" && curl -fLsS -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && curl -fLsS -o SHA256SUMS \"$SOURCE/launchers/SHA256SUMS\"",
+        "note": "下载并保存文件",
+        "shell": "bash",
+        "explanation": "curl 给出保存的文件名和接收的文件字节数。启动脚本和签名软件包分两步下载。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-03-download-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "574c887c3599907842897321e6a0c738e89efd92b2b9d2c8dba596012ca0eb29"
+      },
+      {
+        "title": "核验下载文件",
+        "command": "awk -v f=\"$ENTRY\" '$2==f' SHA256SUMS | sha256sum -c - && sha256sum input/reads.fasta && tree -a -L 2 -I logs .",
+        "note": "核验下载文件",
+        "shell": "bash",
+        "explanation": "校验行把摘要或 OK 与一个本地文件名对应起来。请使用与当前语言启动器配套的校验清单。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-04-check-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "f976a42ef87d3a7dedd14d4b61d8f987b78d8086538291f27381ebe5b241295c"
+      },
+      {
+        "title": "查看安装预检",
+        "command": "bash \"$ENTRY\" $OPT plan && test ! -e \"$STORE\"",
+        "note": "查看安装预检",
+        "shell": "bash",
+        "explanation": "启动器逐行列出组件、预计操作及实际位置。完整模型校验在 install 时运行。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-05-plan-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "93724bf39bf707b901f7667daa7158a57402301d03acd2aa8c77097124c26af8"
+      },
+      {
+        "title": "安装并试跑",
+        "command": "bash \"$ENTRY\" $OPT install",
+        "note": "安装并试跑",
+        "shell": "bash",
+        "explanation": "启动器的安装摘要列出签名环境或镜像标识、模型目录和随包试跑的报告位置。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-06-install-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "fe730681f33e302fca61e27ce6039d9f60eb8a1baa699f3cbe8146a245574ce6"
+      },
+      {
+        "title": "查看安装后的文件",
+        "command": "tree -L 4 \"$STORE\"",
+        "note": "查看安装后的文件",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-07-tree-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "8049f3d2e8ea0d6fd7177e95e72d5dcb19ac51131c783f8b8e487bd5634a40da"
+      },
+      {
+        "title": "指定结果目录",
+        "command": "bash \"$ENTRY\" $OPT config results \"$PWD/results\"",
+        "note": "指定结果目录",
+        "shell": "bash",
+        "explanation": "启动器保存这里指定的宿主机结果根目录，下次运行会在其中新建独立目录。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-08-output-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "6f5a6a0f18bb818978b408c39c0b9040483aeaa8a7fef835e4e7694ec5f42dbf"
+      },
+      {
+        "title": "运行预测",
+        "command": "bash \"$ENTRY\" $OPT run \"$PWD/input/reads.fasta\"",
+        "note": "运行预测",
+        "shell": "bash",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-09-run-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "228435e67f2e788a5a260905694530fd5cd2dc0f202e76958dd23f2161435f3d"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree -a -L 2 results && cat results/run-*/inc_results.csv",
+        "note": "打开结果目录",
+        "shell": "bash",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-10-result-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-10-result-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-linux-script-reuse-linux-script-reuse-zh2-zh-CN-10-result-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "7b5fd380c63e6022ad9dac6d73a120aeaf2a9439840525ff4660a851fca9fe85"
+      }
+    ]
+  },
+  "docker-cli-fresh": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "docker version --format \"{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}\" && test -z \"$(docker image ls -aq)\" && test -z \"$(docker volume ls -q)\" && tree -L 1 input results",
+        "note": "Inspect the starting directory",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-01-state-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e90dbfe2cce594d666f466a9251241eb0ce8f2349e8c3b2c49e35f1e122b1b2a"
+      },
+      {
+        "title": "Download and save the files",
+        "command": "for f in \"$PACKAGE\" SHA256SUMS SHA256SUMS.sig allowed_signers; do curl -fsSL --retry 2 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$RELEASE/$f\" || exit; done",
+        "note": "Download and save the files",
+        "shell": "bash",
+        "explanation": "curl reports the local filenames and the body bytes received. The launcher and the signed software archive are separate downloads.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-02-download-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "704750d6c54a5a9724d47507880132f05cd175ee89e165c874b6fb04d20868dc"
+      },
+      {
+        "title": "Verify the release or models",
+        "command": "echo \"cc80bd39c4e9a7eb1d0ba223c37b72786b625e322e2e27f3013e08ab7662c20e  SHA256SUMS\" | sha256sum -c - && ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS && awk -v f=\"$PACKAGE\" '$2==f || $2==\"*\" f' SHA256SUMS | sha256sum -c - && tar -xzf \"$PACKAGE\"",
+        "note": "Verify the release or models",
+        "shell": "bash",
+        "explanation": "Check the filenames and OK or signature verification output before using the downloaded file. For a release archive, the command also checks the signed manifest.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-03-verify-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "76816bd21ebfaf0b45075dc458b76e3a23141f7c7b7a122a19ff8974b292f43b"
+      },
+      {
+        "title": "Download the example input",
+        "command": "curl -fsSL -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && echo \"60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  input/reads.fasta\" | sha256sum -c -",
+        "note": "Download the example input",
+        "shell": "bash",
+        "explanation": "The output names the saved FASTA file and gives the transfer size or checksum. Pass this same host file to the prediction command.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-04-input-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e58e0e3b5d41f56d0b8c2d221da200401c2d148574bf6a3fbc98f304a25c49ea"
+      },
+      {
+        "title": "Load the pinned base image",
+        "command": "docker image load --platform linux/amd64 -i \"$PUBLIC_BASE_ARCHIVE\" && docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}\" \"$BASE\"",
+        "note": "Load the pinned base image",
+        "shell": "bash",
+        "explanation": "Docker prints the loaded image reference and its identity. Match the repository digest to the FROM line in the signed Dockerfile.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-05-base-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "8e2c0744b8777b18db8aa4bd6f5690fe9be95f75978d4debfcf079e8a10c428b"
+      },
+      {
+        "title": "Build the release image",
+        "command": "docker build --platform linux/amd64 -t incfinder:rc2 incfinder-0.5.0rc2",
+        "note": "Build the release image",
+        "shell": "bash",
+        "explanation": "Docker reads the signed Dockerfile and Linux lock, then exports the image under the tag supplied with -t.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-06-build-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-06-build-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-06-build-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "3842139b9f16849d0b07a8d062111451ce57a7e7b28ff76f01ded3ae33ce1b87"
+      },
+      {
+        "title": "Check the installed version",
+        "command": "docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}}\" incfinder:rc2 && docker run --rm --network none incfinder:rc2 version",
+        "note": "Check the installed version",
+        "shell": "bash",
+        "explanation": "The version line identifies the IncFinder program actually run. When shown, the executable path or image ID identifies the installation that supplied it.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-07-version-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "0662e19b792ab19335765a2f8d9896f1c52547e882422ba50cb29b3d8a080d7d"
+      },
+      {
+        "title": "Prepare models",
+        "command": "docker volume create incfinder-models && docker run --rm -v incfinder-models:/store -v incfinder-start-rc2-auth:/auth -e HF_HOME=/auth -e HF_HUB_DISABLE_XET=1 -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 incfinder:rc2 models install --model-dir /store/models --download-rf --download-ntv3",
+        "note": "Prepare models",
+        "shell": "bash",
+        "explanation": "The model installer reports the files it found, transferred or verified. The --model-dir argument points to the installed model tree, including the encoder and the two forests.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-08-model-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-08-model-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-08-model-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "0bba6fdee786550a0b136cf6c8efaea87f3f4efa1eda987b2ec75e6d1d6d049b"
+      },
+      {
+        "title": "Verify the release or models",
+        "command": "docker run --rm --network none -v incfinder-models:/store:ro incfinder:rc2 models verify --model-dir /store/models",
+        "note": "Verify the release or models",
+        "shell": "bash",
+        "explanation": "The IncFinder verification output identifies the model directory and the result of checking its contents against the release manifest.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-09-verify-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-09-verify-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-09-verify-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "d9e65bacbc07ec4b7806c7b8e6044a65ca4b02230304139af619e59470d45b88"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "docker run --rm --network none -v incfinder-models:/store:ro -v \"$PWD/input:/inputs:ro\" -v \"$PWD/results:/results\" -e INCFINDER_RUN_DIR=/tmp/rc2-runs incfinder:rc2 predict /inputs/reads.fasta -o /results/run-01 --model-dir /store/models --allow-encoder-drift",
+        "note": "Run the prediction",
+        "shell": "bash",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-10-predict-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-10-predict-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-10-predict-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "e509cd9fa4019826935389d4e2273b6f2f5c008c8b4dc89b3ebb21dc2504c981"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree -L 2 results && cat results/run-*/inc_results.csv",
+        "note": "Open the result directory",
+        "shell": "bash",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-11-reports-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-11-reports-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-en-11-reports-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "e6c8db90eb0f831a97e972fe5fc6b543ff2b458a9aca8aa55305006550f2ec66"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "docker version --format \"{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}\" && test -z \"$(docker image ls -aq)\" && test -z \"$(docker volume ls -q)\" && tree -L 1 input results",
+        "note": "查看操作前的目录",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-01-state-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e90dbfe2cce594d666f466a9251241eb0ce8f2349e8c3b2c49e35f1e122b1b2a"
+      },
+      {
+        "title": "下载并保存文件",
+        "command": "for f in \"$PACKAGE\" SHA256SUMS SHA256SUMS.sig allowed_signers; do curl -fsSL --retry 2 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$RELEASE/$f\" || exit; done",
+        "note": "下载并保存文件",
+        "shell": "bash",
+        "explanation": "curl 给出保存的文件名和接收的文件字节数。启动脚本和签名软件包分两步下载。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-02-download-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "704750d6c54a5a9724d47507880132f05cd175ee89e165c874b6fb04d20868dc"
+      },
+      {
+        "title": "核对发行或模型身份",
+        "command": "echo \"cc80bd39c4e9a7eb1d0ba223c37b72786b625e322e2e27f3013e08ab7662c20e  SHA256SUMS\" | sha256sum -c - && ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS && awk -v f=\"$PACKAGE\" '$2==f || $2==\"*\" f' SHA256SUMS | sha256sum -c - && tar -xzf \"$PACKAGE\"",
+        "note": "核对发行或模型身份",
+        "shell": "bash",
+        "explanation": "使用下载文件前，先核对文件名及 OK 或验签输出。发行包还需核对清单的签名。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-03-verify-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "76816bd21ebfaf0b45075dc458b76e3a23141f7c7b7a122a19ff8974b292f43b"
+      },
+      {
+        "title": "下载样例输入",
+        "command": "curl -fsSL -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && echo \"60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  input/reads.fasta\" | sha256sum -c -",
+        "note": "下载样例输入",
+        "shell": "bash",
+        "explanation": "输出给出保存后的 FASTA 文件名及传输大小或摘要。预测命令使用这份宿主机文件。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-04-input-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e58e0e3b5d41f56d0b8c2d221da200401c2d148574bf6a3fbc98f304a25c49ea"
+      },
+      {
+        "title": "载入发行版指定的基础镜像",
+        "command": "docker image load --platform linux/amd64 -i \"$PUBLIC_BASE_ARCHIVE\" && docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}\" \"$BASE\"",
+        "note": "载入发行版指定的基础镜像",
+        "shell": "bash",
+        "explanation": "Docker 打印载入的镜像引用和标识。将仓库摘要与签名 Dockerfile 的 FROM 行核对。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-05-base-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "8e2c0744b8777b18db8aa4bd6f5690fe9be95f75978d4debfcf079e8a10c428b"
+      },
+      {
+        "title": "构建发行镜像",
+        "command": "docker build --platform linux/amd64 -t incfinder:rc2 incfinder-0.5.0rc2",
+        "note": "构建发行镜像",
+        "shell": "bash",
+        "explanation": "Docker 读取签名 Dockerfile 和 Linux 锁文件，最后将镜像写入 -t 指定的标签。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-06-build-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-06-build-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-06-build-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "3842139b9f16849d0b07a8d062111451ce57a7e7b28ff76f01ded3ae33ce1b87"
+      },
+      {
+        "title": "核对程序版本",
+        "command": "docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}}\" incfinder:rc2 && docker run --rm --network none incfinder:rc2 version",
+        "note": "核对程序版本",
+        "shell": "bash",
+        "explanation": "版本行标明实际运行的 IncFinder 版本。若同时显示可执行文件路径或镜像 ID，可据此定位本次安装。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-07-version-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "0662e19b792ab19335765a2f8d9896f1c52547e882422ba50cb29b3d8a080d7d"
+      },
+      {
+        "title": "准备模型",
+        "command": "docker volume create incfinder-models && docker run --rm -v incfinder-models:/store -v incfinder-start-rc2-auth:/auth -e HF_HOME=/auth -e HF_HUB_DISABLE_XET=1 -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 incfinder:rc2 models install --model-dir /store/models --download-rf --download-ntv3",
+        "note": "准备模型",
+        "shell": "bash",
+        "explanation": "模型安装器列出找到、下载和校验的文件。--model-dir 指向安装后的模型树，其中包含编码模型和两级森林。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-08-model-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-08-model-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-08-model-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "0bba6fdee786550a0b136cf6c8efaea87f3f4efa1eda987b2ec75e6d1d6d049b"
+      },
+      {
+        "title": "核对发行或模型身份",
+        "command": "docker run --rm --network none -v incfinder-models:/store:ro incfinder:rc2 models verify --model-dir /store/models",
+        "note": "核对发行或模型身份",
+        "shell": "bash",
+        "explanation": "IncFinder 的模型检查输出标明所选模型目录，以及与发行清单逐件比对的结果。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-09-verify-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-09-verify-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-09-verify-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "d9e65bacbc07ec4b7806c7b8e6044a65ca4b02230304139af619e59470d45b88"
+      },
+      {
+        "title": "运行预测",
+        "command": "docker run --rm --network none -v incfinder-models:/store:ro -v \"$PWD/input:/inputs:ro\" -v \"$PWD/results:/results\" -e INCFINDER_RUN_DIR=/tmp/rc2-runs incfinder:rc2 predict /inputs/reads.fasta -o /results/run-01 --model-dir /store/models --allow-encoder-drift",
+        "note": "运行预测",
+        "shell": "bash",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-10-predict-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-10-predict-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-10-predict-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "e509cd9fa4019826935389d4e2273b6f2f5c008c8b4dc89b3ebb21dc2504c981"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree -L 2 results && cat results/run-*/inc_results.csv",
+        "note": "打开结果目录",
+        "shell": "bash",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-11-reports-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-11-reports-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-fresh-docker-cli-fresh-local-en-zh-CN-11-reports-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "e6c8db90eb0f831a97e972fe5fc6b543ff2b458a9aca8aa55305006550f2ec66"
+      }
+    ]
+  },
+  "docker-cli-reuse": {
+    "en": [
+      {
+        "title": "Identify the installed image",
+        "command": "docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}}\" incfinder-ntv3-tsrf:0.5.0rc2",
+        "note": "Identify the installed image",
+        "shell": "powershell",
+        "explanation": "The first field is the immutable image ID. The platform field should identify linux/amd64 on this route.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-01-image-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "02907ec55a9eec86e2b35056f7504056559b1d54ee0e61caba7f5fc0be96b68a"
+      },
+      {
+        "title": "Check the installed version",
+        "command": "docker run --rm --pull=never --network=none sha256:ea40be2c3fca0412a040e5df23f26f323f86a8b905f65fffb6bffd03b36d2fde version",
+        "note": "Check the installed version",
+        "shell": "powershell",
+        "explanation": "The version line identifies the IncFinder program actually run. When shown, the executable path or image ID identifies the installation that supplied it.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-02-version-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "7fd0432dfc953d3c88387054ef970c528f21f7c708285ee787ac444fb5d2116e"
+      },
+      {
+        "title": "Download the example input",
+        "command": "curl.exe -fsSL -o $WORK\\input\\reads.fasta -w \"%{filename_effective} %{size_download} bytes\" http://127.0.0.1:18632/examples/reads.fasta",
+        "note": "Download the example input",
+        "shell": "powershell",
+        "explanation": "The output names the saved FASTA file and gives the transfer size or checksum. Pass this same host file to the prediction command.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-05-input-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "8b42b64a75a7f7f6ca29d9777d54ac8cc10495b78f64b69ed6e3c0d88d505899"
+      },
+      {
+        "title": "Mount the input, model and result volume",
+        "command": "docker create --pull=never --network=none --platform linux/amd64 --mount type=bind,source=$MODEL_DIR,target=/models,readonly --mount type=bind,source=$WORK\\input,target=/inputs,readonly --mount type=volume,target=/results -e INCFINDER_RUN_DIR=/tmp/incfinder-run sha256:ea40be2c3fca0412a040e5df23f26f323f86a8b905f65fffb6bffd03b36d2fde predict /inputs/reads.fasta -o /results/run-01 --model-dir /models --allow-encoder-drift",
+        "note": "Mount the input, model and result volume",
+        "shell": "powershell",
+        "explanation": "docker create returns the new container ID. Its mount arguments identify the read-only input and model paths and the writable results location.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-06-create-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e6ec9e47de9277391d8e6e9aa95ca1c9ca46b02c013d1e708c43538eeafb525b"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "docker start -a d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f",
+        "note": "Run the prediction",
+        "shell": "powershell",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-07-run-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-07-run-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-07-run-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "b71b3b9421c6ed25fca96ab58035916d3f486874362790dc638d2158f56eab52"
+      },
+      {
+        "title": "Read the container exit code",
+        "command": "docker inspect --format {{.State.ExitCode}} d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f",
+        "note": "Read the container exit code",
+        "shell": "powershell",
+        "explanation": "docker inspect prints the exit code of the completed container. Zero means the prediction command completed successfully.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-08-status-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "title": "Export reports to the host",
+        "command": "docker cp d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f:/results/run-01 $WORK\\results\\run-01",
+        "note": "Export reports to the host",
+        "shell": "powershell",
+        "explanation": "docker cp copies the run directory from the container to the host path at the end of the command. Open the CSV and Excel there.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-09-export-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "title": "Release the completed test container",
+        "command": "docker rm -v d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f",
+        "note": "Release the completed test container",
+        "shell": "powershell",
+        "explanation": "Docker prints the removed test container ID. The exported report files remain in the host results directory.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-10-finish-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e6ec9e47de9277391d8e6e9aa95ca1c9ca46b02c013d1e708c43538eeafb525b"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree.com $WORK\\results /A /F",
+        "note": "Open the result directory",
+        "shell": "powershell",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-11-reports-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-11-reports-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-en-11-reports-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "b54ca9e426a227623e7a4756ecba3cf2bf64a91049bd15f62fa72abe7b651606"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "核对已有镜像的身份",
+        "command": "docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}}\" incfinder-ntv3-tsrf:0.5.0rc2",
+        "note": "核对已有镜像的身份",
+        "shell": "powershell",
+        "explanation": "首项是不可变的镜像 ID。这条路线的平台字段应为 linux/amd64。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-01-image-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "02907ec55a9eec86e2b35056f7504056559b1d54ee0e61caba7f5fc0be96b68a"
+      },
+      {
+        "title": "核对程序版本",
+        "command": "docker run --rm --pull=never --network=none sha256:ea40be2c3fca0412a040e5df23f26f323f86a8b905f65fffb6bffd03b36d2fde version",
+        "note": "核对程序版本",
+        "shell": "powershell",
+        "explanation": "版本行标明实际运行的 IncFinder 版本。若同时显示可执行文件路径或镜像 ID，可据此定位本次安装。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-02-version-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "7fd0432dfc953d3c88387054ef970c528f21f7c708285ee787ac444fb5d2116e"
+      },
+      {
+        "title": "下载样例输入",
+        "command": "curl.exe -fsSL -o $WORK\\input\\reads.fasta -w \"%{filename_effective} %{size_download} bytes\" http://127.0.0.1:18632/examples/reads.fasta",
+        "note": "下载样例输入",
+        "shell": "powershell",
+        "explanation": "输出给出保存后的 FASTA 文件名及传输大小或摘要。预测命令使用这份宿主机文件。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-05-input-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "8b42b64a75a7f7f6ca29d9777d54ac8cc10495b78f64b69ed6e3c0d88d505899"
+      },
+      {
+        "title": "挂载输入、模型和结果卷",
+        "command": "docker create --pull=never --network=none --platform linux/amd64 --mount type=bind,source=$MODEL_DIR,target=/models,readonly --mount type=bind,source=$WORK\\input,target=/inputs,readonly --mount type=volume,target=/results -e INCFINDER_RUN_DIR=/tmp/incfinder-run sha256:ea40be2c3fca0412a040e5df23f26f323f86a8b905f65fffb6bffd03b36d2fde predict /inputs/reads.fasta -o /results/run-01 --model-dir /models --allow-encoder-drift",
+        "note": "挂载输入、模型和结果卷",
+        "shell": "powershell",
+        "explanation": "docker create 返回容器 ID。挂载参数分别指出只读输入、只读模型和可写结果位置。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-06-create-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e6ec9e47de9277391d8e6e9aa95ca1c9ca46b02c013d1e708c43538eeafb525b"
+      },
+      {
+        "title": "运行预测",
+        "command": "docker start -a d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f",
+        "note": "运行预测",
+        "shell": "powershell",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-07-run-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-07-run-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-07-run-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "b71b3b9421c6ed25fca96ab58035916d3f486874362790dc638d2158f56eab52"
+      },
+      {
+        "title": "读取容器退出码",
+        "command": "docker inspect --format {{.State.ExitCode}} d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f",
+        "note": "读取容器退出码",
+        "shell": "powershell",
+        "explanation": "docker inspect 打印容器的退出码。0 表示预测命令成功结束。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-08-status-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "title": "将报告导回宿主机",
+        "command": "docker cp d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f:/results/run-01 $WORK\\results\\run-01",
+        "note": "将报告导回宿主机",
+        "shell": "powershell",
+        "explanation": "docker cp 把容器中的运行目录复制到命令末尾的宿主机路径。随后在该目录打开 CSV 和 Excel。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-09-export-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "title": "释放已完成的测试容器",
+        "command": "docker rm -v d5554059c966eb3fefd7e4a939fbdac1e3202168bcad22065fdbd1b779c6d29f",
+        "note": "释放已完成的测试容器",
+        "shell": "powershell",
+        "explanation": "Docker 打印已移除的测试容器 ID。导出的报告保存在宿主机结果目录。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-10-finish-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e6ec9e47de9277391d8e6e9aa95ca1c9ca46b02c013d1e708c43538eeafb525b"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree.com $WORK\\results /A /F",
+        "note": "打开结果目录",
+        "shell": "powershell",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-11-reports-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-11-reports-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-cli-reuse-docker-cli-reuse-en-v2-zh-CN-11-reports-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "b54ca9e426a227623e7a4756ecba3cf2bf64a91049bd15f62fa72abe7b651606"
+      }
+    ]
+  },
+  "docker-script-fresh": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "docker version --format \"{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}\" && test -z \"$(docker image ls -aq)\" && test -z \"$(docker volume ls -q)\" && tree -L 1 input results",
+        "note": "Inspect the starting directory",
+        "shell": "bash",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-01-state-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e90dbfe2cce594d666f466a9251241eb0ce8f2349e8c3b2c49e35f1e122b1b2a"
+      },
+      {
+        "title": "Download and save the files",
+        "command": "for f in \"$ENTRY\" SHA256SUMS; do curl -fsSL --retry 2 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$SOURCE/launchers/$f\" || exit; done",
+        "note": "Download and save the files",
+        "shell": "bash",
+        "explanation": "curl reports the local filenames and the body bytes received. The launcher and the signed software archive are separate downloads.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-02-download-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "317c34b6428fcd6652d0a71382661a07703c016e8f71daa0dcd3e2e207dacd8c"
+      },
+      {
+        "title": "Verify the release or models",
+        "command": "awk -v f=\"$ENTRY\" '$2==f' SHA256SUMS | sha256sum -c -",
+        "note": "Verify the release or models",
+        "shell": "bash",
+        "explanation": "Check the filenames and OK or signature verification output before using the downloaded file. For a release archive, the command also checks the signed manifest.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-03-verify-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "081f09e2e346cf8f9b49c9fc074ec1c1d8f92ec18dee4adc773ac50815a4a90d"
+      },
+      {
+        "title": "Download the example input",
+        "command": "curl -fsSL -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && echo \"60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  input/reads.fasta\" | sha256sum -c -",
+        "note": "Download the example input",
+        "shell": "bash",
+        "explanation": "The output names the saved FASTA file and gives the transfer size or checksum. Pass this same host file to the prediction command.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-04-input-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e58e0e3b5d41f56d0b8c2d221da200401c2d148574bf6a3fbc98f304a25c49ea"
+      },
+      {
+        "title": "Load the pinned base image",
+        "command": "docker image load --platform linux/amd64 -i \"$PUBLIC_BASE_ARCHIVE\" && docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}\" \"$BASE\"",
+        "note": "Load the pinned base image",
+        "shell": "bash",
+        "explanation": "Docker prints the loaded image reference and its identity. Match the repository digest to the FROM line in the signed Dockerfile.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-05-base-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "8e2c0744b8777b18db8aa4bd6f5690fe9be95f75978d4debfcf079e8a10c428b"
+      },
+      {
+        "title": "Read the installation plan",
+        "command": "bash \"$ENTRY\" --docker plan && test ! -e \"$INCFINDER_START_HOME\"",
+        "note": "Read the installation plan",
+        "shell": "bash",
+        "explanation": "Each row lists a component, its anticipated action and location. The launcher checks the model contents during install.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-06-plan-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "5a3404918da2a60bf323011f8a31c172c484a43ceae601d5f422abbc3e3667c1"
+      },
+      {
+        "title": "Install and run the demo",
+        "command": "bash \"$ENTRY\" --docker install",
+        "note": "Install and run the demo",
+        "shell": "bash",
+        "explanation": "The launcher prints the signed environment or image identity, model directory and demo report directory in its installation summary.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-07-install-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-07-install-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-07-install-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "de30e044946d85c8c6c5cf04dcba6046209bcef45b1eb43634ba4046c7f4c238"
+      },
+      {
+        "title": "Set the results directory",
+        "command": "bash \"$ENTRY\" --docker config results \"$PWD/results\"",
+        "note": "Set the results directory",
+        "shell": "bash",
+        "explanation": "The launcher saves this host results root. The next run creates its own directory beneath it.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-08-output-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "183389a835625174aa7c91c68a5ca541b89c3cbb20b2fb18172e9699e3123fb2"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "bash \"$ENTRY\" --docker run \"$PWD/input/reads.fasta\"",
+        "note": "Run the prediction",
+        "shell": "bash",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-09-run-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "b61b1a0c818c357783506264a6aedc28e855889cd708c0a152abc44df4cbd8b6"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree -L 2 results && cat results/run-*/inc_results.csv",
+        "note": "Open the result directory",
+        "shell": "bash",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-11-reports-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-11-reports-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-en-11-reports-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "f9e8d11b710145e5e0da7dcba6088c7d6057304c3b9fd798866573835ce2c9df"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "docker version --format \"{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}\" && test -z \"$(docker image ls -aq)\" && test -z \"$(docker volume ls -q)\" && tree -L 1 input results",
+        "note": "查看操作前的目录",
+        "shell": "bash",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-01-state-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e90dbfe2cce594d666f466a9251241eb0ce8f2349e8c3b2c49e35f1e122b1b2a"
+      },
+      {
+        "title": "下载并保存文件",
+        "command": "for f in \"$ENTRY\" SHA256SUMS; do curl -fsSL --retry 2 -w \"%{filename_effective} %{size_download} bytes\\n\" -O \"$SOURCE/launchers/$f\" || exit; done",
+        "note": "下载并保存文件",
+        "shell": "bash",
+        "explanation": "curl 给出保存的文件名和接收的文件字节数。启动脚本和签名软件包分两步下载。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-02-download-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "317c34b6428fcd6652d0a71382661a07703c016e8f71daa0dcd3e2e207dacd8c"
+      },
+      {
+        "title": "核对发行或模型身份",
+        "command": "awk -v f=\"$ENTRY\" '$2==f' SHA256SUMS | sha256sum -c -",
+        "note": "核对发行或模型身份",
+        "shell": "bash",
+        "explanation": "使用下载文件前，先核对文件名及 OK 或验签输出。发行包还需核对清单的签名。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-03-verify-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "081f09e2e346cf8f9b49c9fc074ec1c1d8f92ec18dee4adc773ac50815a4a90d"
+      },
+      {
+        "title": "下载样例输入",
+        "command": "curl -fsSL -w \"%{filename_effective} %{size_download} bytes\\n\" -o input/reads.fasta \"$SOURCE/examples/reads.fasta\" && echo \"60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  input/reads.fasta\" | sha256sum -c -",
+        "note": "下载样例输入",
+        "shell": "bash",
+        "explanation": "输出给出保存后的 FASTA 文件名及传输大小或摘要。预测命令使用这份宿主机文件。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-04-input-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "e58e0e3b5d41f56d0b8c2d221da200401c2d148574bf6a3fbc98f304a25c49ea"
+      },
+      {
+        "title": "载入发行版指定的基础镜像",
+        "command": "docker image load --platform linux/amd64 -i \"$PUBLIC_BASE_ARCHIVE\" && docker image inspect --format \"{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}\" \"$BASE\"",
+        "note": "载入发行版指定的基础镜像",
+        "shell": "bash",
+        "explanation": "Docker 打印载入的镜像引用和标识。将仓库摘要与签名 Dockerfile 的 FROM 行核对。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-05-base-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "8e2c0744b8777b18db8aa4bd6f5690fe9be95f75978d4debfcf079e8a10c428b"
+      },
+      {
+        "title": "查看安装预检",
+        "command": "bash \"$ENTRY\" --docker plan && test ! -e \"$INCFINDER_START_HOME\"",
+        "note": "查看安装预检",
+        "shell": "bash",
+        "explanation": "启动器逐行列出组件、预计操作及实际位置。完整模型校验在 install 时运行。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-06-plan-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "5a3404918da2a60bf323011f8a31c172c484a43ceae601d5f422abbc3e3667c1"
+      },
+      {
+        "title": "安装并试跑",
+        "command": "bash \"$ENTRY\" --docker install",
+        "note": "安装并试跑",
+        "shell": "bash",
+        "explanation": "启动器的安装摘要列出签名环境或镜像标识、模型目录和随包试跑的报告位置。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-07-install-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-07-install-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-07-install-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "de30e044946d85c8c6c5cf04dcba6046209bcef45b1eb43634ba4046c7f4c238"
+      },
+      {
+        "title": "指定结果目录",
+        "command": "bash \"$ENTRY\" --docker config results \"$PWD/results\"",
+        "note": "指定结果目录",
+        "shell": "bash",
+        "explanation": "启动器保存这里指定的宿主机结果根目录，下次运行会在其中新建独立目录。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-08-output-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "183389a835625174aa7c91c68a5ca541b89c3cbb20b2fb18172e9699e3123fb2"
+      },
+      {
+        "title": "运行预测",
+        "command": "bash \"$ENTRY\" --docker run \"$PWD/input/reads.fasta\"",
+        "note": "运行预测",
+        "shell": "bash",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-09-run-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "b61b1a0c818c357783506264a6aedc28e855889cd708c0a152abc44df4cbd8b6"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree -L 2 results && cat results/run-*/inc_results.csv",
+        "note": "打开结果目录",
+        "shell": "bash",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-11-reports-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-11-reports-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-script-fresh-docker-script-fresh-local-zh-zh-CN-11-reports-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "f9e8d11b710145e5e0da7dcba6088c7d6057304c3b9fd798866573835ce2c9df"
+      }
+    ]
+  },
+  "docker-script-reuse": {
+    "en": [
+      {
+        "title": "Inspect the starting directory",
+        "command": "tree.com /F /A",
+        "note": "Inspect the starting directory",
+        "shell": "powershell",
+        "explanation": "Read the tree from the top down. Its root is the directory named in the command. Compare the input, installation and results entries with the later tree.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-01-before-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "484ad68480257059157dbc13afd373e12b757142ebaea8b2271c25ddd35ed795"
+      },
+      {
+        "title": "Download and save the files",
+        "command": "curl.exe -fsSL -o IncFinder-Start.cmd -w \"%{filename_effective} %{size_download} bytes\" http://127.0.0.1:18632/launchers/IncFinder-Start.cmd",
+        "note": "Download and save the files",
+        "shell": "powershell",
+        "explanation": "curl reports the local filenames and the body bytes received. The launcher and the signed software archive are separate downloads.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-02-download-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "79486e8077e2fa5bbb27e013b227e8234e38f133f6ce11d976133ae88e63cce0"
+      },
+      {
+        "title": "Read the installation plan",
+        "command": "cmd.exe /d /c IncFinder-Start.cmd --docker plan",
+        "note": "Read the installation plan",
+        "shell": "powershell",
+        "explanation": "Each row lists a component, its anticipated action and location. The launcher checks the model contents during install.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-03-plan-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "e48414f10b8ba24b794dff2bf90300d2b71466b7e5cc28f27fb335a68c23db71"
+      },
+      {
+        "title": "Set the results directory",
+        "command": "cmd.exe /d /c IncFinder-Start.cmd --docker config results $WORK\\results",
+        "note": "Set the results directory",
+        "shell": "powershell",
+        "explanation": "The launcher saves this host results root. The next run creates its own directory beneath it.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-04-config-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "de8bf201f14fde2edbcdc0629382f080cfd3ba76727d161dbbe557689a48a7e0"
+      },
+      {
+        "title": "Download the example input",
+        "command": "curl.exe -fsSL -o $WORK\\input\\reads.fasta -w \"%{filename_effective} %{size_download} bytes\" http://127.0.0.1:18632/examples/reads.fasta",
+        "note": "Download the example input",
+        "shell": "powershell",
+        "explanation": "The output names the saved FASTA file and gives the transfer size or checksum. Pass this same host file to the prediction command.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-05-input-single.png",
+            "caption": "Command output"
+          }
+        ],
+        "log_sha256": "a3815b7c3d0f19620dc06506897495df655c7cfb3874a1bb3e5440048ca38e8f"
+      },
+      {
+        "title": "Install and run the demo",
+        "command": "cmd.exe /d /c IncFinder-Start.cmd --docker install",
+        "note": "Install and run the demo",
+        "shell": "powershell",
+        "explanation": "The launcher prints the signed environment or image identity, model directory and demo report directory in its installation summary.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-06-install-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-06-install-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-06-install-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "4830696531ad2be6687c7a5bf175502a965a4fd3c0c5e2472d61001399a321b6"
+      },
+      {
+        "title": "Run the prediction",
+        "command": "cmd.exe /d /c IncFinder-Start.cmd --docker run $WORK\\input\\reads.fasta",
+        "note": "Run the prediction",
+        "shell": "powershell",
+        "explanation": "Use the printed run directory to open inc_results.csv and inc_predictions.xlsx. In the same directory, run_summary.json records the effective threshold mode and both forest cutoffs.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-07-run-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-07-run-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-07-run-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "c728e723912955dfe59b3dcf39531808796f155568a6c17d82331ae088cb08ca"
+      },
+      {
+        "title": "Open the result directory",
+        "command": "tree.com $WORK\\results /A /F",
+        "note": "Open the result directory",
+        "shell": "powershell",
+        "explanation": "Follow the run directory in the tree or listing to the four primary reports. When the CSV is printed, the two rows follow the FASTA input order.",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-11-reports-first.png",
+            "caption": "First full screen"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-11-reports-key.png",
+            "caption": "Key output"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-en-v2-en-11-reports-end.png",
+            "caption": "End of command"
+          }
+        ],
+        "log_sha256": "9a954aae31787c5dc1dda9de3a2bdda9b8832deeaf86cc8b7557729feb89ebf3"
+      }
+    ],
+    "zh-CN": [
+      {
+        "title": "查看操作前的目录",
+        "command": "tree.com /F /A",
+        "note": "查看操作前的目录",
+        "shell": "powershell",
+        "explanation": "从上往下读目录树，根节点就是命令中指定的路径。把输入、安装和结果目录与操作后的树对照。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-01-before-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "484ad68480257059157dbc13afd373e12b757142ebaea8b2271c25ddd35ed795"
+      },
+      {
+        "title": "下载并保存文件",
+        "command": "curl.exe -fsSL -o IncFinder-Start.zh-CN.cmd -w \"%{filename_effective} %{size_download} bytes\" http://127.0.0.1:18632/launchers/IncFinder-Start.zh-CN.cmd",
+        "note": "下载并保存文件",
+        "shell": "powershell",
+        "explanation": "curl 给出保存的文件名和接收的文件字节数。启动脚本和签名软件包分两步下载。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-02-download-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "d666a7d229b46abca44592a2649cef3c7ac87b042d0d59e538a5b4902cf9af11"
+      },
+      {
+        "title": "查看安装预检",
+        "command": "cmd.exe /d /c IncFinder-Start.zh-CN.cmd --docker plan",
+        "note": "查看安装预检",
+        "shell": "powershell",
+        "explanation": "启动器逐行列出组件、预计操作及实际位置。完整模型校验在 install 时运行。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-03-plan-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "d8f33328e17c02b3762de0070868a19bc938aac263677242246f01dd8c7ba5a6"
+      },
+      {
+        "title": "指定结果目录",
+        "command": "cmd.exe /d /c IncFinder-Start.zh-CN.cmd --docker config results $WORK\\results",
+        "note": "指定结果目录",
+        "shell": "powershell",
+        "explanation": "启动器保存这里指定的宿主机结果根目录，下次运行会在其中新建独立目录。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-04-config-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "d6af5a54658a2e2b6352de277e8fbcb0e2faf1daea949f3dee429508669d3d61"
+      },
+      {
+        "title": "下载样例输入",
+        "command": "curl.exe -fsSL -o $WORK\\input\\reads.fasta -w \"%{filename_effective} %{size_download} bytes\" http://127.0.0.1:18632/examples/reads.fasta",
+        "note": "下载样例输入",
+        "shell": "powershell",
+        "explanation": "输出给出保存后的 FASTA 文件名及传输大小或摘要。预测命令使用这份宿主机文件。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-05-input-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "d97dc57a89c98d0b173bf42b28fa8ca07971ac1ca024e8025077e794541e8807"
+      },
+      {
+        "title": "安装并试跑",
+        "command": "cmd.exe /d /c IncFinder-Start.zh-CN.cmd --docker install",
+        "note": "安装并试跑",
+        "shell": "powershell",
+        "explanation": "启动器的安装摘要列出签名环境或镜像标识、模型目录和随包试跑的报告位置。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-06-install-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "9f87d41baaa6773dee2b8ee91804333adc97f9a422f9ee6d68815c43bcab4511"
+      },
+      {
+        "title": "运行预测",
+        "command": "cmd.exe /d /c IncFinder-Start.zh-CN.cmd --docker run $WORK\\input\\reads.fasta",
+        "note": "运行预测",
+        "shell": "powershell",
+        "explanation": "按输出中的运行目录打开 inc_results.csv 和 inc_predictions.xlsx。同目录的 run_summary.json 记录实际阈值模式和两级森林截点。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-07-run-single.png",
+            "caption": "命令输出"
+          }
+        ],
+        "log_sha256": "79673b0b2330cbb00c9628f6b2b94faf4beb34cd07ee702a753cab6de57e690e"
+      },
+      {
+        "title": "打开结果目录",
+        "command": "tree.com $WORK\\results /A /F",
+        "note": "打开结果目录",
+        "shell": "powershell",
+        "explanation": "沿目录树或文件列表找到本次运行的四份主要报告。打印 CSV 时，两行结果依次对应 FASTA 的两条输入。",
+        "shots": [
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-11-reports-first.png",
+            "caption": "首个满屏"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-11-reports-key.png",
+            "caption": "关键信息"
+          },
+          {
+            "file": "device-docker-script-reuse-docker-script-reuse-zh-CN-v2-zh-CN-11-reports-end.png",
+            "caption": "命令结束"
+          }
+        ],
+        "log_sha256": "e6522ba2c64e9363833490199f7162fa4a9b37a33d0419e9dd81800b8ee005c6"
+      }
+    ]
+  }
+}

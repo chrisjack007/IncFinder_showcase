@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>硬件与性能基准 · IncFinder</title><style>html{color-scheme:light}*{box-sizing:border-box}body{max-width:1220px;margin:0 auto;padding:36px 5vw 66px;background:#fff;color:#202832;font:17px/1.65 Inter,'Segoe UI','Microsoft YaHei',sans-serif}a{color:#14568c;text-underline-offset:.18em;overflow-wrap:anywhere}h1,h2,h3{line-height:1.32;letter-spacing:-.018em;color:#152635}h1{font-size:2.13rem;margin:.2rem 0 1rem}h2{font-size:1.55rem;border-top:1px solid #d6e0e7;padding-top:1rem;margin-top:2.1rem}h3{font-size:1.18rem;margin-top:1.55rem}img{max-width:100%;height:auto;display:block;margin:.7rem auto 1.5rem}pre{overflow:auto;background:#f3f6f8;padding:12px 16px;border-radius:5px;line-height:1.45}code{font: .92em/1.5 'Cascadia Mono',Consolas,monospace;overflow-wrap:anywhere}pre code{overflow-wrap:normal}table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.48}td,th{text-align:left;border-bottom:1px solid #d7e0e6;padding:.5rem .6rem;vertical-align:top}th{background:#edf3f6}td:first-child{overflow-wrap:anywhere}details{margin:.8rem 0;padding:.55rem .85rem;border:1px solid #c9d7e1;border-radius:4px}summary{cursor:pointer;font-weight:650;color:#184363}details[open]>summary{margin-bottom:1rem}.scroll{overflow-x:auto;width:100%}p{margin:.8em 0}@media(max-width:650px){body{padding:20px 16px;font-size:16px}h1{font-size:1.65rem}td,th{min-width:88px}}body{overflow-wrap:anywhere}.code-panel{position:relative}.copy-command{position:absolute;z-index:1;right:8px;top:7px;background:#233c4d;color:#e4f2ff;border:1px solid #638393;border-radius:4px;cursor:pointer;font:600 12px/1.6 Inter,'Segoe UI',sans-serif;padding:1px 8px}.code-panel .commands{padding-right:68px}.commands code{color:#dcf8e8}.commands{background:#112332;border-left:5px solid #36b38d;color:#eef6fa;line-height:1.55;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere}.commands code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.commands .c,.commands .c1{color:#a9c6ca;font-style:italic}.commands .nb,.commands .k,.commands .kd,.commands .kc,.commands .nv{color:#7ee7c5;font-weight:600}.commands .s1,.commands .s2,.commands .s,.commands .sd{color:#ffdc9a}.commands .o,.commands .p{color:#cde1ff}.commands .mi{color:#e7baf9}kbd{background:#183649;color:#c9f2dd;border-radius:4px;padding:.22em .55em;font:600 1em Consolas,monospace}p:has(>img){margin-bottom:.25rem}p:has(>img)+p:has(>em){font-size:.93rem;color:#475865;margin-top:.2rem;margin-bottom:1.4rem}img{margin-bottom:0}details>h3{margin-top:2.3rem}</style><style>
+body{max-width:none;padding:0;margin:0;color:#203340;font:16px/1.52 'Segoe UI','Microsoft YaHei',sans-serif;background:white}.doc-top{height:54px;border-bottom:1px solid #d6e1e3;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1380px)/2 + 22px));gap:18px}.brand{font-size:20px;color:#133f43;font-weight:750;letter-spacing:-.6px}.brand span{font-weight:450;letter-spacing:0;color:#53666d;font-size:13px;margin-left:7px}.doc-top a,.rail a,.toc a,.mobile a{text-decoration:none}.langlink{color:#18595e;font-size:14px}.grid{max-width:1380px;margin:auto;display:grid;grid-template-columns:192px minmax(0,1fr) 179px;gap:32px;padding:0 24px}.rail,.toc{position:sticky;top:12px;align-self:start;padding:28px 0 16px;font-size:14px;max-height:95vh;overflow:auto}.rail a,.toc a{display:block;padding:6px 10px;color:#3c525b}.rail a.active{border-left:3px solid #167363;background:#eaf5f0;color:#11584b;font-weight:650}.toc{padding-top:32px}.toc a{padding:4px 3px}.toc b{font-weight:650;font-size:13px;color:#4a5c64}.reader{padding:27px 0 62px;min-width:0}.reader h1{font-size:clamp(1.65rem,2.25vw,2.25rem);margin:0 0 .42em;color:#123d40}.reader h2{margin:1.6em 0 .5em;font-size:1.37rem;border-top:1px solid #d6e2de;padding-top:.72em}.reader h3{font-size:1.11rem;margin:1.4em 0 .3em}.reader p{margin:.57em 0 .84em}.reader a,.doc-top a{color:#116353}.reader table{font-size:.91rem;margin:.36em 0 .63em}.reader th{background:#edf4f1;color:#26443d}.reader th,.reader td{padding:.42rem .62rem}.reader .commands{background:#142c2d;border-left-color:#42ae81}.reader .code-panel{margin:.6rem 0}.reader .commands{margin:0}.reader img{border:1px solid #d9e3df;border-radius:3px}.mobile{display:none}.foot{border-top:1px solid #d8e3df;margin-top:2.2em;padding-top:1em;font-size:.9em}.run-switch{display:flex;gap:4px;margin:.65rem 0 .8rem;border-bottom:1px solid #c4d3cd}.run-switch a{padding:.42em .76em;color:#425955;text-decoration:none;border-bottom:3px solid transparent;font-weight:600;font-size:.92rem}.run-switch a[aria-selected=true]{color:#135647;border-color:#177459;background:#eff7f2}.run-panel h2{margin:.35rem 0;border:0;padding:0;font-size:1.12rem}.run-panel .scroll{margin:.48em 0}.reader [id]{scroll-margin-top:15px}code{font-family:'Cascadia Mono',Consolas,'Microsoft YaHei',monospace}.reader details>summary{color:#155a4f}.reader .scroll{overscroll-behavior-inline:contain}.doc-top a:focus-visible,aside a:focus-visible,.run-switch a:focus-visible,.reader button:focus-visible{outline:3px solid #9c6110;outline-offset:2px}
+@media(max-width:1080px){.grid{grid-template-columns:180px minmax(0,1fr);gap:22px}.toc{display:none}}
+@media(max-width:720px){.grid{display:block;padding:0 15px}.rail{display:none}.reader{padding:16px 0 38px}.doc-top{height:46px;padding:0 15px}.mobile{display:block;border:0;border-bottom:1px solid #d8e3df;border-radius:0;padding:6px 15px;margin:0;font-size:14px}.mobile nav{display:flex;gap:10px 18px;flex-wrap:wrap;padding:6px 0}.reader table th,.reader table td{min-width:0;padding:4px 7px}.reader table{font-size:.83rem}.reader .commands{font-size:.89rem}.run-switch a{padding:.34rem .55rem}.reader h1{font-size:1.55rem}.reader h2{font-size:1.18rem}}
+@media print{.rail,.toc,.doc-top,.mobile,.run-switch,.copy-command,.foot{display:none}.grid{display:block}.reader{padding:0}.run-panel[hidden]{display:block}a{color:inherit}}
+</style></head><body><header class="doc-top"><a class="brand" href="guide.zh-CN.html">IncFinder <span>0.5.0rc2</span></a><a class="langlink" href="benchmark.en.html" lang="en">English</a></header><details class="mobile"><summary>文档目录</summary><nav><a href="guide.zh-CN.html">使用入口</a><a href="script.zh-CN.html">脚本控制</a><a href="cli.zh-CN.html">原生命令</a><a href="downloads.zh-CN.html">下载与安装</a><a href="usage.zh-CN.html">命令与结果</a><a href="research.zh-CN.html">两级阈值对照</a><a aria-current="page" class="active" href="benchmark.zh-CN.html">硬件与性能基准</a><a href="tutorial.zh-CN.html">完整实拍</a></nav><strong>本页目录</strong><nav><a href="#inputs">输入数据</a><a href="#hardware">硬件要求与本次已测配置</a><a href="#protocol">测量方法</a><a href="#performance">分阶段性能与优化优先级</a></nav></details><div class="grid"><aside class="rail"><nav aria-label="文档导航"><a href="guide.zh-CN.html">使用入口</a><a href="script.zh-CN.html">脚本控制</a><a href="cli.zh-CN.html">原生命令</a><a href="downloads.zh-CN.html">下载与安装</a><a href="usage.zh-CN.html">命令与结果</a><a href="research.zh-CN.html">两级阈值对照</a><a aria-current="page" class="active" href="benchmark.zh-CN.html">硬件与性能基准</a><a href="tutorial.zh-CN.html">完整实拍</a></nav></aside><main class="reader" id="main-content"><h1>硬件与性能基准</h1>
+<a id="inputs"></a>
+<h2>输入数据</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>数据集</th>
+<th>条数</th>
+<th>bp</th>
+<th>长度 最小 / 中位 / 最大（bp）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>example2</td>
+<td>2</td>
+<td>1790</td>
+<td>889 / 895.0 / 901</td>
+</tr>
+<tr>
+<td>fixture11</td>
+<td>11</td>
+<td>28087</td>
+<td>212 / 912 / 10000</td>
+</tr>
+<tr>
+<td>stratified1024</td>
+<td>1024</td>
+<td>5001942</td>
+<td>822 / 4502.5 / 9974</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="data/input-profiles.tsv">输入摘要与长度分箱</a> · <a href="data/cohort-1024.tsv">1,024 条记录的来源行号</a></p>
+<a id="hardware"></a>
+<h2>硬件要求与本次已测配置</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>已确认要求</th>
+<th>本次已测配置</th>
+<th>尚未确定的下限或边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原生 Linux 使用 x86-64 和 rc2 锁定 Conda 环境。结果目录应支持程序的原子写入。</td>
+<td>原生 Linux，Ubuntu 22.04.5 LTS。虚拟机报告 Intel Xeon Platinum 8173M，拓扑为 1 插槽、96 核、96 个逻辑 CPU，RAM 总量 912.72 GiB、采样时可用 524.65 GiB。临时工作区为 ext4，虚拟块设备标记为非旋转。</td>
+<td>最少核心数、最低 RAM、不同物理介质的耗时尚未确定。宿主物理磁盘介质未向虚拟机公开。</td>
+</tr>
+<tr>
+<td>WSL2 x86-64 使用发行版自己的 Linux 文件系统。</td>
+<td>Windows 11 build 26200，Core Ultra 9 275HX，宿主 24 核、24 线程，RAM 总量 95.43 GiB、可用 70.85 GiB。Ubuntu 24.04.1 WSL2 可见 24 个逻辑 CPU、RAM 总量 46.77 GiB、可用 45.74 GiB，结果写到 ext4。</td>
+<td>最小 WSL 内存配额和系统盘所需余量随批量及输出格式变化。</td>
+</tr>
+<tr>
+<td>Docker 使用 linux/amd64 引擎，宿主输入可读、结果目录可写。</td>
+<td>Docker Desktop 引擎 29.9.3，容器为 Ubuntu 24.04.5 LTS，可见 24 个逻辑 CPU、RAM 总量 46.77 GiB、可用 44.74 GiB。Windows 宿主系统盘为 Samsung NVMe，实测模型只读挂载，结果从容器 Linux 卷导出。</td>
+<td>最小容器内存配额，以及其他挂载方式的吞吐量尚未确定。</td>
+</tr>
+<tr>
+<td>官方模型需授权，文件约 27.36 GB。首次准备建议模型文件系统预留 60 GB，并另计环境、软件包及结果。</td>
+<td>指南运行均使用已获授权的完整模型。模型校验覆盖文件字节。第二层 RF 整件为 22,864,832,025 字节。</td>
+<td>空间建议针对初次准备。实际临时空间随缓存状态和具体输出变化。</td>
+</tr>
+<tr>
+<td>官方脚本以 CPU 执行。独立 CUDA 实验使用底层 CLI、相同模型、FP32、批大小 1、4 线程、1 个 RF 任务。</td>
+<td>原生 Linux 可见一张 Tesla V100-SXM2 16 GiB，驱动 550.144.03。实验 venv 使用 PyTorch 2.11.0+cu126、CUDA 12.6。Windows 宿主另有 RTX 5070 Ti Laptop，报告 12,227 MiB，未用于 CUDA 对照。</td>
+<td>最低显存、最大批大小及最长可运行输入均尚未测定。训练长度范围 200–10,000 bp。本次 1,024 条覆盖 822–9,974 bp。</td>
+</tr>
+</tbody>
+</table></div>
+<p>总 RAM 表示系统可见容量。运行前的可用内存快照、容器约束和采集时间见硬件记录。预测期间的进程树 PSS 见性能表。<a href="data/hardware.tsv">硬件实测表</a></p>
+<a id="protocol"></a>
+<h2>测量方法</h2>
+<p>官方 Linux 环境使用 CPU。独立 CUDA 环境在同一物理主机上分别测试 CPU 和 GPU。每组包含一次已核实页缓存状态的冷启动和三个新进程热启动。总耗时从进程启动量到退出，进程树 PSS 每 250 ms 采样一次。CUDA 的 allocated、reserved 显存峰值由编码子进程记录。</p>
+<p><img alt="已完成条件的热运行耗时中位数与范围" decoding="async" height="804" loading="lazy" src="media/benchmark-zh-CN.png" width="1255"/></p>
+<p>圆点为三次热运行的中位数，线段覆盖最小值至最大值。横轴为分钟，使用对数刻度。 <a href="data/benchmark-summary.tsv">组内数值与运行编号</a></p>
+<a id="performance"></a>
+<h2>分阶段性能与优化优先级</h2>
+<p>两条记录的耗时表来自原版 rc2 启动器。新版单语实拍另有各自的运行编号和结果校验记录。公开表以路径别名代替涉及机器身份的前缀。 <a href="data/tutorial-runs.tsv">截图对应的运行记录</a></p>
+<h3>两条随包样例</h3>
+<p>每次使用 2 条记录，共 1,790 bp，Stage1 均通过 1 条。菜单 2 复用已就位的依赖与模型，并再次执行完整检查。指定输入的 run 使用保存的 u05 阈值。下表的总时间从提交菜单选择或命令算到返回菜单或终端，包含启动器及 Docker 结果导回。各阶段的秒数来自同次预测摘要。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>操作</th>
+<th>总时长 s</th>
+<th>校验 s</th>
+<th>编码 s</th>
+<th>RF s</th>
+<th>报告 s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WSL2</td>
+<td>Menu 2 · ct</td>
+<td>55.75</td>
+<td>8.71</td>
+<td>5.88</td>
+<td>19.08</td>
+<td>0.33</td>
+</tr>
+<tr>
+<td>WSL2</td>
+<td>run · u05</td>
+<td>35.90</td>
+<td>8.98</td>
+<td>5.13</td>
+<td>20.68</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>原生 Linux</td>
+<td>Menu 2 · ct</td>
+<td>799.22</td>
+<td>165.80</td>
+<td>124.90</td>
+<td>79.02</td>
+<td>1.77</td>
+</tr>
+<tr>
+<td>原生 Linux</td>
+<td>run · u05</td>
+<td>152.83</td>
+<td>86.84</td>
+<td>14.80</td>
+<td>47.34</td>
+<td>0.77</td>
+</tr>
+<tr>
+<td>Docker Desktop</td>
+<td>Menu 2 · ct</td>
+<td>312.23</td>
+<td>79.52</td>
+<td>9.58</td>
+<td>106.02</td>
+<td>0.25</td>
+</tr>
+<tr>
+<td>Docker Desktop</td>
+<td>run · u05</td>
+<td>197.31</td>
+<td>82.68</td>
+<td>7.98</td>
+<td>104.56</td>
+<td>0.20</td>
+</tr>
+</tbody>
+</table></div>
+<p>每行可按运行 ID 找到阈值、输入摘要、实际结果路径、CSV 与工作簿摘要。 <a href="data/launcher-runs.tsv">启动器实测明细</a></p>
+<h3>输入与测量口径</h3>
+<p>11 条冻结样例共 28,087 bp，范围 212–10,000 bp。规模样本从 200,095 条留出记录按长度层比例取最大余数分配名额，层内按固定 SHA-256 键排序，取足后恢复源行顺序。1,024 条共 5,001,942 bp，中位数 4,502.5 bp，范围 822–9,974 bp。513–2,048、2,049–8,192、8,193–10,000 bp 三层分别有 192、668、164 条。源集中 129–512 bp 的 31 条记录按比例取整分到 0 个名额。FASTA 与 1,536 维预计算特征按同一源行抽取。 <a href="data/input-profiles.tsv">输入摘要及分布</a> · <a href="data/cohort-1024.tsv">源行对照</a> · <a href="data/cohort.json">抽样规则与哈希</a></p>
+<p>原生 Linux 上的官方基线使用 rc2 Linux CPU 锁，并设置 PYTHONNOUSERSITE=1。导入的 NumPy 为 2.4.6，已核对锁内全部 95 个包的摘要。每种输入规模的 CPU/GPU 对照使用同一独立 Python 3.12 环境、PyTorch 2.11.0+cu126、同一 V100 主机和同一模型副本。签名 rc2 wheel 安装在独立 venv 内，CUDA 和兼容依赖从本机已核验的前缀只读复用。两种设备使用同一个解释器。原始序列比较固定 FP32、ct、batch=1、threads=4、RF jobs=1，输出 CSV、NPZ、XLSX。签名程序将矩阵乘 TF32 设为关闭、cuDNN TF32 标志设为开启。预计算路径读取冻结特征，跳过 NTv3 编码。1,024 条已存特征上的 cuda 来自上游制备记录，本次该路径由 CPU 运行。</p>
+<p>各条件在共享虚拟机上按组串行执行，CPU 与 GPU 条件各自成组，主机同期负载可能变化。每组使用四个新进程。冷启动前只驱逐专用模型副本的文件页，热启动前将相同文件读入缓存。启动前用 mincore 确认模型页驻留数为零或全部驻留。程序和系统的其他缓存未清空。外部时钟测量预测进程从启动到退出。每 250 ms 读取进程树各成员的 PSS 并求同次采样之和，再取最大值。短时尖峰可能落在采样间隙。GPU 峰值来自实际编码子进程。allocated 记录张量占用的峰值，reserved 记录 PyTorch 缓存分配器保留的峰值。</p>
+<p>11 条样例选用与 rc2 匹配的 expected_rc2.npz，ct 的 Stage1 参考通过数为 4。目录内另有旧版 expected.npz，其通过数为 6，随包样例 README 的统计与旧文件一致。逐次结果均按 rc2 专用文件核对。 <a href="data/frozen-references.json">两个冻结参考的 SHA-256 与门控</a></p>
+<p>原版启动器在原生平台的两条记录基线从数据卷读取模型。冷、热基准均使用原生 ext4 系统卷上核过摘要的模型副本。临时目录失效后，在同一文件系统上重建了模型副本和独立 CUDA 环境。每个输入规模内，CPU 和 GPU 使用同一解释器及逐字节相同的模型。</p>
+<p>1,024 条预计算结果另与已验收的 200,095 条全量 ct 运行按源行配对，已完成 4 次对照，门控最多相差 0 行，最终标签最多相差 0 行。</p>
+<details>
+<summary>复算一次预测的底层 CLI 命令</summary>
+<p>激活希望验证的环境，分别输入 FASTA 和已授权模型目录的路径。重跑冻结特征时填写含 features.json 和 features.npy 的目录。每次运行使用独立输出。官方 CPU 锁使用 cpu，独立 CUDA 环境可以用同一输入分别指定 cpu 和 cuda。</p>
+<div class="code-panel"><button aria-label="复制本组命令及注释" class="copy-command" data-copied="已复制" type="button">复制</button><pre class="commands"><code class="language-bash"><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"FASTA: "</span><span class="w"> </span>input_file<span class="w">  </span><span class="c1"># 从终端读取路径或选项。</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"模型目录： "</span><span class="w"> </span>model_dir<span class="w">  </span><span class="c1"># 从终端读取路径或选项。</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"设备（cpu/cuda）： "</span><span class="w"> </span>device<span class="w">  </span><span class="c1"># 从终端读取路径或选项。</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"预计算特征目录（原始序列按 Enter）： "</span><span class="w"> </span>feature_dir<span class="w">  </span><span class="c1"># 从终端读取路径或选项。</span>
+<span class="nv">output_parent</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/incfinder-bench-XXXXXXXX"</span><span class="k">)</span><span class="w">  </span><span class="c1"># 建立本次复算的输出根目录。</span>
+<span class="nv">feature_args</span><span class="o">=()</span><span class="w">  </span><span class="c1"># 默认使用原始序列输入。</span>
+<span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$feature_dir</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nv">feature_args</span><span class="o">=(</span>--features-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$feature_dir</span><span class="s2">"</span><span class="o">)</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span><span class="w">  </span><span class="c1"># 如已指定特征目录，则使用预计算特征。</span>
+<span class="nv">PYTHONNOUSERSITE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>python<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>incfinder<span class="w"> </span>predict<span class="w"> </span><span class="s2">"</span><span class="nv">$input_file</span><span class="s2">"</span><span class="w"> </span>--model-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$model_dir</span><span class="s2">"</span><span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$output_parent</span><span class="s2">/result"</span><span class="w"> </span>--device<span class="w"> </span><span class="s2">"</span><span class="nv">$device</span><span class="s2">"</span><span class="w"> </span>--threshold-mode<span class="w"> </span>ct<span class="w"> </span>--batch-size<span class="w"> </span><span class="m">1</span><span class="w"> </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span>--jobs<span class="w"> </span><span class="m">1</span><span class="w"> </span>--allow-encoder-drift<span class="w"> </span>--output-formats<span class="w"> </span>csv,npz,xlsx<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">feature_args</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w">  </span><span class="c1"># 在选定设备上运行并写出 CSV、NPZ 和 XLSX。</span>
+</code></pre></div>
+</details>
+<p>逐次表已收齐八组 32 次成功预测。每组有一次冷启动和三次热启动，均可按运行 ID 核对。</p>
+<p><a href="data/benchmark-runs.tsv">逐次测量、缓存状态、峰值与退出码</a></p>
+<p>每组的阶段秒数取三次热运行的中位数，PSS 取一次冷启动和三次热运行中的最大采样峰值。外部总时长还包括启动、检查及交付文件等开销，各列中位数不能直接相加。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>条数</th>
+<th>输入</th>
+<th>环境 / 设备</th>
+<th>冷启动 s</th>
+<th>热中位数 [最小–最大] s</th>
+<th>热校验 / 编码 / RF / 报告 s</th>
+<th>峰值 PSS GiB</th>
+<th>Stage1 通过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>预计算</td>
+<td>release / cpu</td>
+<td>1,369.51</td>
+<td>170.55 [168.02–176.72]</td>
+<td>85.16 / 跳过 / 81.61 / 0.78</td>
+<td>42.34</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>原始序列</td>
+<td>cuda-build / cpu</td>
+<td>1,532.62</td>
+<td>239.55 [232.46–241.25]</td>
+<td>85.30 / 59.24 / 90.52 / 0.83</td>
+<td>42.33</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>原始序列</td>
+<td>cuda-build / cuda</td>
+<td>1,569.74</td>
+<td>197.15 [191.13–198.11]</td>
+<td>85.98 / 14.51 / 89.05 / 0.88</td>
+<td>42.18</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>原始序列</td>
+<td>release / cpu</td>
+<td>1,530.97</td>
+<td>238.74 [231.23–242.89]</td>
+<td>86.20 / 56.80 / 93.27 / 0.79</td>
+<td>42.25</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>预计算</td>
+<td>release / cpu</td>
+<td>1,501.35</td>
+<td>191.86 [190.83–196.22]</td>
+<td>86.18 / 跳过 / 95.08 / 6.54</td>
+<td>42.34</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>原始序列</td>
+<td>cuda-build / cpu</td>
+<td>10,078.99</td>
+<td>8,521.65 [8,170.21–8,680.43]</td>
+<td>85.54 / 8,314.65 / 101.07 / 6.57</td>
+<td>42.10</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>原始序列</td>
+<td>cuda-build / cuda</td>
+<td>1,936.71</td>
+<td>519.50 [518.98–567.55]</td>
+<td>85.83 / 333.85 / 97.53 / 6.70</td>
+<td>42.17</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>原始序列</td>
+<td>release / cpu</td>
+<td>9,909.47</td>
+<td>9,402.41 [8,818.87–9,454.88]</td>
+<td>86.72 / 9,195.61 / 111.13 / 7.74</td>
+<td>42.00</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="data/benchmark-summary.tsv">分组汇总与对应运行 ID</a></p>
+<p>下表取已完成 CUDA 编码子进程的最大峰值，每次运行的字节数见逐次测量表。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>记录数</th>
+<th>已完成 CUDA 次数</th>
+<th>allocated 峰值 GiB</th>
+<th>reserved 峰值 GiB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>4</td>
+<td>2.943</td>
+<td>3.289</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>4</td>
+<td>2.937</td>
+<td>4.012</td>
+</tr>
+</tbody>
+</table></div>
+<p>概率差按两边都有数值的位置计算，Stage2 的 NA 位置变化另外计数。标签列统计至少一个 Inc 判定改变的记录数。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>对照</th>
+<th>记录</th>
+<th>次数</th>
+<th>Stage1 / Stage2 最大绝对概率差</th>
+<th>Stage2 NA 位置变化（最多）</th>
+<th>门控 / 标签变化行（最多）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同环境 CPU / GPU</td>
+<td>11</td>
+<td>4</td>
+<td>0 / 0</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>同环境 CPU / GPU</td>
+<td>1024</td>
+<td>4</td>
+<td>0.0020000041 / 0.0020000339</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>官方 CPU 原始 / 预计算</td>
+<td>11</td>
+<td>4</td>
+<td>0.0020000041 / 0.0040000081</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>官方 CPU 原始 / 预计算</td>
+<td>1024</td>
+<td>4</td>
+<td>0.0020000041 / 0.0020000339</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一条件的重复运行与该组首个运行逐项比较，24 对中有 24 对的概率、NA 位置、门控及最终标签全部一致。</p>
+<p><a href="data/numeric-comparisons.tsv">概率、门控、标签及冻结参考对照</a></p>
+<p>设备对照和原始序列／预计算特征对照中，共有 32 条“运行对 × 输入行”出现差异。逐行表列出从零起算的输入行号、具体类别和两侧运行 ID，同一输入行可能出现在多次对照中。 <a href="data/numeric-differences-by-row.tsv">逐行差异</a></p>
+<h3>先优化哪一段</h3>
+<p>两条样例走用户文件入口时，各平台最耗时的已计时阶段分别为 WSL2 RF 20.68 s, 原生 Linux 校验 86.84 s, Docker Desktop RF 104.56 s。同一份样例在三台运行环境上的主要成本可以不同。这些单次观察适用于表中机器、文件位置与缓存条件。</p>
+<p>11 条官方原始输入的四项阶段热中位数从大到小为 RF 93.27 s &gt; 模型校验 86.20 s &gt; 编码 56.80 s &gt; 报告 0.79 s。</p>
+<p>11 条官方原始序列热运行中位数为 238.74 s，其中编码 56.80 s，约占端到端时间 23.8%。</p>
+<p>同环境 11 条，GPU 与 CPU 的热运行中位数分别为 197.15、239.55 s。CPU 减 GPU 为 42.40 s，速度比 1.22 倍。CPU 和 GPU 吞吐量分别为 0.046 和 0.056 条/s，编码子进程热运行显存中位峰值 allocated 2.94 GiB、reserved 3.29 GiB。</p>
+<p>11 条预计算输入中有 4 条通过 Stage1，进入第二层森林。加载计时覆盖把整件森林读入进程，概率计时覆盖实际传入的行。</p>
+<p>预计算 11 条时，热运行第二层森林加载 67.68 s，首次概率调用 0.12 s，主进程从创建到 Python 的 site 钩子 0.050 s。首次调用处理的记录数、缺页与读取字节见逐次明细。</p>
+<p>1,024 条官方原始输入的四项阶段热中位数从大到小为 编码 9,195.61 s &gt; RF 111.13 s &gt; 模型校验 86.72 s &gt; 报告 7.74 s。</p>
+<p>1,024 条官方原始序列热运行中位数为 9,402.41 s，其中编码 9,195.61 s，约占端到端时间 97.8%。</p>
+<p>同环境 1,024 条，GPU 与 CPU 的热运行中位数分别为 519.50、8,521.65 s。CPU 减 GPU 为 8,002.14 s，速度比 16.40 倍。CPU 和 GPU 吞吐量分别为 0.120 和 1.971 条/s，编码子进程热运行显存中位峰值 allocated 2.94 GiB、reserved 4.01 GiB。</p>
+<p>1,024 条预计算输入中有 209 条通过 Stage1，进入第二层森林。加载计时覆盖把整件森林读入进程，概率计时覆盖实际传入的行。</p>
+<p>预计算 1,024 条时，热运行第二层森林加载 79.23 s，首次概率调用 0.43 s，主进程从创建到 Python 的 site 钩子 0.047 s。首次调用处理的记录数、缺页与读取字节见逐次明细。</p>
+<p>首次准备另计。原生 Linux 原始验收回执中，按公开锁安装 Conda 环境用时 114.23 s，包含两层 RF 在内的 23 个文件下载批次用时 4,465.02 s，随后的模型重组和校验共 816.03 s。这是该次网络及存储条件下的耗时。</p>
+<p>原生 Linux 首次公开安装从模型目录、模型缓存、Hugging Face 缓存和环境目录均为空开始，到模型准备及校验完成，共 7,464.02 s（约 2 小时 4 分）。其中包含授权下载、失败的网络尝试、重试及各步骤间的等待。官方 NTv3 获取回执固定了检查点和实现版本，未单列该传输的秒数。</p>
+<p>Windows 本次从 G: 的 WD Game Drive（USB）逐卷读取第二层的 22 个文件，逐卷和整件校验、写到 C: 的 Samsung NVMe 并刷盘共 362.51 s，随后从文件开头重新计算整件摘要，回读 12.18 s。回读前保留了操作系统文件缓存。模型就位后再次运行可省去这项准备。</p>
+<p><a href="data/setup-times.tsv">首次安装、下载和重组记录</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/ntv3_tsrf/api.py">rc2 阶段计时实现</a></p>
+<p>11 条记录按热运行中位数的实测时间差排序，复用与输入相匹配的已存特征 +68.19 s，同一 CUDA 环境切换到 GPU +42.40 s。正值表示耗时减少。各项有不同的使用前提，不能累加。</p>
+<p>1,024 条记录按热运行中位数的实测时间差排序，复用与输入相匹配的已存特征 +9210.56 s，同一 CUDA 环境切换到 GPU +8002.14 s。正值表示耗时减少。各项有不同的使用前提，不能累加。</p>
+<p><a href="data/optimization-priorities.tsv">同场景耗时差、排序及运行 ID</a></p>
+<p>11 条的官方序列直接编码与已存特征得到相同门控和标签。若下游分析使用概率，仍需考虑 Stage1 和 Stage2 分别达到 0.002 和 0.00400001 的实测最大绝对差。</p>
+<p>1,024 条的同环境 CPU 与 GPU得到相同门控和标签。若下游分析使用概率，仍需考虑 Stage1 和 Stage2 分别达到 0.002 和 0.00200003 的实测最大绝对差。</p>
+<p>1,024 条的官方序列直接编码与已存特征得到相同门控和标签。若下游分析使用概率，仍需考虑 Stage1 和 Stage2 分别达到 0.002 和 0.00200003 的实测最大绝对差。</p>
+<p>发行启动器的命令参数、Linux CPU 环境锁及编码设置均可按版本核对。 <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/2c459af6795eac200a4ccbf45b9537bd2ff792bd/launcher/run.go">启动器参数</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/environments/linux-64.lock">Linux 环境锁</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/ntv3_tsrf/embedding.py">编码精度</a></p><footer class="foot"><a href="benchmark.zh-CN.md">Markdown 版本</a></footer></main><aside class="toc"><b>本页目录</b><nav><a href="#inputs">输入数据</a><a href="#hardware">硬件要求与本次已测配置</a><a href="#protocol">测量方法</a><a href="#performance">分阶段性能与优化优先级</a></nav></aside></div><script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-command');if(!b)return;const text=b.parentElement.querySelector('pre code').textContent;let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(_){const box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.append(box);box.select();ok=document.execCommand('copy');box.remove()}if(ok){const old=b.textContent;b.textContent=b.dataset.copied;setTimeout(()=>b.textContent=old,1000)}},false);</script></body></html>
