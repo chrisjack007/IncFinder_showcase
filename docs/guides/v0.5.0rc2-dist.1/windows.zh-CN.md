@@ -1,257 +1,181 @@
-# IncFinder v0.5.0rc2-dist.1 · Windows 本机
+# Windows 本机首次使用 IncFinder
 
-[选择运行方式](README.zh-CN.md) · [English](windows.en.md)
+[选择其他平台](README.zh-CN.md) · [English](windows.en.md)
 
-在 Windows 上运行官方示例，然后用同一个启动器分析自己的 FASTA 或 FASTQ。发行版 `v0.5.0rc2-dist.1` 搭载 `0.5.0rc2` 引擎，使用 CPU。
+推荐安装版 **v0.5.0rc2-dist.1** 内置 **0.5.0rc2** 引擎，使用 CPU。你会先运行两条官方 FASTA 记录，再分析两条练习 FASTQ 记录，两次都能直接在终端看到各自的 CSV 和 Excel 工作表。
 
-**下载前**，用同一 Hugging Face 账号申请并确认能访问两个受限仓库。完整模型约 27.36 GB，模型所在磁盘建议预留 60 GB，另留软件包和便携运行环境的空间。共享主机还需确认个人配额。发行包会准备预测所用的 Python 环境。首次准备需要网络，登录时只在官方提示中输入令牌。 [NTv3 权重](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [NTv3 基础实现](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [公开 RF 模型](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1)
+**首次下载模型需要本人授权。** 先登录 Hugging Face，用同一账号在两个模型仓库申请访问。确认两处都获准后，准备有读取权限的个人令牌。安装时若出现官方登录提示，在当前终端输入令牌。已有完整模型缓存时，启动器会校验并复用。 [NTv3 权重](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [基础实现](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [个人访问令牌](https://huggingface.co/docs/hub/security-tokens)
 
-下文 `PS>` 是 PowerShell 提示符。启动器菜单里的 `>` 等待输入数字。复制标有 PowerShell 的代码块；终端实录中的 `<…>` 表示你屏幕上的实际路径或运行 ID，粘贴路径时可包含空格。
+**磁盘与网络。** 模型约 27.36 GB，模型所在磁盘建议至少留出 60 GB，另给软件和运行环境留出空间。共享主机还需检查个人配额。首次安装需要访问 GitHub 发行附件和 Hugging Face。
 
-在 Windows PowerShell 中需要能运行系统的 `curl.exe`、`tar.exe`、`certutil.exe` 和 OpenSSH 客户端的 `ssh-keygen.exe`。启动器用 OpenSSH 的 `-Y verify` 功能核验签名。若提示缺少 `ssh-keygen`，请在 Windows“可选功能”中安装或启用 OpenSSH 客户端，然后重新打开 PowerShell。
+使用 Windows 10/11 x86-64 和 64 位 Windows PowerShell 5.1 或 PowerShell 7。系统需提供 curl.exe、tar.exe、certutil.exe 和支持签名验证的 OpenSSH 客户端。启动器会准备预测所用的 Python 环境。
 
-## 1. 下载并核对启动器
+**家目录**是 Windows 为当前账号分配的个人目录。PowerShell 会把 `$HOME` 设为这个目录，建议沿用原值。例如账号 `Lin` 的家目录可能是 `C:\Users\Lin`，下载目录就是 `C:\Users\Lin\IncFinder`。从**任意目录**打开 PowerShell，在同一窗口按顺序复制六个 PowerShell 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。
 
-在可写的空目录打开 Windows PowerShell。执行下方命令，从固定发行标签下载 `incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe`，将它与该发行签名清单中的 SHA-256 比对。出现 SHA-256 OK 后启动。如报错，修复连接或重新取得该附件并校验。 [直接下载启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe) · [官方附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [SHA256SUMS](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS)
+## 1. 首次准备
 
-```powershell
-$launcher = 'incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe'
-$url = 'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe'
-$expected = '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54'
-$downloadArgs = @(
-  '--fail'
-  '--location'
-  '--silent'
-  '--show-error'
-  '--output'
-  $launcher
-  $url
-)
-& curl.exe @downloadArgs
-if ($LASTEXITCODE -ne 0) { throw "curl exit $LASTEXITCODE" }
-$hashOutput = & certutil.exe -hashfile $launcher SHA256
-if ($LASTEXITCODE -ne 0) { throw "certutil exit $LASTEXITCODE" }
-$digests = $hashOutput -replace '\s', ''
-if ($digests -notcontains $expected) { throw "SHA-256 mismatch: $launcher" }
-"SHA-256 OK  $launcher"
-```
-
-```text
-PS> & curl.exe @downloadArgs
-PS> if ($LASTEXITCODE -ne 0) { throw "curl exit $LASTEXITCODE" }
-PS> $hashOutput = & certutil.exe -hashfile $launcher SHA256
-PS> if ($LASTEXITCODE -ne 0) { throw "certutil exit $LASTEXITCODE" }
-PS> $digests = $hashOutput -replace '\s', ''
-PS> if ($digests -notcontains $expected) { throw "SHA-256 mismatch: $launcher" }
-PS> "SHA-256 OK  $launcher"
-SHA-256 OK  incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe
-```
-
-在当前目录启动程序。也可以双击已核对的 .exe。第一屏输入 `1` 选本机，看到主菜单后再选操作。
+在刚打开的 PowerShell 中核对系统、工具和可用空间，并启用 UTF-8 以正确读取含中文的结果路径。命令会把 `$workDir` 设为家目录下的 IncFinder 下载目录，例如 `C:\Users\Lin\IncFinder`，并在需要时创建目录。
 
 ```powershell
-.\incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Open 64-bit PowerShell on Windows x86-64.' }
+Get-Command curl.exe,tar.exe,certutil.exe,ssh-keygen.exe | Out-Null
+$workDir = Join-Path $HOME 'IncFinder'
+[IO.Directory]::CreateDirectory($workDir) | Out-Null
+Get-PSDrive -Name (Get-Item -LiteralPath $workDir).PSDrive.Name | Select-Object Name,Free
+'Windows x86-64: OK'
 ```
 
 ```text
-PS> .\incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe
-运行方式 / Runtime: [1] 本机 Native (default)   [2] Docker   [0] Exit 1
-
-IncFinder v0.5.0rc2-dist.1 · windows
-1 下载 Download   2 安装并试跑 Install + demo   3 使用 Run   4 配置 Config   0 退出 Exit
->
+PS> Get-Command curl.exe,tar.exe,certutil.exe,ssh-keygen.exe | Out-Null
+PS> 'Windows x86-64: OK'
+Windows x86-64: OK
 ```
 
-## 2. 确定模型和结果位置
+看到 `Windows x86-64: OK` 即表示检查成功。`Free` 列以字节为单位显示下载盘的可用空间。
 
-**第一次使用且没有完整模型**：沿用默认配置，直接进入第 3 步，在主菜单选 `2`。启动器会下载运行包、准备便携环境，再将模型下载到默认缓存。菜单 `1 下载` 只预取运行包。
+## 2. 下载并校验启动器
 
-**指定结果位置（可选）**：`4 → 9` 输入自己的可写目录，按 Enter 保存。默认根目录为当前用户家目录下的 `IncFinder/results/v0.5.0rc2-dist.1/windows/`。每次运行会在下面新建一个目录。
+在同一 PowerShell 中下载 Windows 启动器。命令把临时下载路径保存在 `$download`，把最终的程序路径保存在 `$launcher`，例如 `C:\Users\Lin\IncFinder\incfinder-start.exe`。PowerShell 用 `$LASTEXITCODE` 保存 curl.exe 的退出码，`0` 表示下载成功。文件通过发布清单的 SHA-256 校验后才会移到最终位置。 [签发版启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe)
 
-```text
-> 4
-Default / 已保存默认设置: {
-[省略中间输出]
-1 正式模式 ct/0.5 · 2 统一自定义阈值 Uniform · 3 修改单类 Label · 4 导入 Import TSV · 5 导出 Export TSV
-6 批大小 Batch · 7 线程 Threads · 8 并行 Jobs · 9 结果目录 Results · 10 官方模型目录 Models · 11 恢复默认 Reset · 12 对已有结果重新判读 Review
-选择 / Choose: 9
-值或路径 / Value or path: <RESULT_ROOT>
-默认保存 / Save default [Enter], 仅下次 / next run [2]:
-Saved / 已保存: <CONFIG_FILE>
+```powershell
+$launcher = Join-Path $workDir 'incfinder-start.exe'
+$download = Join-Path $workDir 'incfinder-start.download'
+curl.exe --fail --location --silent --show-error --retry 3 `
+  --output $download `
+  'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Launcher download failed.' }
+if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54') {
+  throw 'Launcher SHA-256 mismatch.'
+}
+Move-Item -LiteralPath $download -Destination $launcher -Force
+'Launcher SHA-256: OK'
 ```
 
-**已有完整官方模型（可选）**：`4 → 10` 选择直接包含 `rf/` 和 `ntv3/` 的共同上一级目录。在“默认保存”提示处按 Enter。等待 SHA-256 核验和 `Saved / 已保存`，再回主菜单。
-
 ```text
-> 4
-Default / 已保存默认设置: {
-[省略中间输出]
-1 正式模式 ct/0.5 · 2 统一自定义阈值 Uniform · 3 修改单类 Label · 4 导入 Import TSV · 5 导出 Export TSV
-6 批大小 Batch · 7 线程 Threads · 8 并行 Jobs · 9 结果目录 Results · 10 官方模型目录 Models · 11 恢复默认 Reset · 12 对已有结果重新判读 Review
-选择 / Choose: 10
-值或路径 / Value or path: <MODEL_ROOT>
-默认保存 / Save default [Enter], 仅下次 / next run [2]:
-Verifying official model SHA-256 / 正在核对模型摘要…
-Saved / 已保存: <CONFIG_FILE>
+PS> if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54') {
+>> throw 'Launcher SHA-256 mismatch.'
+>> }
+PS> 'Launcher SHA-256: OK'
+Launcher SHA-256: OK
 ```
 
-若出现 `Official model directory incomplete`，检查所选层级。需要从零下载时，在 `4 → 10` 的值提示输入 `default` 并按 Enter 保存，然后选菜单 `2`。
+出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。
 
-## 3. 运行官方示例，打开本次 CSV
+## 3. 安装并运行官方 FASTA 示例
 
-若尚未登录，先在浏览器中登录 Hugging Face，分别打开权重和基础实现仓库，按页面要求提交访问申请。两个仓库都获准后，在账号设置中准备具备相应读取权限的令牌。主菜单选 `2` 后，如官方登录提示要求令牌，粘贴并按 Enter；输入时不会显示字符。已有有效登录时会直接继续。 [Hugging Face 令牌说明](https://huggingface.co/docs/hub/security-tokens)
+PowerShell 会新建一个专用于官方示例的临时日志文件，把它的完整路径保存在 `$demoLog`。在同一宿主终端执行本步。`install` 会准备软件、校验模型并运行官方 FASTA。请保持窗口打开，等待命令完成。
 
-主菜单选 `2`。首次联网准备时先核对 Hugging Face 访问权限，再取得独立 RF 发行的文件和固定修订的 NTv3 文件。保留窗口，直到看到下面的核验通过行。已验证的缓存可跳过下载。
+```powershell
+$demoLog = (New-TemporaryFile).FullName
+& $launcher install | Tee-Object -FilePath $demoLog
+if ($LASTEXITCODE -ne 0) { throw 'Official example failed.' }
+```
 
 ```text
-IncFinder v0.5.0rc2-dist.1 · windows
-1 下载 Download   2 安装并试跑 Install + demo   3 使用 Run   4 配置 Config   0 退出 Exit
-> 2
-[省略中间输出]
-27.36 GB official model files; allow 60 GB free / 首次模型准备建议预留 60 GB。
-Request access / 官方授权: https://huggingface.co/InstaDeepAI/NTv3_650M_pre
-Enter the token only in the official login prompt / 只在官方登录提示中输入令牌。
-[省略中间输出]
-RF 1/23: stage1.joblib
-[省略中间输出]
-RF 23/23: stage2.joblib.part-022
-[省略中间输出]
-RESULT_DIR	<DEMO_DIR>
-CSV: <DEMO_DIR>\inc_results.csv
-Excel: <DEMO_DIR>\inc_predictions.xlsx
+PS> & $launcher install | Tee-Object -FilePath $demoLog
   test_frag_000000001  →  IncFIA;IncFIB;IncFII
   test_frag_000000002  →  Inc Unclassified
 官方示例核验通过 / Official example verified: 2/2 · windows · CPU · ct
 ```
 
-`2/2` 表示这次的两条示例都与本平台的签名参考相符。启动器核对输入摘要、记录顺序、两层概率和缺失位置、门控、21 类判定及实际 CSV。示例使用 CPU、逐类阈值 `ct`、批大小 1、4 线程和 1 个 RF 作业。第二条 `Inc Unclassified` 是该示例的预期结果。
+看到 `Official example verified: 2/2` 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。
 
-若出现 401 或 403，在官方页面检查当前账号对两个仓库的授权，按官方提示登录。TLS EOF 或连接重置时，检查运行进程的 HTTPS 出口；若失败行指出 `RF …/23`，检查 GitHub 发行附件连接。保留同一缓存，恢复后重新选择菜单 `2`。
+## 4. 查看本次 CSV 和 Excel
 
-### 现在打开第一份结果
-
-从刚才的 `CSV:` 行复制完整路径。在文件资源管理器粘贴 RESULT_DIR 的路径可打开目录，双击 inc_results.csv 查看。另开一个 PowerShell 窗口，粘贴下面的读取函数。函数定义成功后返回提示符。保留这个窗口，后面继续用它检查新的 CSV。
+在当前窗口定义查看结果的函数，并把官方示例的日志交给它。PowerShell 把日志路径传给 `$Log`，把日志各行存入 `$lines`。函数从日志里读取 `CSV:` 和 `Excel:` 后的完整路径，分别存入 `$csv`、`$excel`。它打印 CSV，再用 Windows 自带的 tar.exe 和 XML 读取器读取工作簿的 Inc_result 表，显示 Header、Result 两列。`$book`、`$sheet`、`$table`、`$row` 由函数依次填入工作簿信息、所选表、单元格和当前行。启动器每次都会在默认结果根目录 `$HOME\IncFinder\results\v0.5.0rc2-dist.1\windows\` 下新建子目录。
 
 ```powershell
-function Show-IncFinderCsv {
-  <#
-  .SYNOPSIS
-  读取本次 CSV 和同目录运行摘要。
-  .PARAMETER CsvPath
-  终端 CSV: 行后面的完整路径。
-  .OUTPUTS
-  运行 ID、输入总数、前十行和实际行数。读取失败或行数不符时抛出错误。
-  .EXAMPLE
-  Show-IncFinderCsv -CsvPath $csvPath
-  #>
-  param([Parameter(Mandatory = $true)][string]$CsvPath)
-  $ErrorActionPreference = 'Stop'
-  $folder = Split-Path -LiteralPath $CsvPath
-  $summaryPath = Join-Path $folder 'run_summary.json'
-  $summaryArgs = @{
-    LiteralPath = $summaryPath
-    Encoding = 'UTF8'
-    Raw = $true
+function Show-IncFinderResult([string]$Log) {
+  $lines = Get-Content -LiteralPath $Log
+  $csv = ($lines | Select-String '^CSV: (.+)$').Matches.Groups[1].Value
+  $excel = ($lines | Select-String '^Excel: (.+)$').Matches.Groups[1].Value
+  Get-Item -LiteralPath $csv,$excel -ErrorAction Stop | Out-Null
+  "CSV: $csv"
+  Get-Content -LiteralPath $csv -Encoding UTF8
+  "Excel: $excel"
+  [xml]$book = (tar.exe -xOf $excel xl/workbook.xml) -join ''
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot read the workbook.' }
+  $sheet = $book.workbook.sheets.sheet | Where-Object { $_.name -eq 'Inc_result' }
+  if (-not $sheet) { throw 'Inc_result sheet missing.' }
+  [xml]$table = (tar.exe -xOf $excel "xl/worksheets/sheet$($sheet.sheetId).xml") -join ''
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot read Inc_result.' }
+  'Excel / Inc_result'
+  foreach ($row in $table.worksheet.sheetData.row) {
+    "{0}  {1}" -f $row.c[1].'is'.t, $row.c[2].'is'.t
   }
-  $summary = Get-Content @summaryArgs | ConvertFrom-Json
-  "run_id=$($summary.run_id)"
-  "record_count=$($summary.input.record_count)"
-  "row_index`tHeader`tResult`tScientific_status"
-  [long]$count = 0
-  $csvArgs = @{
-    LiteralPath = $CsvPath
-    Encoding = 'UTF8'
-  }
-  Import-Csv @csvArgs | ForEach-Object {
-    if ($count -lt 10) {
-      "{0}`t{1}`t{2}`t{3}" -f $_.row_index, $_.Header, $_.Result, $_.Scientific_status
-    }
-    $count += 1
-  }
-  if ($count -ne $summary.input.record_count) { throw "Record count mismatch: $CsvPath" }
-  "csv_rows=$count"
 }
+Show-IncFinderResult $demoLog
 ```
 
-执行这两行，按提示粘贴刚复制的 CSV 路径。函数还读取同目录 `run_summary.json`，最多展示前十行，并清点整个 CSV。
+```text
+PS> Show-IncFinderResult $demoLog
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+test_frag_000000001  IncFIA;IncFIB;IncFII
+test_frag_000000002  Inc Unclassified
+```
+
+在 CSV 和 `Excel / Inc_result` 下都应先看到 `test_frag_000000001`，再看到 `test_frag_000000002`。屏幕上打印的两个路径直接指向这次生成的文件。
+
+## 5. 下载并校验练习 FASTQ
+
+在同一 PowerShell 中执行本步。命令将下载目录中 `own-reads.fastq` 的完整路径保存在 `$practiceFile`，下载含两条记录的练习文件并核对 SHA-256。 [练习 FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq)
 
 ```powershell
-$csvPath = Read-Host 'CSV'
-Show-IncFinderCsv -CsvPath $csvPath
+$practiceFile = Join-Path $workDir 'own-reads.fastq'
+curl.exe --fail --location --silent --show-error --retry 3 `
+  --output $practiceFile `
+  'https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
+if ($LASTEXITCODE -ne 0) { throw 'FASTQ download failed.' }
+if ((Get-FileHash -LiteralPath $practiceFile -Algorithm SHA256).Hash -ne 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41') {
+  throw 'FASTQ SHA-256 mismatch.'
+}
+'own-reads.fastq SHA-256: OK'
 ```
 
 ```text
-PS> $csvPath = Read-Host 'CSV'
-CSV: <DEMO_DIR>\inc_results.csv
-PS> Show-IncFinderCsv -CsvPath $csvPath
-run_id=<DEMO_RUN_ID>
-record_count=2
-row_index	Header	Result	Scientific_status
-0	test_frag_000000001	IncFIA;IncFIB;IncFII	RESEARCH_PREVIEW
-1	test_frag_000000002	Inc Unclassified	RESEARCH_PREVIEW
-csv_rows=2
+PS> if ((Get-FileHash -LiteralPath $practiceFile -Algorithm SHA256).Hash -ne 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41') {
+>> throw 'FASTQ SHA-256 mismatch.'
+>> }
+PS> 'own-reads.fastq SHA-256: OK'
+own-reads.fastq SHA-256: OK
 ```
 
-## 4. 菜单 3：先练习，再分析自己的文件
+出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。
 
-下载随附的练习 FASTQ。在 GitHub 文件页点 **Download raw file**，文件名保留 `own-reads.fastq`。将文件放在运行启动器的宿主机上；远程登录时，先将文件传到远程主机。回启动器主菜单选 `3`，粘贴完整路径并回车。输入提示内可以直接粘贴含空格的路径。 [own-reads.fastq](examples/own-reads.fastq)
+## 6. 分析练习文件并查看新结果
+
+PowerShell 会新建一个练习专用的临时日志，用 `$practiceLog` 保存路径。在同一宿主终端执行本步。命令直接分析第 5 步下载的文件，并用这个新日志显示练习结果。
+
+```powershell
+$practiceLog = (New-TemporaryFile).FullName
+& $launcher run $practiceFile | Tee-Object -FilePath $practiceLog
+if ($LASTEXITCODE -ne 0) { throw 'Practice run failed.' }
+Show-IncFinderResult $practiceLog
+```
 
 ```text
-IncFinder v0.5.0rc2-dist.1 · windows
-1 下载 Download   2 安装并试跑 Install + demo   3 使用 Run   4 配置 Config   0 退出 Exit
-> 3
-FASTA / FASTQ 文件路径 / Input file: [Enter: 选择文件 / browse] <PRACTICE_FASTQ>
-[省略中间输出]
-RESULT_DIR	<PRACTICE_DIR>
-CSV: <PRACTICE_DIR>\inc_results.csv
-Excel: <PRACTICE_DIR>\inc_predictions.xlsx
-  read-z  →  Inc Unclassified
-  read-a  →  IncFIA;IncFIB;IncFII
+PS> Show-IncFinderResult $practiceLog
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+read-z  Inc Unclassified
+read-a  IncFIA;IncFIB;IncFII
 ```
 
-在读 CSV 的窗口重复刚才的两行命令，粘贴这次新打印的路径。先出现 `read-z`，后出现 `read-a`，与 FASTQ 的原始顺序一致。
+CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 `Scientific_status` 列为 `RESEARCH_PREVIEW`。
 
-```text
-PS> $csvPath = Read-Host 'CSV'
-CSV: <PRACTICE_DIR>\inc_results.csv
-PS> Show-IncFinderCsv -CsvPath $csvPath
-run_id=<PRACTICE_RUN_ID>
-record_count=2
-row_index	Header	Result	Scientific_status
-0	read-z	Inc Unclassified	RESEARCH_PREVIEW
-1	read-a	IncFIA;IncFIB;IncFII	RESEARCH_PREVIEW
-csv_rows=2
-```
+## 重新打开工作簿、设置与排错
 
-若提示找不到输入文件，在运行启动器的同一台电脑或服务器确认文件已解压为 FASTA/FASTQ，或以真实的 gzip 格式保存为 `.gz`，并重新粘贴该文件的完整路径。
+如已安装关联的表格软件，可用 `Invoke-Item -LiteralPath ((Get-Content -LiteralPath $practiceLog | Select-String '^Excel: (.+)$').Matches.Groups[1].Value)` 打开本次练习的完整工作簿。同一条命令中改用 `$demoLog` 即可打开官方示例的工作簿。没有桌面表格软件时，第 4 步也能直接读取实际单元格。
 
-**换成个人输入。** 在主菜单再选 `3`，将路径换成自己的 FASTA、FASTQ 或 gzip 压缩文件（扩展名 `.gz`）。下面用一份名为 `my reads.fastq.gz` 的两条练习记录演示这个动作。请按自己输入的实际 ID 和行数核对。
+以后如要分析自己的 FASTA、FASTQ 或 gzip 压缩文件，可在同一窗口运行 `& $launcher`，在运行方式提示中选择本机，再选择菜单 3。菜单 4 可更改结果目录或默认的 `ct` 阈值等设置。
 
-```text
-IncFinder v0.5.0rc2-dist.1 · windows
-1 下载 Download   2 安装并试跑 Install + demo   3 使用 Run   4 配置 Config   0 退出 Exit
-> 3
-FASTA / FASTQ 文件路径 / Input file: [Enter: 选择文件 / browse] <INPUT_DIR>\my reads.fastq.gz
-[省略中间输出]
-RESULT_DIR	<PERSONAL_DIR>
-CSV: <PERSONAL_DIR>\inc_results.csv
-Excel: <PERSONAL_DIR>\inc_predictions.xlsx
-  personal-02  →  Inc Unclassified
-  personal-01  →  IncFIA;IncFIB;IncFII
-```
-
-再从本次 `CSV:` 行取路径，在读取窗口运行同一组命令。
-
-```text
-PS> $csvPath = Read-Host 'CSV'
-CSV: <PERSONAL_DIR>\inc_results.csv
-PS> Show-IncFinderCsv -CsvPath $csvPath
-run_id=<PERSONAL_RUN_ID>
-record_count=2
-row_index	Header	Result	Scientific_status
-0	personal-02	Inc Unclassified	RESEARCH_PREVIEW
-1	personal-01	IncFIA;IncFIB;IncFII	RESEARCH_PREVIEW
-csv_rows=2
-```
-
-检查 `record_count`、`csv_rows` 与输入条数一致，`row_index` 和 `Header` 保持输入顺序。记录这次的 `run_id` 和 CSV 完整路径；每个运行目录都使用相同的文件名。`Scientific_status=RESEARCH_PREVIEW` 表明这里报告科研预览结果。`2/2` 核验只适用于官方示例。下次使用时，打开同一启动器，选择运行方式后直接进菜单 `3`。
+文件摘要不符时重新执行对应下载步骤。模型下载出现 HTTP 401 或 403 时，核对两个仓库的访问许可和令牌读取权限，再执行第 3 步。找不到本次结果路径时，先查看上一条运行命令的错误，修复后重跑该步。 [结果字段说明](../../../README.zh-CN.md#sample-results)
