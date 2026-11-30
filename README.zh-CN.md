@@ -28,6 +28,8 @@ IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群�
 
 [**dist.1 中英文全流程教程**](docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · Windows、原生 Linux 和 Docker。
 
+[原版 rc2 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.zh-CN.html) · [dist.1 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.html) · [dist.1 单人复核](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/) · [旧版启动器源码](candidates/README.md)
+
 官方示例使用 **CPU**。官方模型共 **27.36 GB**，首次准备建议在模型盘预留 **60 GB**。首次下载需先用同一个 Hugging Face 账号取得 NTv3 权重和基础实现两个仓库的访问权限。已有校验通过的模型可在**菜单 4 → 模型目录**中选用。[NTv3 权重授权](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [基础实现授权](https://huggingface.co/InstaDeepAI/ntv3_base_model)
 
 <!-- dist-table-zh -->

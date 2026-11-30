@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Hardware and benchmarks · IncFinder</title><style>html{color-scheme:light}*{box-sizing:border-box}body{max-width:1220px;margin:0 auto;padding:36px 5vw 66px;background:#fff;color:#202832;font:17px/1.65 Inter,'Segoe UI','Microsoft YaHei',sans-serif}a{color:#14568c;text-underline-offset:.18em;overflow-wrap:anywhere}h1,h2,h3{line-height:1.32;letter-spacing:-.018em;color:#152635}h1{font-size:2.13rem;margin:.2rem 0 1rem}h2{font-size:1.55rem;border-top:1px solid #d6e0e7;padding-top:1rem;margin-top:2.1rem}h3{font-size:1.18rem;margin-top:1.55rem}img{max-width:100%;height:auto;display:block;margin:.7rem auto 1.5rem}pre{overflow:auto;background:#f3f6f8;padding:12px 16px;border-radius:5px;line-height:1.45}code{font: .92em/1.5 'Cascadia Mono',Consolas,monospace;overflow-wrap:anywhere}pre code{overflow-wrap:normal}table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.48}td,th{text-align:left;border-bottom:1px solid #d7e0e6;padding:.5rem .6rem;vertical-align:top}th{background:#edf3f6}td:first-child{overflow-wrap:anywhere}details{margin:.8rem 0;padding:.55rem .85rem;border:1px solid #c9d7e1;border-radius:4px}summary{cursor:pointer;font-weight:650;color:#184363}details[open]>summary{margin-bottom:1rem}.scroll{overflow-x:auto;width:100%}p{margin:.8em 0}@media(max-width:650px){body{padding:20px 16px;font-size:16px}h1{font-size:1.65rem}td,th{min-width:88px}}body{overflow-wrap:anywhere}.code-panel{position:relative}.copy-command{position:absolute;z-index:1;right:8px;top:7px;background:#233c4d;color:#e4f2ff;border:1px solid #638393;border-radius:4px;cursor:pointer;font:600 12px/1.6 Inter,'Segoe UI',sans-serif;padding:1px 8px}.code-panel .commands{padding-right:68px}.commands code{color:#dcf8e8}.commands{background:#112332;border-left:5px solid #36b38d;color:#eef6fa;line-height:1.55;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere}.commands code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.commands .c,.commands .c1{color:#a9c6ca;font-style:italic}.commands .nb,.commands .k,.commands .kd,.commands .kc,.commands .nv{color:#7ee7c5;font-weight:600}.commands .s1,.commands .s2,.commands .s,.commands .sd{color:#ffdc9a}.commands .o,.commands .p{color:#cde1ff}.commands .mi{color:#e7baf9}kbd{background:#183649;color:#c9f2dd;border-radius:4px;padding:.22em .55em;font:600 1em Consolas,monospace}p:has(>img){margin-bottom:.25rem}p:has(>img)+p:has(>em){font-size:.93rem;color:#475865;margin-top:.2rem;margin-bottom:1.4rem}img{margin-bottom:0}details>h3{margin-top:2.3rem}</style><style>
+body{max-width:none;padding:0;margin:0;color:#203340;font:16px/1.52 'Segoe UI','Microsoft YaHei',sans-serif;background:white}.doc-top{height:54px;border-bottom:1px solid #d6e1e3;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1380px)/2 + 22px));gap:18px}.brand{font-size:20px;color:#133f43;font-weight:750;letter-spacing:-.6px}.brand span{font-weight:450;letter-spacing:0;color:#53666d;font-size:13px;margin-left:7px}.doc-top a,.rail a,.toc a,.mobile a{text-decoration:none}.langlink{color:#18595e;font-size:14px}.grid{max-width:1380px;margin:auto;display:grid;grid-template-columns:192px minmax(0,1fr) 179px;gap:32px;padding:0 24px}.rail,.toc{position:sticky;top:12px;align-self:start;padding:28px 0 16px;font-size:14px;max-height:95vh;overflow:auto}.rail a,.toc a{display:block;padding:6px 10px;color:#3c525b}.rail a.active{border-left:3px solid #167363;background:#eaf5f0;color:#11584b;font-weight:650}.toc{padding-top:32px}.toc a{padding:4px 3px}.toc b{font-weight:650;font-size:13px;color:#4a5c64}.reader{padding:27px 0 62px;min-width:0}.reader h1{font-size:clamp(1.65rem,2.25vw,2.25rem);margin:0 0 .42em;color:#123d40}.reader h2{margin:1.6em 0 .5em;font-size:1.37rem;border-top:1px solid #d6e2de;padding-top:.72em}.reader h3{font-size:1.11rem;margin:1.4em 0 .3em}.reader p{margin:.57em 0 .84em}.reader a,.doc-top a{color:#116353}.reader table{font-size:.91rem;margin:.36em 0 .63em}.reader th{background:#edf4f1;color:#26443d}.reader th,.reader td{padding:.42rem .62rem}.reader .commands{background:#142c2d;border-left-color:#42ae81}.reader .code-panel{margin:.6rem 0}.reader .commands{margin:0}.reader img{border:1px solid #d9e3df;border-radius:3px}.mobile{display:none}.foot{border-top:1px solid #d8e3df;margin-top:2.2em;padding-top:1em;font-size:.9em}.run-switch{display:flex;gap:4px;margin:.65rem 0 .8rem;border-bottom:1px solid #c4d3cd}.run-switch a{padding:.42em .76em;color:#425955;text-decoration:none;border-bottom:3px solid transparent;font-weight:600;font-size:.92rem}.run-switch a[aria-selected=true]{color:#135647;border-color:#177459;background:#eff7f2}.run-panel h2{margin:.35rem 0;border:0;padding:0;font-size:1.12rem}.run-panel .scroll{margin:.48em 0}.reader [id]{scroll-margin-top:15px}code{font-family:'Cascadia Mono',Consolas,'Microsoft YaHei',monospace}.reader details>summary{color:#155a4f}.reader .scroll{overscroll-behavior-inline:contain}.doc-top a:focus-visible,aside a:focus-visible,.run-switch a:focus-visible,.reader button:focus-visible{outline:3px solid #9c6110;outline-offset:2px}
+@media(max-width:1080px){.grid{grid-template-columns:180px minmax(0,1fr);gap:22px}.toc{display:none}}
+@media(max-width:720px){.grid{display:block;padding:0 15px}.rail{display:none}.reader{padding:16px 0 38px}.doc-top{height:46px;padding:0 15px}.mobile{display:block;border:0;border-bottom:1px solid #d8e3df;border-radius:0;padding:6px 15px;margin:0;font-size:14px}.mobile nav{display:flex;gap:10px 18px;flex-wrap:wrap;padding:6px 0}.reader table th,.reader table td{min-width:0;padding:4px 7px}.reader table{font-size:.83rem}.reader .commands{font-size:.89rem}.run-switch a{padding:.34rem .55rem}.reader h1{font-size:1.55rem}.reader h2{font-size:1.18rem}}
+@media print{.rail,.toc,.doc-top,.mobile,.run-switch,.copy-command,.foot{display:none}.grid{display:block}.reader{padding:0}.run-panel[hidden]{display:block}a{color:inherit}}
+</style></head><body><header class="doc-top"><a class="brand" href="guide.en.html">IncFinder <span>0.5.0rc2</span></a><a class="langlink" href="benchmark.zh-CN.html" lang="zh-CN">简体中文</a></header><details class="mobile"><summary>Documentation menu</summary><nav><a href="guide.en.html">Start here</a><a href="script.en.html">Launcher</a><a href="cli.en.html">Native CLI</a><a href="downloads.en.html">Download and install</a><a href="usage.en.html">Commands and results</a><a href="research.en.html">Two-stage thresholds</a><a aria-current="page" class="active" href="benchmark.en.html">Hardware and benchmarks</a><a href="tutorial.en.html">Terminal screenshots</a></nav><strong>On this page</strong><nav><a href="#inputs">Inputs</a><a href="#hardware">Hardware requirements and tested configurations</a><a href="#protocol">Measurement protocol</a><a href="#performance">Stage timings and optimization priorities</a></nav></details><div class="grid"><aside class="rail"><nav aria-label="Documentation"><a href="guide.en.html">Start here</a><a href="script.en.html">Launcher</a><a href="cli.en.html">Native CLI</a><a href="downloads.en.html">Download and install</a><a href="usage.en.html">Commands and results</a><a href="research.en.html">Two-stage thresholds</a><a aria-current="page" class="active" href="benchmark.en.html">Hardware and benchmarks</a><a href="tutorial.en.html">Terminal screenshots</a></nav></aside><main class="reader" id="main-content"><h1>Hardware and benchmarks</h1>
+<a id="inputs"></a>
+<h2>Inputs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Records</th>
+<th>bp</th>
+<th>Length min / median / max (bp)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>example2</td>
+<td>2</td>
+<td>1790</td>
+<td>889 / 895.0 / 901</td>
+</tr>
+<tr>
+<td>fixture11</td>
+<td>11</td>
+<td>28087</td>
+<td>212 / 912 / 10000</td>
+</tr>
+<tr>
+<td>stratified1024</td>
+<td>1024</td>
+<td>5001942</td>
+<td>822 / 4502.5 / 9974</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="data/input-profiles.tsv">Input hashes and length bins</a> · <a href="data/cohort-1024.tsv">Source rows for the 1,024 records</a></p>
+<a id="hardware"></a>
+<h2>Hardware requirements and tested configurations</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Confirmed requirement</th>
+<th>Configuration tested here</th>
+<th>Lower limit or boundary still unknown</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native Linux uses x86-64 and the locked rc2 Conda environment. The output filesystem must support the program's atomic writes.</td>
+<td>native Linux, Ubuntu 22.04.5 LTS. The VM reports an Intel Xeon Platinum 8173M, one virtual socket with 96 cores and 96 logical CPUs, 912.72 GiB total RAM and 524.65 GiB available at observation. Temporary output uses ext4 on a virtual device marked non-rotational.</td>
+<td>Minimum core count and RAM, and timing on other media. The VM does not identify the underlying physical storage medium.</td>
+</tr>
+<tr>
+<td>WSL2 x86-64 uses its Linux filesystem for output.</td>
+<td>Windows 11 build 26200, Core Ultra 9 275HX, 24 host cores and 24 threads, 95.43 GiB total RAM and 70.85 GiB available. Ubuntu 24.04.1 on WSL2 exposes 24 logical CPUs and 46.77 GiB total and 45.74 GiB available RAM. Results were written to ext4.</td>
+<td>Minimum WSL memory allocation and headroom for other input sizes or output formats.</td>
+</tr>
+<tr>
+<td>Docker requires a linux/amd64 engine, readable host input and a writable destination.</td>
+<td>Docker Desktop engine 29.9.3, Ubuntu 24.04.5 LTS container, 24 logical CPUs and 46.77 GiB total and 44.74 GiB available RAM. The Windows system disk is a Samsung NVMe drive. Models were mounted read-only and outputs were exported from a Linux volume.</td>
+<td>Minimum container memory allocation and throughput for other mounts.</td>
+</tr>
+<tr>
+<td>Official model access is required. Model files occupy about 27.36 GB. Allow 60 GB free for initial model setup and extra space for the environment, archives and results.</td>
+<td>The walkthroughs use complete licensed model caches and check the file contents. The assembled stage-two forest is 22,864,832,025 bytes.</td>
+<td>Setup headroom depends on the cache and outputs.</td>
+</tr>
+<tr>
+<td>The release script runs on CPU. The CUDA experiment uses the lower-level CLI, the same models, FP32, batch size 1, four threads and one RF job.</td>
+<td>native Linux exposes one Tesla V100-SXM2 with 16 GiB and driver 550.144.03. The experimental venv uses PyTorch 2.11.0+cu126 and CUDA 12.6. The Windows host also reports an RTX 5070 Ti Laptop with 12,227 MiB. The CUDA comparison uses the V100.</td>
+<td>Minimum VRAM, maximum batch size and maximum runnable sequence length. The training length range is 200–10,000 bp. The 1,024-record workload spans 822–9,974 bp.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Total RAM is the capacity visible to the OS. The hardware file records available memory at observation time and container limits. The performance table gives process-tree PSS during each run. <a href="data/hardware.tsv">Measured hardware table</a></p>
+<a id="protocol"></a>
+<h2>Measurement protocol</h2>
+<p>The official Linux environment uses CPU. A separate CUDA-compatible environment runs both devices on the same physical host. Each condition uses one verified cold run and three fresh processes with a warm page cache. External elapsed time covers process birth to exit. Process-tree PSS is sampled every 250 ms. CUDA allocated and reserved peaks come from the encoding worker.</p>
+<p><img alt="Hot median wall time and range for completed conditions" decoding="async" height="804" loading="lazy" src="media/benchmark-en.png" width="1255"/></p>
+<p>Dots mark the median of three warm runs and lines span their minimum and maximum. The horizontal axis shows minutes on a logarithmic scale. <a href="data/benchmark-summary.tsv">Group values and run IDs</a></p>
+<a id="performance"></a>
+<h2>Stage timings and optimization priorities</h2>
+<p>The two-record timing table uses the original published rc2 launcher. The new language-specific screenshots have their own run IDs and validated outputs. Public paths use aliases for private machine locations. <a href="data/tutorial-runs.tsv">Runs shown in the screenshots</a></p>
+<h3>Two bundled records</h3>
+<p>All six runs processed 2 records totaling 1,790 bp, with 1 passing stage one. Menu 2 used dependencies and models already present and repeated the full checks. The user-file command used the saved u05 threshold. Elapsed times extend from submitting the choice or command to the return of the menu or shell, including the launcher and Docker export. Stage times come from each prediction summary.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Action</th>
+<th>Elapsed s</th>
+<th>Verify s</th>
+<th>Encode s</th>
+<th>RF s</th>
+<th>Report s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WSL2</td>
+<td>Menu 2 · ct</td>
+<td>55.75</td>
+<td>8.71</td>
+<td>5.88</td>
+<td>19.08</td>
+<td>0.33</td>
+</tr>
+<tr>
+<td>WSL2</td>
+<td>run · u05</td>
+<td>35.90</td>
+<td>8.98</td>
+<td>5.13</td>
+<td>20.68</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>native Linux</td>
+<td>Menu 2 · ct</td>
+<td>799.22</td>
+<td>165.80</td>
+<td>124.90</td>
+<td>79.02</td>
+<td>1.77</td>
+</tr>
+<tr>
+<td>native Linux</td>
+<td>run · u05</td>
+<td>152.83</td>
+<td>86.84</td>
+<td>14.80</td>
+<td>47.34</td>
+<td>0.77</td>
+</tr>
+<tr>
+<td>Docker Desktop</td>
+<td>Menu 2 · ct</td>
+<td>312.23</td>
+<td>79.52</td>
+<td>9.58</td>
+<td>106.02</td>
+<td>0.25</td>
+</tr>
+<tr>
+<td>Docker Desktop</td>
+<td>run · u05</td>
+<td>197.31</td>
+<td>82.68</td>
+<td>7.98</td>
+<td>104.56</td>
+<td>0.20</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each row identifies its run ID, actual threshold, input digest, result path and report digests. <a href="data/launcher-runs.tsv">Launcher measurements</a></p>
+<h3>Inputs and measurement method</h3>
+<p>The 11 frozen records contain 28,087 bp and span 212–10,000 bp. For the scale test we allocated 1,024 places across length strata in proportion to 200,095 holdout records using largest remainders. We selected the lowest fixed SHA-256 keys in each stratum and restored source row order. The sample contains 5,001,942 bp, with median 4,502.5 bp and range 822–9,974 bp. The 513–2,048, 2,049–8,192 and 8,193–10,000 bp bins contain 192, 668 and 164 records. The source had 31 records in the 129–512 bp bin, which rounded to zero places. FASTA and 1,536-dimensional features use the same rows. <a href="data/input-profiles.tsv">Input profiles and digests</a> · <a href="data/cohort-1024.tsv">Source rows</a> · <a href="data/cohort.json">Selection and hashes</a></p>
+<p>The native Linux release baseline uses the rc2 Linux CPU lock with PYTHONNOUSERSITE=1. The imported NumPy is 2.4.6, and all 95 locked package digests were checked. Within each input size, the matched CPU/GPU runs share one isolated Python 3.12 environment with PyTorch 2.11.0+cu126, one V100 host, and one model copy. The signed rc2 wheel is installed inside the venv, with validated CUDA and compatible dependency libraries reused read-only from existing prefixes. Both devices use the same interpreter. Raw-input runs use FP32, ct, batch size 1, four threads, one RF job and CSV, NPZ and XLSX output. The release disables TF32 for matrix multiplication and sets the cuDNN TF32 flag on. The precomputed path reads frozen features and skips NTv3 encoding. The cuda device in the 1,024-row feature metadata describes upstream preparation. The measured precomputed run uses CPU.</p>
+<p>Conditions run serially on a shared VM. CPU and GPU use separate groups, and background host load can change between them. Each condition uses four new processes. Before a cold run we evict only the private model copy. Before a hot run we read those files into the page cache. mincore checks zero or full residency immediately before launch. Other OS and program caches retain their normal state. A separate clock covers prediction process launch through exit. Every 250 ms we sum process-tree PSS for that observation and report the largest sum. Shorter peaks can fall between samples. Inside the actual GPU encoding child we record peak bytes allocated to tensors and peak bytes reserved by the PyTorch caching allocator.</p>
+<p>For the 11 precomputed records, expected_rc2.npz is the version-matched fixture and its ct gate passes 4 records. The older expected.npz in the same directory passes 6, the count printed in the bundled fixture README. Each frozen run is checked against the rc2-specific file. <a href="data/frozen-references.json">Fixture digests and gates</a></p>
+<p>The original two-record native baseline read models from the data volume. Controlled cold and hot measurements used hash-verified copies on the native ext4 system volume. The model replica and the isolated CUDA environment were recreated on that volume after the temporary directory became unavailable. CPU and GPU runs within each input size used the same interpreter and model bytes.</p>
+<p>The 1,024-record precomputed outputs are also matched by source row against the qualified full-holdout ct run of 200,095 records. Across 4 completed comparisons, the largest gate difference is 0 rows and the largest final-label difference is 0 rows.</p>
+<details>
+<summary>Reproduce one prediction with the lower-level CLI</summary>
+<p>Activate the environment to be tested and enter the paths to the FASTA and licensed models. To replay archived features, supply their directory containing features.json and features.npy. Each invocation creates a separate output parent. Use cpu with the release lock. In the independent CUDA environment, run the same input with cpu and cuda.</p>
+<div class="code-panel"><button aria-label="Copy these commands and comments" class="copy-command" data-copied="Copied" type="button">Copy</button><pre class="commands"><code class="language-bash"><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"FASTA: "</span><span class="w"> </span>input_file<span class="w">  </span><span class="c1"># Read a path or selection from the terminal.</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Model directory: "</span><span class="w"> </span>model_dir<span class="w">  </span><span class="c1"># Read a path or selection from the terminal.</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Device (cpu/cuda): "</span><span class="w"> </span>device<span class="w">  </span><span class="c1"># Read a path or selection from the terminal.</span>
+<span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Feature directory (Enter for raw): "</span><span class="w"> </span>feature_dir<span class="w">  </span><span class="c1"># Read a path or selection from the terminal.</span>
+<span class="nv">output_parent</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/incfinder-bench-XXXXXXXX"</span><span class="k">)</span><span class="w">  </span><span class="c1"># Create a new output parent.</span>
+<span class="nv">feature_args</span><span class="o">=()</span><span class="w">  </span><span class="c1"># Start with raw-sequence input.</span>
+<span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$feature_dir</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nv">feature_args</span><span class="o">=(</span>--features-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$feature_dir</span><span class="s2">"</span><span class="o">)</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span><span class="w">  </span><span class="c1"># Select archived features if supplied.</span>
+<span class="nv">PYTHONNOUSERSITE</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>python<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>incfinder<span class="w"> </span>predict<span class="w"> </span><span class="s2">"</span><span class="nv">$input_file</span><span class="s2">"</span><span class="w"> </span>--model-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$model_dir</span><span class="s2">"</span><span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$output_parent</span><span class="s2">/result"</span><span class="w"> </span>--device<span class="w"> </span><span class="s2">"</span><span class="nv">$device</span><span class="s2">"</span><span class="w"> </span>--threshold-mode<span class="w"> </span>ct<span class="w"> </span>--batch-size<span class="w"> </span><span class="m">1</span><span class="w"> </span>--threads<span class="w"> </span><span class="m">4</span><span class="w"> </span>--jobs<span class="w"> </span><span class="m">1</span><span class="w"> </span>--allow-encoder-drift<span class="w"> </span>--output-formats<span class="w"> </span>csv,npz,xlsx<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">feature_args</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w">  </span><span class="c1"># Run the selected device and write CSV, NPZ and XLSX reports.</span>
+</code></pre></div>
+</details>
+<p>The run table contains 32 successful predictions across eight conditions, each with one cold and three hot runs, identified by run ID.</p>
+<p><a href="data/benchmark-runs.tsv">Per-run times, cache checks, memory peaks and exit codes</a></p>
+<p>Stage times are medians of the three hot runs. PSS is the largest sampled peak across all four runs. External elapsed time also includes startup, checks and output publication. Medians of separate stages do not add to the total median.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Records</th>
+<th>Input</th>
+<th>Build / device</th>
+<th>Cold s</th>
+<th>Hot median [min–max] s</th>
+<th>Hot verify / encode / RF / report s</th>
+<th>Peak PSS GiB</th>
+<th>Stage-one passes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>features</td>
+<td>release / cpu</td>
+<td>1,369.51</td>
+<td>170.55 [168.02–176.72]</td>
+<td>85.16 / skipped / 81.61 / 0.78</td>
+<td>42.34</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>raw</td>
+<td>cuda-build / cpu</td>
+<td>1,532.62</td>
+<td>239.55 [232.46–241.25]</td>
+<td>85.30 / 59.24 / 90.52 / 0.83</td>
+<td>42.33</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>raw</td>
+<td>cuda-build / cuda</td>
+<td>1,569.74</td>
+<td>197.15 [191.13–198.11]</td>
+<td>85.98 / 14.51 / 89.05 / 0.88</td>
+<td>42.18</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>raw</td>
+<td>release / cpu</td>
+<td>1,530.97</td>
+<td>238.74 [231.23–242.89]</td>
+<td>86.20 / 56.80 / 93.27 / 0.79</td>
+<td>42.25</td>
+<td>4/11 (36.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>features</td>
+<td>release / cpu</td>
+<td>1,501.35</td>
+<td>191.86 [190.83–196.22]</td>
+<td>86.18 / skipped / 95.08 / 6.54</td>
+<td>42.34</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>raw</td>
+<td>cuda-build / cpu</td>
+<td>10,078.99</td>
+<td>8,521.65 [8,170.21–8,680.43]</td>
+<td>85.54 / 8,314.65 / 101.07 / 6.57</td>
+<td>42.10</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>raw</td>
+<td>cuda-build / cuda</td>
+<td>1,936.71</td>
+<td>519.50 [518.98–567.55]</td>
+<td>85.83 / 333.85 / 97.53 / 6.70</td>
+<td>42.17</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>raw</td>
+<td>release / cpu</td>
+<td>9,909.47</td>
+<td>9,402.41 [8,818.87–9,454.88]</td>
+<td>86.72 / 9,195.61 / 111.13 / 7.74</td>
+<td>42.00</td>
+<td>209/1024 (20.4%)</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="data/benchmark-summary.tsv">Group summaries and run IDs</a></p>
+<p>The table shows the largest observed encoding-child peak across completed CUDA runs. Per-run byte counts are in the measurement file.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Records</th>
+<th>Completed CUDA runs</th>
+<th>Peak allocated GiB</th>
+<th>Peak reserved GiB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>4</td>
+<td>2.943</td>
+<td>3.289</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>4</td>
+<td>2.937</td>
+<td>4.012</td>
+</tr>
+</tbody>
+</table></div>
+<p>Probability differences use cells finite on both sides. Stage-two NA-mask differences are counted separately. Label-row differences count records with at least one changed Inc call.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th>Records</th>
+<th>Pairs</th>
+<th>Max absolute probability difference, S1 / S2</th>
+<th>Largest S2 NA-mask change</th>
+<th>Largest gate / label-row differences</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matched CPU / GPU</td>
+<td>11</td>
+<td>4</td>
+<td>0 / 0</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Matched CPU / GPU</td>
+<td>1024</td>
+<td>4</td>
+<td>0.0020000041 / 0.0020000339</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Release CPU raw / precomputed</td>
+<td>11</td>
+<td>4</td>
+<td>0.0020000041 / 0.0040000081</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Release CPU raw / precomputed</td>
+<td>1024</td>
+<td>4</td>
+<td>0.0020000041 / 0.0020000339</td>
+<td>0</td>
+<td>0 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each repeat is compared with the first run in its condition. Probabilities, NA positions, gates and final labels match exactly in 24 of 24 completed repeat pairs.</p>
+<p><a href="data/numeric-comparisons.tsv">Probability, gate, label and frozen-reference comparisons</a></p>
+<p>Across device and raw-versus-precomputed comparisons, 32 run-pair/row combinations differ. The row table gives zero-based input positions, affected labels and both run IDs. An input row can appear in multiple comparisons. <a href="data/numeric-differences-by-row.tsv">Row-level differences</a></p>
+<h3>What to optimize first</h3>
+<p>For the two-record user-file run, the largest timed stage on each platform was WSL2 RF 20.68 s, native Linux verification 86.84 s, Docker Desktop RF 104.56 s. These single-run rankings apply to the machines, paths and cache states shown here.</p>
+<p>For 11 raw records in the release build, hot median phase times in descending order are RF 93.27 s &gt; model verification 86.20 s &gt; encoding 56.80 s &gt; reporting 0.79 s.</p>
+<p>The 11-record release raw-input hot median is 238.74 s, including 56.80 s of encoding (23.8% of elapsed time).</p>
+<p>For 11 records in the matched environment, hot medians are 197.15 s on GPU and 239.55 s on CPU. CPU minus GPU is 42.40 s (1.22×). CPU and GPU throughput are 0.046 and 0.056 records/s, respectively. Median hot encoding-child peaks are 2.94 GiB allocated and 3.29 GiB reserved.</p>
+<p>Of the 11 precomputed records, 4 passed stage one and entered the second forest. Loading reads the complete forest into the process. Probability-call timing covers the rows actually submitted.</p>
+<p>With 11 precomputed records, hot stage-two loading takes 67.68 s and its first probability call takes 0.12 s. Time from main-process creation to the Python site hook is 0.050 s. The run table records first-call row counts, faults and physical bytes read.</p>
+<p>For 1,024 raw records in the release build, hot median phase times in descending order are encoding 9,195.61 s &gt; RF 111.13 s &gt; model verification 86.72 s &gt; reporting 7.74 s.</p>
+<p>The 1,024-record release raw-input hot median is 9,402.41 s, including 9,195.61 s of encoding (97.8% of elapsed time).</p>
+<p>For 1,024 records in the matched environment, hot medians are 519.50 s on GPU and 8,521.65 s on CPU. CPU minus GPU is 8,002.14 s (16.40×). CPU and GPU throughput are 0.120 and 1.971 records/s, respectively. Median hot encoding-child peaks are 2.94 GiB allocated and 4.01 GiB reserved.</p>
+<p>Of the 1,024 precomputed records, 209 passed stage one and entered the second forest. Loading reads the complete forest into the process. Probability-call timing covers the rows actually submitted.</p>
+<p>With 1,024 precomputed records, hot stage-two loading takes 79.23 s and its first probability call takes 0.43 s. Time from main-process creation to the Python site hook is 0.047 s. The run table records first-call row counts, faults and physical bytes read.</p>
+<p>Initial setup is measured separately. The original native Linux qualification recorded 114.23 s for installing from the public Conda lock, 4,465.02 s for the download batch of 23 files covering both RF stages, and 816.03 s for the subsequent model assembly and verification. These times depend on that network and storage configuration.</p>
+<p>The first native Linux public installation started with empty model, model-cache, Hugging Face cache and environment directories. From that start to verified models it took 7,464.02 s (about 2 h 4 min), including authorized retrieval, failed connection attempts, retries and waits between steps. The upstream receipt pins both revisions and does not time the NTv3 transfer separately.</p>
+<p>On Windows, reading the 22 stage-two parts from a WD Game Drive over USB (G:), verifying individual and combined hashes, then writing and flushing to a Samsung NVMe drive (C:) took 362.51 s. A full readback with a new hash accumulator took 12.18 s with the OS file cache retained. Reusing a verified cache avoids this setup step.</p>
+<p><a href="data/setup-times.tsv">Setup, download and reassembly measurements</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/ntv3_tsrf/api.py">rc2 timing implementation</a></p>
+<p>For 11 records, options ordered by the difference between hot-run medians are reuse matching archived features +68.19 s, switch to GPU in the same CUDA environment +42.40 s. Positive values mean less elapsed time. The options have different prerequisites and their differences cannot be added.</p>
+<p>For 1,024 records, options ordered by the difference between hot-run medians are reuse matching archived features +9210.56 s, switch to GPU in the same CUDA environment +8002.14 s. Positive values mean less elapsed time. The options have different prerequisites and their differences cannot be added.</p>
+<p><a href="data/optimization-priorities.tsv">Elapsed differences, rankings and source run IDs</a></p>
+<p>For 11 records, release raw encoding and archived features produced the same gates and labels. Analyses that use probabilities should account for observed maximum absolute differences of 0.002 (stage one) and 0.00400001 (stage two).</p>
+<p>For 1,024 records, matched CPU and GPU produced the same gates and labels. Analyses that use probabilities should account for observed maximum absolute differences of 0.002 (stage one) and 0.00200003 (stage two).</p>
+<p>For 1,024 records, release raw encoding and archived features produced the same gates and labels. Analyses that use probabilities should account for observed maximum absolute differences of 0.002 (stage one) and 0.00200003 (stage two).</p>
+<p>The launcher arguments, Linux CPU lock and encoder precision settings are available at their versioned sources. <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/2c459af6795eac200a4ccbf45b9537bd2ff792bd/launcher/run.go">Launcher arguments</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/environments/linux-64.lock">Linux environment lock</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/ntv3_tsrf/embedding.py">Encoder precision</a></p><footer class="foot"><a href="benchmark.en.md">Markdown version</a></footer></main><aside class="toc"><b>On this page</b><nav><a href="#inputs">Inputs</a><a href="#hardware">Hardware requirements and tested configurations</a><a href="#protocol">Measurement protocol</a><a href="#performance">Stage timings and optimization priorities</a></nav></aside></div><script>document.addEventListener('click',async e=>{const b=e.target.closest('.copy-command');if(!b)return;const text=b.parentElement.querySelector('pre code').textContent;let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(_){const box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.append(box);box.select();ok=document.execCommand('copy');box.remove()}if(ok){const old=b.textContent;b.textContent=b.dataset.copied;setTimeout(()=>b.textContent=old,1000)}},false);</script></body></html>

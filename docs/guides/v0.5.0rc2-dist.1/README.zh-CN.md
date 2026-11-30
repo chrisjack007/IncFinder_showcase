@@ -15,3 +15,5 @@
 软件预发行 `v0.5.0rc2-dist.1` 使用 `0.5.0rc2` 引擎。通过菜单 `2` 验证官方示例，通过菜单 `3` 分析个人数据。对照两次终端打印的 `CSV:` 路径，可以在各自的运行目录中找到结果。 [软件发行](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [RF 模型发行](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [练习 FASTQ](examples/own-reads.fastq)
 
 原版 `v0.5.0rc2` 的手动 Conda 安装和科研复算分别见 [原版安装说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/README.zh-CN.md) · [科研溯源发行](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)。
+
+[dist.1 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.html) · [Windows 与 Linux 单人复核](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/) · [原版 rc2 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.zh-CN.html)
