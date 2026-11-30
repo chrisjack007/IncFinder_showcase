@@ -1,34 +1,20 @@
-# IncFinder 0.5.0rc2
+# IncFinder
 
 [English](README.md) · **简体中文**
 
+**推荐安装版 `v0.5.0rc2-dist.1`，内置引擎 `0.5.0rc2`。**
+
 IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群（Inc）标签。运行后打开 **inc_results.csv** 即可逐条查看分型，也可以继续查看概率和结果来源。
 
-**科研预览版** · [首次运行](#快速开始) · [rc2 签名发行包](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) · [模型卡](docs/MODEL_CARD.zh-CN.md) · [软件包表格读法](docs/PACKAGE-TABLES.zh-CN.md) · [输入输出示例](#sample-results) · [软件架构](#rc2-architecture)
+**科研预览版** · [首次运行](#快速开始) · [历史版本与复现资料](#release-history) · [模型卡](docs/MODEL_CARD.zh-CN.md) · [软件包表格读法](docs/PACKAGE-TABLES.zh-CN.md) · [输入输出示例](#sample-results) · [软件架构](#rc2-architecture)
 
-**21 个 Inc 类别的来源**
+<a id="快速开始"></a>
 
-研究在完整质粒上用 skani 去冗余，再用 MOB-suite 分型，将 39 种原始亚型归并为 21 个阳性类别。MetaSim 在质粒按日期划分后抽样，每条训练或留出记录继承来源质粒的参考标签。可按片段 ID 反查版本化 GenBank 条目，也可按类别查归并理由及样本数。[中文溯源指南](provenance/README.zh-CN.md) · [39 行归并表](provenance/subtype-policy.tsv) · [八个归并字段的读法](provenance/FIELDS.zh-CN.md#subtype-policy) · [逐行数据与复算结果](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
+## 首次运行
 
-<details>
-<summary>查看从 GenBank 到模型输入的四步与计数</summary>
+选择你使用的平台。 [Windows](docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md) · [原生 Linux](docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md) · [Docker（Windows 宿主）](docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md) · [Docker（Linux 宿主）](docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md)
 
-每行是研究的一步，从上到下按执行顺序读。左列是阶段，右列给出该步的输入、筛选规则和产物。ANI 是比对区域的平均核苷酸一致性，AF 是比对覆盖各自序列的比例。计数单位随阶段从质粒、簇变为模型记录，跨阶段相加会重复计数。
-
-| 阶段 | 研究中实际使用的数据与规则 |
-|---|---|
-| 原始记录与去冗余 | 从 GenBank 提取 97,904 条质粒，6 条所在组装缺少日期。其余 97,898 条作为图节点，其中 97,750 条达到 500 bp 的搜索下限。ANI ≥80% 且两端 AF 均 ≥90% 时连边，得到 45,911 个簇。每簇依次按发布日期最早、序列最长、历史路径字典序选代表。 |
-| 完整质粒分型 | MOB-suite 对 45,911 条代表取复制子分型，同一质粒的同一 Inc 亚型只计一次。10,664 条有 Inc 标签，其中 5,046 条保留多个最终标签。其余 35,247 条归为 No_Inc，用于第一层判断。 |
-| 亚型归并 | 按不同质粒计数，以 100 条为门槛，结合 2026-05-07 的分支规则。IncHI1A 与 IncHI1B 合为 IncHI1，覆盖 715 条代表。7 个低频 IncX 亚型合为 IncX_other，覆盖 116 条。 |
-| 划分与片段 | 按组装发布日期，2024 年及以前的 36,527 条代表进入训练集，之后的 9,384 条进入留出集。MetaSim 分别抽样 800,000 和 200,000 条片段，再补入 265 和 95 条不足 1,000 bp 的完整质粒，共 1,000,360 条模型记录。 |
-
-</details>
-
-## 快速开始
-
-[**dist.1 中英文全流程教程**](docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · Windows、原生 Linux 和 Docker。
-
-[原版 rc2 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.zh-CN.html) · [dist.1 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.html) · [dist.1 单人复核](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/) · [旧版启动器源码](candidates/README.md)
+[所有 dist.1 教程](docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [dist.1 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.html) · [dist.1 单人复核](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/)
 
 官方示例使用 **CPU**。官方模型共 **27.36 GB**，首次准备建议在模型盘预留 **60 GB**。首次下载需先用同一个 Hugging Face 账号取得 NTv3 权重和基础实现两个仓库的访问权限。已有校验通过的模型可在**菜单 4 → 模型目录**中选用。[NTv3 权重授权](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [基础实现授权](https://huggingface.co/InstaDeepAI/ntv3_base_model)
 
@@ -88,9 +74,32 @@ IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群�
 
 </details>
 
-## 手动安装与运行
+**21 个 Inc 类别的来源**
 
-**高级安装（Conda）。** 有自管 Conda 环境的用户可使用原版 rc2 脚本或分平台安装命令。[原版 rc2 发行页](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
+研究在完整质粒上用 skani 去冗余，再用 MOB-suite 分型，将 39 种原始亚型归并为 21 个阳性类别。MetaSim 在质粒按日期划分后抽样，每条训练或留出记录继承来源质粒的参考标签。可按片段 ID 反查版本化 GenBank 条目，也可按类别查归并理由及样本数。[中文溯源指南](provenance/README.zh-CN.md) · [39 行归并表](provenance/subtype-policy.tsv) · [八个归并字段的读法](provenance/FIELDS.zh-CN.md#subtype-policy) · [逐行数据与复算结果](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
+
+<details>
+<summary>查看从 GenBank 到模型输入的四步与计数</summary>
+
+每行是研究的一步，从上到下按执行顺序读。左列是阶段，右列给出该步的输入、筛选规则和产物。ANI 是比对区域的平均核苷酸一致性，AF 是比对覆盖各自序列的比例。计数单位随阶段从质粒、簇变为模型记录，跨阶段相加会重复计数。
+
+| 阶段 | 研究中实际使用的数据与规则 |
+|---|---|
+| 原始记录与去冗余 | 从 GenBank 提取 97,904 条质粒，6 条所在组装缺少日期。其余 97,898 条作为图节点，其中 97,750 条达到 500 bp 的搜索下限。ANI ≥80% 且两端 AF 均 ≥90% 时连边，得到 45,911 个簇。每簇依次按发布日期最早、序列最长、历史路径字典序选代表。 |
+| 完整质粒分型 | MOB-suite 对 45,911 条代表取复制子分型，同一质粒的同一 Inc 亚型只计一次。10,664 条有 Inc 标签，其中 5,046 条保留多个最终标签。其余 35,247 条归为 No_Inc，用于第一层判断。 |
+| 亚型归并 | 按不同质粒计数，以 100 条为门槛，结合 2026-05-07 的分支规则。IncHI1A 与 IncHI1B 合为 IncHI1，覆盖 715 条代表。7 个低频 IncX 亚型合为 IncX_other，覆盖 116 条。 |
+| 划分与片段 | 按组装发布日期，2024 年及以前的 36,527 条代表进入训练集，之后的 9,384 条进入留出集。MetaSim 分别抽样 800,000 和 200,000 条片段，再补入 265 和 95 条不足 1,000 bp 的完整质粒，共 1,000,360 条模型记录。 |
+
+</details>
+
+<a id="release-history"></a>
+<a id="手动安装与运行"></a>
+
+## 历史版本与复现资料
+
+[原版 rc2 图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.zh-CN.html) · [旧版启动器源码](candidates/README.md)
+
+**原版 rc2 手动安装与签名发行包。** 有自管 Conda 环境的用户可使用原版 rc2 脚本或分平台安装命令。[原版 rc2 发行页](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
 
 按平台选一行，依次找到签名安装包、该终端可复制的命令和同平台实录。请从可写工作目录开始，在同一终端按顺序执行。各平台都用包内两条序列核对结果。
 
@@ -127,7 +136,7 @@ flowchart LR
 
 下方命令固定发行公钥文件的 SHA-256，先验证 `SHA256SUMS` 的分离签名，再核对所选安装包。成功时会看到签名者 `incfinder-release`、ED25519 公钥指纹 `SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY`，以及所选安装包的 `OK`。[登记的发行公钥](https://github.com/chrisjack007/IncFinder_showcase/blob/046307df31d02dd5e66986f73f22bcad0b58eab7/licenses/incfinder-release-allowed-signers)
 
-## Windows
+### Windows
 
 <details>
 <summary>Windows 手动安装、检查与预测命令</summary>
@@ -234,7 +243,7 @@ incfinder lineage "$Runs/fasta-ct" --row 0 > "$Runs/lineage.json"
 
 </details>
 
-## Linux
+### Linux
 
 <details>
 <summary>Linux 手动安装、检查与预测命令</summary>
@@ -335,7 +344,7 @@ python -c 'import json, sys; r=json.load(open(sys.argv[1]))["row"]; print(r["int
 
 </details>
 
-## Docker
+### Docker
 
 <details>
 <summary>Docker 手动安装、检查与预测命令</summary>
