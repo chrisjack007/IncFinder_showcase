@@ -1,34 +1,20 @@
-# IncFinder 0.5.0rc2
+# IncFinder
 
 **English** · [简体中文](README.zh-CN.md)
 
+**We recommend installing `v0.5.0rc2-dist.1`, which includes engine `0.5.0rc2`.**
+
 IncFinder assigns candidate plasmid incompatibility (Inc) labels to individual sequenced records. Give it a FASTA or FASTQ file. Open **inc_results.csv** for one row per record, then inspect the probabilities and run provenance as needed.
 
-**Research preview** · [First run](#quick-start) · [Signed rc2 release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) · [Model card](docs/MODEL_CARD.en.md) · [Package table guide](docs/PACKAGE-TABLES.en.md) · [Input and output examples](#sample-results) · [Architecture](#rc2-architecture)
+**Research preview** · [First run](#quick-start) · [Historical releases and reproduction](#release-history) · [Model card](docs/MODEL_CARD.en.md) · [Package table guide](docs/PACKAGE-TABLES.en.md) · [Input and output examples](#sample-results) · [Architecture](#rc2-architecture)
 
-**Where the 21 Inc labels come from**
+<a id="quick-start"></a>
 
-The study used skani to dereplicate complete plasmids and MOB-suite to type their representatives. It grouped 39 original subtypes into 21 positive labels. After splitting the parents by date, it sampled fragments with MetaSim. Every training or holdout record inherits its parent’s reference labels. Look up a fragment ID to find its versioned GenBank record, or a label to see its members, rationale and counts. [Provenance guide](provenance/README.md) · [39 subtype decisions](provenance/subtype-policy.tsv) · [How to read the eight mapping fields](provenance/FIELDS.md#subtype-policy) · [Row-level data and replay results](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
+## First run
 
-<details>
-<summary>Show the four stages and counts from GenBank to model records</summary>
+Choose your platform. [Windows](docs/guides/v0.5.0rc2-dist.1/windows.en.md) · [Native Linux](docs/guides/v0.5.0rc2-dist.1/linux.en.md) · [Docker on Windows](docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md) · [Docker on Linux](docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md)
 
-Read down the rows in execution order. The first column names the stage and the second gives its inputs, selection rules and outputs. ANI is average nucleotide identity over aligned regions. Each AF is the fraction of one sequence covered by the alignment. Counts change from plasmids to clusters to model records, so adding stages would count the same material more than once.
-
-| Stage | Data and decisions |
-|---|---|
-| Source records and dereplication | GenBank yielded 97,904 plasmid records. Six belonged to assemblies absent from the date catalog. All 97,898 dated records became graph nodes, of which 97,750 met the 500 bp search cutoff. ANI ≥80% with both alignment fractions ≥90% yielded 45,911 clusters. Representatives were chosen by earliest assembly release date, then greatest length, then historical path in lexical order. |
-| Typing complete plasmids | MOB-suite typed all 45,911 representatives. Each distinct Inc subtype was counted once per parent. Of 10,664 Inc-positive parents, 5,046 retained multiple final labels. The other 35,247 parents supply the stage-one No_Inc class. |
-| Grouping subtypes | Counts of distinct parents, a threshold of 100 and the branch decisions of 7 May 2026 determined the classes. IncHI1A and IncHI1B together covered 715 distinct IncHI1 parents. Seven low-count IncX subtypes together covered 116 IncX_other parents. |
-| Splitting and sampling | By assembly release date, 36,527 parents through 2024 entered training and the later 9,384 entered the holdout. MetaSim supplied 800,000 and 200,000 fragments respectively. Adding 265 and 95 complete plasmids shorter than 1,000 bp brought the total to 1,000,360 model records. |
-
-</details>
-
-## Quick start
-
-[**dist.1 installation and usage tutorials**](docs/guides/v0.5.0rc2-dist.1/README.md) · Windows, native Linux and Docker.
-
-[Original rc2 illustrated guide](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.en.html) · [dist.1 illustrated guide](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [dist.1 manual checks](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/) · [Earlier launcher source](candidates/README.md)
+[All dist.1 tutorials](docs/guides/v0.5.0rc2-dist.1/README.md) · [dist.1 illustrated guide](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [dist.1 manual checks](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/manual-review/)
 
 The example runs on **CPU**. Official model files total **27.36 GB**. Allow **60 GB** of free space on the model drive for initial setup. Your Hugging Face account needs access to both the NTv3 weights and the base implementation for the first download. If you already have verified weights, choose **4 · Config → models** and select that directory. [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model)
 
@@ -88,9 +74,32 @@ By default, results go under `IncFinder/results/<release tag>/<platform>/` in yo
 
 </details>
 
-## Manual installation and use
+**Where the 21 Inc labels come from**
 
-**Advanced installation with Conda.** The original rc2 scripts and platform-specific installation commands remain available for a managed Conda environment. [Original rc2 release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
+The study used skani to dereplicate complete plasmids and MOB-suite to type their representatives. It grouped 39 original subtypes into 21 positive labels. After splitting the parents by date, it sampled fragments with MetaSim. Every training or holdout record inherits its parent’s reference labels. Look up a fragment ID to find its versioned GenBank record, or a label to see its members, rationale and counts. [Provenance guide](provenance/README.md) · [39 subtype decisions](provenance/subtype-policy.tsv) · [How to read the eight mapping fields](provenance/FIELDS.md#subtype-policy) · [Row-level data and replay results](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
+
+<details>
+<summary>Show the four stages and counts from GenBank to model records</summary>
+
+Read down the rows in execution order. The first column names the stage and the second gives its inputs, selection rules and outputs. ANI is average nucleotide identity over aligned regions. Each AF is the fraction of one sequence covered by the alignment. Counts change from plasmids to clusters to model records, so adding stages would count the same material more than once.
+
+| Stage | Data and decisions |
+|---|---|
+| Source records and dereplication | GenBank yielded 97,904 plasmid records. Six belonged to assemblies absent from the date catalog. All 97,898 dated records became graph nodes, of which 97,750 met the 500 bp search cutoff. ANI ≥80% with both alignment fractions ≥90% yielded 45,911 clusters. Representatives were chosen by earliest assembly release date, then greatest length, then historical path in lexical order. |
+| Typing complete plasmids | MOB-suite typed all 45,911 representatives. Each distinct Inc subtype was counted once per parent. Of 10,664 Inc-positive parents, 5,046 retained multiple final labels. The other 35,247 parents supply the stage-one No_Inc class. |
+| Grouping subtypes | Counts of distinct parents, a threshold of 100 and the branch decisions of 7 May 2026 determined the classes. IncHI1A and IncHI1B together covered 715 distinct IncHI1 parents. Seven low-count IncX subtypes together covered 116 IncX_other parents. |
+| Splitting and sampling | By assembly release date, 36,527 parents through 2024 entered training and the later 9,384 entered the holdout. MetaSim supplied 800,000 and 200,000 fragments respectively. Adding 265 and 95 complete plasmids shorter than 1,000 bp brought the total to 1,000,360 model records. |
+
+</details>
+
+<a id="release-history"></a>
+<a id="manual-installation-and-use"></a>
+
+## Historical releases and reproduction
+
+[Original rc2 illustrated guide](https://chrisjack007.github.io/IncFinder_showcase/docs/rc2/guide.en.html) · [Earlier launcher source](candidates/README.md)
+
+**Original rc2 manual installation and signed packages.** The original rc2 scripts and platform-specific installation commands remain available for a managed Conda environment. [Original rc2 release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
 
 Choose one platform row for its signed installation archive, copyable terminal commands and matching recording. Start in a writable working directory and keep using the same terminal. Each guide ends with the two records supplied in the archive.
 
@@ -127,7 +136,7 @@ Request access to the official NTv3 checkpoint before the first model install. T
 
 The commands pin the SHA-256 of the public signer file, verify the detached signature on `SHA256SUMS`, and then check the exact archive being extracted. Expect an ED25519 signature from `incfinder-release` with fingerprint `SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY` and an `OK` for your archive. [Registered signer](https://github.com/chrisjack007/IncFinder_showcase/blob/046307df31d02dd5e66986f73f22bcad0b58eab7/licenses/incfinder-release-allowed-signers)
 
-## Windows
+### Windows
 
 <details>
 <summary>Windows — manual installation and prediction commands</summary>
@@ -234,7 +243,7 @@ Open `fasta-ct/inc_predictions.xlsx` inside the result directory to browse the s
 
 </details>
 
-## Linux
+### Linux
 
 <details>
 <summary>Linux — manual installation and prediction commands</summary>
@@ -335,7 +344,7 @@ Open `fasta-ct/inc_predictions.xlsx` inside the result directory to browse the s
 
 </details>
 
-## Docker
+### Docker
 
 <details>
 <summary>Docker — manual installation and prediction commands</summary>
