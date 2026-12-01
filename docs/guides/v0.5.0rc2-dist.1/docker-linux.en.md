@@ -1,5 +1,7 @@
 # First run with Docker on a Linux host
 
+<!-- web-reader --> [Read this guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-docker-linux)
+
 [Choose another platform](README.md) · [简体中文](docker-linux.zh-CN.md)
 
 Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU. You will run the two official FASTA records, analyze two practice FASTQ reads, and see the CSV and the Excel worksheet from each run in your terminal.

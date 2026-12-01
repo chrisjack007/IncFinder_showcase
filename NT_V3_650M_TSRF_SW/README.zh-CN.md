@@ -1,31 +1,18 @@
 # IncFinder 0.5.0rc2
 
-科研预览版对每条已有序列提供 Inc 候选标签、概率和运行摘要。Windows 使用 ZIP，WSL2 和原生 Linux 使用 TAR.GZ。解压发行包后，新建独立 Conda 环境。
+IncFinder 为每条输入记录报告候选质粒不相容群标签。推荐启动器为 **v0.5.0rc2-dist.1**，原生 Linux 的 CLI 安装器为 **v0.5.0rc2-installer.2**，两者均使用 **0.5.0rc2** 引擎。
 
-| Platform | Conda |
-|---|---|
-| Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| WSL2 / Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
-| Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
+## 原生 Linux x86-64
 
-在解压目录中执行下列命令。先取得官方 NTv3 访问权并登录 Hugging Face。公开 RF 可匿名获取。
+- **使用官方启动器。** 在启动器的 `run` 后传入用双引号括起的 FASTA 或 FASTQ 路径。本次 CSV 和 Excel 的完整路径由启动器打印，位于家目录的 `IncFinder/results/v0.5.0rc2-dist.1/linux/` 下。[启动器安装和个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#first-install)
+- **使用已激活的 Conda 环境。** 沿用自己已激活、依赖兼容的环境。Conda 将该环境的位置写入 Bash 变量 `$CONDA_PREFIX`。在已验签的 Linux 安装包解压目录中，也就是这份 README 所在的目录，运行下列命令。输出的可执行文件应位于该环境的 `bin` 目录。[安装、模型校验及个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install)
 
 ```bash
-conda activate IncFinder_Test1
-conda install --offline ./dist/channel/noarch/incfinder-0.5.0rc2-py_0.conda
-incfinder version
-incfinder models install --model-dir ./models --download-rf --download-ntv3
-incfinder models verify --model-dir ./models
-incfinder predict examples/sample.fasta --model-dir ./models --allow-encoder-drift --output results/demo
-incfinder predict examples/sample.fastq --model-dir ./models --allow-encoder-drift --threshold-mode u05 --output results/demo-u05
-incfinder lineage results/demo --row 0
-```
-Dockerfile 在镜像内另建同名环境。模型和输入使用只读挂载，结果写入独立目录。安装 wheel 时在另建的同名锁定环境内执行 `python -m pip install --no-deps ./dist/wheels/incfinder_ntv3_tsrf-0.5.0rc2-py3-none-any.whl`.
-
-```bash
-bash docker/run.sh predict examples/sample.fasta -o results/container --model-dir ./models --allow-encoder-drift
+bash ./install.sh &&
+  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
+  command -v incfinder && incfinder version
 ```
 
-训练长度范围为 200–10,000 bp。第一层拒绝时第二层概率为 NA。Inc18 两种模式仅检出 1/326，未检出不足以排除该型。
+包内官方示例为 `examples/sample.fasta`。分析个人文件时，将带双引号的原文件路径传给 `incfinder predict`，用 `--output` 指定尚未创建的输出目录。本次的 `inc_results.csv` 和 `inc_predictions.xlsx` 都在该目录中。教程会为每次分析创建独立运行目录。首次下载模型需本人取得官方 NTv3 仓库访问权限并登录；已有模型可以校验后复用。
 
-[Model card](docs/MODEL_CARD.zh-CN.md) · [Research licence](LICENSE) · [Release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) · [Official checkpoint](https://huggingface.co/InstaDeepAI/NTv3_650M_pre/tree/5e6050bed864a5a8fb32481096bf555495316b31) · [Official implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model/tree/27682ed2f537a4c4fcc356b6b8201e7dfceca602) · [Output tables](docs/output_policy.md)
+[Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md) · [Windows 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md) · [Linux 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md) · [模型卡](docs/MODEL_CARD.zh-CN.md) · [输出表](docs/output_policy.md) · [许可证](LICENSE)
