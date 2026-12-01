@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import tarfile
 import unittest
 from unittest.mock import patch
 
@@ -215,3 +216,40 @@ class SourceReleaseTests(unittest.TestCase):
         self.assertIn('docs/usage.md', names)
         self.assertFalse({'AGENTS.md', 'projectprocess.md', 'docs/validation.json',
                           'archive/receipt.json', '.env', '.github/workflow.yml'} & names)
+
+    def test_conda_bundle_preserves_installer_directory_and_user_guides(self):
+        with tempfile.TemporaryDirectory(dir=self.root) as scratch:
+            repository = Path(scratch)
+            engine = repository / 'engine'
+            dist = repository / 'artifacts'
+            channel = dist / 'channel'
+            guides = 'docs/guides/v0.5.0rc2-linux.1'
+            for name in ('README.md', 'README.zh-CN.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
+                         f'{guides}/examples/own-reads.fastq'):
+                path = repository / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(name.encode())
+            files = ('LICENSE', 'models/ntv3/MODEL-LICENSE.md', 'install.sh', 'environments/linux-64.lock',
+                     'config/research_index.json', 'docs/usage.md', 'docs/output_policy.md',
+                     'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md', 'examples/sample.fasta')
+            for name in files:
+                path = engine / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(name.encode())
+            for subdir in ('noarch', 'linux-64'):
+                (channel / subdir).mkdir(parents=True)
+            package = channel / 'noarch' / f'incfinder-{builder.VERSION}-py_0.conda'
+            package.write_bytes(b'conda-package')
+            (package.parent / 'repodata.json').write_text(json.dumps(
+                {'packages.conda': {package.name: {'sha256': builder.digest(package)}}}))
+            (channel / 'linux-64/repodata.json').write_text('{}')
+            with patch.object(builder, 'ROOT', engine), patch.object(builder.subprocess, 'run') as render:
+                builder.conda_archive(dist)
+            render.assert_called_once_with([builder.sys.executable, '-B', str(repository / 'distribution/pages.py'),
+                                            '--check'], cwd=repository, check=True)
+            prefix = f'incfinder-{builder.VERSION}'
+            with tarfile.open(dist / f'{prefix}-conda-linux-64.tar.gz') as arc:
+                for name in ('install.sh', f'dist/channel/noarch/{package.name}', f'{guides}/examples/own-reads.fastq'):
+                    self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
+                for name in ('README.md', 'README.zh-CN.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md'):
+                    self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())

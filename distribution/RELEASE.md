@@ -2,7 +2,7 @@
 
 The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post3`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.1`.
 
-Use a clean checkout at the candidate commit and an empty external output directory. Build the Conda installer from the engine module with its documented packaging procedure. Create a disposable Linux environment from the shipped `linux-64.lock`, activate it, and run the small installer's `install.sh`. Use a Python 3.11+ build interpreter, OpenSSH and conda-pack on the Linux build machine. Set `CONDA_INSTALLER` to the small tar archive, `CONDA_PACK` to the conda-pack executable and `RELEASE_OUTPUT` to the new release directory.
+Use a clean checkout at the candidate commit and an empty external output directory. Build the Conda installer from the engine module with its documented packaging procedure. Create a disposable Linux environment from the shipped `linux-64.lock`, activate it, and run the small installer's `install.sh`. Use a Python 3.11+ build interpreter with Markdown==3.8, OpenSSH and conda-pack on the Linux build machine. The documentation check requires that exact Markdown release. Set `CONDA_INSTALLER` to the small tar archive, `CONDA_PACK` to the conda-pack executable and `RELEASE_OUTPUT` to the new release directory.
 
 ```bash
 python -B distribution/build_native.py \

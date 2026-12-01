@@ -151,8 +151,8 @@ def conda_archive(dist):
     for subdir in ('noarch', 'linux-64'):
         channel = dist / 'channel' / subdir
         paths[f'dist/channel/{subdir}/repodata.json'] = channel / 'repodata.json'
-    prefix = f'incfinder-{VERSION}-conda-linux-64'
-    with (dist / (prefix + '.tar.gz')).open('wb') as raw:
+    prefix = f'incfinder-{VERSION}'
+    with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
         with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode='w') as archive:
                 for name, path in sorted(paths.items()):

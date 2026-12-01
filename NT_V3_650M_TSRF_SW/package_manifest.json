@@ -128,8 +128,8 @@
     },
     {
       "path": "environments/ci-build.yml",
-      "size_bytes": 227,
-      "sha256": "f7b0b305ff7cbb620a321714240e18fbadb1a6c09b28e3255dbb39dd43d23662"
+      "size_bytes": 228,
+      "sha256": "879b4e9f891311b856d04d479a84c0009a4955cd0bfb8850695b381646adf041"
     },
     {
       "path": "environments/ci-tests.yml",
@@ -499,18 +499,18 @@
     },
     {
       "path": "packaging/README.md",
-      "size_bytes": 960,
-      "sha256": "93c21e85361785088e8b5e29ee78be647a67163d43b256c61e15f1c006dcd941"
+      "size_bytes": 1076,
+      "sha256": "c4d10377e5560adbafbbc1b0fe8a70d9a55576c428d2203991295d40548613cc"
     },
     {
       "path": "packaging/README.zh-CN.md",
-      "size_bytes": 803,
-      "sha256": "c12294788334f8a41d6c8214a95192a6be1ad8133b56678241636baa67681de9"
+      "size_bytes": 932,
+      "sha256": "0f10cb9d7931fb6a3c8321afff3b6688f1dde302a962c0d2bc29e4fccf345724"
     },
     {
       "path": "packaging/build_release.py",
       "size_bytes": 10749,
-      "sha256": "1f85bd8aae8cf73c54b47d07679ca28f0db989db15078c95db23393b4a5dec0e"
+      "sha256": "b4f7a361279ce02f436228d836218078cd59ea58ed543a04cc6b194f23ececfa"
     },
     {
       "path": "packaging/conda/build.py",
@@ -669,8 +669,8 @@
     },
     {
       "path": "tests/test_release_manifest.py",
-      "size_bytes": 12256,
-      "sha256": "96558cd5c2bcb8ddec66a18f5621cf6735cb1a4d9471f870eacadfb43a2841b9"
+      "size_bytes": 14821,
+      "sha256": "6115e41e983abad36281d099f63c5a9d6c48bb6641266a53129f4d7292b9e9e1"
     },
     {
       "path": "tests/test_report_delivery.py",
