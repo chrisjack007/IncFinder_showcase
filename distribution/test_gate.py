@@ -54,6 +54,10 @@ source "./release kit/install.sh"'''],
         for language in pages.LANGUAGES:
             readme = ROOT / ("README.md" if language == "en" else "README.zh-CN.md")
             homepage = readme.read_text(encoding="utf8")
+            table_guide = "docs/PACKAGE-TABLES." + language + ".md"
+            self.assertIn(table_guide, pages.pages_files())
+            for file in (readme, ROOT / table_guide, ROOT / "index.html"):
+                self.assertNotRegex(file.read_text(encoding="utf8"), r"conda (?:create|activate)[^\n]*IncFinder_Test1")
             for route, platform, title, standalone, source in pages.guide_sections(language):
                 self.assertIn("<summary>" + title + "</summary>", homepage)
                 self.assertIn(standalone, homepage)

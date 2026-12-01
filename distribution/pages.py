@@ -178,7 +178,8 @@ def pages_files():
     root = ["index.html", "README.md", "README.zh-CN.md", "docs/dist.1.md"]
     for lang in LANGUAGES:
         readme = "README.zh-CN.md" if lang == "zh-CN" else "README.md"
-        root.extend(["NT_V3_650M_TSRF_SW/" + readme, GUIDE_DIR + readme, "docs/history/" + readme,
+        root.extend(["docs/PACKAGE-TABLES." + lang + ".md", "NT_V3_650M_TSRF_SW/" + readme,
+                     GUIDE_DIR + readme, "docs/history/" + readme,
                      "docs/history/v0.5.0rc2/install." + lang + ".md"])
         root.extend(GUIDE_DIR + name + "." + lang + ".md" for name in dict.fromkeys(g[1] for g in GUIDES))
     return root + ["docs/history/files.tsv", GUIDE_DIR + "examples/own-reads.fastq",
