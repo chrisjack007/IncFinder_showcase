@@ -216,7 +216,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 # 原生 Linux 首次使用 IncFinder
 
 
-第一次使用官方启动器，从[安装和试跑](#guide-zh-CN-linux-first-install)开始。已激活兼容的 Conda 环境，可以直接[把 incfinder 安装到当前环境](#guide-zh-CN-linux-conda-install)。已经装好，可以直接跳到[已经安装：分析自己的文件](#guide-zh-CN-linux-single-file)。一次有多个独立文件时，再看[按目录批量分析](#guide-zh-CN-linux-batch-files)。[其他平台](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [English](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md)
+[首次使用官方启动器](#guide-zh-CN-linux-first-install) · [在已激活的 Conda 环境中安装 CLI](#guide-zh-CN-linux-conda-install) · [已安装启动器，分析自己的文件](#guide-zh-CN-linux-single-file) · [已安装 Conda CLI，分析自己的文件](#guide-zh-CN-linux-cli-single-file) · [用启动器批量分析](#guide-zh-CN-linux-batch-files) · [其他平台](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [English](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md)
 
 推荐安装版 **v0.5.0rc2-dist.1** 内置 **0.5.0rc2** 引擎，使用 CPU。每章都可以从任意目录新开 Bash。按顺序复制本章的 Bash 代码块，每步成功后再继续。`text` 框是终端实录节选，其中的 `…` 省去了因账号和运行而变化的路径，实际终端会打印完整路径。
 
@@ -310,9 +310,20 @@ row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate
 
 `Header` 是输入记录名，`Result` 是判定。官方 FASTA 共两条记录，所以只显示表头和两行数据。需要用表格软件打开工作簿时，使用第 3 步同次输出的 `Excel:` 路径。
 
+</details>
+
+<details>
+<summary>原生 Linux · 已安装官方启动器，分析自己的文件</summary>
+
+<a id="route-zh-CN-linux-launcher-daily"></a>
+
+[单独打开本教程](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#single-file)
+
 <a id="guide-zh-CN-linux-single-file"></a>
 
-## 已经安装：分析自己的文件
+<a id="guide-zh-CN-linux-已经安装分析自己的文件"></a>
+
+## 已安装官方启动器，分析自己的文件
 
 **本章可以从一个全新的 Bash 开始。** 家目录是 Linux 为当前账号分配的个人目录。Bash 把系统设置的 `$HOME` 展开为家目录，建议沿用原值。例如账号 `lin` 通常对应 `/home/lin`。已安装的启动器位于 `"$HOME/IncFinder/incfinder-start"`。建议把小型个人输入放在 `"$HOME/IncFinder/inputs/"`，例如 `/home/lin/IncFinder/inputs/`。以下步骤会创建本章自己的日志。
 
@@ -362,44 +373,63 @@ Excel: …/inc_predictions.xlsx
 
 练习应先显示 `read-z`，再显示 `read-a`。两行路径指向本次新建的运行目录，默认在 `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"` 下。**换成自己的数据时，保留原文件名，只改 `run` 后的文件路径。** 已有数据如果在服务器数据盘，直接传带双引号的原路径，例如 `"/data/lin/June reads/sample A.fastq.gz"`，大文件可以原地分析。启动器按内容识别 FASTA（首条标题以 `>` 开始）和 FASTQ（首条标题以 `@` 开始，需要质量值）。后缀为 `.gz` 的文件须为真正的 gzip 压缩流，可直接传入。
 
-### 3. 预览刚才的个人 CSV
+<a id="guide-zh-CN-linux-3-预览刚才的个人-csv"></a>
 
-继续在这次 Bash 会话中执行。命令用本章刚生成的 `run_log` 精确定位这次单文件分析的 CSV，显示表头和最多三条记录。
+### 3. 打开本次 CSV 和 Excel
+
+启动器在本次日志中给出两个绝对路径。下面的 `csv` 和 `excel` 由 Bash 从 `run_log` 读取，例如 `/home/lin/IncFinder/results/v0.5.0rc2-dist.1/linux/run-…/inc_results.csv`。继续用同一终端，预览 CSV，并用 Python 3 标准库读取此版本工作簿的第 4 张表 `Inc_result`。
 
 ```bash
-head -n 4 -- "$(sed -n 's/^CSV: //p' "$run_log")"
+csv=$(sed -n 's/^CSV: //p' "$run_log")
+excel=$(sed -n 's/^Excel: //p' "$run_log")
+head -n 3 -- "$csv"
+python3 - "$excel" <<'PY'
+import sys
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as workbook:
+    sheet = ET.fromstring(workbook.read("xl/worksheets/sheet4.xml"))
+    for row in sheet.findall(".//{*}sheetData/{*}row")[:3]:
+        print(*(cell.findtext("{*}is/{*}t") for cell in row.findall("{*}c")[1:3]))
+PY
 ```
 
 ```text
-$ head -n 4 -- "$(sed -n 's/^CSV: //p' "$run_log")"
+$ head -n 3 -- "$csv"
 row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
 0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
 1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+$ python3 - "$excel" <<'PY'
+…
+PY
+Header Result
+read-z Inc Unclassified
+read-a IncFIA;IncFIB;IncFII
 ```
 
-练习的原始 CSV 也应按 `read-z`、`read-a` 排列，`Scientific_status` 为 `RESEARCH_PREVIEW`。同一次运行的工作簿位于第 2 步打印的 `Excel:` 路径。[结果字段说明](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#sample-results)
+两种格式应先显示 `read-z`，再显示 `read-a`。在有表格软件的 Linux 桌面，也可以用 `xdg-open "$excel"` 打开同一工作簿。 [结果字段说明](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#sample-results)
 
 ### 4. 用带空格的真实文件练习双引号和 Tab 补全
 
-在同一 Bash 中执行。为便于演示，前几行在输入目录放一份小型练习副本 `sample A.fastq`。如果这个名字已经存在，就直接使用已有文件。最后一行就是日常命令，双引号让含空格的完整路径作为一个参数传给 `run`。
+在同一终端，`mktemp` 为演示分配新的 `example_dir`，例如 `/home/lin/IncFinder/inputs/demo.ABC123`。复制练习文件并保留名称中的空格。新日志仍由 `run_log` 指向。
 
 ```bash
-(
-  cd "$HOME/IncFinder/inputs" || exit 1
-  test -e 'sample A.fastq' || cp -- own-reads.fastq 'sample A.fastq'
-) &&
-"$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/sample A.fastq"
+example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &&
+  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &&
+  run_log=$(mktemp) &&
+  "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
 ```
 
 ```text
-$ "$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/sample A.fastq"
+$ "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
 CSV: …/inc_results.csv
 Excel: …/inc_predictions.xlsx
   read-z  →  Inc Unclassified
   read-a  →  IncFIA;IncFIB;IncFII
 ```
 
-使用练习副本时会看到相同的两条记录和新的结果路径。手工输入时，可在 `run` 后键入 `~/IncFinder/inputs/sample` 再按 **Tab**。当前缀唯一时，Bash 会补成 `~/IncFinder/inputs/sample\ A.fastq`，反斜杠保护空格，与上面用双引号的写法等效。若有多个匹配，连按两次 Tab 查看候选，再多输入几个字符。
+再次复制上一步的预览命令即可打开这次的两个文件。双引号使带空格的完整路径成为一个参数。输入文件名前缀后按 Tab 可以补全。使用自己的数据时，只替换 `run` 后的输入文件路径。
 
 <a id="guide-zh-CN-linux-batch-files"></a>
 
@@ -659,9 +689,66 @@ test_frag_000000002 Inc Unclassified
 
 两个文件都应依次出现 `test_frag_000000001` 和 `test_frag_000000002`。也可以用表格软件打开终端所示的完整 Excel 路径。
 
-### 7. 准备个人输入目录和练习文件
+[下次分析个人文件，直接从已安装 CLI 章节开始。](#guide-zh-CN-linux-cli-single-file)
 
-在同一 Bash 创建 `"$HOME/IncFinder/inputs"`，直接下载并校验练习 FASTQ。这个目录适合小文件，已有的大文件可以留在服务器数据盘。
+</details>
+
+<details>
+<summary>原生 Linux · 已安装 Conda CLI，分析自己的文件</summary>
+
+<a id="route-zh-CN-linux-conda-daily"></a>
+
+[单独打开本教程](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#cli-single-file)
+
+<a id="guide-zh-CN-linux-cli-single-file"></a>
+
+## 已安装 Conda CLI，分析自己的文件
+
+从任意目录新开 Bash，按你平常的方式激活已安装 `incfinder` 的兼容 Conda 环境。Linux 为每个账号分配家目录，Bash 的 `$HOME` 由系统设置，例如账号 `lin` 的 `/home/lin`。Conda 激活后自动设置 `$CONDA_PREFIX`，例如 `/home/lin/miniforge3/envs/research-tools`。沿用自己的实际值。
+
+### 1. 确认使用当前环境里的命令
+
+在新开的终端执行。命令检查启动的是当前环境 `bin` 中的可执行文件。
+
+```bash
+test -n "${CONDA_PREFIX:-}" &&
+  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
+  command -v incfinder && incfinder version
+```
+
+```text
+$ command -v incfinder && incfinder version
+…/envs/research-tools/bin/incfinder
+incfinder 0.5.0rc2
+```
+
+应显示自己环境下的路径以及 `0.5.0rc2`。没有这两行时，请先重新激活装有 CLI 的环境。
+
+### 2. 校验已有模型
+
+当前环境若配置了 `INCFINDER_MODEL_DIR`，CLI 会使用该目录；否则优先读取正式安装器保存的模型位置。两者都没有时，以下命令在本次 Bash 设置教程的默认目录，例如 `/home/lin/IncFinder/models/0.5.0rc2`。它会离线验算已有模型的摘要。
+
+```bash
+if [[ ! -v INCFINDER_MODEL_DIR && ! -e "$CONDA_PREFIX/share/incfinder/model-location.json" ]]; then
+  export INCFINDER_MODEL_DIR="$HOME/IncFinder/models/0.5.0rc2"
+fi
+incfinder models verify
+```
+
+```text
+$ incfinder models verify
+{
+  "status": "PASS",
+  …
+```
+
+看到顶层 `"status": "PASS"` 后再分析。若目录缺失或校验失败，回到[首次安装的模型准备步骤](#guide-zh-CN-linux-conda-install)核对自己安装时使用的目录。
+
+<a id="guide-zh-CN-linux-7-准备个人输入目录和练习文件"></a>
+
+### 3. 选择练习文件或自己的输入
+
+下面在家目录的 `IncFinder/inputs/` 准备并校验练习 FASTQ。最后一行把本次输入赋给 `input`，例如 `/home/lin/IncFinder/inputs/own-reads.fastq`。使用自己的文件时，只需将 `input` 赋为其原路径，保留原文件名。
 
 ```bash
 (
@@ -674,7 +761,8 @@ test_frag_000000002 Inc Unclassified
     mv -n -- own-reads.fastq.download own-reads.fastq
   fi
   echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
-)
+) &&
+  input="$HOME/IncFinder/inputs/own-reads.fastq"
 ```
 
 ```text
@@ -682,48 +770,55 @@ $ echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-re
 own-reads.fastq: OK
 ```
 
-应看到 `own-reads.fastq: OK`。已有同名文件的摘要不符时，请先保留并移开个人文件，再下载官方练习。
+看到 `OK` 才使用练习文件。个人 FASTA、FASTQ 和真正 gzip 压缩的 `.gz` 输入都可以在原数据盘分析。
 
-### 8. 分析练习 FASTQ
+<a id="guide-zh-CN-linux-8-分析练习-fastq"></a>
 
-继续在同一 Bash，把练习文件的完整路径传给 `predict`。它会为这次输入在同一父目录下新建 `practice`。
+### 4. 分析所选文件
+
+在同一 Bash 运行。`mktemp` 每次分配新的父目录 `run_dir`。Bash 将其下尚未创建的 `result` 路径赋给 `report`，例如 `/home/lin/IncFinder/results/cli/run.a1b2c3d4/result`，CLI 会创建它。重复分析时原样复制本步即可。
 
 ```bash
-incfinder predict "$HOME/IncFinder/inputs/own-reads.fastq" \
-  --model-dir "$models" \
-  --output "$run_dir/practice" \
-  --device cpu \
-  --batch-size 1 \
-  --threads 4 \
-  --jobs 1 \
-  --threshold-mode ct \
-  --allow-encoder-drift
+mkdir -p "$HOME/IncFinder/results/cli" &&
+  run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &&
+  report="$run_dir/result" &&
+  incfinder predict "$input" \
+    --output "$report" \
+    --device cpu \
+    --batch-size 1 \
+    --threads 4 \
+    --jobs 1 \
+    --threshold-mode ct \
+    --allow-encoder-drift
 ```
 
 ```text
-$ incfinder predict "$HOME/IncFinder/inputs/own-reads.fastq" \
-  --model-dir "$models" \
-  --output "$run_dir/practice" \
-  --device cpu \
-  --batch-size 1 \
-  --threads 4 \
-  --jobs 1 \
-  --threshold-mode ct \
-  --allow-encoder-drift
+$ mkdir -p "$HOME/IncFinder/results/cli" &&
+  run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &&
+  report="$run_dir/result" &&
+  incfinder predict "$input" \
+    --output "$report" \
+    --device cpu \
+    --batch-size 1 \
+    --threads 4 \
+    --jobs 1 \
+    --threshold-mode ct \
+    --allow-encoder-drift
 Verifying frozen model files (SHA-256)...
 Writing and reading back the XLSX workbook...
 …
   "execution_status": "PASS",
 ```
 
-`execution_status` 为 `PASS` 表示练习运行完成。再次运行同一步时，应先用第 5 步的 `mktemp` 命令取得一个新父目录。
+看到 `execution_status` 为 `PASS` 后打开本次结果。CLI 使用上面的 `results/cli` 目录；官方启动器会另行打印自己的结果路径。
 
-### 9. 查看本次练习结果
+<a id="guide-zh-CN-linux-9-查看本次练习结果"></a>
 
-下面把 `report` 更新为这次的 `practice` 目录，打印路径并直接打开本次的 CSV 和 Excel。
+### 5. 打开本次 CSV 和 Excel
+
+在同一 Bash 读取刚生成的 `report`，打印两个完整路径，显示 CSV 前几行，再用当前环境中的 Python 打开工作簿的 `Inc_result` 表。
 
 ```bash
-report="$run_dir/practice"
 printf 'CSV: %s\nExcel: %s\n' "$report/inc_results.csv" "$report/inc_predictions.xlsx"
 head -n 3 -- "$report/inc_results.csv"
 python - "$report/inc_predictions.xlsx" <<'PY'
@@ -748,39 +843,27 @@ read-z Inc Unclassified
 read-a IncFIA;IncFIB;IncFII
 ```
 
-两种格式都应先显示 `read-z`，再显示 `read-a`。路径中的 `practice` 对应这次练习。
+这份练习在两种格式中均按 `read-z`、`read-a` 排列。桌面也可通过终端打印的路径打开本次工作簿。
 
-### 10. 换成自己的文件，文件名可以含空格
+<a id="guide-zh-CN-linux-10-换成自己的文件文件名可以含空格"></a>
 
-下面实际创建一份叫 `sample A.fastq` 的练习副本，再用双引号传入。分析自己的数据时保留原文件名，将 `predict` 后面的路径改为原路径，并给 `--output` 一个尚不存在的新目录。
+### 6. 换成带空格的文件
+
+仍在同一终端。`mktemp` 为本次演示创建目录并把路径赋给 `example_dir`，例如 `/home/lin/IncFinder/inputs/demo.ABC123`。下面真实创建 `sample A.fastq` 并将它选为新的 `input`。
 
 ```bash
-(
-  set -e
-  mkdir -p "$run_dir/inputs"
-  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$run_dir/inputs/sample A.fastq"
-) &&
-incfinder predict "$run_dir/inputs/sample A.fastq" \
-  --model-dir "$models" \
-  --output "$run_dir/quoted" \
-  --device cpu \
-  --batch-size 1 \
-  --threads 4 \
-  --jobs 1 \
-  --threshold-mode ct \
-  --allow-encoder-drift &&
-  printf 'CSV: %s\nExcel: %s\n' "$run_dir/quoted/inc_results.csv" "$run_dir/quoted/inc_predictions.xlsx" &&
-  head -n 3 -- "$run_dir/quoted/inc_results.csv"
+example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &&
+  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &&
+  input="$example_dir/sample A.fastq" &&
+  printf 'Input: %s\n' "$input"
 ```
 
 ```text
-$ head -n 3 -- "$run_dir/quoted/inc_results.csv"
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+$ printf 'Input: %s\n' "$input"
+Input: …/IncFinder/inputs/demo.…/sample A.fastq
 ```
 
-练习副本应产生独立的 `quoted` 结果。Bash 中输入路径前缀后按 Tab 可以补全空格文件名。已有数据可直接传入数据盘上的绝对路径。支持 FASTA、FASTQ，以及真正 gzip 压缩的 `.gz` 输入。
+再次原样复制第 4、5 步。应得到新的 `CSV:`、`Excel:` 路径和相同的两条练习记录。使用自己的数据时，只改 `input` 的值。双引号保留空格；输入文件名前缀后按 Tab 可补全路径。
 
 </details>
 
