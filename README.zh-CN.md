@@ -22,6 +22,7 @@ IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群�
 <a id="route-zh-CN-windows"></a>
 
 <a id="guide-zh-CN-windows-windows-本机首次使用-incfinder"></a>
+<a id="guide-zh-CN-windows-bookmark-1b405757e0f878c0"></a>
 
 # Windows 本机首次使用 IncFinder
 
@@ -38,6 +39,7 @@ IncFinder 对 FASTA 或 FASTQ 中的每条序列给出候选质粒不相容群�
 **家目录**是 Windows 为当前账号分配的个人目录。PowerShell 会把 `$HOME` 设为这个目录，建议沿用原值。例如账号 `Lin` 的家目录可能是 `C:\Users\Lin`，下载目录就是 `C:\Users\Lin\IncFinder`。从**任意目录**打开 PowerShell，在同一窗口按顺序复制六个 PowerShell 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。
 
 <a id="guide-zh-CN-windows-1-首次准备"></a>
+<a id="guide-zh-CN-windows-bookmark-f8c5f10a155fb2db"></a>
 
 ## 1. 首次准备
 
@@ -63,6 +65,7 @@ Windows x86-64: OK
 看到 `Windows x86-64: OK` 即表示检查成功。`Free` 列以字节为单位显示下载盘的可用空间。
 
 <a id="guide-zh-CN-windows-2-下载并校验启动器"></a>
+<a id="guide-zh-CN-windows-bookmark-8740e2a3f149f29d"></a>
 
 ## 2. 下载并校验启动器
 
@@ -93,6 +96,7 @@ Launcher SHA-256: OK
 出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。
 
 <a id="guide-zh-CN-windows-3-安装并运行官方-fasta-示例"></a>
+<a id="guide-zh-CN-windows-bookmark-211c2002ffb54293"></a>
 
 ## 3. 安装并运行官方 FASTA 示例
 
@@ -114,6 +118,7 @@ PS> & $launcher install | Tee-Object -FilePath $demoLog
 看到 `Official example verified: 2/2` 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。
 
 <a id="guide-zh-CN-windows-4-查看本次-csv-和-excel"></a>
+<a id="guide-zh-CN-windows-bookmark-89e881f2779b1f79"></a>
 
 ## 4. 查看本次 CSV 和 Excel
 
@@ -156,6 +161,7 @@ test_frag_000000002  Inc Unclassified
 在 CSV 和 `Excel / Inc_result` 下都应先看到 `test_frag_000000001`，再看到 `test_frag_000000002`。屏幕上打印的两个路径直接指向这次生成的文件。
 
 <a id="guide-zh-CN-windows-5-下载并校验练习-fastq"></a>
+<a id="guide-zh-CN-windows-bookmark-35c2accaadcb354c"></a>
 
 ## 5. 下载并校验练习 FASTQ
 
@@ -184,6 +190,7 @@ own-reads.fastq SHA-256: OK
 出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。
 
 <a id="guide-zh-CN-windows-6-分析练习文件并查看新结果"></a>
+<a id="guide-zh-CN-windows-bookmark-43aeafdd02f05d5f"></a>
 
 ## 6. 分析练习文件并查看新结果
 
@@ -210,6 +217,7 @@ read-a  IncFIA;IncFIB;IncFII
 CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 `Scientific_status` 列为 `RESEARCH_PREVIEW`。
 
 <a id="guide-zh-CN-windows-重新打开工作簿设置与排错"></a>
+<a id="guide-zh-CN-windows-bookmark-7dd85cedf3d137b9"></a>
 
 ## 重新打开工作簿、设置与排错
 
@@ -227,6 +235,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 <a id="route-zh-CN-linux-launcher"></a>
 
 <a id="guide-zh-CN-linux-原生-linux-首次使用-incfinder"></a>
+<a id="guide-zh-CN-linux-bookmark-4ad40329668c4b11"></a>
 
 # 原生 Linux 首次使用 IncFinder
 
@@ -236,6 +245,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 
 <a id="guide-zh-CN-linux-first-install"></a>
 <a id="guide-zh-CN-linux-使用官方启动器首次运行"></a>
+<a id="guide-zh-CN-linux-bookmark-0ad72148bb1e71d6"></a>
 
 ## 使用官方启动器首次运行
 
@@ -244,6 +254,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 **先确认空间。** 模型约 27.36 GB，建议模型所在磁盘至少有 60 GB 可用空间，另给软件与运行结果留出空间。共享服务器还需确认个人配额。首次安装需要访问 GitHub 发行附件与 Hugging Face，并需要 Bash、curl、GNU coreutils、tar、sed 和支持签名验证的 OpenSSH 客户端。
 
 <a id="guide-zh-CN-linux-1-确认平台和下载位置"></a>
+<a id="guide-zh-CN-linux-bookmark-d00a725371c14ffe"></a>
 
 ### 1. 确认平台和下载位置
 
@@ -268,6 +279,7 @@ $ command -v curl ssh-keygen tar sha256sum
 平台应为 `Linux x86_64`，四个工具各有一个可执行文件路径。看 `df` 返回的可用空间一列。如果模型另存于其他磁盘，还要确认那个盘的可用空间。
 
 <a id="guide-zh-CN-linux-2-下载并校验-linux-启动器"></a>
+<a id="guide-zh-CN-linux-bookmark-c37ea77bd0e01659"></a>
 
 ### 2. 下载并校验 Linux 启动器
 
@@ -293,6 +305,7 @@ incfinder-start.download: OK
 看到 `incfinder-start.download: OK` 后继续。若启动器校验失败，重新执行这一整步。[签发版 Linux 启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) · [发行校验清单](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS)
 
 <a id="guide-zh-CN-linux-3-安装并运行官方-fasta-示例"></a>
+<a id="guide-zh-CN-linux-bookmark-211c2002ffb54293"></a>
 
 ### 3. 安装并运行官方 FASTA 示例
 
@@ -315,6 +328,7 @@ Excel: …/inc_predictions.xlsx
 看到 `Official example verified: 2/2` 表示两条记录都通过本版签名参考核验。上方 `CSV:` 和 `Excel:` 后面就是这次生成的两个文件。默认结果根目录为 `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"`，启动器每次都会在其中新建一个运行目录。若模型下载提示 HTTP 401 或 403，请核对同一账号对两个仓库的访问权和令牌读取权限，再重跑安装。
 
 <a id="guide-zh-CN-linux-4-看本次官方-csv-的表头和前几行"></a>
+<a id="guide-zh-CN-linux-bookmark-17a35386d96ceb27"></a>
 
 ### 4. 看本次官方 CSV 的表头和前几行
 
@@ -342,13 +356,16 @@ row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate
 
 <a id="guide-zh-CN-linux-single-file"></a>
 <a id="guide-zh-CN-linux-已经安装分析自己的文件"></a>
+<a id="guide-zh-CN-linux-bookmark-e77e45459769daaa"></a>
 <a id="guide-zh-CN-linux-已安装官方启动器分析自己的文件"></a>
+<a id="guide-zh-CN-linux-bookmark-91aab3f6d58596e2"></a>
 
 ## 已安装官方启动器，分析自己的文件
 
 **本章可以从一个全新的 Bash 开始。** 家目录是 Linux 为当前账号分配的个人目录。Bash 把系统设置的 `$HOME` 展开为家目录，建议沿用原值。例如账号 `lin` 通常对应 `/home/lin`。已安装的启动器位于 `"$HOME/IncFinder/incfinder-start"`。建议把小型个人输入放在 `"$HOME/IncFinder/inputs/"`，例如 `/home/lin/IncFinder/inputs/`。以下步骤会创建本章自己的日志。
 
 <a id="guide-zh-CN-linux-1-把练习-fastq-放到输入目录"></a>
+<a id="guide-zh-CN-linux-bookmark-84c650e7691c5072"></a>
 
 ### 1. 把练习 FASTQ 放到输入目录
 
@@ -376,6 +393,7 @@ own-reads.fastq: OK
 看到 `own-reads.fastq: OK` 就可以运行练习。若摘要不符，先确认文件来源。如果这是你的数据，保留原文件，按下文的个人文件方式使用原路径。如果是损坏的练习下载，将它移出练习位置后再重试。[下载练习 FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq)
 
 <a id="guide-zh-CN-linux-2-用一条-run-命令分析单文件"></a>
+<a id="guide-zh-CN-linux-bookmark-86d01c2f301058bf"></a>
 
 ### 2. 用一条 run 命令分析单文件
 
@@ -399,7 +417,9 @@ Excel: …/inc_predictions.xlsx
 练习应先显示 `read-z`，再显示 `read-a`。两行路径指向本次新建的运行目录，默认在 `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"` 下。**换成自己的数据时，保留原文件名，只改 `run` 后的文件路径。** 已有数据如果在服务器数据盘，直接传带双引号的原路径，例如 `"/data/lin/June reads/sample A.fastq.gz"`，大文件可以原地分析。启动器按内容识别 FASTA（首条标题以 `>` 开始）和 FASTQ（首条标题以 `@` 开始，需要质量值）。后缀为 `.gz` 的文件须为真正的 gzip 压缩流，可直接传入。
 
 <a id="guide-zh-CN-linux-3-预览刚才的个人-csv"></a>
+<a id="guide-zh-CN-linux-bookmark-657c97867019bca3"></a>
 <a id="guide-zh-CN-linux-3-打开本次-csv-和-excel"></a>
+<a id="guide-zh-CN-linux-bookmark-87017501b14a7167"></a>
 
 ### 3. 打开本次 CSV 和 Excel
 
@@ -437,6 +457,7 @@ read-a IncFIA;IncFIB;IncFII
 两种格式应先显示 `read-z`，再显示 `read-a`。在有表格软件的 Linux 桌面，也可以用 `xdg-open "$excel"` 打开同一工作簿。 [结果字段说明](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#sample-results)
 
 <a id="guide-zh-CN-linux-4-用带空格的真实文件练习双引号和-tab-补全"></a>
+<a id="guide-zh-CN-linux-bookmark-b65d23d73ed322d4"></a>
 
 ### 4. 用带空格的真实文件练习双引号和 Tab 补全
 
@@ -461,10 +482,12 @@ Excel: …/inc_predictions.xlsx
 
 <a id="guide-zh-CN-linux-batch-files"></a>
 <a id="guide-zh-CN-linux-可选分析一个目录中的多个文件"></a>
+<a id="guide-zh-CN-linux-bookmark-f1b1f4d6afa0fe3b"></a>
 
 ## 可选：分析一个目录中的多个文件
 
 <a id="guide-zh-CN-linux-1-准备两个独立的输入"></a>
+<a id="guide-zh-CN-linux-bookmark-d76ccc3a823e1e8a"></a>
 
 ### 1. 准备两个独立的输入
 
@@ -493,6 +516,7 @@ own-reads.fastq
 目录里有两个独立输入。一个是刚校验过并真正用 gzip 压缩的 FASTA，另一个是普通 FASTQ。它们将分别得到自己的 CSV 和 Excel。[官方示例 FASTA](https://chrisjack007.github.io/IncFinder_showcase/NT_V3_650M_TSRF_SW/examples/sample.fasta)
 
 <a id="guide-zh-CN-linux-2-逐个运行保留输入与结果的对应关系"></a>
+<a id="guide-zh-CN-linux-bookmark-6d01b609a3ce64a6"></a>
 
 ### 2. 逐个运行，保留输入与结果的对应关系
 
@@ -546,6 +570,7 @@ Excel: …/inc_predictions.xlsx
 
 <a id="guide-zh-CN-linux-conda-install"></a>
 <a id="guide-zh-CN-linux-将-incfinder-安装到当前已激活的-conda-环境"></a>
+<a id="guide-zh-CN-linux-bookmark-1c9cd99717f2f325"></a>
 
 ## 将 incfinder 安装到当前已激活的 Conda 环境
 
@@ -554,6 +579,7 @@ Excel: …/inc_predictions.xlsx
 **本人授权。** 首次下载时，用本人账号申请两个 Hugging Face 仓库的读取权限，在已激活环境运行 `hf auth login`，只在官方提示中输入令牌。已验模型缓存可直接复用。模型约 27.36 GB，首次准备建议模型所在磁盘至少有 60 GB 空间，另为软件和结果留出空间。 [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [Hugging Face login](https://huggingface.co/docs/huggingface_hub/v0.36.0/guides/cli#hf-auth-login)
 
 <a id="guide-zh-CN-linux-1-核对当前环境和空间"></a>
+<a id="guide-zh-CN-linux-bookmark-c7af02ebbde00d55"></a>
 
 ### 1. 核对当前环境和空间
 
@@ -577,6 +603,7 @@ Linux x86_64
 应看到当前环境的完整路径、Python 版本、`Linux x86_64` 和四个工具路径。若没有 `Active prefix`，先激活自己有写权限的目标环境。
 
 <a id="guide-zh-CN-linux-2-下载签发补丁验签后解压"></a>
+<a id="guide-zh-CN-linux-bookmark-d7ace136dd93992c"></a>
 
 ### 2. 下载签发补丁，验签后解压
 
@@ -610,6 +637,7 @@ installer-patch.json: OK
 应看到登记公钥的指纹和三条 `OK`。验签、校验和解压均成功后再安装。[补丁发行页](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2)
 
 <a id="guide-zh-CN-linux-3-安装到当前环境在解压目录外调用"></a>
+<a id="guide-zh-CN-linux-bookmark-8ed4b482d1342e6e"></a>
 
 ### 3. 安装到当前环境，在解压目录外调用
 
@@ -634,6 +662,7 @@ incfinder 0.5.0rc2
 命令路径应以当前环境的 `/bin/incfinder` 结尾，版本为 `0.5.0rc2`。以后新开 Bash，只要照平时的方法激活同一环境，即可在任意目录再次运行 `command -v incfinder` 和 `incfinder version`。
 
 <a id="guide-zh-CN-linux-4-准备模型并检查依赖"></a>
+<a id="guide-zh-CN-linux-bookmark-e069845f151010e9"></a>
 
 ### 4. 准备模型并检查依赖
 
@@ -662,6 +691,7 @@ $ incfinder doctor --model-dir "$models"
 两条检查的顶层 `status` 都应为 `PASS`。实测完整缓存为 14 个文件、27,355,546,961 字节。如 `doctor` 列出缺失或不兼容依赖，请先按签发包的 `environment.yml` 核对目标环境，再重跑本步。本次最小环境里 `version` 成功，`doctor` 和 `predict` 都退出 2。
 
 <a id="guide-zh-CN-linux-5-运行刚下载的官方-fasta"></a>
+<a id="guide-zh-CN-linux-bookmark-8ea715f3e97225b4"></a>
 
 ### 5. 运行刚下载的官方 FASTA
 
@@ -700,6 +730,7 @@ Writing and reading back the XLSX workbook...
 本次使用 CPU、4 个线程、1 个 RF 任务和签发版 `ct` 阈值。终端应报告 `execution_status` 为 `PASS`。编码器等价性尚未确立，`--allow-encoder-drift` 表示接受本版科研预览条件。
 
 <a id="guide-zh-CN-linux-6-打开本次官方-csv-和-excel"></a>
+<a id="guide-zh-CN-linux-bookmark-b24bf10177005c6b"></a>
 
 ### 6. 打开本次官方 CSV 和 Excel
 
@@ -744,12 +775,14 @@ test_frag_000000002 Inc Unclassified
 
 <a id="guide-zh-CN-linux-cli-single-file"></a>
 <a id="guide-zh-CN-linux-已安装-conda-cli分析自己的文件"></a>
+<a id="guide-zh-CN-linux-bookmark-56f753114ca1ddbe"></a>
 
 ## 已安装 Conda CLI，分析自己的文件
 
 从任意目录新开 Bash，按你平常的方式激活已安装 `incfinder` 的兼容 Conda 环境。Linux 为每个账号分配家目录，Bash 的 `$HOME` 由系统设置，例如账号 `lin` 的 `/home/lin`。Conda 激活后自动设置 `$CONDA_PREFIX`，例如 `/home/lin/miniforge3/envs/research-tools`。沿用自己的实际值。
 
 <a id="guide-zh-CN-linux-1-确认使用当前环境里的命令"></a>
+<a id="guide-zh-CN-linux-bookmark-ac5e057753f36efb"></a>
 
 ### 1. 确认使用当前环境里的命令
 
@@ -770,6 +803,7 @@ incfinder 0.5.0rc2
 应显示自己环境下的路径以及 `0.5.0rc2`。没有这两行时，请先重新激活装有 CLI 的环境。
 
 <a id="guide-zh-CN-linux-2-校验已有模型"></a>
+<a id="guide-zh-CN-linux-bookmark-1f959b9178190ec0"></a>
 
 ### 2. 校验已有模型
 
@@ -792,7 +826,9 @@ $ incfinder models verify
 看到顶层 `"status": "PASS"` 后再分析。若目录缺失或校验失败，回到[首次安装的模型准备步骤](#user-content-guide-zh-cn-linux-conda-install)核对自己安装时使用的目录。
 
 <a id="guide-zh-CN-linux-7-准备个人输入目录和练习文件"></a>
+<a id="guide-zh-CN-linux-bookmark-816d76d802520be1"></a>
 <a id="guide-zh-CN-linux-3-选择练习文件或自己的输入"></a>
+<a id="guide-zh-CN-linux-bookmark-39412882861e742f"></a>
 
 ### 3. 选择练习文件或自己的输入
 
@@ -821,7 +857,9 @@ own-reads.fastq: OK
 看到 `OK` 才使用练习文件。个人 FASTA、FASTQ 和真正 gzip 压缩的 `.gz` 输入都可以在原数据盘分析。
 
 <a id="guide-zh-CN-linux-8-分析练习-fastq"></a>
+<a id="guide-zh-CN-linux-bookmark-899f9a6fc8357ee0"></a>
 <a id="guide-zh-CN-linux-4-分析所选文件"></a>
+<a id="guide-zh-CN-linux-bookmark-e3e3647729074727"></a>
 
 ### 4. 分析所选文件
 
@@ -862,7 +900,9 @@ Writing and reading back the XLSX workbook...
 看到 `execution_status` 为 `PASS` 后打开本次结果。CLI 使用上面的 `results/cli` 目录；官方启动器会另行打印自己的结果路径。
 
 <a id="guide-zh-CN-linux-9-查看本次练习结果"></a>
+<a id="guide-zh-CN-linux-bookmark-1ec7f58f3001efd6"></a>
 <a id="guide-zh-CN-linux-5-打开本次-csv-和-excel"></a>
+<a id="guide-zh-CN-linux-bookmark-8e6dcb61fbbc8e3c"></a>
 
 ### 5. 打开本次 CSV 和 Excel
 
@@ -896,7 +936,9 @@ read-a IncFIA;IncFIB;IncFII
 这份练习在两种格式中均按 `read-z`、`read-a` 排列。桌面也可通过终端打印的路径打开本次工作簿。
 
 <a id="guide-zh-CN-linux-10-换成自己的文件文件名可以含空格"></a>
+<a id="guide-zh-CN-linux-bookmark-75dcde318ccf5456"></a>
 <a id="guide-zh-CN-linux-6-换成带空格的文件"></a>
+<a id="guide-zh-CN-linux-bookmark-4e7f2034411de280"></a>
 
 ### 6. 换成带空格的文件
 
@@ -924,6 +966,7 @@ Input: …/IncFinder/inputs/demo.…/sample A.fastq
 <a id="route-zh-CN-docker-windows"></a>
 
 <a id="guide-zh-CN-docker-windows-dockerwindows-宿主首次使用-incfinder"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-e87877281bc60233"></a>
 
 # Docker（Windows 宿主）首次使用 IncFinder
 
@@ -940,6 +983,7 @@ Input: …/IncFinder/inputs/demo.…/sample A.fastq
 **家目录**是 Windows 为当前账号分配的个人目录。PowerShell 会把 `$HOME` 设为这个目录，建议沿用原值。例如账号 `Lin` 的家目录可能是 `C:\Users\Lin`，下载目录就是 `C:\Users\Lin\IncFinder`。从**任意目录**打开 PowerShell，在同一窗口按顺序复制六个 PowerShell 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。
 
 <a id="guide-zh-CN-docker-windows-1-首次准备"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-f8c5f10a155fb2db"></a>
 
 ## 1. 首次准备
 
@@ -971,6 +1015,7 @@ Windows x86-64: OK
 看到 `Windows x86-64: OK` 和 `Engine: linux/amd64` 即表示检查成功。`Free` 列以字节为单位显示下载盘的可用空间。
 
 <a id="guide-zh-CN-docker-windows-2-下载并校验启动器"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-8740e2a3f149f29d"></a>
 
 ## 2. 下载并校验启动器
 
@@ -1001,6 +1046,7 @@ Launcher SHA-256: OK
 出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。
 
 <a id="guide-zh-CN-docker-windows-3-安装并运行官方-fasta-示例"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-211c2002ffb54293"></a>
 
 ## 3. 安装并运行官方 FASTA 示例
 
@@ -1022,6 +1068,7 @@ PS> & $launcher --docker install | Tee-Object -FilePath $demoLog
 看到 `Official example verified: 2/2` 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。
 
 <a id="guide-zh-CN-docker-windows-4-查看本次-csv-和-excel"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-89e881f2779b1f79"></a>
 
 ## 4. 查看本次 CSV 和 Excel
 
@@ -1064,6 +1111,7 @@ test_frag_000000002  Inc Unclassified
 在 CSV 和 `Excel / Inc_result` 下都应先看到 `test_frag_000000001`，再看到 `test_frag_000000002`。屏幕上打印的两个路径直接指向这次生成的文件。
 
 <a id="guide-zh-CN-docker-windows-5-下载并校验练习-fastq"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-35c2accaadcb354c"></a>
 
 ## 5. 下载并校验练习 FASTQ
 
@@ -1092,6 +1140,7 @@ own-reads.fastq SHA-256: OK
 出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。
 
 <a id="guide-zh-CN-docker-windows-6-分析练习文件并查看新结果"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-43aeafdd02f05d5f"></a>
 
 ## 6. 分析练习文件并查看新结果
 
@@ -1118,6 +1167,7 @@ read-a  IncFIA;IncFIB;IncFII
 CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 `Scientific_status` 列为 `RESEARCH_PREVIEW`。
 
 <a id="guide-zh-CN-docker-windows-重新打开工作簿设置与排错"></a>
+<a id="guide-zh-CN-docker-windows-bookmark-7dd85cedf3d137b9"></a>
 
 ## 重新打开工作簿、设置与排错
 
@@ -1135,6 +1185,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 <a id="route-zh-CN-docker-linux"></a>
 
 <a id="guide-zh-CN-docker-linux-dockerlinux-宿主首次使用-incfinder"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-420953212f5c0eba"></a>
 
 # Docker（Linux 宿主）首次使用 IncFinder
 
@@ -1151,6 +1202,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 **家目录**是 Linux 为当前账号分配的个人目录。Bash 会把系统设置的 `$HOME` 展开为家目录，建议沿用原值。例如账号 `lin` 的家目录通常是 `/home/lin`，下载目录 `"$HOME/IncFinder"` 就是 `/home/lin/IncFinder`。从宿主机**任意目录**打开 Bash，在同一窗口按顺序复制六个 Bash 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。
 
 <a id="guide-zh-CN-docker-linux-1-首次准备"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-f8c5f10a155fb2db"></a>
 
 ## 1. 首次准备
 
@@ -1185,6 +1237,7 @@ Linux x86-64: OK
 看到 `Linux x86-64: OK` 和 `Engine: linux/amd64` 即表示检查成功。请查看磁盘报告中的可用空间。
 
 <a id="guide-zh-CN-docker-linux-2-下载并校验启动器"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-8740e2a3f149f29d"></a>
 
 ## 2. 下载并校验启动器
 
@@ -1216,6 +1269,7 @@ incfinder-start.download: OK
 出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。
 
 <a id="guide-zh-CN-docker-linux-3-安装并运行官方-fasta-示例"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-211c2002ffb54293"></a>
 
 ## 3. 安装并运行官方 FASTA 示例
 
@@ -1238,6 +1292,7 @@ $ "$HOME/IncFinder/incfinder-start" --docker install | tee "$demo_log"
 看到 `Official example verified: 2/2` 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。
 
 <a id="guide-zh-CN-docker-linux-4-查看本次-csv-和-excel"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-89e881f2779b1f79"></a>
 
 ## 4. 查看本次 CSV 和 Excel
 
@@ -1283,6 +1338,7 @@ test_frag_000000002  Inc Unclassified
 在 CSV 和 `Excel / Inc_result` 下都应先看到 `test_frag_000000001`，再看到 `test_frag_000000002`。屏幕上打印的两个路径直接指向这次生成的文件。
 
 <a id="guide-zh-CN-docker-linux-5-下载并校验练习-fastq"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-35c2accaadcb354c"></a>
 
 ## 5. 下载并校验练习 FASTQ
 
@@ -1312,6 +1368,7 @@ own-reads.fastq: OK
 出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。
 
 <a id="guide-zh-CN-docker-linux-6-分析练习文件并查看新结果"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-43aeafdd02f05d5f"></a>
 
 ## 6. 分析练习文件并查看新结果
 
@@ -1339,6 +1396,7 @@ read-a  IncFIA;IncFIB;IncFII
 CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 `Scientific_status` 列为 `RESEARCH_PREVIEW`。
 
 <a id="guide-zh-CN-docker-linux-重新打开工作簿设置与排错"></a>
+<a id="guide-zh-CN-docker-linux-bookmark-7dd85cedf3d137b9"></a>
 
 ## 重新打开工作簿、设置与排错
 

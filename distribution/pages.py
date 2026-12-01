@@ -110,6 +110,12 @@ def home_url(lang, fragment="platform-guides", *, github):
     return SITE + f"?lang={lang}&view=start#" + quote(fragment)
 
 
+def bookmark_target(fragment):
+    # GitHub in-page navigation is reliable with ASCII fragments. Preserve Unicode
+    # aliases for existing bookmarks, and give new links a stable ASCII target.
+    return fragment if fragment.isascii() else "bookmark-" + sha256(fragment.encode()).hexdigest()[:16]
+
+
 def guide_source(platform, lang):
     source = (GUIDE_SOURCES / f"{platform}.{lang}.md.in").read_text(encoding="utf8")
     # The original standalone guides included a shortcut to the Pages homepage.
@@ -178,12 +184,20 @@ def homepage_body(source, platform, lang, *, github_readme):
         absolute = urljoin(WEB + GUIDE_DIR, target)
         return "](" + absolute + ")"
 
+    def anchor(match):
+        fragment = match[1]
+        canonical = f'<a id="{prefix}{fragment}"></a>'
+        target = bookmark_target(fragment)
+        if target != fragment:
+            canonical += f'\n<a id="{prefix}{target}"></a>'
+        return canonical
+
     # Keep every character of shell commands and terminal transcripts intact.
     blocks = FENCED_BLOCK.split(source)
     for i in range(0, len(blocks), 2):
         prose = re.sub(r'\]\(([^()\s]+)\)', href, blocks[i])
         prose = re.sub(r'(</a>)\n\n(?=<a id=)', r'\1\n', prose)
-        blocks[i] = re.sub(r'<a id="([^"]+)"></a>', lambda m: f'<a id="{prefix}{m[1]}"></a>', prose)
+        blocks[i] = re.sub(r'<a id="([^"]+)"></a>', anchor, prose)
     return "".join(blocks)
 
 
@@ -228,7 +242,7 @@ def guide_entry(platform, lang):
             anchors, heading = match.groups()
             fragment = ANCHOR.findall(anchors)[-1]
             label = heading or fragment.replace("-", " ")
-            destination = f"guide-{lang}-{platform}-{fragment}"
+            destination = f"guide-{lang}-{platform}-{bookmark_target(fragment)}"
             entries.append(f"{anchors.rstrip()}\n\n{label} · {entry_links(lang, destination)}")
     return "\n\n".join(entries) + "\n"
 
@@ -285,7 +299,7 @@ def render_guides(check):
         for platform in dict.fromkeys(row[1] for row in GUIDES):
             path = ROOT / GUIDE_DIR / f"{platform}.{lang}.md"
             body = guide_entry(platform, lang)
-            if path.is_file() and path.read_bytes() == body.encode():
+            if path.is_file() and path.read_text(encoding="utf8") == body:
                 continue
             if check:
                 raise ValueError(f"Stale guide entry: {path.relative_to(ROOT)}")

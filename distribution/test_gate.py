@@ -73,8 +73,12 @@ source "./release kit/install.sh"'''],
                 self.assertNotIn("```", body)
                 self.assertEqual(set(pages.ANCHOR.findall(body)),
                                  set(pages.ANCHOR.findall(pages.guide_source(platform, language))))
-                self.assertTrue(all(f'id="guide-{language}-{platform}-{anchor}"' in pages_home
-                                    for anchor in pages.ANCHOR.findall(body)))
+                for alias in pages.ANCHOR.findall(body):
+                    original = f"guide-{language}-{platform}-{alias}"
+                    destination = f"guide-{language}-{platform}-{pages.bookmark_target(alias)}"
+                    self.assertIn(f'id="{original}"', pages_home)
+                    self.assertIn(f'id="{destination}"', pages_home)
+                self.assertNotRegex(body, r'\[[^\]]+\]\([^\s)]*#.*%[0-9A-F]{2}[^)]*\)')
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
             pages.stage_pages(directory, check=False)
