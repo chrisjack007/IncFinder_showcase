@@ -1,10 +1,14 @@
 # 历史版本与复现
 
-[English](README.md) · [当前平台教程](../guides/v0.5.0rc2-dist.1/README.zh-CN.md)
+[English](README.md) · [当前平台教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#platform-guides)
 
 <a id="v2-0-4-0"></a>
 
 ## V2 / 0.4.0
+
+软件本体以 **0.4.0 私有预发行**保存。固定源码、Windows 和 Linux 安装包、wheel、Conda 包、随包文档和发行校验清单可凭授权在私有档案查阅。这里公开提供该版本的图文说明和历史验证表。
+
+[公开历史验证表](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/docs/PACKAGE-TABLES.zh-CN.md#conditions) · [历史维护流程](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/NT_V3_650M_TSRF_SW/packaging/README.zh-CN.md)
 
 本组图文记录 V2 / 0.4.0 的逐序列分型。可按语言打开交互页面，或下载当时的架构图。
 
@@ -20,7 +24,7 @@ Docker 离线基础镜像归档为 203,229,696 字节，SHA-256 为 `6a031e19bf0
 
 ## v0.5.0rc2-dist.1
 
-[启动器、签名与校验单](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.html) · [图文源文件](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [单人复核资料](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review)
+[启动器、签名与校验单](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [图文指南](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.html) · [图文源文件](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [单人复核资料](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review) · [收拢前的分平台正文](https://github.com/chrisjack007/IncFinder_showcase/tree/c1c400fa455596fb23ea9552b98949e47033e947/docs/guides/v0.5.0rc2-dist.1)
 
 ## v0.5.0rc2-installer.2
 
@@ -35,3 +39,5 @@ Docker 离线基础镜像归档为 203,229,696 字节，SHA-256 为 `6a031e19bf0
 [portable.1](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1) · [launcher.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/candidates/README.md) · [RF](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [科研溯源](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
 
 逐文件索引记录原路径、所属版本、不可变地址、字节数及 SHA-256。 [逐文件索引](files.tsv)
+
+[本次入口迁移的原文与校验摘要](homepage-archives.tsv)

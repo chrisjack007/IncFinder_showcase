@@ -14,17 +14,18 @@ IncFinder assigns candidate plasmid incompatibility (Inc) labels to individual s
 
 <!-- platform-guides -->
 
+<a id="platform-guides"></a>
+
 <details>
 <summary>Windows</summary>
 
 <a id="route-en-windows"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.en.md)
+<a id="guide-en-windows-first-run-on-native-windows"></a>
 
 # First run on native Windows
 
-
-[Choose another platform](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.md) · [简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md)
+[Choose another platform](README.md#user-content-platform-guides) · [简体中文](README.zh-CN.md#user-content-route-zh-cn-windows)
 
 Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU. You will run the two official FASTA records, analyze two practice FASTQ reads, and see the CSV and the Excel worksheet from each run in your terminal.
 
@@ -35,6 +36,8 @@ Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU
 Use 64-bit Windows 10/11 on x86-64, with 64-bit Windows PowerShell 5.1 or PowerShell 7, curl.exe, tar.exe, certutil.exe and an OpenSSH client with signature verification. The launcher prepares the Python runtime.
 
 Your **home directory** belongs to your Windows account. PowerShell sets `$HOME` to that directory. Keep its default value. For example, account `Lin` might have `C:\Users\Lin`. The download directory in that case is `C:\Users\Lin\IncFinder`. Open PowerShell **in any directory**, and paste the six PowerShell blocks in order in the same window. Continue after each success. The terminal excerpts show repeatable lines. Your account and run directories appear in the full output.
+
+<a id="guide-en-windows-1-check-the-host"></a>
 
 ## 1. Check the host
 
@@ -58,6 +61,8 @@ Windows x86-64: OK
 ```
 
 Look for `Windows x86-64: OK`. The Free column shows the number of available bytes on the download drive.
+
+<a id="guide-en-windows-2-download-and-verify-the-launcher"></a>
 
 ## 2. Download and verify the launcher
 
@@ -87,6 +92,8 @@ Launcher SHA-256: OK
 
 The checksum confirmation means the launcher matches the signed release. Continue after this line appears.
 
+<a id="guide-en-windows-3-install-and-run-the-official-fasta"></a>
+
 ## 3. Install and run the official FASTA
 
 PowerShell creates a fresh temporary log for the official example and stores its full path in `$demoLog`. Run this block in the same host terminal. The `install` command prepares the software, checks the models and runs the official FASTA. Leave the window open until the command finishes.
@@ -105,6 +112,8 @@ PS> & $launcher install | Tee-Object -FilePath $demoLog
 ```
 
 Look for `Official example verified: 2/2`. The launcher also prints a full CSV path and a full Excel path for this run.
+
+<a id="guide-en-windows-4-view-this-runs-csv-and-excel"></a>
 
 ## 4. View this run’s CSV and Excel
 
@@ -146,6 +155,8 @@ test_frag_000000002  Inc Unclassified
 
 Find both official records in the CSV, then again below `Excel / Inc_result`. The first is `test_frag_000000001` and the second is `test_frag_000000002`. The two paths printed above the data identify the files you just generated.
 
+<a id="guide-en-windows-5-download-and-verify-the-practice-fastq"></a>
+
 ## 5. Download and verify the practice FASTQ
 
 In the same PowerShell window, the command sets `$practiceFile` to `own-reads.fastq` inside your download directory, downloads the two-record file there and checks its SHA-256. [Practice FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq)
@@ -172,6 +183,8 @@ own-reads.fastq SHA-256: OK
 
 The checksum confirmation identifies the exact practice FASTQ used below. Leave it in the download directory.
 
+<a id="guide-en-windows-6-analyze-the-practice-file-and-view-its-results"></a>
+
 ## 6. Analyze the practice file and view its results
 
 PowerShell sets `$practiceLog` to a new temporary log for this run. Run the block in the same host terminal. It analyzes the file from step 5 and passes this second log to the same viewer.
@@ -196,6 +209,8 @@ read-a  IncFIA;IncFIB;IncFII
 
 Both views should show `read-z` first and `read-a` second, matching the FASTQ. The displayed paths now point to the practice run. The CSV’s `Scientific_status` field reads `RESEARCH_PREVIEW`.
 
+<a id="guide-en-windows-reopen-a-workbook-or-change-settings"></a>
+
 ## Reopen a workbook or change settings
 
 To open the full workbook in your associated desktop application, use `Invoke-Item -LiteralPath ((Get-Content -LiteralPath $practiceLog | Select-String '^Excel: (.+)$').Matches.Groups[1].Value)`. Use `$demoLog` in the same command for the official workbook. The terminal viewer in step 4 also works without a desktop application.
@@ -211,16 +226,16 @@ If a checksum fails, repeat that download. For HTTP 401 or 403 during model setu
 
 <a id="route-en-linux-launcher"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#first-install)
+<a id="guide-en-linux-incfinder-on-native-linux-x86-64"></a>
 
 # IncFinder on native Linux x86-64
 
-
-[First run with the launcher](#user-content-guide-en-linux-first-install) · [Install the CLI in your active Conda environment](#user-content-guide-en-linux-conda-install) · [Analyze your files with the installed launcher](#user-content-guide-en-linux-single-file) · [Analyze your files with the installed Conda CLI](#user-content-guide-en-linux-cli-single-file) · [Batch analysis with the launcher](#user-content-guide-en-linux-batch-files) · [Other platforms](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.md) · [简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md)
+[First run with the launcher](#user-content-guide-en-linux-first-install) · [Install the CLI in your active Conda environment](#user-content-guide-en-linux-conda-install) · [Analyze your files with the installed launcher](#user-content-guide-en-linux-single-file) · [Analyze your files with the installed Conda CLI](#user-content-guide-en-linux-cli-single-file) · [Batch analysis with the launcher](#user-content-guide-en-linux-batch-files) · [Other platforms](README.md#user-content-platform-guides) · [简体中文](README.zh-CN.md#user-content-route-zh-cn-linux-launcher)
 
 The recommended distribution **v0.5.0rc2-dist.1** includes engine **0.5.0rc2**. Open Bash in any directory. Start at the section for your installation method and copy its Bash blocks in order. Terminal excerpts shorten variable paths with an ellipsis. Your terminal prints the full paths.
 
 <a id="guide-en-linux-first-install"></a>
+<a id="guide-en-linux-first-run-with-the-official-launcher"></a>
 
 ## First run with the official launcher
 
@@ -229,6 +244,7 @@ Before downloading models, sign in to Hugging Face and request access to both re
 The models occupy 27.36 GB. Allow at least 60 GB on the model drive for setup, plus space for the software and results. Check your quota on a shared machine. The first installation needs access to GitHub and Hugging Face, Bash, curl, GNU coreutils, tar, sed and an OpenSSH client with signature verification.
 
 <a id="guide-en-linux-1-prepare-your-terminal"></a>
+<a id="guide-en-linux-1-check-the-platform-and-download-location"></a>
 
 ### 1. Check the platform and download location
 
@@ -278,6 +294,7 @@ incfinder-start.download: OK
 Continue when the checksum says `OK`. If it fails, repeat the download block. [Signed launcher checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS)
 
 <a id="guide-en-linux-3-install-and-run-the-official-fasta-example"></a>
+<a id="guide-en-linux-3-install-and-run-the-official-fasta"></a>
 
 ### 3. Install and run the official FASTA
 
@@ -300,6 +317,7 @@ Excel: …/inc_predictions.xlsx
 Look for `Official example verified: 2/2` and the two `test_frag` records. The printed CSV and Excel paths belong to this run under `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"`. A 401 or 403 during model download calls for checking the account and its access to both repositories.
 
 <a id="guide-en-linux-4-read-the-results-from-this-official-run"></a>
+<a id="guide-en-linux-4-read-the-csv-from-this-run"></a>
 
 ### 4. Read the CSV from this run
 
@@ -325,17 +343,16 @@ The official example contains two rows. Open the workbook at the `Excel:` path i
 
 <a id="route-en-linux-launcher-daily"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#single-file)
-
 <a id="guide-en-linux-single-file"></a>
-
 <a id="guide-en-linux-already-installed-analyze-one-file"></a>
+<a id="guide-en-linux-analyze-your-files-with-the-installed-launcher"></a>
 
 ## Analyze your files with the installed launcher
 
 Open a fresh Bash in any directory. Linux assigns each account a home directory, which Bash expands as `$HOME`. Keep the system value. For example, user `lin` may have `/home/lin`. The installed launcher is `"$HOME/IncFinder/incfinder-start"`. Use `"$HOME/IncFinder/inputs"` for small inputs, or pass an existing data-drive path directly. This chapter creates a new log for your file.
 
 <a id="guide-en-linux-5-download-and-verify-the-practice-fastq"></a>
+<a id="guide-en-linux-1-download-and-check-the-practice-file"></a>
 
 ### 1. Download and check the practice file
 
@@ -363,6 +380,7 @@ own-reads.fastq: OK
 Look for `own-reads.fastq: OK`. If a file with this name has different contents, keep it as your own data and place the official practice download in the designated location before continuing.
 
 <a id="guide-en-linux-6-analyze-the-practice-reads-and-read-the-new-results"></a>
+<a id="guide-en-linux-2-analyze-one-file"></a>
 
 ### 2. Analyze one file
 
@@ -386,6 +404,7 @@ Excel: …/inc_predictions.xlsx
 The records appear as `read-z` then `read-a`. The printed CSV and Excel paths identify a new results directory. For your own data keep its filename and replace only the path following `run`. Large data can stay on their original drive. For example, a quoted server path can be `"/data/lin/June reads/sample A.fastq.gz"`. The launcher recognizes FASTA and FASTQ by content. A `.gz` input must be a gzip stream.
 
 <a id="guide-en-linux-3-read-the-practice-csv"></a>
+<a id="guide-en-linux-3-open-this-runs-csv-and-workbook"></a>
 
 ### 3. Open this run’s CSV and workbook
 
@@ -422,6 +441,8 @@ read-a IncFIA;IncFIB;IncFII
 
 Both previews show `read-z` followed by `read-a`. On a Linux desktop with a spreadsheet application, `xdg-open "$excel"` opens the same workbook. [Result fields](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#sample-results)
 
+<a id="guide-en-linux-4-run-a-file-whose-name-contains-a-space"></a>
+
 ### 4. Run a file whose name contains a space
 
 In the same terminal, `mktemp` assigns a fresh directory to `example_dir`, for example `/home/lin/IncFinder/inputs/demo.ABC123`. Copy the practice data there under a name containing a space. `run_log` will point to this run’s new log.
@@ -444,8 +465,11 @@ Excel: …/inc_predictions.xlsx
 Repeat the preview block above to open this run’s two files. Double quotes keep the path with spaces together. Type a filename prefix and press Tab to complete it. For your data, change only the input path after `run`.
 
 <a id="guide-en-linux-batch-files"></a>
+<a id="guide-en-linux-optional-analyze-a-directory-of-files"></a>
 
 ## Optional: analyze a directory of files
+
+<a id="guide-en-linux-1-prepare-two-independent-inputs"></a>
 
 ### 1. Prepare two independent inputs
 
@@ -472,6 +496,8 @@ own-reads.fastq
 ```
 
 The directory now holds a gzip-compressed official FASTA and a plain practice FASTQ. Each input will have its own results.
+
+<a id="guide-en-linux-2-run-each-file-and-keep-its-output-paths"></a>
 
 ### 2. Run each file and keep its output paths
 
@@ -527,15 +553,16 @@ The launcher menu also lets you select a verified model directory and change fut
 
 <a id="route-en-linux-conda"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)
-
 <a id="guide-en-linux-conda-install"></a>
+<a id="guide-en-linux-install-incfinder-in-your-active-conda-environment"></a>
 
 ## Install incfinder in your active Conda environment
 
 Start in a new Bash with your existing compatible environment. Its name is up to you. Linux installer patch **v0.5.0rc2-installer.2** installs engine **0.5.0rc2**. We tested Python 3.12.15, NumPy 2.4.6, SciPy 1.17.1, scikit-learn 1.9.0, joblib 1.5.3, PyTorch 2.11.0 CPU, transformers 4.57.6 and openpyxl 3.1.5.
 
 **Personal authorization.** For the first download, request read access to both Hugging Face repositories and run `hf auth login` in your active environment. Enter your token only at the official prompt. You may reuse a verified model cache. Models occupy about 27.36 GB. Allow at least 60 GB for initial model setup plus space for software and results. [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [Hugging Face login](https://huggingface.co/docs/huggingface_hub/v0.36.0/guides/cli#hf-auth-login)
+
+<a id="guide-en-linux-1-check-the-active-environment-and-free-space"></a>
 
 ### 1. Check the active environment and free space
 
@@ -557,6 +584,8 @@ Linux x86_64
 ```
 
 Look for your active prefix, Python version, `Linux x86_64` and four tool paths. If the prefix line is missing, activate an environment you can write to.
+
+<a id="guide-en-linux-2-download-verify-and-extract-the-signed-patch"></a>
 
 ### 2. Download, verify and extract the signed patch
 
@@ -589,6 +618,8 @@ installer-patch.json: OK
 
 Look for the registered fingerprint and three `OK` results. Continue after extraction succeeds. [Installer patch release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2)
 
+<a id="guide-en-linux-3-install-into-this-environment-and-call-the-cli"></a>
+
 ### 3. Install into this environment and call the CLI
 
 Run the installer from your current directory. Read the transaction before confirming. On the compatible test environments it added only `incfinder 0.5.0rc2`. Enter `y` if the proposed changes are what you expect.
@@ -610,6 +641,8 @@ incfinder 0.5.0rc2
 ```
 
 The executable must be in your active environment’s `bin` directory and report `0.5.0rc2`. In a new Bash, activate this same environment as usual and run `command -v incfinder` and `incfinder version` from anywhere.
+
+<a id="guide-en-linux-4-prepare-models-and-check-dependencies"></a>
 
 ### 4. Prepare models and check dependencies
 
@@ -636,6 +669,8 @@ $ incfinder doctor --model-dir "$models"
 ```
 
 Both checks must report top-level `status` equal to `PASS`. The verified cache used here contained 14 files totaling 27,355,546,961 bytes. If doctor identifies a missing or incompatible dependency, compare the target environment with the released `environment.yml`, then repeat this step. In the minimal test environment version succeeded, while doctor and predict exited 2.
+
+<a id="guide-en-linux-5-analyze-the-official-fasta-from-the-verified-archive"></a>
 
 ### 5. Analyze the official FASTA from the verified archive
 
@@ -672,6 +707,8 @@ Writing and reading back the XLSX workbook...
 ```
 
 Look for `execution_status` equal to `PASS`. This run uses CPU, four threads, one RF job and the released ct thresholds. Encoder equivalence remains unestablished. The explicit drift flag accepts that research-preview condition.
+
+<a id="guide-en-linux-6-open-the-official-csv-and-workbook"></a>
 
 ### 6. Open the official CSV and workbook
 
@@ -714,13 +751,14 @@ Both formats must list `test_frag_000000001` followed by `test_frag_000000002`. 
 
 <a id="route-en-linux-conda-daily"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#cli-single-file)
-
 <a id="guide-en-linux-cli-single-file"></a>
+<a id="guide-en-linux-analyze-your-files-with-the-installed-conda-cli"></a>
 
 ## Analyze your files with the installed Conda CLI
 
 Open a new Bash in any directory and activate your usual compatible Conda environment containing `incfinder`. Linux assigns each account a home directory. Bash gets `$HOME` from the system, for example `/home/lin` for the account `lin`. Conda sets `$CONDA_PREFIX` on activation, for example `/home/lin/miniforge3/envs/research-tools`. Keep the values provided by your system.
+
+<a id="guide-en-linux-1-check-which-incfinder-will-run"></a>
 
 ### 1. Check which incfinder will run
 
@@ -739,6 +777,8 @@ incfinder 0.5.0rc2
 ```
 
 Continue when the path belongs to your environment and the version is `0.5.0rc2`. If these lines are missing, activate the environment containing the CLI.
+
+<a id="guide-en-linux-2-verify-the-installed-models"></a>
 
 ### 2. Verify the installed models
 
@@ -761,6 +801,7 @@ $ incfinder models verify
 Proceed when the top-level `status` is `PASS`. If files are missing or verification fails, use the [model setup instructions](#user-content-guide-en-linux-conda-install) to check the location used by your installation.
 
 <a id="guide-en-linux-7-put-the-practice-fastq-in-your-inputs-directory"></a>
+<a id="guide-en-linux-3-choose-the-practice-file-or-your-own-input"></a>
 
 ### 3. Choose the practice file or your own input
 
@@ -789,6 +830,7 @@ own-reads.fastq: OK
 Use the practice file once its digest is OK. Personal FASTA, FASTQ and genuine gzip-compressed `.gz` files can stay on their original storage.
 
 <a id="guide-en-linux-8-analyze-the-practice-reads"></a>
+<a id="guide-en-linux-4-analyze-the-selected-file"></a>
 
 ### 4. Analyze the selected file
 
@@ -829,6 +871,7 @@ Writing and reading back the XLSX workbook...
 Open the results once `execution_status` reads `PASS`. This CLI route uses `results/cli`. The official launcher prints its own run directory.
 
 <a id="guide-en-linux-9-open-the-practice-csv-and-workbook"></a>
+<a id="guide-en-linux-5-open-this-runs-csv-and-excel-workbook"></a>
 
 ### 5. Open this run’s CSV and Excel workbook
 
@@ -862,6 +905,7 @@ read-a IncFIA;IncFIB;IncFII
 Both previews list `read-z` followed by `read-a` for the practice input. On a desktop you can also open the workbook at the exact path printed above.
 
 <a id="guide-en-linux-10-use-your-own-filename-including-spaces"></a>
+<a id="guide-en-linux-6-use-a-filename-containing-spaces"></a>
 
 ### 6. Use a filename containing spaces
 
@@ -888,12 +932,11 @@ Copy steps 4 and 5 again. Expect new `CSV:` and `Excel:` paths and the same two 
 
 <a id="route-en-docker-windows"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md)
+<a id="guide-en-docker-windows-first-run-with-docker-on-a-windows-host"></a>
 
 # First run with Docker on a Windows host
 
-
-[Choose another platform](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.md) · [简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md)
+[Choose another platform](README.md#user-content-platform-guides) · [简体中文](README.zh-CN.md#user-content-route-zh-cn-docker-windows)
 
 Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU. You will run the two official FASTA records, analyze two practice FASTQ reads, and see the CSV and the Excel worksheet from each run in your terminal.
 
@@ -904,6 +947,8 @@ Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU
 Use 64-bit Windows 10/11 on x86-64, with 64-bit Windows PowerShell 5.1 or PowerShell 7, curl.exe, tar.exe, certutil.exe and an OpenSSH client with signature verification. Start Docker Desktop, switch to Linux containers and wait for the engine to report ready. Run these commands in Windows PowerShell on the host. [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
 
 Your **home directory** belongs to your Windows account. PowerShell sets `$HOME` to that directory. Keep its default value. For example, account `Lin` might have `C:\Users\Lin`. The download directory in that case is `C:\Users\Lin\IncFinder`. Open PowerShell **in any directory**, and paste the six PowerShell blocks in order in the same window. Continue after each success. The terminal excerpts show repeatable lines. Your account and run directories appear in the full output.
+
+<a id="guide-en-docker-windows-1-check-the-host"></a>
 
 ## 1. Check the host
 
@@ -934,6 +979,8 @@ Windows x86-64: OK
 
 Look for `Windows x86-64: OK` and `Engine: linux/amd64`. The Free column shows the number of available bytes on the download drive.
 
+<a id="guide-en-docker-windows-2-download-and-verify-the-launcher"></a>
+
 ## 2. Download and verify the launcher
 
 In the same PowerShell window, the command sets `$download` to a temporary download path and `$launcher` to the final executable in your download folder, for example `C:\Users\Lin\IncFinder\incfinder-start.exe`. PowerShell sets `$LASTEXITCODE` after curl.exe runs. Zero means the download succeeded. The block then checks the published SHA-256 before moving the file into place. [Signed release launcher](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe)
@@ -962,6 +1009,8 @@ Launcher SHA-256: OK
 
 The checksum confirmation means the launcher matches the signed release. Continue after this line appears.
 
+<a id="guide-en-docker-windows-3-install-and-run-the-official-fasta"></a>
+
 ## 3. Install and run the official FASTA
 
 PowerShell creates a fresh temporary log for the official example and stores its full path in `$demoLog`. Run this block in the same host terminal. The `--docker install` command prepares the signed portable image, checks the models and runs the official FASTA. Leave the window open until the command finishes.
@@ -980,6 +1029,8 @@ PS> & $launcher --docker install | Tee-Object -FilePath $demoLog
 ```
 
 Look for `Official example verified: 2/2`. The launcher also prints a full CSV path and a full Excel path for this run.
+
+<a id="guide-en-docker-windows-4-view-this-runs-csv-and-excel"></a>
 
 ## 4. View this run’s CSV and Excel
 
@@ -1021,6 +1072,8 @@ test_frag_000000002  Inc Unclassified
 
 Find both official records in the CSV, then again below `Excel / Inc_result`. The first is `test_frag_000000001` and the second is `test_frag_000000002`. The two paths printed above the data identify the files you just generated.
 
+<a id="guide-en-docker-windows-5-download-and-verify-the-practice-fastq"></a>
+
 ## 5. Download and verify the practice FASTQ
 
 In the same PowerShell window, the command sets `$practiceFile` to `own-reads.fastq` inside your download directory, downloads the two-record file there and checks its SHA-256. [Practice FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq)
@@ -1047,6 +1100,8 @@ own-reads.fastq SHA-256: OK
 
 The checksum confirmation identifies the exact practice FASTQ used below. Leave it in the download directory.
 
+<a id="guide-en-docker-windows-6-analyze-the-practice-file-and-view-its-results"></a>
+
 ## 6. Analyze the practice file and view its results
 
 PowerShell sets `$practiceLog` to a new temporary log for this run. Run the block in the same host terminal. It analyzes the file from step 5 and passes this second log to the same viewer.
@@ -1071,6 +1126,8 @@ read-a  IncFIA;IncFIB;IncFII
 
 Both views should show `read-z` first and `read-a` second, matching the FASTQ. The displayed paths now point to the practice run. The CSV’s `Scientific_status` field reads `RESEARCH_PREVIEW`.
 
+<a id="guide-en-docker-windows-reopen-a-workbook-or-change-settings"></a>
+
 ## Reopen a workbook or change settings
 
 To open the full workbook in your associated desktop application, use `Invoke-Item -LiteralPath ((Get-Content -LiteralPath $practiceLog | Select-String '^Excel: (.+)$').Matches.Groups[1].Value)`. Use `$demoLog` in the same command for the official workbook. The terminal viewer in step 4 also works without a desktop application.
@@ -1086,12 +1143,11 @@ If a checksum fails, repeat that download. For HTTP 401 or 403 during model setu
 
 <a id="route-en-docker-linux"></a>
 
-[Open the standalone guide](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md)
+<a id="guide-en-docker-linux-first-run-with-docker-on-a-linux-host"></a>
 
 # First run with Docker on a Linux host
 
-
-[Choose another platform](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.md) · [简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md)
+[Choose another platform](README.md#user-content-platform-guides) · [简体中文](README.zh-CN.md#user-content-route-zh-cn-docker-linux)
 
 Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU. You will run the two official FASTA records, analyze two practice FASTQ reads, and see the CSV and the Excel worksheet from each run in your terminal.
 
@@ -1102,6 +1158,8 @@ Install **v0.5.0rc2-dist.1**, which includes engine **0.5.0rc2** and runs on CPU
 Use Bash on a Linux x86-64 host with permission to run Linux/amd64 containers on its local Docker Engine. Start the engine before step 1. The host needs curl, GNU coreutils, sed, tar and an OpenSSH client with signature verification. [Install Docker Engine](https://docs.docker.com/engine/install/)
 
 Your **home directory** belongs to your login account. Bash expands the system-set variable `$HOME` to that directory. Keep its default value. For example, user `lin` usually has `/home/lin`, so `"$HOME/IncFinder"` expands to `/home/lin/IncFinder`. Open Bash **in any directory on the host**. Paste the six Bash blocks in order in the same window. Continue after each success. The terminal excerpts show repeatable lines. Your account and run directories appear in the full output.
+
+<a id="guide-en-docker-linux-1-check-the-host"></a>
 
 ## 1. Check the host
 
@@ -1135,6 +1193,8 @@ Linux x86-64: OK
 
 Look for `Linux x86-64: OK` and `Engine: linux/amd64`. Check the Available column in the disk report.
 
+<a id="guide-en-docker-linux-2-download-and-verify-the-launcher"></a>
+
 ## 2. Download and verify the launcher
 
 In the same Bash window, download the Linux launcher to a temporary filename under your download directory. The command checks its published SHA-256 before making it executable and naming it `incfinder-start`. [Signed release launcher](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64)
@@ -1164,6 +1224,8 @@ incfinder-start.download: OK
 
 The checksum confirmation means the launcher matches the signed release. Continue after this line appears.
 
+<a id="guide-en-docker-linux-3-install-and-run-the-official-fasta"></a>
+
 ## 3. Install and run the official FASTA
 
 Bash creates a fresh log, for example `official.Xy72kL`, under the download directory and saves its path in `demo_log`. Run this block in the same host terminal. The `--docker install` command prepares the signed portable image, checks the models and runs the official FASTA. Leave the window open until the command finishes.
@@ -1183,6 +1245,8 @@ $ "$HOME/IncFinder/incfinder-start" --docker install | tee "$demo_log"
 ```
 
 Look for `Official example verified: 2/2`. The launcher also prints a full CSV path and a full Excel path for this run.
+
+<a id="guide-en-docker-linux-4-view-this-runs-csv-and-excel"></a>
 
 ## 4. View this run’s CSV and Excel
 
@@ -1227,6 +1291,8 @@ test_frag_000000002  Inc Unclassified
 
 Find both official records in the CSV, then again below `Excel / Inc_result`. The first is `test_frag_000000001` and the second is `test_frag_000000002`. The two paths printed above the data identify the files you just generated.
 
+<a id="guide-en-docker-linux-5-download-and-verify-the-practice-fastq"></a>
+
 ## 5. Download and verify the practice FASTQ
 
 In the same Bash window, download the two-record practice file to `"$HOME/IncFinder/own-reads.fastq"` and check its SHA-256. [Practice FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq)
@@ -1254,6 +1320,8 @@ own-reads.fastq: OK
 
 The checksum confirmation identifies the exact practice FASTQ used below. Leave it in the download directory.
 
+<a id="guide-en-docker-linux-6-analyze-the-practice-file-and-view-its-results"></a>
+
 ## 6. Analyze the practice file and view its results
 
 Bash sets `practice_log` to a new log in your download directory. Run the block in the same host terminal. It analyzes the file from step 5 and passes this second log to the same viewer.
@@ -1278,6 +1346,8 @@ read-a  IncFIA;IncFIB;IncFII
 ```
 
 Both views should show `read-z` first and `read-a` second, matching the FASTQ. The displayed paths now point to the practice run. The CSV’s `Scientific_status` field reads `RESEARCH_PREVIEW`.
+
+<a id="guide-en-docker-linux-reopen-a-workbook-or-change-settings"></a>
 
 ## Reopen a workbook or change settings
 
@@ -1322,7 +1392,7 @@ Find the configuration or review task in the left column. Append the arguments f
 | Restore defaults | `config reset` |
 | Review existing results with current thresholds | `review "results directory"` |
 
-By default, results go under `IncFinder/results/<release tag>/<platform>/` in your home directory. For offline extraction, point `INCFINDER_START_ASSETS` to the directory holding your downloaded release archive. The original edition also needs the locked Conda environment or its cached dependencies. Docker uses the `incfinder-rc2-model-store` model volume by default. Set `INCFINDER_START_MODEL_VOLUME` to use another volume containing `models/`.
+By default, results go under `IncFinder/results/<release tag>/<platform>/` in your home directory. For offline extraction, point `INCFINDER_START_ASSETS` to the directory holding your downloaded release archive. Docker uses the `incfinder-rc2-model-store` model volume by default. Set `INCFINDER_START_MODEL_VOLUME` to use another volume containing `models/`.
 
 </details>
 
@@ -1417,8 +1487,7 @@ The training length range was **200–10,000 bp**. On 200,095 previously evaluat
 - **Official example mismatch.** Save the printed results directory and first differing field. Check the platform, software version and signed reference, then rerun menu 2 from the verified package. Keep the two run IDs if the difference recurs.
 
 - **Model access.** A Hugging Face 401/403 requires access to the official checkpoint and login with the same approved account. The Docker model-install container uses the network. The prediction containers run offline. [Official access page](https://huggingface.co/InstaDeepAI/NTv3_650M_pre)
-- **GitHub download or rate limit.** If the public RF download is interrupted, rerun the model installer. If the anonymous API quota is exhausted, download `stage1.joblib` and `stage2.joblib.part-001` through `part-022` from the same signed release into `rf-parts`. From the extracted directory, use `incfinder models install --model-dir ./models --parts-dir ./rf-parts --download-ntv3`. The installer verifies the volumes and both reconstructed RFs. [Release assets](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
+- **Conda CLI model download or rate limit.** If the public RF download is interrupted, rerun the model installer. If the anonymous API quota is exhausted, download `stage1.joblib` and `stage2.joblib.part-001` through `part-022` from the same signed release into `rf-parts`. From the extracted directory, use `incfinder models install --model-dir ./models --parts-dir ./rf-parts --download-ntv3`. The installer verifies the volumes and both reconstructed RFs. [0.5.0rc2 model parts](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2)
 - **Paths.** `predict` needs a new output directory for every run. Use a short writable path on Windows. On Docker Desktop, write to a Linux volume and use `docker cp` to retrieve results.
-- **Wheel installation.** In a fresh platform-locked environment, the signed archive also supports `python -m pip install --no-deps ./dist/wheels/incfinder_ntv3_tsrf-0.5.0rc2-py3-none-any.whl`.
 
 [Research licence](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/LICENSE) · [Third-party notices](https://chrisjack007.github.io/IncFinder_showcase/notices.html)

@@ -59,12 +59,22 @@ source "./release kit/install.sh"'''],
             self.assertIn(table_guide, pages.pages_files())
             for file in (readme, ROOT / table_guide, ROOT / "index.html"):
                 self.assertNotRegex(file.read_text(encoding="utf8"), r"conda (?:create|activate)[^\n]*IncFinder_Test1")
-            for route, platform, title, standalone, source in pages.guide_sections(language):
+            pages_home = (ROOT / "index.html").read_text(encoding="utf8")
+            for _, platform, title, element, source in pages.guide_sections(language):
                 self.assertIn("<summary>" + title + "</summary>", homepage)
-                self.assertIn(standalone, homepage)
+                self.assertIn(f'<a id="{element}"></a>', homepage)
+                self.assertIn(f'id="{element}"', pages_home)
                 rendered = pages.homepage_body(source, platform, language, github_readme=True)
                 self.assertIn(rendered, homepage)
-                self.assertIn(pages.GUIDE_DIR + platform + "." + language + ".md", pages.pages_files())
+                entry = pages.GUIDE_DIR + platform + "." + language + ".md"
+                body = (ROOT / entry).read_text(encoding="utf8")
+                self.assertIn(pages.entry_links(language, element), body)
+                self.assertIn(entry, pages.pages_files())
+                self.assertNotIn("```", body)
+                self.assertEqual(set(pages.ANCHOR.findall(body)),
+                                 set(pages.ANCHOR.findall(pages.guide_source(platform, language))))
+                self.assertTrue(all(f'id="guide-{language}-{platform}-{anchor}"' in pages_home
+                                    for anchor in pages.ANCHOR.findall(body)))
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
             pages.stage_pages(directory, check=False)
@@ -79,8 +89,10 @@ source "./release kit/install.sh"'''],
 
         for language in pages.LANGUAGES:
             linux = [row for row in pages.guide_sections(language) if row[1] == "linux"]
-            fragments = [row[3].rsplit("#", 1)[1] for row in linux]
-            self.assertEqual(fragments, ["first-install", "single-file", "conda-install", "cli-single-file"])
+            self.assertEqual([row[3] for row in linux],
+                             [f"route-{language}-linux-{route}"
+                              for route in ("launcher", "launcher-daily", "conda", "conda-daily")])
+            fragments = ["first-install", "single-file", "conda-install", "cli-single-file"]
             for row, fragment in zip(linux, fragments):
                 for other in fragments:
                     self.assertEqual(row[4].count(f'<a id="{other}"></a>'), int(other == fragment))
