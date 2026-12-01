@@ -4,8 +4,8 @@ IncFinder 为每条输入记录报告候选质粒不相容群标签。推荐启�
 
 ## 原生 Linux x86-64
 
-- **使用官方启动器。** 在启动器的 `run` 后传入用双引号括起的 FASTA 或 FASTQ 路径。本次 CSV 和 Excel 的完整路径由启动器打印，位于家目录的 `IncFinder/results/v0.5.0rc2-dist.1/linux/` 下。[启动器安装和个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#first-install)
-- **使用已激活的 Conda 环境。** 沿用自己已激活、依赖兼容的环境。Conda 将该环境的位置写入 Bash 变量 `$CONDA_PREFIX`。在已验签的 Linux 安装包解压目录中，也就是这份 README 所在的目录，运行下列命令。输出的可执行文件应位于该环境的 `bin` 目录。[安装、模型校验及个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install)
+- **使用官方启动器。** 在启动器的 `run` 后传入用双引号括起的 FASTA 或 FASTQ 路径。本次 CSV 和 Excel 的完整路径由启动器打印，位于家目录的 `IncFinder/results/v0.5.0rc2-dist.1/linux/` 下。[启动器安装和个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#user-content-route-zh-cn-linux-launcher)
+- **使用已激活的 Conda 环境。** 沿用自己已激活、依赖兼容的环境。Conda 将该环境的位置写入 Bash 变量 `$CONDA_PREFIX`。在已验签的 Linux 安装包解压目录中，也就是这份 README 所在的目录，运行下列命令。输出的可执行文件应位于该环境的 `bin` 目录。[安装、模型校验及个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#user-content-route-zh-cn-linux-conda)
 
 ```bash
 bash ./install.sh &&

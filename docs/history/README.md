@@ -1,10 +1,14 @@
 # Historical releases and reproduction
 
-[简体中文](README.zh-CN.md) · [Current platform guides](../guides/v0.5.0rc2-dist.1/README.md)
+[简体中文](README.zh-CN.md) · [Current platform guides](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#platform-guides)
 
 <a id="v2-0-4-0"></a>
 
 ## V2 / 0.4.0
+
+The **0.4.0 software was issued as a private prerelease**. Authorized readers can recover the fixed source, Windows and Linux installers, wheel, Conda package, packaged documentation and release checksums from the private archive. This public index provides the illustrated material and historical validation tables for that version.
+
+[Public historical validation tables](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/docs/PACKAGE-TABLES.en.md#conditions) · [Historical maintainer workflow](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/NT_V3_650M_TSRF_SW/packaging/README.md)
 
 These pages describe sequence typing in V2 / 0.4.0. Open the interactive pages in English or download the architecture diagram from that version.
 
@@ -20,7 +24,7 @@ The offline Docker base-image TAR is 203,229,696 bytes. Its SHA-256 is `6a031e19
 
 ## v0.5.0rc2-dist.1
 
-[Launchers, signature and checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [Illustrated walkthrough](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [Illustrated guide source](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [Manual review materials (Chinese)](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review)
+[Launchers, signature and checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [Illustrated walkthrough](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [Illustrated guide source](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [Manual review materials (Chinese)](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review) · [Platform guides before consolidation](https://github.com/chrisjack007/IncFinder_showcase/tree/c1c400fa455596fb23ea9552b98949e47033e947/docs/guides/v0.5.0rc2-dist.1)
 
 ## v0.5.0rc2-installer.2
 
@@ -35,3 +39,5 @@ The native Linux active-Conda installer patch uses engine `0.5.0rc2`. [Signed in
 [portable.1](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1) · [launcher.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/candidates/README.md) · [RF](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [Research provenance](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
 
 The file index lists the original path, version, immutable source, size and SHA-256 for each item. [File index](files.tsv)
+
+[Archived originals and checksums for this navigation update](homepage-archives.tsv)
