@@ -207,11 +207,11 @@ class SourceReleaseTests(unittest.TestCase):
         (self.root / 'docs').mkdir()
         (self.root / 'archive').mkdir()
         (self.root / '.github').mkdir()
-        for name in ('AGENTS.md', 'projectprocess.md', 'docs/validation.json', 'docs/validation.md',
+        for name in ('AGENTS.md', 'projectprocess.md', 'docs/validation.json', 'docs/usage.md',
                      'archive/receipt.json', '.env', '.github/workflow.yml'):
             (self.root / name).write_text('example')
         with patch.object(builder, 'ROOT', self.root):
             names = {path.relative_to(self.root).as_posix() for path in builder.members()}
-        self.assertIn('docs/validation.md', names)
+        self.assertIn('docs/usage.md', names)
         self.assertFalse({'AGENTS.md', 'projectprocess.md', 'docs/validation.json',
                           'archive/receipt.json', '.env', '.github/workflow.yml'} & names)

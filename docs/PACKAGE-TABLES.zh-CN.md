@@ -8,9 +8,7 @@
 
 ## 安装命令
 
-推荐分发版 `v0.5.0rc2-dist.1` 内置引擎 `0.5.0rc2`。原生 Linux 可使用官方启动器，也可安装到自己已激活的兼容 Conda 环境。两种方式各自说明了怎样分析个人文件和打开本次 CSV、Excel。
-
-[使用官方启动器](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#user-content-route-zh-cn-linux-launcher) · [安装到当前 Conda 环境](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#user-content-route-zh-cn-linux-conda) · [Windows 和 Docker 教程](guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [原版 rc2 安装表和复现命令](history/v0.5.0rc2/install.zh-CN.md)
+原生 Linux 分发版使用 0.5.0rc2.post3 引擎和 0.5.0rc2 冻结模型。可[安装启动器](../README.zh-CN.md#native-launcher)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#native-conda)。[原版 rc2 安装表](history/v0.5.0rc2/install.zh-CN.md)。
 
 <a id="options"></a>
 

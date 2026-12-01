@@ -1,0 +1,57 @@
+"""Sign or verify the SHA-256 manifest for one native Linux release directory."""
+import argparse
+from pathlib import Path
+import subprocess
+import tempfile
+import shutil
+import json
+from build_native import ROOT, SIGNER_SHA, TAG, VERSION, sha
+
+
+def verify_files(directory):
+    expected = {"allowed_signers", "incfinder-start", "release.json",
+                f"incfinder-{VERSION}-linux-x86_64.tar.gz", f"incfinder-{VERSION}-conda-linux-64.tar.gz"}
+    lines = (directory / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+    fields = [row.split("  ", 1) for row in lines]
+    if (len(fields) != len(expected) or any(len(row) != 2 for row in fields)
+            or {row[1] for row in fields} != expected):
+        raise ValueError("Release manifest members differ.")
+    for wanted, name in fields:
+        path = directory / name
+        if path.is_symlink() or not path.is_file() or sha(path) != wanted:
+            raise ValueError(f"Release checksum mismatch: {name}")
+    manifest = json.loads((directory / "release.json").read_bytes())
+    if manifest["tag"] != TAG or manifest["version"] != VERSION or sha(directory / "allowed_signers") != SIGNER_SHA:
+        raise ValueError("Signed identity or release signer differs.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--key", type=Path, help="Registered signing identity or public key backed by the agent; omit to verify only")
+    args = parser.parse_args()
+    directory = args.directory.resolve()
+    verify_files(directory)
+    sums = directory / "SHA256SUMS"
+    signature = directory / "SHA256SUMS.sig"
+    def verify(path):
+        with sums.open("rb") as source:
+            subprocess.run(["ssh-keygen", "-Y", "verify", "-f", str(ROOT / "launcher/trust/allowed_signers"),
+                            "-I", "incfinder-release", "-n", "incfinder-release", "-s", str(path)],
+                           stdin=source, check=True)
+
+    if args.key and not signature.exists():
+        with tempfile.TemporaryDirectory(dir=directory) as tmp:
+            signing_input = Path(tmp) / "SHA256SUMS"
+            shutil.copyfile(sums, signing_input)
+            subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(args.key), "-n", "incfinder-release",
+                            str(signing_input)], check=True)
+            result = Path(tmp) / "SHA256SUMS.sig"
+            verify(result)
+            result.replace(signature)
+    else:
+        verify(signature)
+
+
+if __name__ == "__main__":
+    main()

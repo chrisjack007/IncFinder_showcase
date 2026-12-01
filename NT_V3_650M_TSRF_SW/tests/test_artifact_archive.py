@@ -238,13 +238,8 @@ class ArtifactArchiveTests(unittest.TestCase):
         alias = self.output / 'alias'
         target = self.base / 'outside'
         put(target / 'secret.bin', b'test')
-        if os.name == 'nt':
-            subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/j', str(alias), str(target)],
-                           check=True, capture_output=True)
-            self.addCleanup(alias.rmdir)
-        else:
-            alias.symlink_to(target, target_is_directory=True)
-            self.addCleanup(alias.unlink)
+        alias.symlink_to(target, target_is_directory=True)
+        self.addCleanup(alias.unlink)
         with self.assertRaisesRegex(ValueError, 'contain links'):
             verify_artifacts(self.output)
 

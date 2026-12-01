@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import stat
-import sys
 
 from .artifact_manifest import _facts, artifact_path
 from .common import read_json, sha256, verify_assets
@@ -234,11 +233,6 @@ def verify_models(model_dir=None, parts_dir=None, *, base=None):
 
 def _publish(source, target):
     """Atomically move a verified file without replacing an occupied name."""
-    if os.name == 'nt':
-        source.rename(target)
-        return
-    if sys.platform != 'linux':
-        raise OSError('Atomic model installation is supported on Windows and Linux')
     import ctypes
 
     rename = getattr(ctypes.CDLL(None, use_errno=True), 'renameat2', None)
@@ -318,22 +312,10 @@ def _prepared_inputs(todo, model, rf, parts_dir, ntv3_dir, download_rf, download
     return needed, local, missing_rf, remote_ntv3
 
 
-def _staging_path(path):
-    """Keep the full source identity in internal staging paths on Windows."""
-    if os.name != 'nt':
-        return path
-    name = os.fspath(path)
-    if name.startswith('\\\\?\\'):
-        return path
-    if name.startswith('\\\\'):
-        return Path('\\\\?\\UNC\\' + name[2:])
-    return Path('\\\\?\\' + name)
-
-
 def _install(target, workspace, cache, parts_dir, ntv3_dir, download_rf, download_ntv3, progress):
     model, rf, ntv3, source_sha = _sources()
-    versioned = _staging_path(workspace / source_sha)
-    network_cache = _staging_path(cache / source_sha)
+    versioned = workspace / source_sha
+    network_cache = cache / source_sha
     targets, retained, reusable = {}, [], {}
     # Check all pre-existing files before download or publication.
     for name, identity in model.items():

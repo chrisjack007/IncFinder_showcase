@@ -1,18 +1,28 @@
-# IncFinder 0.5.0rc2
+# IncFinder for Linux x86-64
 
-IncFinder reports candidate plasmid incompatibility labels for each input record. The recommended launcher is **v0.5.0rc2-dist.1**. The Linux CLI installer is **v0.5.0rc2-installer.2**. Both use engine **0.5.0rc2**.
+Version `0.5.0rc2.post3` is the engine for `v0.5.0rc2-linux.1`. It assigns candidate plasmid incompatibility labels to sequenced FASTA or FASTQ records. Its research-preview model, thresholds and scientific references are the same as in `0.5.0rc2`. [Linux launcher and quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.md#native-launcher)
 
-## Native Linux x86-64
+## Install in a Conda environment
 
-- **Official launcher.** Run the launcher with `run` and the quoted path to your FASTA or FASTQ. Open the CSV and Excel paths it prints for that run, under `$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/`. [Launcher and personal files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-launcher)
-- **Active Conda environment.** Keep your compatible environment active. Bash receives its location from Conda as `$CONDA_PREFIX`. In the verified, extracted Linux package directory containing this README, run the following block. The executable should be in that environment’s `bin` directory. [Install, check the models and analyze your files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-conda)
+Extract the verified `incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz` archive and open a terminal in the extracted directory. In a compatible active Conda environment, run the following commands. To create the locked CPU environment first, use the included `environments/linux-64.lock`.
 
 ```bash
-bash ./install.sh &&
-  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
-  command -v incfinder && incfinder version
+bash ./install.sh
+command -v incfinder
+incfinder version
 ```
 
-The package includes the official `examples/sample.fasta`. For your own file, pass its quoted path to `incfinder predict`. Supply a new directory with `--output`. Open `inc_results.csv` and `inc_predictions.xlsx` in that directory. The guide creates a separate run directory each time. On first model download, obtain access to the official NTv3 repositories and sign in with your own account. A verified model cache can be reused.
+The path should be `$CONDA_PREFIX/bin/incfinder` and the version should be `0.5.0rc2.post3`. The archive includes the application, sample inputs and expected outputs. The model files are acquired separately. [Model setup and verification](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.md#native-conda)
 
-[Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.en.md) · [Docker on Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md) · [Docker on Linux](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md) · [Model card](docs/MODEL_CARD.en.md) · [Output tables](docs/output_policy.md) · [License](LICENSE)
+## Run the included example
+
+Set `INCFINDER_MODEL_DIR` to your verified model directory. Run the example from the extracted directory. The script prints the paths to the new result directory, CSV and workbook.
+
+```bash
+export INCFINDER_MODEL_DIR="/absolute/path/to/models"
+bash examples/run_example.sh
+```
+
+To supply your own input and a new output directory, pass both paths to the same script. For the public Python API, run `python examples/predict_example.py --help`.
+
+[Model card](docs/MODEL_CARD.en.md) · [Output fields](docs/output_policy.md) · [Software license](LICENSE)

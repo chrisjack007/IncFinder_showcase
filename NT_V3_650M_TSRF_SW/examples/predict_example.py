@@ -1,6 +1,7 @@
 """Run: python examples/predict_example.py INPUT OUTPUT (paths use caller CWD)."""
 import argparse
 import json
+from pathlib import Path
 from incfinder import IncFinderError, predict
 
 
@@ -16,6 +17,9 @@ def main():
     except IncFinderError as exc:
         parser.exit(2, f'{exc}\n')
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+    output = Path(args.output).resolve()
+    print(f'CSV: {output / "inc_results.csv"}')
+    print(f'Excel: {output / "inc_predictions.xlsx"}')
 
 
 if __name__ == '__main__':

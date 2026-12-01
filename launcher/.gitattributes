@@ -1,4 +1,2 @@
+incfinder-start text eol=lf
 trust/* -text
-*.go text eol=lf
-*.py text eol=lf
-*.in text eol=lf

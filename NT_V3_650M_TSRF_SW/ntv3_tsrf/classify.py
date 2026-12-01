@@ -80,7 +80,13 @@ def positive_probability(model, features, multilabel=False):
 
 
 def decide(stage1, stage2, thresholds):
-    """Derive native states and final-21-zero public calls exactly once."""
+    """Return per-row gate, label calls, internal status and public classification.
+
+    Stage1 has one probability per record. Stage2 columns and thresholds use
+    the frozen 21-label order. A gate-rejected row requires missing Stage2
+    probabilities. A value equal to its threshold passes. Invalid inputs raise
+    ValueError before any result is returned.
+    """
     import numpy as np
     stage1, stage2 = np.asarray(stage1), np.asarray(stage2)
     thresholds = np.asarray(thresholds, dtype=np.float64)
@@ -235,7 +241,7 @@ def _result_arrays(folder, count):
         yield maps
     finally:
         # These mappings own their files; the caller's block views are gone.
-        # Closing here also releases Windows file handles on a worker failure.
+        # Release file handles even when the worker fails.
         for array in maps.values():
             array._mmap.close()
 

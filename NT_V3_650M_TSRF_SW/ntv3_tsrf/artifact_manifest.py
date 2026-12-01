@@ -69,7 +69,7 @@ def _facts(path, label, *, stored=False):
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
             finished = os.fstat(stream.fileno())
         after = path.lstat()
-        # Windows can report different ctime values for path and descriptor stats.
+        # A path and its opened descriptor can expose different change times.
         if (_file_identity(finished) != expected or finished.st_ctime_ns != opened.st_ctime_ns
                 or _file_identity(after) != expected or after.st_ctime_ns != before.st_ctime_ns
                 or after.st_mode != before.st_mode or after.st_nlink != before.st_nlink):

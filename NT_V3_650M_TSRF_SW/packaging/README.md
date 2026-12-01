@@ -1,14 +1,10 @@
-# V2 / 0.4.0 historical maintainer workflow
+# Build the native Linux distribution
 
-<a id="ci-and-candidate-eligibility"></a>
-<a id="ordinary-regression"></a>
-<a id="trusted-candidate-workflow"></a>
-<a id="isolated-runtime-and-persistent-linux-clone"></a>
-<a id="gate-evidence"></a>
-<a id="local-commands"></a>
-<a id="signed-release-evidence"></a>
-<a id="research-lineage-for-a-new-candidate"></a>
+Run from the engine directory with Python 3.12. The build environment in `environments/ci-build.yml` supplies pip, setuptools, wheel, conda-build and conda-index. Release files go under `dist/`. An empty external destination can be supplied with `--output-dir`.
 
-The archived workflow documents candidate checks, testing and release evidence for V2. [Original document at the archived commit](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/NT_V3_650M_TSRF_SW/packaging/README.md)
+```bash
+python packaging/build_release.py --refresh-manifest
+python packaging/build_release.py
+```
 
-[Current distribution maintenance](../../distribution/RELEASE.md)
+The internal wheel lives in `dist/wheels/`. The Conda package is `dist/channel/noarch/incfinder-0.5.0rc2.post3-py_0.conda`. The portable Linux launcher uses the wheel. The Linux Conda installer bundle `dist/incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz` contains its own local channel, the Linux lock and examples. For individual stages use `--wheel-only`, `--conda-only` or `--archives-only` with the same destination. Rebuild the manifest when reviewed source files change. The model delivery catalog and the frozen science assets are checked separately.

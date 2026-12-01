@@ -197,7 +197,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(verified['rf_files_verified'], [row['name'] for row in rf['parts']])
         self.assertEqual(verified['rf_layer_sources'], rf['sources'])
 
-    def test_internal_staging_can_exceed_legacy_windows_path_limit(self):
+    def test_nested_model_sources_use_full_identity_in_long_staging_paths(self):
         self.candidate_catalog()
         padding = 'p' * max(1, 132 - len(str(self.root)) - 1)
         parent = self.root / padding

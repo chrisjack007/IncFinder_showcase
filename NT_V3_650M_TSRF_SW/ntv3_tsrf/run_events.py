@@ -237,8 +237,7 @@ class EventJournal:
 
     @contextmanager
     def _connect(self, mode, initialize=False):
-        # Four slashes also preserve a Windows UNC path as a filename rather
-        # than treating the server name as a SQLite URI authority.
+        # Preserve a leading double slash as a filename in the SQLite URI.
         name = self.path.absolute().as_posix()
         uri = 'file:' + ('//' if name.startswith('//') else '') + quote(name, safe='/:') + '?mode=' + mode
         try:

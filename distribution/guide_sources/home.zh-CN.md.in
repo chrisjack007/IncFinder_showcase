@@ -1,174 +1,157 @@
-<a id="first-install"></a>
+# IncFinder
 
-## 下载并安装
+[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版签发附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.1)
 
-在原生 Linux x86-64 上打开 Bash，进入你有写权限的目录。先将正式启动器下载到当前目录，保存为 `incfinder-start`。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本指南适用于原生 Ubuntu 22.04.5 LTS、glibc 2.35、x86-64 CPU。分发版 `v0.5.0rc2-linux.1`，引擎 `0.5.0rc2.post3`，冻结模型 `0.5.0rc2`。
 
-```bash
-curl -fL \
-  --output incfinder-start \
-  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64
-```
+[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/MODEL_CARD.zh-CN.md) · [输出表说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/NT_V3_650M_TSRF_SW/LICENSE)
 
-把练习文件也下载到当前目录。
+[便携启动器](#native-launcher) · [安装到已有 Conda 环境](#native-conda) · [运行自己的文件](#native-input)
 
-```bash
-curl -fL \
-  --output own-reads.fastq \
-  https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq
-```
+<a id="native-launcher"></a>
 
-校验启动器。看到 `incfinder-start: OK` 后继续。
+## 首次安装并运行官方示例
+
+准备 Bash、curl、OpenSSH（支持 ssh-keygen -Y）、tar、sha256sum 和 flock。在 Bash 中新建下载目录，确认最后一行显示 `Linux x86_64`。启动器自带 CPU 软件运行时，无需先装 Conda。
 
 ```bash
-echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start' | sha256sum --check
+mkdir -p "$HOME/IncFinder/downloads" &&
+  cd "$HOME/IncFinder/downloads" &&
+  work=$(mktemp -d linux.XXXXXXXX) &&
+  cd "$work" &&
+  uname -sm
 ```
 
-给启动器添加执行权限。
+从同一标签下载[启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1/incfinder-start)、签名清单和公钥。最后两项检查应依次报告签名有效和 `incfinder-start: OK`。
+
+```bash
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1
+asset=incfinder-start
+(
+set -e
+for file in allowed_signers SHA256SUMS SHA256SUMS.sig "$asset"; do
+  curl --fail --location --show-error \
+    --output "$file" \
+    "$release/$file"
+done
+printf '%s\n' '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b  allowed_signers' | sha256sum --check - &&
+  ssh-keygen -Y verify \
+    -f allowed_signers \
+    -I incfinder-release \
+    -n incfinder-release \
+    -s SHA256SUMS.sig < SHA256SUMS &&
+  awk -v asset="$asset" '$2 == asset { print; found++ } END { if (found != 1) exit 1 }' SHA256SUMS > selected.sha256 &&
+  sha256sum --check selected.sha256
+)
+```
+
+首次下载模型需要约 27.36 GB，模型盘请预留至少 60 GB，软件和结果另计。用同一 Hugging Face 账号申请[权重](https://huggingface.co/InstaDeepAI/NTv3_650M_pre)和[实现](https://huggingface.co/InstaDeepAI/ntv3_base_model)的读取权限，按安装提示在终端登录。已有完整模型时，首次启动前可将 `INCFINDER_MODEL_DIR` 设为其绝对路径。
 
 ```bash
 chmod +x incfinder-start
-```
-
-首次下载模型时，先用同一 Hugging Face 账号取得权重和模型代码的读取权限，在官方登录提示中使用该账号的读取令牌。模型约 27.36 GB，首次准备建议模型盘至少留出 60 GB，另给运行包和结果留出空间。已有完整且校验通过的模型目录可以复用。 [模型权重](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [模型代码](https://huggingface.co/InstaDeepAI/ntv3_base_model)
-
-安装并运行随包的官方 FASTA 示例。
-
-```bash
 ./incfinder-start install
 ```
 
-两条记录均通过签发参考校验时，终端会显示
+看到 `Official example verified: 2/2` 后，打开终端刚打印的 `CSV:` 或 `Excel:` 路径。官方 FASTA 记录 `test_frag_000000001` 和 `test_frag_000000002` 应按此顺序出现。
 
-```text
-Official example verified: 2/2
-```
+<a id="native-input"></a>
 
-<a id="sample-results"></a>
+## 分析 FASTQ 并打开本次结果
 
-## 用练习 FASTQ 查看本次结果
-
-显示刚下载的两个文件在本机的完整路径。
+在启动器所在目录下载固定 FASTQ，核对它的 SHA-256。
 
 ```bash
-realpath -- incfinder-start own-reads.fastq
+curl --fail --location \
+  --output own-reads.fastq \
+  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.1/docs/guides/v0.5.0rc2-linux.1/examples/own-reads.fastq
+printf '%s\n' 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | sha256sum --check -
 ```
 
-校验练习 FASTQ。看到 `own-reads.fastq: OK` 后继续。
+运行这份 FASTQ。使用自己的文件时，把 `own-reads.fastq` 换成带引号的实际路径。
 
 ```bash
-echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | sha256sum --check
-```
-
-查看第一条完整记录。
-
-```bash
-head -n 4 -- own-reads.fastq
-```
-
-下面摘录第一条记录。`@read-z` 是记录名，第二行是序列，第三行 `+` 是分隔行，第四行的质量字符与碱基一一对应。这里用 `…` 省略了两条长行的后半部分。
-
-```text
-@read-z
-TGGGCGTGTCGCGTGCGCAA…
-+
-IIIIIIIIIIIIIIIIIIII…
-```
-
-分析练习文件。`tee` 同时把终端输出写入当前目录的 `practice.log`。
-
-```bash
+set -o pipefail
 ./incfinder-start run own-reads.fastq 2>&1 | tee practice.log
-```
-
-从这次日志中读出 CSV 和 Excel 的完整路径。默认结果根目录为 `~/IncFinder/results/v0.5.0rc2-dist.1/linux/`，其中 `~` 表示当前用户的主目录。每次运行都会创建独立子目录。
-
-```bash
 grep -E '^(CSV|Excel): ' practice.log
-```
-
-用日志里的 CSV 路径预览表头和两条记录。
-
-```bash
 head -n 3 -- "$(sed -n 's/^CSV: //p' practice.log)"
 ```
 
-```text
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
-```
+这份 FASTQ 的两行依次为 `read-z`（`Inc Unclassified`）和 `read-a`（`IncFIA;IncFIB;IncFII`）。Excel 的 `Inc_result` 工作表应与 CSV 一致。
 
-`Header` 是输入记录名。`Result` 是这一条记录的候选 Inc 标签，多项用分号分隔。按输入顺序，`read-z` 得到 `Inc Unclassified`，`read-a` 得到 `IncFIA;IncFIB;IncFII`。打开本次日志中 `Excel:` 后的工作簿，`Inc_result` 工作表中可以核对这两条记录的名称和判定。
+<a id="native-conda"></a>
 
-[下载原始练习 FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq) · [下载对应的实测结果 CSV](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/examples/own-fastq/inc_results.csv)
+## 安装到已有的兼容 Conda 环境
 
-<a id="single-file"></a>
-
-## 分析自己的文件
-
-小文件可用原文件名放在当前目录。大文件可留在原数据盘。下面以 `sample.fastq.gz` 为例。
-
-**可选复现。** 要用相同的两条练习记录复现上一节，且当前目录尚无 `sample.fastq.gz` 时，可运行下面的命令生成它。已有自己的输入文件就跳过这一步。
+先激活可写且已装好依赖的环境。完整依赖版本见安装包中的 `environments/linux-64.lock`。在空目录下载并验证[同一标签的 Conda 安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1/incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz)。
 
 ```bash
-(set -C; gzip -c -- own-reads.fastq > sample.fastq.gz)
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1
+asset=incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz
+(
+set -e
+for file in allowed_signers SHA256SUMS SHA256SUMS.sig "$asset"; do
+  curl --fail --location --show-error \
+    --output "$file" \
+    "$release/$file"
+done
+printf '%s\n' '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b  allowed_signers' | sha256sum --check - &&
+  ssh-keygen -Y verify \
+    -f allowed_signers \
+    -I incfinder-release \
+    -n incfinder-release \
+    -s SHA256SUMS.sig < SHA256SUMS &&
+  awk -v asset="$asset" '$2 == asset { print; found++ } END { if (found != 1) exit 1 }' SHA256SUMS > selected.sha256 &&
+  sha256sum --check selected.sha256
+)
 ```
 
-定位输入，将完整路径保存到 `sample`。若文件在其他磁盘，把引号内的文件名换成该文件的实际完整路径，保留引号。
+解包并安装。`command -v incfinder` 应在当前 `$CONDA_PREFIX/bin` 下，版本命令应显示 `0.5.0rc2.post3`。
 
 ```bash
-sample=$(realpath -e -- "sample.fastq.gz")
+tar -xzf "$asset"
+bash incfinder-0.5.0rc2.post3/install.sh
+command -v incfinder
+incfinder version
 ```
 
-确认选中的是预期文件。
+先选择模型目录并执行校验。模型已完整且校验通过时，可直接运行下方示例。
 
 ```bash
-printf '%s\n' "$sample"
+models="${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models/0.5.0rc2}"
+incfinder models verify --model-dir "$models"
 ```
 
-检查 gzip 完整性。成功时没有输出。
+空目录或缺文件时，在当前环境按提示登录获准的 Hugging Face 账号，再下载并校验模型。
 
 ```bash
-gzip -t -- "$sample"
+hf auth login
+incfinder models install \
+  --model-dir "$models" \
+  --download-rf \
+  --download-ntv3
+incfinder models verify --model-dir "$models"
+incfinder doctor --model-dir "$models"
 ```
 
-直接查看解压后的前四行。
+用包内 FASTA 跑一次 CPU 预测。每次命令使用新的输出目录。CSV 和工作簿都保存在 `official` 中。
 
 ```bash
-gzip -cd -- "$sample" | head -n 4
+run_dir=$(mktemp -d)
+incfinder predict "incfinder-0.5.0rc2.post3/examples/sample.fasta" \
+  --model-dir "$models" \
+  --output "$run_dir/official" \
+  --device cpu \
+  --batch-size 1 \
+  --threads 4 \
+  --jobs 1 \
+  --threshold-mode ct \
+  --allow-encoder-drift
+head -n 3 -- "$run_dir/official/inc_results.csv"
+printf '%s\n' "$run_dir/official/inc_predictions.xlsx"
 ```
 
-保留路径两侧的引号。把这次运行输出写入独立的 `sample.log`。
+<!-- legacy-bookmarks -->
 
-```bash
-./incfinder-start run "$sample" 2>&1 | tee sample.log
-```
+## 历史版本
 
-查看这次 CSV 和 Excel 的路径。
-
-```bash
-grep -E '^(CSV|Excel): ' sample.log
-```
-
-预览这次 CSV 的表头和前两条记录。
-
-```bash
-head -n 3 -- "$(sed -n 's/^CSV: //p' sample.log)"
-```
-
-用练习文件压缩复现时，记录顺序和判定应与上一节的实测 CSV 相同。分析个人数据时，以 `sample.log` 指向的本次结果为准。
-
-<a id="conda-install"></a>
-
-## 使用已有的兼容 Conda 环境
-
-原生 Linux 用户也可以在自己已激活、可写且依赖兼容的 Conda 环境里，验签并安装 `v0.5.0rc2-installer.2`，随后直接运行 `incfinder version` 和 `incfinder predict`。环境名由你决定。完整步骤包括签名校验、依赖版本、模型检查和一次示例预测。 [在已激活的环境中安装和使用 incfinder](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install)
-
-<a id="other-platforms"></a>
-
-## 其他平台教程
-
-- [Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md)
-- [Windows 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md)
-- [Linux 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md)
+最后一个多平台分发版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/history/README.zh-CN.md)。

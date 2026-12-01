@@ -1,6 +1,6 @@
 package:
   name: incfinder
-  version: "0.5.0rc2"
+  version: "0.5.0rc2.post3"
 source:
   path: ../..
 build:
@@ -17,6 +17,7 @@ requirements:
     - setuptools >=64
     - wheel
   run:
+    - __linux
     - python >=3.11,<3.13
     - numpy 2.4.6
     - scipy 1.17.1

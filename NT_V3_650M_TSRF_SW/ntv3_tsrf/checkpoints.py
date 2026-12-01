@@ -188,12 +188,11 @@ class CheckpointStore:
         if _load_block(pending, batch.rows, (len(content), digest)) is None:
             raise ValueError('Checkpoint block failed write verification')
         pending.replace(result)
-        if sys.platform == 'linux':
-            directory = os.open(self.folder, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(directory)
-            finally:
-                os.close(directory)
+        directory = os.open(self.folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
         self._register(batch, len(content), digest, reused_from)
 
     def reuse(self, batch):

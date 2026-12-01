@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch, Mock
 from types import SimpleNamespace
 from ntv3_tsrf.classify import prepare_model_loading
-from ntv3_tsrf import cli, resources
+from ntv3_tsrf import __version__, cli, resources
 
 
 class DistributionTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(result.exception.code, 2)
 
     def test_no_arguments_help_and_version_commands(self):
-        for args, expected in (([], 'Commands'), (['help','predict'], '--model-dir'), (['version'], '0.5.0rc2')):
+        for args, expected in (([], 'Commands'), (['help','predict'], '--model-dir'), (['version'], __version__)):
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 self.assertEqual(cli.main(args), 0)

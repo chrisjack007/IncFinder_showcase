@@ -1,18 +1,28 @@
-# IncFinder 0.5.0rc2
+# IncFinder 原生 Linux x86-64 工程包
 
-IncFinder 为每条输入记录报告候选质粒不相容群标签。推荐启动器为 **v0.5.0rc2-dist.1**，原生 Linux 的 CLI 安装器为 **v0.5.0rc2-installer.2**，两者均使用 **0.5.0rc2** 引擎。
+本包的引擎版本为 `0.5.0rc2.post3`，随 `v0.5.0rc2-linux.1` 发行。软件为已测序的 FASTA 或 FASTQ 记录预测候选质粒不相容群标签，沿用 `0.5.0rc2` 科研预览版的模型、阈值和科学参考。[Linux 启动器与首次使用](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.zh-CN.md#native-launcher)
 
-## 原生 Linux x86-64
+## 安装到 Conda 环境
 
-- **使用官方启动器。** 在启动器的 `run` 后传入用双引号括起的 FASTA 或 FASTQ 路径。本次 CSV 和 Excel 的完整路径由启动器打印，位于家目录的 `IncFinder/results/v0.5.0rc2-dist.1/linux/` 下。[启动器安装和个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#user-content-route-zh-cn-linux-launcher)
-- **使用已激活的 Conda 环境。** 沿用自己已激活、依赖兼容的环境。Conda 将该环境的位置写入 Bash 变量 `$CONDA_PREFIX`。在已验签的 Linux 安装包解压目录中，也就是这份 README 所在的目录，运行下列命令。输出的可执行文件应位于该环境的 `bin` 目录。[安装、模型校验及个人文件分析](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.zh-CN.md#user-content-route-zh-cn-linux-conda)
+解压已核验的 `incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz`，进入解压目录。在已激活且依赖兼容的 Conda 环境中运行下列命令。需要先创建固定 CPU 环境时，使用包内的 `environments/linux-64.lock`。
 
 ```bash
-bash ./install.sh &&
-  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
-  command -v incfinder && incfinder version
+bash ./install.sh
+command -v incfinder
+incfinder version
 ```
 
-包内官方示例为 `examples/sample.fasta`。分析个人文件时，将带双引号的原文件路径传给 `incfinder predict`，用 `--output` 指定尚未创建的输出目录。本次的 `inc_results.csv` 和 `inc_predictions.xlsx` 都在该目录中。教程会为每次分析创建独立运行目录。首次下载模型需本人取得官方 NTv3 仓库访问权限并登录；已有模型可以校验后复用。
+程序路径应为 `$CONDA_PREFIX/bin/incfinder`，版本应为 `0.5.0rc2.post3`。包里包含程序、示例输入和参考输出，模型文件单独获取。[配置和校验模型](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.zh-CN.md#native-conda)
 
-[Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md) · [Windows 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md) · [Linux 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md) · [模型卡](docs/MODEL_CARD.zh-CN.md) · [输出表](docs/output_policy.md) · [许可证](LICENSE)
+## 运行随包示例
+
+将 `INCFINDER_MODEL_DIR` 设为已校验的模型目录，在解压目录中运行。成功后脚本打印新结果目录、CSV 和 Excel 的路径。
+
+```bash
+export INCFINDER_MODEL_DIR="/absolute/path/to/models"
+bash examples/run_example.sh
+```
+
+分析自己的数据时，可向同一脚本依次传入输入文件和新输出目录。运行 `python examples/predict_example.py --help` 可查看 Python 接口示例的参数。
+
+[模型卡](docs/MODEL_CARD.zh-CN.md) · [输出字段](docs/output_policy.md) · [软件许可](LICENSE)

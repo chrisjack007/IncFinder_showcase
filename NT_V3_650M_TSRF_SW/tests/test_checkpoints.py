@@ -87,34 +87,11 @@ def checkpoint_child(folder, point):
 
 
 def is_running(pid):
-    if sys.platform == 'linux':
-        try:
-            fields = (Path('/proc') / str(pid) / 'stat').read_text(encoding='ascii').rsplit(')', 1)[1]
-        except FileNotFoundError:
-            return False
-        return fields.split()[0] != 'Z'
-    if os.name != 'nt':
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        return True
-
-    import ctypes as c
-    from ctypes import wintypes as w
-    k = c.WinDLL('kernel32', use_last_error=True)
-    k.OpenProcess.argtypes, k.OpenProcess.restype = (w.DWORD, w.BOOL, w.DWORD), w.HANDLE
-    k.WaitForSingleObject.argtypes, k.WaitForSingleObject.restype = (w.HANDLE, w.DWORD), w.DWORD
-    k.CloseHandle.argtypes = (w.HANDLE,)
-    handle = k.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
-    if not handle:
-        if c.get_last_error() == 87:  # ERROR_INVALID_PARAMETER for a gone PID
-            return False
-        raise c.WinError()
     try:
-        return k.WaitForSingleObject(handle, 0) == 258  # WAIT_TIMEOUT
-    finally:
-        k.CloseHandle(handle)
+        fields = (Path('/proc') / str(pid) / 'stat').read_text(encoding='ascii').rsplit(')', 1)[1]
+    except FileNotFoundError:
+        return False
+    return fields.split()[0] != 'Z'
 
 
 def tree_child(marker):

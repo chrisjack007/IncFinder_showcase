@@ -86,13 +86,7 @@ def check_input_range(facts, length_range, max_length, allow_outside):
 def temporary_directory():
     """Choose a real temporary directory without the write probe in tempfile.gettempdir."""
     candidates = [os.environ.get(name) for name in ('TMPDIR', 'TEMP', 'TMP')]
-    if os.name == 'nt':
-        local = os.environ.get('LOCALAPPDATA')
-        if local:
-            candidates.append(str(Path(local) / 'Temp'))
-        candidates.append(r'C:\Temp')
-    else:
-        candidates.extend(('/tmp', '/var/tmp'))
+    candidates.extend(('/tmp', '/var/tmp'))
     for value in candidates:
         if value:
             path = Path(value).expanduser().resolve()
@@ -116,7 +110,7 @@ def _disk_budget(locations, phases):
         existing = _nearest_directory(path)
         if not os.access(existing, os.W_OK | os.X_OK):
             raise PermissionError(f'Resource preflight: {role} directory is not writable: {existing}')
-        volume = (existing.stat().st_dev, existing.anchor.casefold() if os.name == 'nt' else '')
+        volume = existing.stat().st_dev
         available = disk_usage(existing).free
         row = volumes.setdefault(volume, {'path': record_path_value(existing), 'roles': [],
                                           'available_bytes': available, 'phases': {}})

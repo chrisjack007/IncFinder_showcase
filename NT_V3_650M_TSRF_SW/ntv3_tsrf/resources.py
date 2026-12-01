@@ -13,13 +13,12 @@ ROOT = PACKAGED_ROOT if INSTALLED else CODE_ROOT
 
 
 def path_is_link(path):
-    """Recognize symlinks and Windows reparse points without dereferencing them."""
+    """Recognize a symlink without dereferencing it."""
     try:
         info = path.lstat()
     except (FileNotFoundError, NotADirectoryError):
         return False
-    attrs = getattr(info, 'st_file_attributes', 0)
-    return stat.S_ISLNK(info.st_mode) or bool(attrs & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0))
+    return stat.S_ISLNK(info.st_mode)
 
 
 def checked_child(base, relative):

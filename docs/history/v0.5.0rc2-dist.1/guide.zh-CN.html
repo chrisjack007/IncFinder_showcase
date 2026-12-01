@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v0.5.0rc2-dist.1 安装与使用</title>
+<style>html{font:1rem/1.6 system-ui,sans-serif;color-scheme:light dark}body{max-width:58rem;margin:auto;padding:1rem 1.5rem 3rem}h1,h2,h3{line-height:1.25}section{margin-top:2rem;padding-top:1rem;border-top:1px solid}pre{padding:.8rem;overflow:auto;border:1px solid #8885;border-radius:.25rem}a,p,td{overflow-wrap:anywhere}table{border-collapse:collapse}th,td{padding:.3rem .5rem;border:1px solid #8886}img{max-width:100%}</style>
+</head><body><header><h1>v0.5.0rc2-dist.1 安装与使用</h1><nav><a href="../index.html#zh-CN">历史版本</a> · <a href="guide.en.html">English</a></nav><p><a href="#home">原生 Linux</a> · <a href="#extended">Conda 与批量运行</a> · <a href="#windows">Windows</a> · <a href="#docker-windows">Windows 宿主 Docker</a> · <a href="#docker-linux">Linux 宿主 Docker</a></p></header>
+<section id="home"><h1 id="home--incfinder">IncFinder</h1>
+<p><a href="guide.en.html#home">English</a> · <strong>简体中文</strong></p>
+<p>IncFinder 为 FASTA 或 FASTQ 中的每条序列预测候选质粒不相容群（Inc）标签，按输入顺序将结果写入 CSV 和 Excel。以下示例使用原生 Linux x86-64、正式启动器 <code>v0.5.0rc2-dist.1</code> 和引擎 <code>0.5.0rc2</code>。</p>
+<p><a id="home--release-history"></a>
+<a id="home--rc2-architecture"></a></p>
+<p><strong>科研预览版</strong> · <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/MODEL_CARD.zh-CN.md">模型卡与性能</a> · <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/provenance/README.zh-CN.md">标签来源</a> · <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/PACKAGE-TABLES.zh-CN.md">结果表说明</a> · <a href="../index.html#zh-CN">历史版本与复现</a> · <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/NT_V3_650M_TSRF_SW/LICENSE">科研使用许可</a></p>
+<p><a id="home--快速开始"></a>
+<a id="home--首次运行"></a>
+<a id="home--rc2-workflow"></a>
+<a id="home--linux"></a>
+<a id="home--手动安装与运行"></a>
+<a id="home--安装前准备"></a>
+<a id="home--从下载到查看结果"></a></p>
+<!-- platform-guides -->
+<p><a id="home--platform-guides"></a></p>
+<p><a id="home--route-zh-CN-linux-launcher"></a><a id="home--guide-zh-CN-linux-原生-linux-首次使用-incfinder"></a><a id="home--guide-zh-CN-linux-bookmark-4ad40329668c4b11"></a><a id="home--guide-zh-CN-linux-原生-linux-扩展教程"></a><a id="home--guide-zh-CN-linux-bookmark-3d832b5333855192"></a><a id="home--guide-zh-CN-linux-first-install"></a><a id="home--guide-zh-CN-linux-使用官方启动器首次运行"></a><a id="home--guide-zh-CN-linux-bookmark-0ad72148bb1e71d6"></a><a id="home--guide-zh-CN-linux-1-确认平台和下载位置"></a><a id="home--guide-zh-CN-linux-bookmark-d00a725371c14ffe"></a><a id="home--guide-zh-CN-linux-2-下载并校验-linux-启动器"></a><a id="home--guide-zh-CN-linux-bookmark-c37ea77bd0e01659"></a><a id="home--guide-zh-CN-linux-3-安装并运行官方-fasta-示例"></a><a id="home--guide-zh-CN-linux-bookmark-211c2002ffb54293"></a><a id="home--guide-zh-CN-linux-4-看本次官方-csv-的表头和前几行"></a><a id="home--guide-zh-CN-linux-bookmark-17a35386d96ceb27"></a><a id="home--first-install"></a></p>
+<h2 id="home--_1">下载并安装</h2>
+<p>在原生 Linux x86-64 上打开 Bash，进入你有写权限的目录。先将正式启动器下载到当前目录，保存为 <code>incfinder-start</code>。</p>
+<pre><code class="language-bash">curl -fL \
+  --output incfinder-start \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64
+</code></pre>
+<p>把练习文件也下载到当前目录。</p>
+<pre><code class="language-bash">curl -fL \
+  --output own-reads.fastq \
+  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq
+</code></pre>
+<p>校验启动器。看到 <code>incfinder-start: OK</code> 后继续。</p>
+<pre><code class="language-bash">echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start' | sha256sum --check
+</code></pre>
+<p>给启动器添加执行权限。</p>
+<pre><code class="language-bash">chmod +x incfinder-start
+</code></pre>
+<p>首次下载模型时，先用同一 Hugging Face 账号取得权重和模型代码的读取权限，在官方登录提示中使用该账号的读取令牌。模型约 27.36 GB，首次准备建议模型盘至少留出 60 GB，另给运行包和结果留出空间。已有完整且校验通过的模型目录可以复用。 <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">模型权重</a> · <a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">模型代码</a></p>
+<p>安装并运行随包的官方 FASTA 示例。</p>
+<pre><code class="language-bash">./incfinder-start install
+</code></pre>
+<p>两条记录均通过签发参考校验时，终端会显示</p>
+<pre><code class="language-text">Official example verified: 2/2
+</code></pre>
+<p><a id="home--sample-results"></a></p>
+<h2 id="home--fastq">用练习 FASTQ 查看本次结果</h2>
+<p>显示刚下载的两个文件在本机的完整路径。</p>
+<pre><code class="language-bash">realpath -- incfinder-start own-reads.fastq
+</code></pre>
+<p>校验练习 FASTQ。看到 <code>own-reads.fastq: OK</code> 后继续。</p>
+<pre><code class="language-bash">echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | sha256sum --check
+</code></pre>
+<p>查看第一条完整记录。</p>
+<pre><code class="language-bash">head -n 4 -- own-reads.fastq
+</code></pre>
+<p>下面摘录第一条记录。<code>@read-z</code> 是记录名，第二行是序列，第三行 <code>+</code> 是分隔行，第四行的质量字符与碱基一一对应。这里用 <code>…</code> 省略了两条长行的后半部分。</p>
+<pre><code class="language-text">@read-z
+TGGGCGTGTCGCGTGCGCAA…
++
+IIIIIIIIIIIIIIIIIIII…
+</code></pre>
+<p>分析练习文件。<code>tee</code> 同时把终端输出写入当前目录的 <code>practice.log</code>。</p>
+<pre><code class="language-bash">./incfinder-start run own-reads.fastq 2&gt;&amp;1 | tee practice.log
+</code></pre>
+<p>从这次日志中读出 CSV 和 Excel 的完整路径。默认结果根目录为 <code>~/IncFinder/results/v0.5.0rc2-dist.1/linux/</code>，其中 <code>~</code> 表示当前用户的主目录。每次运行都会创建独立子目录。</p>
+<pre><code class="language-bash">grep -E '^(CSV|Excel): ' practice.log
+</code></pre>
+<p>用日志里的 CSV 路径预览表头和两条记录。</p>
+<pre><code class="language-bash">head -n 3 -- "$(sed -n 's/^CSV: //p' practice.log)"
+</code></pre>
+<pre><code class="language-text">row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+</code></pre>
+<p><code>Header</code> 是输入记录名。<code>Result</code> 是这一条记录的候选 Inc 标签，多项用分号分隔。按输入顺序，<code>read-z</code> 得到 <code>Inc Unclassified</code>，<code>read-a</code> 得到 <code>IncFIA;IncFIB;IncFII</code>。打开本次日志中 <code>Excel:</code> 后的工作簿，<code>Inc_result</code> 工作表中可以核对这两条记录的名称和判定。</p>
+<p><a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq">下载原始练习 FASTQ</a> · <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/screenshots/examples/own-fastq/inc_results.csv">下载对应的实测结果 CSV</a></p>
+<p><a id="home--route-zh-CN-linux-launcher-daily"></a><a id="home--guide-zh-CN-linux-single-file"></a><a id="home--guide-zh-CN-linux-已经安装分析自己的文件"></a><a id="home--guide-zh-CN-linux-bookmark-e77e45459769daaa"></a><a id="home--guide-zh-CN-linux-已安装官方启动器分析自己的文件"></a><a id="home--guide-zh-CN-linux-bookmark-91aab3f6d58596e2"></a><a id="home--guide-zh-CN-linux-1-把练习-fastq-放到输入目录"></a><a id="home--guide-zh-CN-linux-bookmark-84c650e7691c5072"></a><a id="home--guide-zh-CN-linux-2-用一条-run-命令分析单文件"></a><a id="home--guide-zh-CN-linux-bookmark-86d01c2f301058bf"></a><a id="home--guide-zh-CN-linux-3-预览刚才的个人-csv"></a><a id="home--guide-zh-CN-linux-bookmark-657c97867019bca3"></a><a id="home--guide-zh-CN-linux-3-打开本次-csv-和-excel"></a><a id="home--guide-zh-CN-linux-bookmark-87017501b14a7167"></a><a id="home--guide-zh-CN-linux-4-用带空格的真实文件练习双引号和-tab-补全"></a><a id="home--guide-zh-CN-linux-bookmark-b65d23d73ed322d4"></a><a id="home--guide-zh-CN-linux-用已安装的启动器分析文件"></a><a id="home--guide-zh-CN-linux-bookmark-52c47d92067ccbbd"></a><a id="home--guide-zh-CN-linux-batch-files"></a><a id="home--guide-zh-CN-linux-可选分析一个目录中的多个文件"></a><a id="home--guide-zh-CN-linux-bookmark-f1b1f4d6afa0fe3b"></a><a id="home--guide-zh-CN-linux-1-准备两个独立的输入"></a><a id="home--guide-zh-CN-linux-bookmark-d76ccc3a823e1e8a"></a><a id="home--guide-zh-CN-linux-2-逐个运行保留输入与结果的对应关系"></a><a id="home--guide-zh-CN-linux-bookmark-6d01b609a3ce64a6"></a><a id="home--single-file"></a></p>
+<h2 id="home--_2">分析自己的文件</h2>
+<p>小文件可用原文件名放在当前目录。大文件可留在原数据盘。下面以 <code>sample.fastq.gz</code> 为例。</p>
+<p><strong>可选复现。</strong> 要用相同的两条练习记录复现上一节，且当前目录尚无 <code>sample.fastq.gz</code> 时，可运行下面的命令生成它。已有自己的输入文件就跳过这一步。</p>
+<pre><code class="language-bash">(set -C; gzip -c -- own-reads.fastq &gt; sample.fastq.gz)
+</code></pre>
+<p>定位输入，将完整路径保存到 <code>sample</code>。若文件在其他磁盘，把引号内的文件名换成该文件的实际完整路径，保留引号。</p>
+<pre><code class="language-bash">sample=$(realpath -e -- "sample.fastq.gz")
+</code></pre>
+<p>确认选中的是预期文件。</p>
+<pre><code class="language-bash">printf '%s\n' "$sample"
+</code></pre>
+<p>检查 gzip 完整性。成功时没有输出。</p>
+<pre><code class="language-bash">gzip -t -- "$sample"
+</code></pre>
+<p>直接查看解压后的前四行。</p>
+<pre><code class="language-bash">gzip -cd -- "$sample" | head -n 4
+</code></pre>
+<p>保留路径两侧的引号。把这次运行输出写入独立的 <code>sample.log</code>。</p>
+<pre><code class="language-bash">./incfinder-start run "$sample" 2&gt;&amp;1 | tee sample.log
+</code></pre>
+<p>查看这次 CSV 和 Excel 的路径。</p>
+<pre><code class="language-bash">grep -E '^(CSV|Excel): ' sample.log
+</code></pre>
+<p>预览这次 CSV 的表头和前两条记录。</p>
+<pre><code class="language-bash">head -n 3 -- "$(sed -n 's/^CSV: //p' sample.log)"
+</code></pre>
+<p>用练习文件压缩复现时，记录顺序和判定应与上一节的实测 CSV 相同。分析个人数据时，以 <code>sample.log</code> 指向的本次结果为准。</p>
+<p><a id="home--route-zh-CN-linux-conda"></a><a id="home--route-zh-CN-linux-conda-daily"></a><a id="home--guide-zh-CN-linux-conda-install"></a><a id="home--guide-zh-CN-linux-将-incfinder-安装到当前已激活的-conda-环境"></a><a id="home--guide-zh-CN-linux-bookmark-1c9cd99717f2f325"></a><a id="home--guide-zh-CN-linux-1-核对当前环境和空间"></a><a id="home--guide-zh-CN-linux-bookmark-c7af02ebbde00d55"></a><a id="home--guide-zh-CN-linux-2-下载签发补丁验签后解压"></a><a id="home--guide-zh-CN-linux-bookmark-d7ace136dd93992c"></a><a id="home--guide-zh-CN-linux-3-安装到当前环境在解压目录外调用"></a><a id="home--guide-zh-CN-linux-bookmark-8ed4b482d1342e6e"></a><a id="home--guide-zh-CN-linux-4-准备模型并检查依赖"></a><a id="home--guide-zh-CN-linux-bookmark-e069845f151010e9"></a><a id="home--guide-zh-CN-linux-5-运行刚下载的官方-fasta"></a><a id="home--guide-zh-CN-linux-bookmark-8ea715f3e97225b4"></a><a id="home--guide-zh-CN-linux-6-打开本次官方-csv-和-excel"></a><a id="home--guide-zh-CN-linux-bookmark-b24bf10177005c6b"></a><a id="home--guide-zh-CN-linux-cli-single-file"></a><a id="home--guide-zh-CN-linux-已安装-conda-cli分析自己的文件"></a><a id="home--guide-zh-CN-linux-bookmark-56f753114ca1ddbe"></a><a id="home--guide-zh-CN-linux-1-确认使用当前环境里的命令"></a><a id="home--guide-zh-CN-linux-bookmark-ac5e057753f36efb"></a><a id="home--guide-zh-CN-linux-2-校验已有模型"></a><a id="home--guide-zh-CN-linux-bookmark-1f959b9178190ec0"></a><a id="home--guide-zh-CN-linux-7-准备个人输入目录和练习文件"></a><a id="home--guide-zh-CN-linux-bookmark-816d76d802520be1"></a><a id="home--guide-zh-CN-linux-3-选择练习文件或自己的输入"></a><a id="home--guide-zh-CN-linux-bookmark-39412882861e742f"></a><a id="home--guide-zh-CN-linux-8-分析练习-fastq"></a><a id="home--guide-zh-CN-linux-bookmark-899f9a6fc8357ee0"></a><a id="home--guide-zh-CN-linux-4-分析所选文件"></a><a id="home--guide-zh-CN-linux-bookmark-e3e3647729074727"></a><a id="home--guide-zh-CN-linux-9-查看本次练习结果"></a><a id="home--guide-zh-CN-linux-bookmark-1ec7f58f3001efd6"></a><a id="home--guide-zh-CN-linux-5-打开本次-csv-和-excel"></a><a id="home--guide-zh-CN-linux-bookmark-8e6dcb61fbbc8e3c"></a><a id="home--guide-zh-CN-linux-10-换成自己的文件文件名可以含空格"></a><a id="home--guide-zh-CN-linux-bookmark-75dcde318ccf5456"></a><a id="home--guide-zh-CN-linux-6-换成带空格的文件"></a><a id="home--guide-zh-CN-linux-bookmark-4e7f2034411de280"></a><a id="home--conda-install"></a></p>
+<h2 id="home--conda">使用已有的兼容 Conda 环境</h2>
+<p>原生 Linux 用户也可以在自己已激活、可写且依赖兼容的 Conda 环境里，验签并安装 <code>v0.5.0rc2-installer.2</code>，随后直接运行 <code>incfinder version</code> 和 <code>incfinder predict</code>。环境名由你决定。完整步骤包括签名校验、依赖版本、模型检查和一次示例预测。 <a href="guide.zh-CN.html#extended--conda-install">在已激活的环境中安装和使用 incfinder</a></p>
+<p><a id="home--other-platforms"></a></p>
+<h2 id="home--_3">其他平台教程</h2>
+<ul>
+<li><a id="home--route-zh-CN-windows"></a><a id="home--guide-zh-CN-windows-windows-本机首次使用-incfinder"></a><a id="home--guide-zh-CN-windows-bookmark-1b405757e0f878c0"></a><a id="home--guide-zh-CN-windows-1-首次准备"></a><a id="home--guide-zh-CN-windows-bookmark-f8c5f10a155fb2db"></a><a id="home--guide-zh-CN-windows-2-下载并校验启动器"></a><a id="home--guide-zh-CN-windows-bookmark-8740e2a3f149f29d"></a><a id="home--guide-zh-CN-windows-3-安装并运行官方-fasta-示例"></a><a id="home--guide-zh-CN-windows-bookmark-211c2002ffb54293"></a><a id="home--guide-zh-CN-windows-4-查看本次-csv-和-excel"></a><a id="home--guide-zh-CN-windows-bookmark-89e881f2779b1f79"></a><a id="home--guide-zh-CN-windows-5-下载并校验练习-fastq"></a><a id="home--guide-zh-CN-windows-bookmark-35c2accaadcb354c"></a><a id="home--guide-zh-CN-windows-6-分析练习文件并查看新结果"></a><a id="home--guide-zh-CN-windows-bookmark-43aeafdd02f05d5f"></a><a id="home--guide-zh-CN-windows-重新打开工作簿设置与排错"></a><a id="home--guide-zh-CN-windows-bookmark-7dd85cedf3d137b9"></a><a id="home--windows"></a><a href="guide.zh-CN.html#windows">Windows</a></li>
+<li><a id="home--route-zh-CN-docker-windows"></a><a id="home--guide-zh-CN-docker-windows-dockerwindows-宿主首次使用-incfinder"></a><a id="home--guide-zh-CN-docker-windows-bookmark-e87877281bc60233"></a><a id="home--guide-zh-CN-docker-windows-1-首次准备"></a><a id="home--guide-zh-CN-docker-windows-bookmark-f8c5f10a155fb2db"></a><a id="home--guide-zh-CN-docker-windows-2-下载并校验启动器"></a><a id="home--guide-zh-CN-docker-windows-bookmark-8740e2a3f149f29d"></a><a id="home--guide-zh-CN-docker-windows-3-安装并运行官方-fasta-示例"></a><a id="home--guide-zh-CN-docker-windows-bookmark-211c2002ffb54293"></a><a id="home--guide-zh-CN-docker-windows-4-查看本次-csv-和-excel"></a><a id="home--guide-zh-CN-docker-windows-bookmark-89e881f2779b1f79"></a><a id="home--guide-zh-CN-docker-windows-5-下载并校验练习-fastq"></a><a id="home--guide-zh-CN-docker-windows-bookmark-35c2accaadcb354c"></a><a id="home--guide-zh-CN-docker-windows-6-分析练习文件并查看新结果"></a><a id="home--guide-zh-CN-docker-windows-bookmark-43aeafdd02f05d5f"></a><a id="home--guide-zh-CN-docker-windows-重新打开工作簿设置与排错"></a><a id="home--guide-zh-CN-docker-windows-bookmark-7dd85cedf3d137b9"></a><a id="home--docker"></a><a href="guide.zh-CN.html#docker-windows">Windows 宿主 Docker</a></li>
+<li><a id="home--route-zh-CN-docker-linux"></a><a id="home--guide-zh-CN-docker-linux-dockerlinux-宿主首次使用-incfinder"></a><a id="home--guide-zh-CN-docker-linux-bookmark-420953212f5c0eba"></a><a id="home--guide-zh-CN-docker-linux-1-首次准备"></a><a id="home--guide-zh-CN-docker-linux-bookmark-f8c5f10a155fb2db"></a><a id="home--guide-zh-CN-docker-linux-2-下载并校验启动器"></a><a id="home--guide-zh-CN-docker-linux-bookmark-8740e2a3f149f29d"></a><a id="home--guide-zh-CN-docker-linux-3-安装并运行官方-fasta-示例"></a><a id="home--guide-zh-CN-docker-linux-bookmark-211c2002ffb54293"></a><a id="home--guide-zh-CN-docker-linux-4-查看本次-csv-和-excel"></a><a id="home--guide-zh-CN-docker-linux-bookmark-89e881f2779b1f79"></a><a id="home--guide-zh-CN-docker-linux-5-下载并校验练习-fastq"></a><a id="home--guide-zh-CN-docker-linux-bookmark-35c2accaadcb354c"></a><a id="home--guide-zh-CN-docker-linux-6-分析练习文件并查看新结果"></a><a id="home--guide-zh-CN-docker-linux-bookmark-43aeafdd02f05d5f"></a><a id="home--guide-zh-CN-docker-linux-重新打开工作簿设置与排错"></a><a id="home--guide-zh-CN-docker-linux-bookmark-7dd85cedf3d137b9"></a><a href="guide.zh-CN.html#docker-linux">Linux 宿主 Docker</a></li>
+</ul>
+<!-- /platform-guides --></section>
+<section id="extended"><p><a id="extended--原生-linux-首次使用-incfinder"></a>
+<a id="extended--bookmark-4ad40329668c4b11"></a></p>
+<p><a id="extended--原生-linux-扩展教程"></a>
+<a id="extended--bookmark-3d832b5333855192"></a></p>
+<h1 id="extended--linux">原生 Linux 扩展教程</h1>
+<p><a href="guide.zh-CN.html#extended--batch-files">批量分析</a> · <a href="guide.zh-CN.html#extended--conda-install">安装到当前 Conda 环境</a> · <a href="guide.zh-CN.html#extended--cli-single-file">使用已安装的 CLI</a> · <a href="../index.html#zh-CN">其他平台</a> · <a href="guide.en.html#extended">English</a></p>
+<p><a id="extended--first-install"></a>
+<a id="extended--使用官方启动器首次运行"></a>
+<a id="extended--bookmark-0ad72148bb1e71d6"></a>
+<a id="extended--1-确认平台和下载位置"></a>
+<a id="extended--bookmark-d00a725371c14ffe"></a>
+<a id="extended--2-下载并校验-linux-启动器"></a>
+<a id="extended--bookmark-c37ea77bd0e01659"></a>
+<a id="extended--3-安装并运行官方-fasta-示例"></a>
+<a id="extended--bookmark-211c2002ffb54293"></a>
+<a id="extended--4-看本次官方-csv-的表头和前几行"></a>
+<a id="extended--bookmark-17a35386d96ceb27"></a></p>
+<h2 id="extended--_1">使用官方启动器首次运行</h2>
+<p><a href="guide.zh-CN.html#home--first-install">下载、安装并核验官方 FASTA</a></p>
+<p><a id="extended--single-file"></a>
+<a id="extended--已经安装分析自己的文件"></a>
+<a id="extended--bookmark-e77e45459769daaa"></a>
+<a id="extended--已安装官方启动器分析自己的文件"></a>
+<a id="extended--bookmark-91aab3f6d58596e2"></a>
+<a id="extended--1-把练习-fastq-放到输入目录"></a>
+<a id="extended--bookmark-84c650e7691c5072"></a>
+<a id="extended--2-用一条-run-命令分析单文件"></a>
+<a id="extended--bookmark-86d01c2f301058bf"></a>
+<a id="extended--3-预览刚才的个人-csv"></a>
+<a id="extended--bookmark-657c97867019bca3"></a>
+<a id="extended--3-打开本次-csv-和-excel"></a>
+<a id="extended--bookmark-87017501b14a7167"></a>
+<a id="extended--4-用带空格的真实文件练习双引号和-tab-补全"></a>
+<a id="extended--bookmark-b65d23d73ed322d4"></a></p>
+<p><a id="extended--用已安装的启动器分析文件"></a>
+<a id="extended--bookmark-52c47d92067ccbbd"></a></p>
+<h2 id="extended--_2">用已安装的启动器分析文件</h2>
+<p><a href="guide.zh-CN.html#home--sample-results">练习 FASTQ 和本次结果</a> · <a href="guide.zh-CN.html#home--single-file">分析自己的文件</a></p>
+<p><a id="extended--batch-files"></a></p>
+<p><a id="extended--可选分析一个目录中的多个文件"></a>
+<a id="extended--bookmark-f1b1f4d6afa0fe3b"></a></p>
+<h2 id="extended--_3">可选：分析一个目录中的多个文件</h2>
+<p><a id="extended--1-准备两个独立的输入"></a>
+<a id="extended--bookmark-d76ccc3a823e1e8a"></a></p>
+<h3 id="extended--1">1. 准备两个独立的输入</h3>
+<p>在首页示例保存启动器和练习 FASTQ 的目录打开 Bash。命令用 <code>mktemp -d</code> 新建演示目录，Bash 把它的完整路径赋给 <code>batch_dir</code>，例如 <code>/home/lin/IncFinder/batch-inputs.a1B2c3</code>。练习时沿用这个自动值。已有一批自己的文件时，可以跳过本步，直接将 <code>batch_dir</code> 设为实际目录，例如 <code>batch_dir='/data/lin/June reads'</code>。</p>
+<pre><code class="language-bash">launcher=$(realpath -- ./incfinder-start) &amp;&amp; practice=$(realpath -- own-reads.fastq) &amp;&amp;
+batch_dir=$(mktemp -d "$HOME/IncFinder/batch-inputs.XXXXXX") &amp;&amp; (
+  set -e
+  cd "$batch_dir"
+  cp -- "$practice" .
+  curl -fLsS --retry 3 -o 'official A.fasta' \
+    'https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/NT_V3_650M_TSRF_SW/examples/sample.fasta'
+  echo '60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  official A.fasta' | LC_ALL=C sha256sum -c -
+  gzip -- 'official A.fasta'
+  printf '%s\n' *
+)
+</code></pre>
+<pre><code class="language-text">$ gzip -- 'official A.fasta'
+$ printf '%s\n' *
+official A.fasta.gz
+own-reads.fastq
+</code></pre>
+<p>目录里有两个独立输入。一个是刚校验过并真正用 gzip 压缩的 FASTA，另一个是普通 FASTQ。它们将分别得到自己的 CSV 和 Excel。<a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/NT_V3_650M_TSRF_SW/examples/sample.fasta">官方示例 FASTA</a></p>
+<p><a id="extended--2-逐个运行保留输入与结果的对应关系"></a>
+<a id="extended--bookmark-6d01b609a3ce64a6"></a></p>
+<h3 id="extended--2">2. 逐个运行，保留输入与结果的对应关系</h3>
+<p>在设置了 <code>batch_dir</code> 的同一 Bash 中执行。<code>mktemp</code> 会在家目录的 IncFinder 下新建本批日志，并将路径赋给 <code>batch_log</code>，例如 <code>/home/lin/IncFinder/batch-run.X7y8Z9</code>。循环里的 <code>$PWD</code> 是 Bash 在进入目录后设置的路径，<code>file</code> 依次取每个输入的完整文件名。<code>seen</code> 记录是否找到文件，<code>status</code> 记录是否有失败，两者由命令从 <code>0</code> 自动更新。直接保留这些值即可。循环只处理该目录第一层中扩展名为 <code>.fa</code>、<code>.fas</code>、<code>.fna</code>、<code>.fasta</code>、<code>.fq</code>、<code>.fastq</code> 或 <code>.gz</code> 的非隐藏普通文件，扩展名不区分大小写。每个 <code>.gz</code> 的内容都应是 FASTA 或 FASTQ。</p>
+<pre><code class="language-bash">set -o pipefail
+batch_log=$(mktemp "$HOME/IncFinder/batch-run.XXXXXX") &amp;&amp; (
+  printf '本批日志：%s\n' "$batch_log"
+  cd -- "$batch_dir" || exit 1
+  shopt -s nullglob nocaseglob
+  seen=0
+  status=0
+  for file in "$PWD"/*.{fa,fas,fna,fasta,fq,fastq,gz}; do
+    [[ -f "$file" ]] || continue
+    seen=1
+    printf '\n输入：%s\n' "$file"
+    if ! "$launcher" run "$file"; then
+      printf '失败，继续：%s\n' "$file" &gt;&amp;2
+      status=1
+    fi
+  done
+  (( seen )) || printf '没有匹配的输入文件。\n'
+  exit "$status"
+) 2&gt;&amp;1 | tee "$batch_log"
+</code></pre>
+<pre><code class="language-text">$ printf '\n输入：%s\n' "$file"
+输入：…/own-reads.fastq
+$ "$launcher" run "$file"
+CSV: …/inc_results.csv
+Excel: …/inc_predictions.xlsx
+  read-z  →  Inc Unclassified
+  read-a  →  IncFIA;IncFIB;IncFII
+输入：…/official A.fasta.gz
+CSV: …/inc_results.csv
+Excel: …/inc_predictions.xlsx
+  test_frag_000000001  →  IncFIA;IncFIB;IncFII
+  test_frag_000000002  →  Inc Unclassified
+</code></pre>
+<p>开头的“本批日志”给出完整日志位置。每个“输入”后紧跟该文件的结果路径，两个输入对应两个运行目录。空目录会显示“没有匹配的输入文件。”并正常结束。本次错误测试先打印“失败，继续”和 <code>01 bad.fa</code> 的完整路径，再为后面的 <code>next read.FQ.GZ</code> 打印 CSV 和 Excel 路径，整批最终返回 <code>1</code>。要回看这一批，可用 <code>grep -E '^(输入：|CSV: |Excel: |失败，继续：|没有匹配)' "$batch_log"</code> 查看对应关系。</p>
+<p><a id="extended--conda-install"></a></p>
+<p><a id="extended--将-incfinder-安装到当前已激活的-conda-环境"></a>
+<a id="extended--bookmark-1c9cd99717f2f325"></a></p>
+<h2 id="extended--incfinder-conda">将 incfinder 安装到当前已激活的 Conda 环境</h2>
+<p>本章可以从新开的 Bash 独立开始。使用你已有的兼容环境，环境名由你决定。Linux 安装补丁 <strong>v0.5.0rc2-installer.2</strong> 安装引擎 <strong>0.5.0rc2</strong>。此次实测环境为 Python 3.12.15、NumPy 2.4.6、SciPy 1.17.1、scikit-learn 1.9.0、joblib 1.5.3、PyTorch 2.11.0 CPU、transformers 4.57.6、openpyxl 3.1.5。</p>
+<p><strong>本人授权。</strong> 首次下载时，用本人账号申请两个 Hugging Face 仓库的读取权限，在已激活环境运行 <code>hf auth login</code>，只在官方提示中输入令牌。已验模型缓存可直接复用。模型约 27.36 GB，首次准备建议模型所在磁盘至少有 60 GB 空间，另为软件和结果留出空间。 <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">NTv3 weights</a> · <a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">Base implementation</a> · <a href="https://huggingface.co/docs/huggingface_hub/v0.36.0/guides/cli#hf-auth-login">Hugging Face login</a></p>
+<p><a id="extended--1-核对当前环境和空间"></a>
+<a id="extended--bookmark-c7af02ebbde00d55"></a></p>
+<h3 id="extended--1_1">1. 核对当前环境和空间</h3>
+<p>从任意目录打开 Bash，像平常一样激活目标环境。Linux 为当前账号分配的个人目录叫家目录，Bash 用系统给出的 <code>$HOME</code> 表示它。例如账号 lin 通常使用 <code>/home/lin</code>。Conda 激活环境时设置 <code>$CONDA_PREFIX</code>，例如 <code>/home/lin/miniforge3/envs/research-tools</code>。两者都沿用系统值。下面检查环境是否可写，并显示平台、工具和家目录磁盘空间。</p>
+<pre><code class="language-bash">test -n "${CONDA_PREFIX:-}" &amp;&amp; test -w "$CONDA_PREFIX/conda-meta" &amp;&amp;
+  printf 'Active prefix: %s\n' "$CONDA_PREFIX" &amp;&amp; python -V
+uname -sm
+command -v curl ssh-keygen sha256sum tar
+df -h "$HOME"
+</code></pre>
+<pre><code class="language-text">$ python -V
+Python 3.12.15
+$ uname -sm
+Linux x86_64
+</code></pre>
+<p>应看到当前环境的完整路径、Python 版本、<code>Linux x86_64</code> 和四个工具路径。若没有 <code>Active prefix</code>，先激活自己有写权限的目标环境。</p>
+<p><a id="extended--2-下载签发补丁验签后解压"></a>
+<a id="extended--bookmark-d7ace136dd93992c"></a></p>
+<h3 id="extended--2_1">2. 下载签发补丁，验签后解压</h3>
+<p>在同一 Bash 从正式 Release 下载。命令把固定发行目录网址赋给 <code>release</code>，把五个实际文件名依次赋给 <code>file</code>，例如 <code>SHA256SUMS</code>。直接沿用这些值。安装文件保存在专用目录 <code>"$HOME/IncFinder/installer.2"</code>，例如 <code>/home/lin/IncFinder/installer.2</code>。</p>
+<pre><code class="language-bash">(
+  set -e
+  mkdir -p "$HOME/IncFinder/installer.2"
+  cd "$HOME/IncFinder/installer.2"
+  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-installer.2
+  for file in allowed_signers SHA256SUMS SHA256SUMS.sig installer-patch.json incfinder-0.5.0rc2-installer.2-linux-64.tar.gz; do
+    curl -fLsS --retry 3 -o "$file" "$release/$file"
+  done
+  echo '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b  allowed_signers' | LC_ALL=C sha256sum -c -
+  ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig &lt; SHA256SUMS
+  LC_ALL=C sha256sum --check --strict SHA256SUMS
+  tar -xzf incfinder-0.5.0rc2-installer.2-linux-64.tar.gz
+)
+</code></pre>
+<pre><code class="language-text">$ ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig &lt; SHA256SUMS
+Good "incfinder-release" signature for incfinder-release with ED25519 key SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY
+$ LC_ALL=C sha256sum --check --strict SHA256SUMS
+allowed_signers: OK
+incfinder-0.5.0rc2-installer.2-linux-64.tar.gz: OK
+installer-patch.json: OK
+</code></pre>
+<p>应看到登记公钥的指纹和三条 <code>OK</code>。验签、校验和解压均成功后再安装。<a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2">补丁发行页</a></p>
+<p><a id="extended--3-安装到当前环境在解压目录外调用"></a>
+<a id="extended--bookmark-8ed4b482d1342e6e"></a></p>
+<h3 id="extended--3">3. 安装到当前环境，在解压目录外调用</h3>
+<p>在同一 Bash 原样运行正式安装入口。Conda 提示确认时查看事务计划。本次兼容环境只新增 <code>incfinder 0.5.0rc2</code>，确认符合预期后输入 <code>y</code>。</p>
+<pre><code class="language-bash">bash "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/install.sh" &amp;&amp;
+  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &amp;&amp;
+  command -v incfinder &amp;&amp; incfinder version
+</code></pre>
+<pre><code class="language-text">$ bash "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/install.sh"
+…
+incfinder 0.5.0rc2
+$ command -v incfinder
+…/envs/research-tools/bin/incfinder
+$ incfinder version
+incfinder 0.5.0rc2
+</code></pre>
+<p>命令路径应以当前环境的 <code>/bin/incfinder</code> 结尾，版本为 <code>0.5.0rc2</code>。以后新开 Bash，只要照平时的方法激活同一环境，即可在任意目录再次运行 <code>command -v incfinder</code> 和 <code>incfinder version</code>。</p>
+<p><a id="extended--4-准备模型并检查依赖"></a>
+<a id="extended--bookmark-e069845f151010e9"></a></p>
+<h3 id="extended--4">4. 准备模型并检查依赖</h3>
+<p>Bash 将本次模型目录存入 <code>models</code>。管理员或用户已设置 <code>INCFINDER_MODEL_DIR</code> 时沿用该已验缓存，否则使用 <code>"$HOME/IncFinder/models/0.5.0rc2"</code>，例如 <code>/home/lin/IncFinder/models/0.5.0rc2</code>。首次下载者须先按本章开头用本人账号登录。下面准备缺少的模型并做完整校验，再检查环境。</p>
+<pre><code class="language-bash">models="${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models/0.5.0rc2}"
+if [[ ! -s "$models/ntv3/model.safetensors" || ! -s "$models/rf/stage1.joblib" || ! -s "$models/rf/stage2.joblib" ]]; then
+  incfinder models install --model-dir "$models" --download-rf --download-ntv3
+fi &amp;&amp;
+  incfinder models verify --model-dir "$models" &amp;&amp;
+  incfinder doctor --model-dir "$models"
+</code></pre>
+<pre><code class="language-text">$ incfinder models verify --model-dir "$models"
+{
+  "status": "PASS",
+…
+$ incfinder doctor --model-dir "$models"
+{
+  "status": "PASS",
+…
+</code></pre>
+<p>两条检查的顶层 <code>status</code> 都应为 <code>PASS</code>。实测完整缓存为 14 个文件、27,355,546,961 字节。如 <code>doctor</code> 列出缺失或不兼容依赖，请先按签发包的 <code>environment.yml</code> 核对目标环境，再重跑本步。本次最小环境里 <code>version</code> 成功，<code>doctor</code> 和 <code>predict</code> 都退出 2。</p>
+<p><a id="extended--5-运行刚下载的官方-fasta"></a>
+<a id="extended--bookmark-8ea715f3e97225b4"></a></p>
+<h3 id="extended--5-fasta">5. 运行刚下载的官方 FASTA</h3>
+<p>在同一 Bash 分析刚才签发包里的 <code>examples/sample.fasta</code>。CLI 需要指定尚不存在的输出目录。下面由 <code>mktemp</code> 创建一个新的父目录，Bash 将路径赋给 <code>run_dir</code>，例如 <code>/home/lin/IncFinder/results/cli/run.A1b2C3d4</code>。使用自动值，CLI 会在其中新建 <code>official</code>。启动器的默认结果根在 <code>results/v0.5.0rc2-dist.1/linux/</code>。</p>
+<pre><code class="language-bash">mkdir -p "$HOME/IncFinder/results/cli"
+run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &amp;&amp;
+incfinder predict "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/examples/sample.fasta" \
+  --model-dir "$models" \
+  --output "$run_dir/official" \
+  --device cpu \
+  --batch-size 1 \
+  --threads 4 \
+  --jobs 1 \
+  --threshold-mode ct \
+  --allow-encoder-drift
+</code></pre>
+<pre><code class="language-text">$ incfinder predict "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/examples/sample.fasta" \
+  --model-dir "$models" \
+  --output "$run_dir/official" \
+  --device cpu \
+  --batch-size 1 \
+  --threads 4 \
+  --jobs 1 \
+  --threshold-mode ct \
+  --allow-encoder-drift
+Verifying frozen model files (SHA-256)...
+Writing and reading back the XLSX workbook...
+…
+  "execution_status": "PASS",
+</code></pre>
+<p>本次使用 CPU、4 个线程、1 个 RF 任务和签发版 <code>ct</code> 阈值。终端应报告 <code>execution_status</code> 为 <code>PASS</code>。编码器等价性尚未确立，<code>--allow-encoder-drift</code> 表示接受本版科研预览条件。</p>
+<p><a id="extended--6-打开本次官方-csv-和-excel"></a>
+<a id="extended--bookmark-b24bf10177005c6b"></a></p>
+<h3 id="extended--6-csv-excel">6. 打开本次官方 CSV 和 Excel</h3>
+<p>Bash 把刚才的 <code>official</code> 路径赋给 <code>report</code>，例如 <code>/home/lin/IncFinder/results/cli/run.A1b2C3d4/official</code>。保留自动值。下面打印两个文件的完整路径、CSV 的前三行和 Excel 中 <code>Inc_result</code> 表的两条记录。</p>
+<pre><code class="language-bash">report="$run_dir/official"
+printf 'CSV: %s\nExcel: %s\n' "$report/inc_results.csv" "$report/inc_predictions.xlsx"
+head -n 3 -- "$report/inc_results.csv"
+python - "$report/inc_predictions.xlsx" &lt;&lt;'PY'
+import sys
+from openpyxl import load_workbook
+book = load_workbook(sys.argv[1], read_only=True, data_only=True)
+for row in book["Inc_result"].iter_rows(min_row=2, max_row=3, values_only=True):
+    print(row[1], row[2])
+book.close()
+PY
+</code></pre>
+<pre><code class="language-text">$ head -n 3 -- "$report/inc_results.csv"
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+$ python - "$report/inc_predictions.xlsx" &lt;&lt;'PY'
+…
+PY
+test_frag_000000001 IncFIA;IncFIB;IncFII
+test_frag_000000002 Inc Unclassified
+</code></pre>
+<p>两个文件都应依次出现 <code>test_frag_000000001</code> 和 <code>test_frag_000000002</code>。也可以用表格软件打开终端所示的完整 Excel 路径。</p>
+<p><a href="guide.zh-CN.html#extended--cli-single-file">下次分析个人文件，直接从已安装 CLI 章节开始。</a></p>
+<p><a id="extended--cli-single-file"></a></p>
+<p><a id="extended--已安装-conda-cli分析自己的文件"></a>
+<a id="extended--bookmark-56f753114ca1ddbe"></a></p>
+<h2 id="extended--conda-cli">已安装 Conda CLI，分析自己的文件</h2>
+<p>从任意目录新开 Bash，按你平常的方式激活已安装 <code>incfinder</code> 的兼容 Conda 环境。Linux 为每个账号分配家目录，Bash 的 <code>$HOME</code> 由系统设置，例如账号 <code>lin</code> 的 <code>/home/lin</code>。Conda 激活后自动设置 <code>$CONDA_PREFIX</code>，例如 <code>/home/lin/miniforge3/envs/research-tools</code>。沿用自己的实际值。</p>
+<p><a id="extended--1-确认使用当前环境里的命令"></a>
+<a id="extended--bookmark-ac5e057753f36efb"></a></p>
+<h3 id="extended--1_2">1. 确认使用当前环境里的命令</h3>
+<p>在新开的终端执行。命令检查启动的是当前环境 <code>bin</code> 中的可执行文件。</p>
+<pre><code class="language-bash">test -n "${CONDA_PREFIX:-}" &amp;&amp;
+  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &amp;&amp;
+  command -v incfinder &amp;&amp; incfinder version
+</code></pre>
+<pre><code class="language-text">$ command -v incfinder &amp;&amp; incfinder version
+…/envs/research-tools/bin/incfinder
+incfinder 0.5.0rc2
+</code></pre>
+<p>应显示自己环境下的路径以及 <code>0.5.0rc2</code>。没有这两行时，请先重新激活装有 CLI 的环境。</p>
+<p><a id="extended--2-校验已有模型"></a>
+<a id="extended--bookmark-1f959b9178190ec0"></a></p>
+<h3 id="extended--2_2">2. 校验已有模型</h3>
+<p>当前环境若配置了 <code>INCFINDER_MODEL_DIR</code>，CLI 会使用该目录；否则优先读取正式安装器保存的模型位置。两者都没有时，以下命令在本次 Bash 设置教程的默认目录，例如 <code>/home/lin/IncFinder/models/0.5.0rc2</code>。它会离线验算已有模型的摘要。</p>
+<pre><code class="language-bash">if [[ ! -v INCFINDER_MODEL_DIR &amp;&amp; ! -e "$CONDA_PREFIX/share/incfinder/model-location.json" ]]; then
+  export INCFINDER_MODEL_DIR="$HOME/IncFinder/models/0.5.0rc2"
+fi
+incfinder models verify
+</code></pre>
+<pre><code class="language-text">$ incfinder models verify
+{
+  "status": "PASS",
+  …
+</code></pre>
+<p>看到顶层 <code>"status": "PASS"</code> 后再分析。若目录缺失或校验失败，回到<a href="guide.zh-CN.html#extended--conda-install">首次安装的模型准备步骤</a>核对自己安装时使用的目录。</p>
+<p><a id="extended--7-准备个人输入目录和练习文件"></a>
+<a id="extended--bookmark-816d76d802520be1"></a></p>
+<p><a id="extended--3-选择练习文件或自己的输入"></a>
+<a id="extended--bookmark-39412882861e742f"></a></p>
+<h3 id="extended--3_1">3. 选择练习文件或自己的输入</h3>
+<p>下面在家目录的 <code>IncFinder/inputs/</code> 准备并校验练习 FASTQ。最后一行把本次输入赋给 <code>input</code>，例如 <code>/home/lin/IncFinder/inputs/own-reads.fastq</code>。使用自己的文件时，只需将 <code>input</code> 赋为其原路径，保留原文件名。</p>
+<pre><code class="language-bash">(
+  set -e
+  mkdir -p "$HOME/IncFinder/inputs"
+  cd "$HOME/IncFinder/inputs"
+  if [[ ! -e own-reads.fastq ]]; then
+    curl -fLsS --retry 3 -o own-reads.fastq.download \
+      'https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
+    mv -n -- own-reads.fastq.download own-reads.fastq
+  fi
+  echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
+) &amp;&amp;
+  input="$HOME/IncFinder/inputs/own-reads.fastq"
+</code></pre>
+<pre><code class="language-text">$ echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
+own-reads.fastq: OK
+</code></pre>
+<p>看到 <code>OK</code> 才使用练习文件。个人 FASTA、FASTQ 和真正 gzip 压缩的 <code>.gz</code> 输入都可以在原数据盘分析。</p>
+<p><a id="extended--8-分析练习-fastq"></a>
+<a id="extended--bookmark-899f9a6fc8357ee0"></a></p>
+<p><a id="extended--4-分析所选文件"></a>
+<a id="extended--bookmark-e3e3647729074727"></a></p>
+<h3 id="extended--4_1">4. 分析所选文件</h3>
+<p>在同一 Bash 运行。<code>mktemp</code> 每次分配新的父目录 <code>run_dir</code>。Bash 将其下尚未创建的 <code>result</code> 路径赋给 <code>report</code>，例如 <code>/home/lin/IncFinder/results/cli/run.a1b2c3d4/result</code>，CLI 会创建它。重复分析时原样复制本步即可。</p>
+<pre><code class="language-bash">mkdir -p "$HOME/IncFinder/results/cli" &amp;&amp;
+  run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &amp;&amp;
+  report="$run_dir/result" &amp;&amp;
+  incfinder predict "$input" \
+    --output "$report" \
+    --device cpu \
+    --batch-size 1 \
+    --threads 4 \
+    --jobs 1 \
+    --threshold-mode ct \
+    --allow-encoder-drift
+</code></pre>
+<pre><code class="language-text">$ mkdir -p "$HOME/IncFinder/results/cli" &amp;&amp;
+  run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &amp;&amp;
+  report="$run_dir/result" &amp;&amp;
+  incfinder predict "$input" \
+    --output "$report" \
+    --device cpu \
+    --batch-size 1 \
+    --threads 4 \
+    --jobs 1 \
+    --threshold-mode ct \
+    --allow-encoder-drift
+Verifying frozen model files (SHA-256)...
+Writing and reading back the XLSX workbook...
+…
+  "execution_status": "PASS",
+</code></pre>
+<p>看到 <code>execution_status</code> 为 <code>PASS</code> 后打开本次结果。CLI 使用上面的 <code>results/cli</code> 目录；官方启动器会另行打印自己的结果路径。</p>
+<p><a id="extended--9-查看本次练习结果"></a>
+<a id="extended--bookmark-1ec7f58f3001efd6"></a></p>
+<p><a id="extended--5-打开本次-csv-和-excel"></a>
+<a id="extended--bookmark-8e6dcb61fbbc8e3c"></a></p>
+<h3 id="extended--5-csv-excel">5. 打开本次 CSV 和 Excel</h3>
+<p>在同一 Bash 读取刚生成的 <code>report</code>，打印两个完整路径，显示 CSV 前几行，再用当前环境中的 Python 打开工作簿的 <code>Inc_result</code> 表。</p>
+<pre><code class="language-bash">printf 'CSV: %s\nExcel: %s\n' "$report/inc_results.csv" "$report/inc_predictions.xlsx"
+head -n 3 -- "$report/inc_results.csv"
+python - "$report/inc_predictions.xlsx" &lt;&lt;'PY'
+import sys
+from openpyxl import load_workbook
+book = load_workbook(sys.argv[1], read_only=True, data_only=True)
+for row in book["Inc_result"].iter_rows(min_row=2, max_row=3, values_only=True):
+    print(row[1], row[2])
+book.close()
+PY
+</code></pre>
+<pre><code class="language-text">$ head -n 3 -- "$report/inc_results.csv"
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+$ python - "$report/inc_predictions.xlsx" &lt;&lt;'PY'
+…
+PY
+read-z Inc Unclassified
+read-a IncFIA;IncFIB;IncFII
+</code></pre>
+<p>这份练习在两种格式中均按 <code>read-z</code>、<code>read-a</code> 排列。桌面也可通过终端打印的路径打开本次工作簿。</p>
+<p><a id="extended--10-换成自己的文件文件名可以含空格"></a>
+<a id="extended--bookmark-75dcde318ccf5456"></a></p>
+<p><a id="extended--6-换成带空格的文件"></a>
+<a id="extended--bookmark-4e7f2034411de280"></a></p>
+<h3 id="extended--6">6. 换成带空格的文件</h3>
+<p>仍在同一终端。<code>mktemp</code> 为本次演示创建目录并把路径赋给 <code>example_dir</code>，例如 <code>/home/lin/IncFinder/inputs/demo.ABC123</code>。下面真实创建 <code>sample A.fastq</code> 并将它选为新的 <code>input</code>。</p>
+<pre><code class="language-bash">example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &amp;&amp;
+  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &amp;&amp;
+  input="$example_dir/sample A.fastq" &amp;&amp;
+  printf 'Input: %s\n' "$input"
+</code></pre>
+<pre><code class="language-text">$ printf 'Input: %s\n' "$input"
+Input: …/IncFinder/inputs/demo.…/sample A.fastq
+</code></pre>
+<p>再次原样复制第 4、5 步。应得到新的 <code>CSV:</code>、<code>Excel:</code> 路径和相同的两条练习记录。使用自己的数据时，只改 <code>input</code> 的值。双引号保留空格；输入文件名前缀后按 Tab 可补全路径。</p></section>
+<section id="windows"><p><a id="windows--windows-本机首次使用-incfinder"></a>
+<a id="windows--bookmark-1b405757e0f878c0"></a></p>
+<h1 id="windows--windows-incfinder">Windows 本机首次使用 IncFinder</h1>
+<p><a href="../index.html#zh-CN">选择其他平台</a> · <a href="guide.en.html#windows">English</a></p>
+<p>推荐安装版 <strong>v0.5.0rc2-dist.1</strong> 内置 <strong>0.5.0rc2</strong> 引擎，使用 CPU。你会先运行两条官方 FASTA 记录，再分析两条练习 FASTQ 记录，两次都能直接在终端看到各自的 CSV 和 Excel 工作表。</p>
+<p><strong>首次下载模型需要本人授权。</strong> 先登录 Hugging Face，用同一账号在两个模型仓库申请访问。确认两处都获准后，准备有读取权限的个人令牌。安装时若出现官方登录提示，在当前终端输入令牌。已有完整模型缓存时，启动器会校验并复用。 <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">NTv3 权重</a> · <a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">基础实现</a> · <a href="https://huggingface.co/docs/hub/security-tokens">个人访问令牌</a></p>
+<p><strong>磁盘与网络。</strong> 模型约 27.36 GB，模型所在磁盘建议至少留出 60 GB，另给软件和运行环境留出空间。共享主机还需检查个人配额。首次安装需要访问 GitHub 发行附件和 Hugging Face。</p>
+<p>使用 Windows 10/11 x86-64 和 64 位 Windows PowerShell 5.1 或 PowerShell 7。系统需提供 curl.exe、tar.exe、certutil.exe 和支持签名验证的 OpenSSH 客户端。启动器会准备预测所用的 Python 环境。</p>
+<p><strong>家目录</strong>是 Windows 为当前账号分配的个人目录。PowerShell 会把 <code>$HOME</code> 设为这个目录，建议沿用原值。例如账号 <code>Lin</code> 的家目录可能是 <code>C:\Users\Lin</code>，下载目录就是 <code>C:\Users\Lin\IncFinder</code>。从<strong>任意目录</strong>打开 PowerShell，在同一窗口按顺序复制六个 PowerShell 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。</p>
+<p><a id="windows--1-首次准备"></a>
+<a id="windows--bookmark-f8c5f10a155fb2db"></a></p>
+<h2 id="windows--1">1. 首次准备</h2>
+<p>在刚打开的 PowerShell 中核对系统、工具和可用空间，并启用 UTF-8 以正确读取含中文的结果路径。命令会把 <code>$workDir</code> 设为家目录下的 IncFinder 下载目录，例如 <code>C:\Users\Lin\IncFinder</code>，并在需要时创建目录。</p>
+<pre><code class="language-powershell">$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Open 64-bit PowerShell on Windows x86-64.' }
+Get-Command curl.exe,tar.exe,certutil.exe,ssh-keygen.exe | Out-Null
+$workDir = Join-Path $HOME 'IncFinder'
+[IO.Directory]::CreateDirectory($workDir) | Out-Null
+Get-PSDrive -Name (Get-Item -LiteralPath $workDir).PSDrive.Name | Select-Object Name,Free
+'Windows x86-64: OK'
+</code></pre>
+<pre><code class="language-text">PS&gt; Get-Command curl.exe,tar.exe,certutil.exe,ssh-keygen.exe | Out-Null
+PS&gt; 'Windows x86-64: OK'
+Windows x86-64: OK
+</code></pre>
+<p>看到 <code>Windows x86-64: OK</code> 即表示检查成功。<code>Free</code> 列以字节为单位显示下载盘的可用空间。</p>
+<p><a id="windows--2-下载并校验启动器"></a>
+<a id="windows--bookmark-8740e2a3f149f29d"></a></p>
+<h2 id="windows--2">2. 下载并校验启动器</h2>
+<p>在同一 PowerShell 中下载 Windows 启动器。命令把临时下载路径保存在 <code>$download</code>，把最终的程序路径保存在 <code>$launcher</code>，例如 <code>C:\Users\Lin\IncFinder\incfinder-start.exe</code>。PowerShell 用 <code>$LASTEXITCODE</code> 保存 curl.exe 的退出码，<code>0</code> 表示下载成功。文件通过发布清单的 SHA-256 校验后才会移到最终位置。 <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe">签发版启动器</a></p>
+<pre><code class="language-powershell">$launcher = Join-Path $workDir 'incfinder-start.exe'
+$download = Join-Path $workDir 'incfinder-start.download'
+curl.exe --fail --location --silent --show-error --retry 3 `
+  --output $download `
+  'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Launcher download failed.' }
+if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54') {
+  throw 'Launcher SHA-256 mismatch.'
+}
+Move-Item -LiteralPath $download -Destination $launcher -Force
+'Launcher SHA-256: OK'
+</code></pre>
+<pre><code class="language-text">PS&gt; if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54') {
+&gt;&gt; throw 'Launcher SHA-256 mismatch.'
+&gt;&gt; }
+PS&gt; 'Launcher SHA-256: OK'
+Launcher SHA-256: OK
+</code></pre>
+<p>出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。</p>
+<p><a id="windows--3-安装并运行官方-fasta-示例"></a>
+<a id="windows--bookmark-211c2002ffb54293"></a></p>
+<h2 id="windows--3-fasta">3. 安装并运行官方 FASTA 示例</h2>
+<p>PowerShell 会新建一个专用于官方示例的临时日志文件，把它的完整路径保存在 <code>$demoLog</code>。在同一宿主终端执行本步。<code>install</code> 会准备软件、校验模型并运行官方 FASTA。请保持窗口打开，等待命令完成。</p>
+<pre><code class="language-powershell">$demoLog = (New-TemporaryFile).FullName
+&amp; $launcher install | Tee-Object -FilePath $demoLog
+if ($LASTEXITCODE -ne 0) { throw 'Official example failed.' }
+</code></pre>
+<pre><code class="language-text">PS&gt; &amp; $launcher install | Tee-Object -FilePath $demoLog
+  test_frag_000000001  →  IncFIA;IncFIB;IncFII
+  test_frag_000000002  →  Inc Unclassified
+官方示例核验通过 / Official example verified: 2/2 · windows · CPU · ct
+</code></pre>
+<p>看到 <code>Official example verified: 2/2</code> 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。</p>
+<p><a id="windows--4-查看本次-csv-和-excel"></a>
+<a id="windows--bookmark-89e881f2779b1f79"></a></p>
+<h2 id="windows--4-csv-excel">4. 查看本次 CSV 和 Excel</h2>
+<p>在当前窗口定义查看结果的函数，并把官方示例的日志交给它。PowerShell 把日志路径传给 <code>$Log</code>，把日志各行存入 <code>$lines</code>。函数从日志里读取 <code>CSV:</code> 和 <code>Excel:</code> 后的完整路径，分别存入 <code>$csv</code>、<code>$excel</code>。它打印 CSV，再用 Windows 自带的 tar.exe 和 XML 读取器读取工作簿的 Inc_result 表，显示 Header、Result 两列。<code>$book</code>、<code>$sheet</code>、<code>$table</code>、<code>$row</code> 由函数依次填入工作簿信息、所选表、单元格和当前行。启动器每次都会在默认结果根目录 <code>$HOME\IncFinder\results\v0.5.0rc2-dist.1\windows\</code> 下新建子目录。</p>
+<pre><code class="language-powershell">function Show-IncFinderResult([string]$Log) {
+  $lines = Get-Content -LiteralPath $Log
+  $csv = ($lines | Select-String '^CSV: (.+)$').Matches.Groups[1].Value
+  $excel = ($lines | Select-String '^Excel: (.+)$').Matches.Groups[1].Value
+  Get-Item -LiteralPath $csv,$excel -ErrorAction Stop | Out-Null
+  "CSV: $csv"
+  Get-Content -LiteralPath $csv -Encoding UTF8
+  "Excel: $excel"
+  [xml]$book = (tar.exe -xOf $excel xl/workbook.xml) -join ''
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot read the workbook.' }
+  $sheet = $book.workbook.sheets.sheet | Where-Object { $_.name -eq 'Inc_result' }
+  if (-not $sheet) { throw 'Inc_result sheet missing.' }
+  [xml]$table = (tar.exe -xOf $excel "xl/worksheets/sheet$($sheet.sheetId).xml") -join ''
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot read Inc_result.' }
+  'Excel / Inc_result'
+  foreach ($row in $table.worksheet.sheetData.row) {
+    "{0}  {1}" -f $row.c[1].'is'.t, $row.c[2].'is'.t
+  }
+}
+Show-IncFinderResult $demoLog
+</code></pre>
+<pre><code class="language-text">PS&gt; Show-IncFinderResult $demoLog
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+test_frag_000000001  IncFIA;IncFIB;IncFII
+test_frag_000000002  Inc Unclassified
+</code></pre>
+<p>在 CSV 和 <code>Excel / Inc_result</code> 下都应先看到 <code>test_frag_000000001</code>，再看到 <code>test_frag_000000002</code>。屏幕上打印的两个路径直接指向这次生成的文件。</p>
+<p><a id="windows--5-下载并校验练习-fastq"></a>
+<a id="windows--bookmark-35c2accaadcb354c"></a></p>
+<h2 id="windows--5-fastq">5. 下载并校验练习 FASTQ</h2>
+<p>在同一 PowerShell 中执行本步。命令将下载目录中 <code>own-reads.fastq</code> 的完整路径保存在 <code>$practiceFile</code>，下载含两条记录的练习文件并核对 SHA-256。 <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq">练习 FASTQ</a></p>
+<pre><code class="language-powershell">$practiceFile = Join-Path $workDir 'own-reads.fastq'
+curl.exe --fail --location --silent --show-error --retry 3 `
+  --output $practiceFile `
+  'https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
+if ($LASTEXITCODE -ne 0) { throw 'FASTQ download failed.' }
+if ((Get-FileHash -LiteralPath $practiceFile -Algorithm SHA256).Hash -ne 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41') {
+  throw 'FASTQ SHA-256 mismatch.'
+}
+'own-reads.fastq SHA-256: OK'
+</code></pre>
+<pre><code class="language-text">PS&gt; if ((Get-FileHash -LiteralPath $practiceFile -Algorithm SHA256).Hash -ne 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41') {
+&gt;&gt; throw 'FASTQ SHA-256 mismatch.'
+&gt;&gt; }
+PS&gt; 'own-reads.fastq SHA-256: OK'
+own-reads.fastq SHA-256: OK
+</code></pre>
+<p>出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。</p>
+<p><a id="windows--6-分析练习文件并查看新结果"></a>
+<a id="windows--bookmark-43aeafdd02f05d5f"></a></p>
+<h2 id="windows--6">6. 分析练习文件并查看新结果</h2>
+<p>PowerShell 会新建一个练习专用的临时日志，用 <code>$practiceLog</code> 保存路径。在同一宿主终端执行本步。命令直接分析第 5 步下载的文件，并用这个新日志显示练习结果。</p>
+<pre><code class="language-powershell">$practiceLog = (New-TemporaryFile).FullName
+&amp; $launcher run $practiceFile | Tee-Object -FilePath $practiceLog
+if ($LASTEXITCODE -ne 0) { throw 'Practice run failed.' }
+Show-IncFinderResult $practiceLog
+</code></pre>
+<pre><code class="language-text">PS&gt; Show-IncFinderResult $practiceLog
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+read-z  Inc Unclassified
+read-a  IncFIA;IncFIB;IncFII
+</code></pre>
+<p>CSV 和工作表都应先显示 <code>read-z</code>，再显示 <code>read-a</code>，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 <code>Scientific_status</code> 列为 <code>RESEARCH_PREVIEW</code>。</p>
+<p><a id="windows--重新打开工作簿设置与排错"></a>
+<a id="windows--bookmark-7dd85cedf3d137b9"></a></p>
+<h2 id="windows--_1">重新打开工作簿、设置与排错</h2>
+<p>如已安装关联的表格软件，可用 <code>Invoke-Item -LiteralPath ((Get-Content -LiteralPath $practiceLog | Select-String '^Excel: (.+)$').Matches.Groups[1].Value)</code> 打开本次练习的完整工作簿。同一条命令中改用 <code>$demoLog</code> 即可打开官方示例的工作簿。没有桌面表格软件时，第 4 步也能直接读取实际单元格。</p>
+<p>以后如要分析自己的 FASTA、FASTQ 或 gzip 压缩文件，可在同一窗口运行 <code>&amp; $launcher</code>，在运行方式提示中选择本机，再选择菜单 3。菜单 4 可更改结果目录或默认的 <code>ct</code> 阈值等设置。</p>
+<p>文件摘要不符时重新执行对应下载步骤。模型下载出现 HTTP 401 或 403 时，核对两个仓库的访问许可和令牌读取权限，再执行第 3 步。找不到本次结果路径时，先查看上一条运行命令的错误，修复后重跑该步。 <a href="guide.zh-CN.html#home--sample-results">结果字段说明</a></p></section>
+<section id="docker-windows"><p><a id="docker-windows--dockerwindows-宿主首次使用-incfinder"></a>
+<a id="docker-windows--bookmark-e87877281bc60233"></a></p>
+<h1 id="docker-windows--dockerwindows-incfinder">Docker（Windows 宿主）首次使用 IncFinder</h1>
+<p><a href="../index.html#zh-CN">选择其他平台</a> · <a href="guide.en.html#docker-windows">English</a></p>
+<p>推荐安装版 <strong>v0.5.0rc2-dist.1</strong> 内置 <strong>0.5.0rc2</strong> 引擎，使用 CPU。你会先运行两条官方 FASTA 记录，再分析两条练习 FASTQ 记录，两次都能直接在终端看到各自的 CSV 和 Excel 工作表。</p>
+<p><strong>首次下载模型需要本人授权。</strong> 先登录 Hugging Face，用同一账号在两个模型仓库申请访问。确认两处都获准后，准备有读取权限的个人令牌。安装时若出现官方登录提示，在当前终端输入令牌。已有完整模型缓存时，启动器会校验并复用。 <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">NTv3 权重</a> · <a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">基础实现</a> · <a href="https://huggingface.co/docs/hub/security-tokens">个人访问令牌</a></p>
+<p><strong>磁盘与网络。</strong> 模型约 27.36 GB，模型所在磁盘建议至少留出 60 GB，另给软件和运行环境留出空间。共享主机还需检查个人配额。首次安装需要访问 GitHub 发行附件和 Hugging Face。还要检查 Docker 引擎的数据盘和存储配额。</p>
+<p>使用 Windows 10/11 x86-64 和 64 位 Windows PowerShell 5.1 或 PowerShell 7。系统需提供 curl.exe、tar.exe、certutil.exe 和支持签名验证的 OpenSSH 客户端。先启动 Docker Desktop，切换到 Linux 容器，等引擎就绪。下文命令都在 Windows 宿主的 PowerShell 中执行。 <a href="https://docs.docker.com/desktop/setup/install/windows-install/">安装 Windows 版 Docker Desktop</a></p>
+<p><strong>家目录</strong>是 Windows 为当前账号分配的个人目录。PowerShell 会把 <code>$HOME</code> 设为这个目录，建议沿用原值。例如账号 <code>Lin</code> 的家目录可能是 <code>C:\Users\Lin</code>，下载目录就是 <code>C:\Users\Lin\IncFinder</code>。从<strong>任意目录</strong>打开 PowerShell，在同一窗口按顺序复制六个 PowerShell 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。</p>
+<p><a id="docker-windows--1-首次准备"></a>
+<a id="docker-windows--bookmark-f8c5f10a155fb2db"></a></p>
+<h2 id="docker-windows--1">1. 首次准备</h2>
+<p>在刚打开的 PowerShell 中核对系统、工具和可用空间，并启用 UTF-8 以正确读取含中文的结果路径。命令会把 <code>$workDir</code> 设为家目录下的 IncFinder 下载目录，例如 <code>C:\Users\Lin\IncFinder</code>，并在需要时创建目录。命令还会用 <code>$engine</code> 保存 Docker 服务端返回的平台，预期为 <code>linux/amd64</code>。</p>
+<pre><code class="language-powershell">$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Open 64-bit PowerShell on Windows x86-64.' }
+Get-Command curl.exe,tar.exe,certutil.exe,ssh-keygen.exe,docker.exe | Out-Null
+$workDir = Join-Path $HOME 'IncFinder'
+[IO.Directory]::CreateDirectory($workDir) | Out-Null
+Get-PSDrive -Name (Get-Item -LiteralPath $workDir).PSDrive.Name | Select-Object Name,Free
+$engine = docker version --format '{{.Server.Os}}/{{.Server.Arch}}'
+if ($LASTEXITCODE -ne 0 -or $engine -ne 'linux/amd64') { throw 'Start a Linux/amd64 Docker engine.' }
+"Engine: $engine"
+'Windows x86-64: OK'
+</code></pre>
+<pre><code class="language-text">PS&gt; Get-Command curl.exe,tar.exe,certutil.exe,ssh-keygen.exe,docker.exe | Out-Null
+PS&gt; $engine = docker version --format '{{.Server.Os}}/{{.Server.Arch}}'
+PS&gt; "Engine: $engine"
+Engine: linux/amd64
+PS&gt; 'Windows x86-64: OK'
+Windows x86-64: OK
+</code></pre>
+<p>看到 <code>Windows x86-64: OK</code> 和 <code>Engine: linux/amd64</code> 即表示检查成功。<code>Free</code> 列以字节为单位显示下载盘的可用空间。</p>
+<p><a id="docker-windows--2-下载并校验启动器"></a>
+<a id="docker-windows--bookmark-8740e2a3f149f29d"></a></p>
+<h2 id="docker-windows--2">2. 下载并校验启动器</h2>
+<p>在同一 PowerShell 中下载 Windows 启动器。命令把临时下载路径保存在 <code>$download</code>，把最终的程序路径保存在 <code>$launcher</code>，例如 <code>C:\Users\Lin\IncFinder\incfinder-start.exe</code>。PowerShell 用 <code>$LASTEXITCODE</code> 保存 curl.exe 的退出码，<code>0</code> 表示下载成功。文件通过发布清单的 SHA-256 校验后才会移到最终位置。 <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe">签发版启动器</a></p>
+<pre><code class="language-powershell">$launcher = Join-Path $workDir 'incfinder-start.exe'
+$download = Join-Path $workDir 'incfinder-start.download'
+curl.exe --fail --location --silent --show-error --retry 3 `
+  --output $download `
+  'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Launcher download failed.' }
+if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54') {
+  throw 'Launcher SHA-256 mismatch.'
+}
+Move-Item -LiteralPath $download -Destination $launcher -Force
+'Launcher SHA-256: OK'
+</code></pre>
+<pre><code class="language-text">PS&gt; if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne '85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54') {
+&gt;&gt; throw 'Launcher SHA-256 mismatch.'
+&gt;&gt; }
+PS&gt; 'Launcher SHA-256: OK'
+Launcher SHA-256: OK
+</code></pre>
+<p>出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。</p>
+<p><a id="docker-windows--3-安装并运行官方-fasta-示例"></a>
+<a id="docker-windows--bookmark-211c2002ffb54293"></a></p>
+<h2 id="docker-windows--3-fasta">3. 安装并运行官方 FASTA 示例</h2>
+<p>PowerShell 会新建一个专用于官方示例的临时日志文件，把它的完整路径保存在 <code>$demoLog</code>。在同一宿主终端执行本步。<code>--docker install</code> 会准备签发的便携镜像、校验模型并运行官方 FASTA。请保持窗口打开，等待命令完成。</p>
+<pre><code class="language-powershell">$demoLog = (New-TemporaryFile).FullName
+&amp; $launcher --docker install | Tee-Object -FilePath $demoLog
+if ($LASTEXITCODE -ne 0) { throw 'Official example failed.' }
+</code></pre>
+<pre><code class="language-text">PS&gt; &amp; $launcher --docker install | Tee-Object -FilePath $demoLog
+  test_frag_000000001  →  IncFIA;IncFIB;IncFII
+  test_frag_000000002  →  Inc Unclassified
+官方示例核验通过 / Official example verified: 2/2 · docker · CPU · ct
+</code></pre>
+<p>看到 <code>Official example verified: 2/2</code> 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。</p>
+<p><a id="docker-windows--4-查看本次-csv-和-excel"></a>
+<a id="docker-windows--bookmark-89e881f2779b1f79"></a></p>
+<h2 id="docker-windows--4-csv-excel">4. 查看本次 CSV 和 Excel</h2>
+<p>在当前窗口定义查看结果的函数，并把官方示例的日志交给它。PowerShell 把日志路径传给 <code>$Log</code>，把日志各行存入 <code>$lines</code>。函数从日志里读取 <code>CSV:</code> 和 <code>Excel:</code> 后的完整路径，分别存入 <code>$csv</code>、<code>$excel</code>。它打印 CSV，再用 Windows 自带的 tar.exe 和 XML 读取器读取工作簿的 Inc_result 表，显示 Header、Result 两列。<code>$book</code>、<code>$sheet</code>、<code>$table</code>、<code>$row</code> 由函数依次填入工作簿信息、所选表、单元格和当前行。启动器每次都会在默认结果根目录 <code>$HOME\IncFinder\results\v0.5.0rc2-dist.1\docker\</code> 下新建子目录。</p>
+<pre><code class="language-powershell">function Show-IncFinderResult([string]$Log) {
+  $lines = Get-Content -LiteralPath $Log
+  $csv = ($lines | Select-String '^CSV: (.+)$').Matches.Groups[1].Value
+  $excel = ($lines | Select-String '^Excel: (.+)$').Matches.Groups[1].Value
+  Get-Item -LiteralPath $csv,$excel -ErrorAction Stop | Out-Null
+  "CSV: $csv"
+  Get-Content -LiteralPath $csv -Encoding UTF8
+  "Excel: $excel"
+  [xml]$book = (tar.exe -xOf $excel xl/workbook.xml) -join ''
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot read the workbook.' }
+  $sheet = $book.workbook.sheets.sheet | Where-Object { $_.name -eq 'Inc_result' }
+  if (-not $sheet) { throw 'Inc_result sheet missing.' }
+  [xml]$table = (tar.exe -xOf $excel "xl/worksheets/sheet$($sheet.sheetId).xml") -join ''
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot read Inc_result.' }
+  'Excel / Inc_result'
+  foreach ($row in $table.worksheet.sheetData.row) {
+    "{0}  {1}" -f $row.c[1].'is'.t, $row.c[2].'is'.t
+  }
+}
+Show-IncFinderResult $demoLog
+</code></pre>
+<pre><code class="language-text">PS&gt; Show-IncFinderResult $demoLog
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+test_frag_000000001  IncFIA;IncFIB;IncFII
+test_frag_000000002  Inc Unclassified
+</code></pre>
+<p>在 CSV 和 <code>Excel / Inc_result</code> 下都应先看到 <code>test_frag_000000001</code>，再看到 <code>test_frag_000000002</code>。屏幕上打印的两个路径直接指向这次生成的文件。</p>
+<p><a id="docker-windows--5-下载并校验练习-fastq"></a>
+<a id="docker-windows--bookmark-35c2accaadcb354c"></a></p>
+<h2 id="docker-windows--5-fastq">5. 下载并校验练习 FASTQ</h2>
+<p>在同一 PowerShell 中执行本步。命令将下载目录中 <code>own-reads.fastq</code> 的完整路径保存在 <code>$practiceFile</code>，下载含两条记录的练习文件并核对 SHA-256。 <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq">练习 FASTQ</a></p>
+<pre><code class="language-powershell">$practiceFile = Join-Path $workDir 'own-reads.fastq'
+curl.exe --fail --location --silent --show-error --retry 3 `
+  --output $practiceFile `
+  'https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
+if ($LASTEXITCODE -ne 0) { throw 'FASTQ download failed.' }
+if ((Get-FileHash -LiteralPath $practiceFile -Algorithm SHA256).Hash -ne 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41') {
+  throw 'FASTQ SHA-256 mismatch.'
+}
+'own-reads.fastq SHA-256: OK'
+</code></pre>
+<pre><code class="language-text">PS&gt; if ((Get-FileHash -LiteralPath $practiceFile -Algorithm SHA256).Hash -ne 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41') {
+&gt;&gt; throw 'FASTQ SHA-256 mismatch.'
+&gt;&gt; }
+PS&gt; 'own-reads.fastq SHA-256: OK'
+own-reads.fastq SHA-256: OK
+</code></pre>
+<p>出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。</p>
+<p><a id="docker-windows--6-分析练习文件并查看新结果"></a>
+<a id="docker-windows--bookmark-43aeafdd02f05d5f"></a></p>
+<h2 id="docker-windows--6">6. 分析练习文件并查看新结果</h2>
+<p>PowerShell 会新建一个练习专用的临时日志，用 <code>$practiceLog</code> 保存路径。在同一宿主终端执行本步。命令直接分析第 5 步下载的文件，并用这个新日志显示练习结果。</p>
+<pre><code class="language-powershell">$practiceLog = (New-TemporaryFile).FullName
+&amp; $launcher --docker run $practiceFile | Tee-Object -FilePath $practiceLog
+if ($LASTEXITCODE -ne 0) { throw 'Practice run failed.' }
+Show-IncFinderResult $practiceLog
+</code></pre>
+<pre><code class="language-text">PS&gt; Show-IncFinderResult $practiceLog
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+read-z  Inc Unclassified
+read-a  IncFIA;IncFIB;IncFII
+</code></pre>
+<p>CSV 和工作表都应先显示 <code>read-z</code>，再显示 <code>read-a</code>，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 <code>Scientific_status</code> 列为 <code>RESEARCH_PREVIEW</code>。</p>
+<p><a id="docker-windows--重新打开工作簿设置与排错"></a>
+<a id="docker-windows--bookmark-7dd85cedf3d137b9"></a></p>
+<h2 id="docker-windows--_1">重新打开工作簿、设置与排错</h2>
+<p>如已安装关联的表格软件，可用 <code>Invoke-Item -LiteralPath ((Get-Content -LiteralPath $practiceLog | Select-String '^Excel: (.+)$').Matches.Groups[1].Value)</code> 打开本次练习的完整工作簿。同一条命令中改用 <code>$demoLog</code> 即可打开官方示例的工作簿。没有桌面表格软件时，第 4 步也能直接读取实际单元格。</p>
+<p>以后如要分析自己的 FASTA、FASTQ 或 gzip 压缩文件，可在同一窗口运行 <code>&amp; $launcher --docker</code>，选择菜单 3。菜单 4 可更改结果目录或默认的 <code>ct</code> 阈值等设置。</p>
+<p>文件摘要不符时重新执行对应下载步骤。模型下载出现 HTTP 401 或 403 时，核对两个仓库的访问许可和令牌读取权限，再执行第 3 步。无法连接 Docker 时，先启动本机 Linux 容器引擎，再执行第 1 步。找不到本次结果路径时，先查看上一条运行命令的错误，修复后重跑该步。 <a href="guide.zh-CN.html#home--sample-results">结果字段说明</a></p></section>
+<section id="docker-linux"><p><a id="docker-linux--dockerlinux-宿主首次使用-incfinder"></a>
+<a id="docker-linux--bookmark-420953212f5c0eba"></a></p>
+<h1 id="docker-linux--dockerlinux-incfinder">Docker（Linux 宿主）首次使用 IncFinder</h1>
+<p><a href="../index.html#zh-CN">选择其他平台</a> · <a href="guide.en.html#docker-linux">English</a></p>
+<p>推荐安装版 <strong>v0.5.0rc2-dist.1</strong> 内置 <strong>0.5.0rc2</strong> 引擎，使用 CPU。你会先运行两条官方 FASTA 记录，再分析两条练习 FASTQ 记录，两次都能直接在终端看到各自的 CSV 和 Excel 工作表。</p>
+<p><strong>首次下载模型需要本人授权。</strong> 先登录 Hugging Face，用同一账号在两个模型仓库申请访问。确认两处都获准后，准备有读取权限的个人令牌。安装时若出现官方登录提示，在当前终端输入令牌。已有完整模型缓存时，启动器会校验并复用。 <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">NTv3 权重</a> · <a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">基础实现</a> · <a href="https://huggingface.co/docs/hub/security-tokens">个人访问令牌</a></p>
+<p><strong>磁盘与网络。</strong> 模型约 27.36 GB，模型所在磁盘建议至少留出 60 GB，另给软件和运行环境留出空间。共享主机还需检查个人配额。首次安装需要访问 GitHub 发行附件和 Hugging Face。还要检查 Docker 引擎的数据盘和存储配额。</p>
+<p>在 Linux x86-64 宿主使用 Bash。当前账号需要有权在本机 Docker Engine 中运行 Linux/amd64 容器。先启动引擎，宿主需具备 curl、GNU coreutils、sed、tar 和支持签名验证的 OpenSSH 客户端。 <a href="https://docs.docker.com/engine/install/">安装 Docker Engine</a></p>
+<p><strong>家目录</strong>是 Linux 为当前账号分配的个人目录。Bash 会把系统设置的 <code>$HOME</code> 展开为家目录，建议沿用原值。例如账号 <code>lin</code> 的家目录通常是 <code>/home/lin</code>，下载目录 <code>"$HOME/IncFinder"</code> 就是 <code>/home/lin/IncFinder</code>。从宿主机<strong>任意目录</strong>打开 Bash，在同一窗口按顺序复制六个 Bash 代码块。每步成功后再继续。终端实录摘出便于核对的行，完整路径会随账号和每次运行而变。</p>
+<p><a id="docker-linux--1-首次准备"></a>
+<a id="docker-linux--bookmark-f8c5f10a155fb2db"></a></p>
+<h2 id="docker-linux--1">1. 首次准备</h2>
+<p>在刚打开的宿主 Bash 中核对系统、工具、Docker 连接和可用空间。循环会把 <code>tool</code> 依次设为工具名，例如 <code>curl</code>。<code>engine</code> 保存 Docker 服务端返回的平台，预期为 <code>linux/amd64</code>。</p>
+<pre><code class="language-bash">(
+  set -e
+  uname -sm
+  test "$(uname -sm)" = 'Linux x86_64'
+  for tool in curl sha256sum ssh-keygen tar sed tee mktemp docker; do
+    command -v "$tool" &gt;/dev/null || { printf 'Missing tool: %s\n' "$tool"; exit 1; }
+  done
+  mkdir -p "$HOME/IncFinder"
+  df -h "$HOME/IncFinder"
+  engine=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
+  test "$engine" = 'linux/amd64'
+  printf 'Engine: %s\n' "$engine"
+  printf 'Linux x86-64: OK\n'
+)
+</code></pre>
+<pre><code class="language-text">$ uname -sm
+Linux x86_64
+$ printf 'Engine: %s\n' "$engine"
+Engine: linux/amd64
+$ printf 'Linux x86-64: OK\n'
+Linux x86-64: OK
+</code></pre>
+<p>看到 <code>Linux x86-64: OK</code> 和 <code>Engine: linux/amd64</code> 即表示检查成功。请查看磁盘报告中的可用空间。</p>
+<p><a id="docker-linux--2-下载并校验启动器"></a>
+<a id="docker-linux--bookmark-8740e2a3f149f29d"></a></p>
+<h2 id="docker-linux--2">2. 下载并校验启动器</h2>
+<p>在同一 Bash 中将 Linux 启动器下载到下载目录的临时文件，按签发清单中的 SHA-256 校验，再赋予执行权限并命名为 <code>incfinder-start</code>。 <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64">签发版启动器</a></p>
+<pre><code class="language-bash">(
+  set -e
+  cd "$HOME/IncFinder"
+  curl --fail --location --silent --show-error --retry 3 \
+    --output incfinder-start.download \
+    'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64'
+  printf '%s  %s\n' \
+    '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8' \
+    'incfinder-start.download' | LC_ALL=C sha256sum --check -
+  chmod u+x incfinder-start.download
+  mv -- incfinder-start.download incfinder-start
+)
+</code></pre>
+<pre><code class="language-text">$ cd "$HOME/IncFinder"
+$ printf '%s  %s\n' \
+    '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8' \
+    'incfinder-start.download' | LC_ALL=C sha256sum --check -
+incfinder-start.download: OK
+</code></pre>
+<p>出现校验成功的回显，说明下载的启动器与签发版摘要一致，可以继续安装。</p>
+<p><a id="docker-linux--3-安装并运行官方-fasta-示例"></a>
+<a id="docker-linux--bookmark-211c2002ffb54293"></a></p>
+<h2 id="docker-linux--3-fasta">3. 安装并运行官方 FASTA 示例</h2>
+<p>Bash 会在下载目录创建专用于这次官方示例的日志文件，例如 <code>official.Xy72kL</code>，并用 <code>demo_log</code> 保存其完整路径。在同一宿主终端执行本步。<code>--docker install</code> 会准备签发的便携镜像、校验模型并运行官方 FASTA。请保持窗口打开，等待命令完成。</p>
+<pre><code class="language-bash">demo_log=$(mktemp "$HOME/IncFinder/official.XXXXXX") &amp;&amp; (
+  set -o pipefail
+  "$HOME/IncFinder/incfinder-start" --docker install | tee "$demo_log"
+)
+</code></pre>
+<pre><code class="language-text">$ "$HOME/IncFinder/incfinder-start" --docker install | tee "$demo_log"
+  test_frag_000000001  →  IncFIA;IncFIB;IncFII
+  test_frag_000000002  →  Inc Unclassified
+官方示例核验通过 / Official example verified: 2/2 · docker · CPU · ct
+</code></pre>
+<p>看到 <code>Official example verified: 2/2</code> 表示两条官方记录均通过校验。启动器也会打印本次 CSV 和 Excel 的完整路径。</p>
+<p><a id="docker-linux--4-查看本次-csv-和-excel"></a>
+<a id="docker-linux--bookmark-89e881f2779b1f79"></a></p>
+<h2 id="docker-linux--4-csv-excel">4. 查看本次 CSV 和 Excel</h2>
+<p>在当前窗口定义查看结果的函数，并把官方示例的日志交给它。Bash 会把传入的日志路径作为函数参数 <code>$1</code>，本步传入的是 <code>demo_log</code>。函数将启动器打印的路径分别保存在局部变量 <code>csv</code>、<code>excel</code> 中。它在宿主读取 CSV，再把实际工作簿交给已安装镜像中的 Python 读取。<code>incfinder-portable:0.5.0rc2-p1</code> 是此签发版内置便携镜像的标签。启动器每次都会在默认结果根目录 <code>$HOME/IncFinder/results/v0.5.0rc2-dist.1/docker/</code> 下新建子目录。</p>
+<pre><code class="language-bash">show_results() {
+  local csv excel
+  csv=$(sed -n 's/^CSV: //p' "$1")
+  excel=$(sed -n 's/^Excel: //p' "$1")
+  if [[ ! -s "$csv" || ! -s "$excel" ]]; then
+    printf 'Missing CSV or Excel for this run.\n' &gt;&amp;2
+    return 1
+  fi
+  printf 'CSV: %s\nExcel: %s\n' "$csv" "$excel"
+  cat -- "$csv"
+  docker run --rm -i --network none \
+    --entrypoint /opt/conda/envs/IncFinder_Test1/bin/python \
+    incfinder-portable:0.5.0rc2-p1 -c '
+import io, sys
+from openpyxl import load_workbook
+book = load_workbook(io.BytesIO(sys.stdin.buffer.read()), read_only=True)
+print("Excel / Inc_result")
+for row in book["Inc_result"].iter_rows(min_col=2, max_col=3, values_only=True):
+    print(*row, sep="  ")
+book.close()
+' &lt; "$excel"
+}
+show_results "$demo_log"
+</code></pre>
+<pre><code class="language-text">$ show_results "$demo_log"
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+test_frag_000000001  IncFIA;IncFIB;IncFII
+test_frag_000000002  Inc Unclassified
+</code></pre>
+<p>在 CSV 和 <code>Excel / Inc_result</code> 下都应先看到 <code>test_frag_000000001</code>，再看到 <code>test_frag_000000002</code>。屏幕上打印的两个路径直接指向这次生成的文件。</p>
+<p><a id="docker-linux--5-下载并校验练习-fastq"></a>
+<a id="docker-linux--bookmark-35c2accaadcb354c"></a></p>
+<h2 id="docker-linux--5-fastq">5. 下载并校验练习 FASTQ</h2>
+<p>在同一 Bash 中下载包含两条记录的练习文件，直接保存为 <code>"$HOME/IncFinder/own-reads.fastq"</code>，并核对 SHA-256。 <a href="https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq">练习 FASTQ</a></p>
+<pre><code class="language-bash">(
+  set -e
+  curl --fail --location --silent --show-error --retry 3 \
+    --output "$HOME/IncFinder/own-reads.fastq" \
+    'https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/7bda1a832d39186b889696c50d9e58833f889ed2/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
+  cd "$HOME/IncFinder"
+  printf '%s  %s\n' \
+    'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41' \
+    'own-reads.fastq' | LC_ALL=C sha256sum --check -
+)
+</code></pre>
+<pre><code class="language-text">$ cd "$HOME/IncFinder"
+$ printf '%s  %s\n' \
+    'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41' \
+    'own-reads.fastq' | LC_ALL=C sha256sum --check -
+own-reads.fastq: OK
+</code></pre>
+<p>出现校验成功的回显，说明文件与教程配套的练习 FASTQ 一致。保持文件在下载目录中，下一步会自动使用。</p>
+<p><a id="docker-linux--6-分析练习文件并查看新结果"></a>
+<a id="docker-linux--bookmark-43aeafdd02f05d5f"></a></p>
+<h2 id="docker-linux--6">6. 分析练习文件并查看新结果</h2>
+<p>Bash 会用 <code>practice_log</code> 保存这次练习的新日志路径。在同一宿主终端执行本步。命令直接分析第 5 步下载的文件，并用这个新日志显示练习结果。</p>
+<pre><code class="language-bash">practice_log=$(mktemp "$HOME/IncFinder/practice.XXXXXX") &amp;&amp; (
+  set -o pipefail
+  "$HOME/IncFinder/incfinder-start" --docker run \
+    "$HOME/IncFinder/own-reads.fastq" | tee "$practice_log"
+) &amp;&amp; show_results "$practice_log"
+</code></pre>
+<pre><code class="language-text">$ show_results "$practice_log"
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+Excel / Inc_result
+Header  Result
+read-z  Inc Unclassified
+read-a  IncFIA;IncFIB;IncFII
+</code></pre>
+<p>CSV 和工作表都应先显示 <code>read-z</code>，再显示 <code>read-a</code>，与练习文件顺序一致。本步打印的是练习这次的两个新路径。CSV 的 <code>Scientific_status</code> 列为 <code>RESEARCH_PREVIEW</code>。</p>
+<p><a id="docker-linux--重新打开工作簿设置与排错"></a>
+<a id="docker-linux--bookmark-7dd85cedf3d137b9"></a></p>
+<h2 id="docker-linux--_1">重新打开工作簿、设置与排错</h2>
+<p>在装有表格软件的 Linux 桌面，可以用 <code>xdg-open "$(sed -n 's/^Excel: //p' "$practice_log")"</code> 打开本次练习的完整工作簿。同一条命令中改用 <code>"$demo_log"</code> 即可打开官方示例的工作簿。没有桌面表格软件时，第 4 步也能直接读取实际单元格。</p>
+<p>以后如要分析自己的 FASTA、FASTQ 或 gzip 压缩文件，可在同一窗口运行 <code>"$HOME/IncFinder/incfinder-start" --docker</code>，选择菜单 3。菜单 4 可更改结果目录或默认的 <code>ct</code> 阈值等设置。</p>
+<p>文件摘要不符时重新执行对应下载步骤。模型下载出现 HTTP 401 或 403 时，核对两个仓库的访问许可和令牌读取权限，再执行第 3 步。无法连接 Docker 时，先启动本机 Linux 容器引擎，再执行第 1 步。找不到本次结果路径时，先查看上一条运行命令的错误，修复后重跑该步。 <a href="guide.zh-CN.html#home--sample-results">结果字段说明</a></p></section>
+</body></html>

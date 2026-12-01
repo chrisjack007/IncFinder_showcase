@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="IncFinder 原生 Linux 安装与预测。Install IncFinder on native Linux and export sequence-level predictions.">
+<title>IncFinder · Linux</title>
+<style>
+:root{color-scheme:light dark;font:17px/1.65 system-ui,sans-serif;color:#17262d;background:#fafbf8}
+*{box-sizing:border-box}body{margin:0}header{border-bottom:1px solid #b9c6bd}header nav,main{max-width:54rem;margin:auto;padding:1rem 1.3rem}header nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}header strong{margin-right:auto}a{color:#125e50;text-underline-offset:.17em}a:focus-visible{outline:2px solid currentColor}h1{font-size:2.4rem;letter-spacing:-.05em;margin-bottom:.15em}h2{font-size:1.45rem;margin-top:2rem}pre{overflow:auto;padding:1rem;border-radius:.4rem;background:#ebf0ec}code{font: .9em/1.5 ui-monospace,monospace}article{padding-bottom:3rem}html[lang="en"] #zh-guide,html[lang="zh-CN"] #en-guide{display:none}li{margin:.25em 0}
+@media(prefers-color-scheme:dark){:root{color:#e1e9e6;background:#101b20}a{color:#8addbd}pre{background:#203037}header{border-color:#43534e}}
+</style>
+</head>
+<body>
+<header><nav aria-label="IncFinder"><strong>IncFinder / Linux</strong><a href="?lang=zh-CN" lang="zh-CN" hreflang="zh-CN">中文</a><a href="?lang=en" lang="en" hreflang="en">English</a><a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a></nav></header>
+<main id="platform-guides">
+<article lang="zh-CN" id="zh-guide">
+<!-- guide:zh-CN -->
+</article>
+<article lang="en" id="en-guide">
+<!-- guide:en -->
+</article>
+<noscript><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.md">English guide on GitHub</a></noscript>
+</main>
+<script>
+const query = new URLSearchParams(location.search);
+const lang = query.get("lang") === "en" ? "en" : "zh-CN";
+document.documentElement.lang = lang;
+const view = query.get("view") || (query.has("reader") ? "architecture" : "start");
+if (["architecture", "explainer"].includes(view)) {
+  const target = new URL(view + "." + lang + ".html", location.href);
+  target.hash = query.get("reader") || location.hash;
+  location.replace(target.href);
+}
+function followBookmark() {
+  let name;
+  try { name = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  if (!name) return;
+  const target = document.getElementById(name) || document.getElementById(lang + "-" + name);
+  if (target?.dataset.legacyHref) location.replace(target.dataset.legacyHref);
+  else if (target) target.scrollIntoView();
+}
+window.addEventListener("hashchange", followBookmark);
+followBookmark();
+</script></body></html>

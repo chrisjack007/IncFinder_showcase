@@ -1,0 +1,182 @@
+"""Build the native Linux distribution from a prepared, isolated Conda prefix."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINE = ROOT / "NT_V3_650M_TSRF_SW"
+VERSION = tomllib.loads((ENGINE / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+TAG = "v0.5.0rc2-linux.1"
+REFERENCE_SHA = "4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee"
+SIGNER_SHA = "25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def run(args, **options):
+    return subprocess.run([str(arg) for arg in args], check=True, **options)
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+
+
+def inspect_runtime(archive, owned_files):
+    """Check file identities and provenance by member name without reading credential content."""
+    required = {"bin/python", "bin/conda-unpack", "bin/incfinder",
+                "share/incfinder-launcher/sample.fasta", "share/incfinder-launcher/verify_example.py",
+                "share/incfinder-launcher/example-reference.json",
+                "share/incfinder-launcher/licenses/IncFinder-LICENSE",
+                "share/incfinder-launcher/licenses/conda-packages.json",
+                "share/incfinder-launcher/README.md", "share/incfinder-launcher/README.zh-CN.md"}
+    guide_prefix = f"share/incfinder-launcher/docs/guides/{TAG}"
+    required.update(f"{guide_prefix}/{name}" for name in
+                    ("README.md", "README.zh-CN.md", "examples/own-reads.fastq"))
+    top, installed, third_party, found = set(), 0, 0, set()
+    with tarfile.open(archive, "r|gz") as stream:
+        for member in stream:
+            name = member.name.removeprefix("./").rstrip("/")
+            if not name:
+                continue
+            path = Path(name)
+            if path.is_absolute() or ".." in path.parts:
+                raise ValueError(f"Unsafe archive path: {name}")
+            parts = {part.lower() for part in path.parts}
+            if (path.parts[0] in {"home", "root", "tmp", ".config", ".cache", "data"}
+                    or {".ssh", ".aws", ".gnupg", ".netrc", ".pypirc"} & parts
+                    or (".cache" in parts and "huggingface" in parts)
+                    or path.name in {"stage1.joblib", "stage2.joblib", "model.safetensors"}
+                    or (path.name.startswith("stage2.joblib.part-") and member.size > 0)):
+                raise ValueError(f"Unexpected account or model payload member: {name}")
+            top.add(path.parts[0])
+            if name in required:
+                found.add(name)
+            if member.isdir():
+                continue
+            if name in owned_files or name.startswith("share/incfinder-launcher/"):
+                installed += 1
+                if path.suffix.lower() in {".bat", ".cmd", ".ps1"} or path.name == "Dockerfile":
+                    raise ValueError(f"Unexpected application platform entry: {name}")
+            else:
+                third_party += 1
+    if found != required:
+        raise ValueError(f"Native runtime members missing: {sorted(required - found)}")
+    return {"top_level": sorted(top), "checked_required_members": sorted(found),
+            "project_members": installed, "other_runtime_members": third_party,
+            "credential_or_model_payload_paths_detected": False,
+            "project_non_linux_entry_points_detected": False}
+
+
+def build(args):
+    if platform.system() != "Linux" or platform.machine() != "x86_64":
+        raise ValueError("The packed CPU runtime must be built on Linux x86-64.")
+    if args.commit != git("rev-parse", "HEAD") or git("status", "--porcelain"):
+        raise ValueError("Use an exact, clean candidate checkout.")
+    prefix, bundle, target = (p.resolve() for p in (args.prefix, args.conda_bundle, args.output))
+    if target.exists() or target.is_relative_to(ROOT) or prefix.is_relative_to(ROOT):
+        raise ValueError("Use a new external output directory and an isolated external prefix.")
+    conda_name = f"incfinder-{VERSION}-conda-linux-64.tar.gz"
+    if bundle.name != conda_name:
+        raise ValueError(f"Expected {conda_name}")
+    run([sys.executable, "-B", ROOT / "distribution/pages.py", "--check"])
+    python = prefix / "bin/python"
+    actual = subprocess.check_output([python, "-I", "-B", "-m", "incfinder", "version"], text=True).strip()
+    if actual != f"incfinder {VERSION}":
+        raise ValueError(f"Unexpected installed CLI version: {actual}")
+    meta = [json.loads(p.read_bytes()) for p in (prefix / "conda-meta").glob("*.json")]
+    lock = ENGINE / "environments/linux-64.lock"
+    urls = [urlsplit(line) for line in lock.read_text().splitlines() if line.startswith("https://")]
+    expected = {Path(url.path).name: url.fragment for url in urls}
+    installed = {d["fn"]: d["sha256"] for d in meta if d["name"] != "incfinder"}
+    if len(urls) != 95 or len(expected) != len(urls) or expected != installed:
+        raise ValueError("The CPU runtime dependencies differ from the fixed Linux explicit lock.")
+    own = [p for p in meta if p["name"] == "incfinder"]
+    if len(own) != 1 or own[0]["version"] != VERSION:
+        raise ValueError("The isolated prefix must contain the candidate .conda package.")
+    shipped = f"incfinder-{VERSION}/dist/channel/noarch/incfinder-{VERSION}-py_0.conda"
+    with tarfile.open(bundle, "r:gz") as tar:
+        member = tar.getmember(shipped)
+        with tar.extractfile(member) as stream:
+            packaged = hashlib.file_digest(stream, "sha256").hexdigest()
+    if own[0].get("sha256") != packaged:
+        raise ValueError("The package installed in the runtime differs from the Conda release.")
+    signer = ROOT / "launcher/trust/allowed_signers"
+    reference = ENGINE / "examples/expected_outputs/raw_cpu.json"
+    if sha(signer) != SIGNER_SHA or sha(reference) != REFERENCE_SHA:
+        raise ValueError("The signer or frozen scientific reference differs.")
+    signed = ROOT / "launcher/trust/rc2-SHA256SUMS"
+    with signed.open("rb") as source:
+        run(["ssh-keygen", "-Y", "verify", "-f", signer, "-I", "incfinder-release",
+             "-n", "incfinder-release", "-s", Path(str(signed) + ".sig")], stdin=source)
+    if f"{REFERENCE_SHA}  example-reference.json" not in signed.read_text().splitlines():
+        raise ValueError("Missing signed scientific reference.")
+    resources = prefix / "share/incfinder-launcher"
+    resources.mkdir(parents=True, exist_ok=True)
+    for name, source in [
+        ("sample.fasta", ENGINE / "examples/sample.fasta"),
+        ("example-reference.json", reference),
+        ("verify_example.py", ROOT / "launcher/verify_example.py"),
+    ]:
+        shutil.copyfile(source, resources / name)
+    for name in ("README.md", "README.zh-CN.md"):
+        shutil.copyfile(ROOT / name, resources / name)
+    guides = Path("docs/guides") / TAG
+    shutil.copytree(ROOT / guides, resources / guides, dirs_exist_ok=True)
+    practice = resources / guides / "examples/own-reads.fastq"
+    if sha(practice) != "f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41":
+        raise ValueError("Bundled practice FASTQ differs from the fixed input.")
+    licenses = resources / "licenses"
+    licenses.mkdir(exist_ok=True)
+    shutil.copyfile(ENGINE / "LICENSE", licenses / "IncFinder-LICENSE")
+    for package in meta:
+        source = Path(package["link"]["source"]) / "info/licenses"
+        if source.is_dir():
+            shutil.copytree(source, licenses / package["name"], dirs_exist_ok=True)
+    license_index = [{"name": d["name"], "version": d["version"], "build": d["build"],
+                      "license": d.get("license"), "sha256": d.get("sha256")} for d in meta]
+    (licenses / "conda-packages.json").write_text(
+        json.dumps(sorted(license_index, key=lambda row: row["name"]), indent=2) + "\n", encoding="utf-8")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".incfinder-build-", dir=target.parent) as staging:
+        out = Path(staging) / "release"
+        out.mkdir()
+        native = out / f"incfinder-{VERSION}-linux-x86_64.tar.gz"
+        run([args.conda_pack, "-p", prefix, "-o", native, "--compress-level", "3"])
+        shutil.copyfile(ROOT / "launcher/incfinder-start", out / "incfinder-start")
+        (out / "incfinder-start").chmod(0o755)
+        shutil.copyfile(signer, out / "allowed_signers")
+        shutil.copyfile(bundle, out / conda_name)
+        manifest = {
+            "tag": TAG, "version": VERSION, "platform": "linux-x86_64", "commit": args.commit,
+            "tree": git("rev-parse", "HEAD^{tree}"), "reference_sha256": REFERENCE_SHA,
+            "linux_lock_sha256": sha(lock), "verified_runtime_dependencies": len(installed),
+            "installed_conda_sha256": packaged, "archive_review": inspect_runtime(native, set(own[0]["files"])),
+            "packages": sorted([{"name": d["name"], "version": d["version"], "build": d["build"]}
+                                for d in meta], key=lambda d: d["name"]),
+        }
+        (out / "release.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        manifest_lines = [f"{sha(p)}  {p.name}" for p in sorted(out.iterdir())]
+        (out / "SHA256SUMS").write_text("\n".join(manifest_lines) + "\n", encoding="ascii")
+        out.rename(target)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--conda-bundle", type=Path, required=True)
+    parser.add_argument("--prefix", type=Path, required=True, help="New isolated prefix containing the candidate .conda package")
+    parser.add_argument("--conda-pack", default="conda-pack")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--commit", required=True)
+    build(parser.parse_args())
