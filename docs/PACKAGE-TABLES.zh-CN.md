@@ -8,15 +8,9 @@
 
 ## 安装命令
 
-[发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/README.zh-CN.md?plain=1#L5) · [同表英文原文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/README.md?plain=1#L5)
+推荐分发版 `v0.5.0rc2-dist.1` 内置引擎 `0.5.0rc2`。原生 Linux 可使用官方启动器，也可安装到自己已激活的兼容 Conda 环境。两种方式各自说明了怎样分析个人文件和打开本次 CSV、Excel。
 
-每行选一种原版 rc2 环境。左列是平台，右列是在解压后的软件包根目录运行的命令。Windows 和 Linux 使用各自的锁文件创建 Conda 环境，Docker 行构建 Linux 镜像。
-
-| 平台 | 环境准备命令 |
-|---|---|
-| Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
-| Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
+[使用官方启动器](guides/v0.5.0rc2-dist.1/linux.zh-CN.md#first-install) · [安装到当前 Conda 环境](guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install) · [Windows 和 Docker 教程](guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [原版 rc2 安装表和复现命令](history/v0.5.0rc2/install.zh-CN.md)
 
 <a id="options"></a>
 

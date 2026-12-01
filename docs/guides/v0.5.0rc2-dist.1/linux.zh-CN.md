@@ -1,5 +1,7 @@
 # 原生 Linux 首次使用 IncFinder
 
+<!-- web-reader --> [在首页展开启动器教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-launcher) · [在首页展开当前 Conda 环境教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-conda)
+
 第一次使用官方启动器，从[安装和试跑](#first-install)开始。已激活兼容的 Conda 环境，可以直接[把 incfinder 安装到当前环境](#conda-install)。已经装好，可以直接跳到[已经安装：分析自己的文件](#single-file)。一次有多个独立文件时，再看[按目录批量分析](#batch-files)。[其他平台](README.zh-CN.md) · [English](linux.en.md)
 
 推荐安装版 **v0.5.0rc2-dist.1** 内置 **0.5.0rc2** 引擎，使用 CPU。每章都可以从任意目录新开 Bash。按顺序复制本章的 Bash 代码块，每步成功后再继续。`text` 框是终端实录节选，其中的 `…` 省去了因账号和运行而变化的路径，实际终端会打印完整路径。
@@ -262,7 +264,7 @@ Excel: …/inc_predictions.xlsx
 
 ## 将 incfinder 安装到当前已激活的 Conda 环境
 
-本章可以从新开的 Bash 独立开始。使用你已有的兼容环境，环境名由你决定。Linux 安装补丁 **v0.5.0rc2-installer.1** 安装引擎 **0.5.0rc2**。此次实测环境为 Python 3.12.15、NumPy 2.4.6、SciPy 1.17.1、scikit-learn 1.9.0、joblib 1.5.3、PyTorch 2.11.0 CPU、transformers 4.57.6、openpyxl 3.1.5。
+本章可以从新开的 Bash 独立开始。使用你已有的兼容环境，环境名由你决定。Linux 安装补丁 **v0.5.0rc2-installer.2** 安装引擎 **0.5.0rc2**。此次实测环境为 Python 3.12.15、NumPy 2.4.6、SciPy 1.17.1、scikit-learn 1.9.0、joblib 1.5.3、PyTorch 2.11.0 CPU、transformers 4.57.6、openpyxl 3.1.5。
 
 **本人授权。** 首次下载时，用本人账号申请两个 Hugging Face 仓库的读取权限，在已激活环境运行 `hf auth login`，只在官方提示中输入令牌。已验模型缓存可直接复用。模型约 27.36 GB，首次准备建议模型所在磁盘至少有 60 GB 空间，另为软件和结果留出空间。 [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [Hugging Face login](https://huggingface.co/docs/huggingface_hub/v0.36.0/guides/cli#hf-auth-login)
 
@@ -289,21 +291,21 @@ Linux x86_64
 
 ### 2. 下载签发补丁，验签后解压
 
-在同一 Bash 从正式 Release 下载。命令把固定发行目录网址赋给 `release`，把五个实际文件名依次赋给 `file`，例如 `SHA256SUMS`。直接沿用这些值。安装文件保存在专用目录 `"$HOME/IncFinder/installer.1"`，例如 `/home/lin/IncFinder/installer.1`。
+在同一 Bash 从正式 Release 下载。命令把固定发行目录网址赋给 `release`，把五个实际文件名依次赋给 `file`，例如 `SHA256SUMS`。直接沿用这些值。安装文件保存在专用目录 `"$HOME/IncFinder/installer.2"`，例如 `/home/lin/IncFinder/installer.2`。
 
 ```bash
 (
   set -e
-  mkdir -p "$HOME/IncFinder/installer.1"
-  cd "$HOME/IncFinder/installer.1"
-  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-installer.1
-  for file in allowed_signers SHA256SUMS SHA256SUMS.sig installer-patch.json incfinder-0.5.0rc2-installer.1-linux-64.tar.gz; do
+  mkdir -p "$HOME/IncFinder/installer.2"
+  cd "$HOME/IncFinder/installer.2"
+  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-installer.2
+  for file in allowed_signers SHA256SUMS SHA256SUMS.sig installer-patch.json incfinder-0.5.0rc2-installer.2-linux-64.tar.gz; do
     curl -fLsS --retry 3 -o "$file" "$release/$file"
   done
   echo '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b  allowed_signers' | LC_ALL=C sha256sum -c -
   ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
   LC_ALL=C sha256sum --check --strict SHA256SUMS
-  tar -xzf incfinder-0.5.0rc2-installer.1-linux-64.tar.gz
+  tar -xzf incfinder-0.5.0rc2-installer.2-linux-64.tar.gz
 )
 ```
 
@@ -312,24 +314,24 @@ $ ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-rele
 Good "incfinder-release" signature for incfinder-release with ED25519 key SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY
 $ LC_ALL=C sha256sum --check --strict SHA256SUMS
 allowed_signers: OK
-incfinder-0.5.0rc2-installer.1-linux-64.tar.gz: OK
+incfinder-0.5.0rc2-installer.2-linux-64.tar.gz: OK
 installer-patch.json: OK
 ```
 
-应看到登记公钥的指纹和三条 `OK`。验签、校验和解压均成功后再安装。[补丁发行页](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.1)
+应看到登记公钥的指纹和三条 `OK`。验签、校验和解压均成功后再安装。[补丁发行页](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2)
 
 ### 3. 安装到当前环境，在解压目录外调用
 
 在同一 Bash 原样运行正式安装入口。Conda 提示确认时查看事务计划。本次兼容环境只新增 `incfinder 0.5.0rc2`，确认符合预期后输入 `y`。
 
 ```bash
-bash "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/install.sh" &&
+bash "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/install.sh" &&
   test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
   command -v incfinder && incfinder version
 ```
 
 ```text
-$ bash "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/install.sh"
+$ bash "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/install.sh"
 …
 incfinder 0.5.0rc2
 $ command -v incfinder
@@ -373,7 +375,7 @@ $ incfinder doctor --model-dir "$models"
 ```bash
 mkdir -p "$HOME/IncFinder/results/cli"
 run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &&
-incfinder predict "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/examples/sample.fasta" \
+incfinder predict "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/examples/sample.fasta" \
   --model-dir "$models" \
   --output "$run_dir/official" \
   --device cpu \
@@ -385,7 +387,7 @@ incfinder predict "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/examples/sampl
 ```
 
 ```text
-$ incfinder predict "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/examples/sample.fasta" \
+$ incfinder predict "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/examples/sample.fasta" \
   --model-dir "$models" \
   --output "$run_dir/official" \
   --device cpu \

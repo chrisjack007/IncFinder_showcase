@@ -33,13 +33,13 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 2317,
-      "sha256": "96345e7598caac9621f5e8c413dc8d565f0a04a0af061a5b4a344f3734698cdf"
+      "size_bytes": 2146,
+      "sha256": "923fbb6460c6b34b660a13e85d10160ab835aae12e98c0955f7199d355a16a33"
     },
     {
       "path": "README.zh-CN.md",
-      "size_bytes": 2134,
-      "sha256": "75ec715fa013027bf0ae7bc8e30eeb1d255b4258743d969bb992aa1f5424219e"
+      "size_bytes": 2217,
+      "sha256": "03674c169ad2324f32d4bd0c1453bc80200b1f6dae67608934fd5526bf1d4034"
     },
     {
       "path": "config/assets.json",

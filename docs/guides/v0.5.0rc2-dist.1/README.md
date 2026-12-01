@@ -6,16 +6,12 @@ Choose your platform and installation method. Each guide walks you through downl
 
 <!-- platform-guides -->
 
-- [Windows](windows.en.md)
-- [Native Linux · first run with the official launcher](linux.en.md#first-install)
-- [Native Linux · install incfinder in your active Conda environment](linux.en.md#conda-install)
-- [Docker on a Windows host](docker-windows.en.md)
-- [Docker on a Linux host](docker-linux.en.md)
+- [Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.en.md)
+- [Native Linux · use the official launcher](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#first-install)
+- [Native Linux · install into your active compatible Conda environment](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)
+- [Docker on a Windows host](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md)
+- [Docker on a Linux host](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md)
 
 <!-- /platform-guides -->
 
-Allow 60 GB free for model setup. The complete models occupy about 27.36 GB; allow additional space for the software bundle and runtime. Both NTv3 repositories require official access. The example runs on CPU. [Request weight access](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Request implementation access](https://huggingface.co/InstaDeepAI/ntv3_base_model)
-
-Software prerelease `v0.5.0rc2-dist.1` uses engine `0.5.0rc2`. Menu `2` verifies the official example. Menu `3` analyzes your data. Use the `CSV:` path printed by each run to find its results. [Software release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [RF model release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [Practice FASTQ](examples/own-reads.fastq)
-
-[Historical releases and reproduction](../../history/README.md)
+[Practice FASTQ](examples/own-reads.fastq) · [Historical releases and reproduction](../../history/README.md)

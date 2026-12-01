@@ -1,5 +1,7 @@
 # IncFinder on native Linux x86-64
 
+<!-- web-reader --> [Read the launcher guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-launcher) · [Read the active Conda guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-conda)
+
 [First run with the official launcher](#first-install) · [Install incfinder in your active Conda environment](#conda-install) · [Run an installed launcher on one file](#single-file) · [Run a directory of files](#batch-files) · [Other platforms](README.md) · [简体中文](linux.zh-CN.md)
 
 The recommended distribution **v0.5.0rc2-dist.1** includes engine **0.5.0rc2**. Open Bash in any directory. Start at the section for your installation method and copy its Bash blocks in order. Terminal excerpts shorten variable paths with an ellipsis. Your terminal prints the full paths.
@@ -278,7 +280,7 @@ The launcher menu also lets you select a verified model directory and change fut
 
 ## Install incfinder in your active Conda environment
 
-Start in a new Bash with your existing compatible environment. Its name is up to you. Linux installer patch **v0.5.0rc2-installer.1** installs engine **0.5.0rc2**. We tested Python 3.12.15, NumPy 2.4.6, SciPy 1.17.1, scikit-learn 1.9.0, joblib 1.5.3, PyTorch 2.11.0 CPU, transformers 4.57.6 and openpyxl 3.1.5.
+Start in a new Bash with your existing compatible environment. Its name is up to you. Linux installer patch **v0.5.0rc2-installer.2** installs engine **0.5.0rc2**. We tested Python 3.12.15, NumPy 2.4.6, SciPy 1.17.1, scikit-learn 1.9.0, joblib 1.5.3, PyTorch 2.11.0 CPU, transformers 4.57.6 and openpyxl 3.1.5.
 
 **Personal authorization.** For the first download, request read access to both Hugging Face repositories and run `hf auth login` in your active environment. Enter your token only at the official prompt. You may reuse a verified model cache. Models occupy about 27.36 GB. Allow at least 60 GB for initial model setup plus space for software and results. [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [Hugging Face login](https://huggingface.co/docs/huggingface_hub/v0.36.0/guides/cli#hf-auth-login)
 
@@ -305,21 +307,21 @@ Look for your active prefix, Python version, `Linux x86_64` and four tool paths.
 
 ### 2. Download, verify and extract the signed patch
 
-In this Bash, the block sets `release` to the fixed release URL and assigns each of the five filenames in turn to `file`, for example `SHA256SUMS`. Keep both values. Files go into the dedicated `"$HOME/IncFinder/installer.1"` directory, for example `/home/lin/IncFinder/installer.1`.
+In this Bash, the block sets `release` to the fixed release URL and assigns each of the five filenames in turn to `file`, for example `SHA256SUMS`. Keep both values. Files go into the dedicated `"$HOME/IncFinder/installer.2"` directory, for example `/home/lin/IncFinder/installer.2`.
 
 ```bash
 (
   set -e
-  mkdir -p "$HOME/IncFinder/installer.1"
-  cd "$HOME/IncFinder/installer.1"
-  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-installer.1
-  for file in allowed_signers SHA256SUMS SHA256SUMS.sig installer-patch.json incfinder-0.5.0rc2-installer.1-linux-64.tar.gz; do
+  mkdir -p "$HOME/IncFinder/installer.2"
+  cd "$HOME/IncFinder/installer.2"
+  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-installer.2
+  for file in allowed_signers SHA256SUMS SHA256SUMS.sig installer-patch.json incfinder-0.5.0rc2-installer.2-linux-64.tar.gz; do
     curl -fLsS --retry 3 -o "$file" "$release/$file"
   done
   echo '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b  allowed_signers' | LC_ALL=C sha256sum -c -
   ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
   LC_ALL=C sha256sum --check --strict SHA256SUMS
-  tar -xzf incfinder-0.5.0rc2-installer.1-linux-64.tar.gz
+  tar -xzf incfinder-0.5.0rc2-installer.2-linux-64.tar.gz
 )
 ```
 
@@ -328,24 +330,24 @@ $ ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-rele
 Good "incfinder-release" signature for incfinder-release with ED25519 key SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY
 $ LC_ALL=C sha256sum --check --strict SHA256SUMS
 allowed_signers: OK
-incfinder-0.5.0rc2-installer.1-linux-64.tar.gz: OK
+incfinder-0.5.0rc2-installer.2-linux-64.tar.gz: OK
 installer-patch.json: OK
 ```
 
-Look for the registered fingerprint and three `OK` results. Continue after extraction succeeds. [Installer patch release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.1)
+Look for the registered fingerprint and three `OK` results. Continue after extraction succeeds. [Installer patch release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2)
 
 ### 3. Install into this environment and call the CLI
 
 Run the installer from your current directory. Read the transaction before confirming. On the compatible test environments it added only `incfinder 0.5.0rc2`. Enter `y` if the proposed changes are what you expect.
 
 ```bash
-bash "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/install.sh" &&
+bash "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/install.sh" &&
   test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
   command -v incfinder && incfinder version
 ```
 
 ```text
-$ bash "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/install.sh"
+$ bash "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/install.sh"
 …
 incfinder 0.5.0rc2
 $ command -v incfinder
@@ -389,7 +391,7 @@ Use the extracted `examples/sample.fasta`. The CLI needs an output directory tha
 ```bash
 mkdir -p "$HOME/IncFinder/results/cli"
 run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &&
-incfinder predict "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/examples/sample.fasta" \
+incfinder predict "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/examples/sample.fasta" \
   --model-dir "$models" \
   --output "$run_dir/official" \
   --device cpu \
@@ -401,7 +403,7 @@ incfinder predict "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/examples/sampl
 ```
 
 ```text
-$ incfinder predict "$HOME/IncFinder/installer.1/incfinder-0.5.0rc2/examples/sample.fasta" \
+$ incfinder predict "$HOME/IncFinder/installer.2/incfinder-0.5.0rc2/examples/sample.fasta" \
   --model-dir "$models" \
   --output "$run_dir/official" \
   --device cpu \
