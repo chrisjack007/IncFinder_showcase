@@ -3,6 +3,7 @@
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 from contextlib import redirect_stdout
@@ -72,6 +73,38 @@ source "./release kit/install.sh"'''],
             old.write_text("stale direct guide", encoding="utf8")
             with self.assertRaisesRegex(ValueError, "linux.zh-CN.md"):
                 pages.stage_pages(directory, check=True)
+
+    def test_distinct_linux_routes_keep_their_bookmarks(self):
+        import pages
+
+        for language in pages.LANGUAGES:
+            linux = [row for row in pages.guide_sections(language) if row[1] == "linux"]
+            fragments = [row[3].rsplit("#", 1)[1] for row in linux]
+            self.assertEqual(fragments, ["first-install", "single-file", "conda-install", "cli-single-file"])
+            for row, fragment in zip(linux, fragments):
+                for other in fragments:
+                    self.assertEqual(row[4].count(f'<a id="{other}"></a>'), int(other == fragment))
+            self.assertIn('<a id="batch-files"></a>', linux[1][4])
+
+    def test_historical_v2_files_have_separate_recovery_and_pages_urls(self):
+        import csv
+        import pages
+
+        name = "docs/history/v2-0.4.0.tsv"
+        self.assertIn(name, pages.pages_files())
+        with (ROOT / name).open(encoding="utf8", newline="") as index:
+            rows = list(csv.DictReader(index, delimiter="\t"))
+        expected = {f"architecture.{lang}.{ext}" for lang in pages.LANGUAGES for ext in ("html", "png", "svg")}
+        expected.update(f"explainer.{lang}.html" for lang in pages.LANGUAGES)
+        self.assertEqual({row["original_path"] for row in rows}, expected)
+        self.assertEqual(len(rows), len(expected))
+        for row in rows:
+            path = row["original_path"]
+            self.assertFalse((ROOT / path).exists())
+            self.assertNotIn(path, pages.pages_files())
+            self.assertEqual(row["pages_url"], pages.SITE + path)
+            self.assertRegex(row["immutable_url"], r"/[0-9a-f]{40}/" + re.escape(path) + "$")
+            self.assertRegex(row["sha256"], r"^[0-9a-f]{64}$")
 
     def test_frozen_identity(self):
         index = rf_index()
