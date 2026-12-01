@@ -77,11 +77,59 @@ def table(lang):
     return "\n".join(tab)
 
 
+GUIDE_DIR = "docs/guides/" + CFG["tag"] + "/"
+GUIDES = (
+    ("windows", "", "Windows", "Windows"),
+    ("linux", "#first-install", "原生 Linux · 使用官方启动器首次运行", "Native Linux · first run with the official launcher"),
+    ("linux", "#conda-install", "原生 Linux · 将 incfinder 安装到已激活的 Conda 环境", "Native Linux · install incfinder in your active Conda environment"),
+    ("docker-windows", "", "Docker（Windows 宿主）", "Docker on a Windows host"),
+    ("docker-linux", "", "Docker（Linux 宿主）", "Docker on a Linux host"),
+)
+
+
+def guide_links(language, document):
+    html = language is None
+    languages = ("zh-CN", "en") if html else (language,)
+    lines = []
+    for lang in languages:
+        if html:
+            prefix = "https://github.com/" + CFG["repository"] + "/blob/main/" + GUIDE_DIR
+        else:
+            prefix = "" if document.startswith(GUIDE_DIR) else GUIDE_DIR
+        links = []
+        for name, anchor, zh, en in GUIDES:
+            title = zh if lang == "zh-CN" else en
+            filename = f"{name}.{lang}.md"
+            path = ROOT / GUIDE_DIR / filename
+            if not path.is_file() or (anchor and path.read_text(encoding="utf8").count(f'id="{anchor[1:]}"') != 1):
+                raise ValueError(f"Missing guide or section: {filename}{anchor}")
+            url = f"{prefix}{filename}{anchor}"
+            links.append(f'<a href="{url}">{escape(title)}</a>' if html else f"[{title}]({url})")
+        if html:
+            lines.append(f'<ul lang="{lang}">' + "".join(f"<li>{link}</li>" for link in links) + "</ul>")
+        else:
+            lines.extend("- " + link for link in links)
+    if html:
+        return '<nav id="platform-guides" aria-label="分平台教程 / Platform guides">\n' + "\n".join(lines) + "\n</nav>"
+    return "\n".join(lines)
+
+
 def render(check=False):
-    for name in ("index.html", "README.md", "README.zh-CN.md", "docs/dist.1.md"):
+    documents = ("index.html", "README.md", "README.zh-CN.md", "docs/dist.1.md",
+                 GUIDE_DIR + "README.md", GUIDE_DIR + "README.zh-CN.md")
+    for name in documents:
         p = ROOT / name
         current = p.read_text(encoding="utf8")
         body = current
+        if name != "docs/dist.1.md":
+            begin, finish = "<!-- platform-guides -->", "<!-- /platform-guides -->"
+            if body.count(begin) != 1 or body.count(finish) != 1:
+                raise ValueError("Missing or repeated guide navigation in " + name)
+            before, section = body.split(begin)
+            _, after = section.split(finish)
+            lang = None if name == "index.html" else ("zh-CN" if name.endswith(".zh-CN.md") else "en")
+            navigation = guide_links(lang, name)
+            body = before + begin + "\n\n" + navigation + "\n\n" + finish + after
         for label, lang in (("html", None), ("en", 1), ("zh", 0)):
             start, end = f"<!-- dist-table-{label} -->", f"<!-- /dist-table-{label} -->"
             if start in body:
@@ -90,7 +138,7 @@ def render(check=False):
                 a, b = body.split(start)
                 _, c = b.split(end)
                 body = a + start + "\n" + table(lang) + "\n" + end + c
-        if "<!-- dist-table-" not in body or (
+        if (not name.startswith(GUIDE_DIR) and "<!-- dist-table-" not in body) or (
             name.endswith("dist.1.md") and body.count("<!-- dist-table-") != 2
         ):
             raise ValueError("Missing platform table: " + name)

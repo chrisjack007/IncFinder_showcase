@@ -303,8 +303,8 @@
     },
     {
       "path": "install.sh",
-      "size_bytes": 2114,
-      "sha256": "6362d9a4ffbc9a7fadddae12138fded50dfbd645c3e0e6518be3996254d5ed2a"
+      "size_bytes": 2165,
+      "sha256": "2373f49d909853842923f3945ab92e7a2a913475d0b7dad0242101a9f7a17856"
     },
     {
       "path": "models/ntv3/MODEL-LICENSE.md",
