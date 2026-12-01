@@ -1,224 +1,37 @@
-# IncFinder on native Linux x86-64
+<a id="incfinder-on-native-linux-x86-64"></a>
 
-<!-- web-reader --> [Read the launcher guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-launcher) · [Read the active Conda guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-conda) · [Launcher daily use on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-launcher-daily) · [CLI daily use on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-conda-daily)
+# Extended guide for native Linux
 
-[First run with the launcher](#first-install) · [Install the CLI in your active Conda environment](#conda-install) · [Analyze your files with the installed launcher](#single-file) · [Analyze your files with the installed Conda CLI](#cli-single-file) · [Batch analysis with the launcher](#batch-files) · [Other platforms](README.md) · [简体中文](linux.zh-CN.md)
-
-The recommended distribution **v0.5.0rc2-dist.1** includes engine **0.5.0rc2**. Open Bash in any directory. Start at the section for your installation method and copy its Bash blocks in order. Terminal excerpts shorten variable paths with an ellipsis. Your terminal prints the full paths.
+[Batch analysis](#batch-files) · [Install in an active Conda environment](#conda-install) · [Use the installed CLI](#cli-single-file) · [Other platforms](README.md) · [简体中文](linux.zh-CN.md)
 
 <a id="first-install"></a>
+<a id="first-run-with-the-official-launcher"></a>
+<a id="1-prepare-your-terminal"></a>
+<a id="1-check-the-platform-and-download-location"></a>
+<a id="2-download-and-verify-the-launcher"></a>
+<a id="3-install-and-run-the-official-fasta-example"></a>
+<a id="3-install-and-run-the-official-fasta"></a>
+<a id="4-read-the-results-from-this-official-run"></a>
+<a id="4-read-the-csv-from-this-run"></a>
 
 ## First run with the official launcher
 
-Before downloading models, sign in to Hugging Face and request access to both repositories with the same account. Once approved, use a personal read token at the official login prompt. The terminal hides the token as you type. An existing verified model directory can be reused. [NTv3 weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Base implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [Hugging Face login](https://huggingface.co/docs/huggingface_hub/v0.36.0/guides/cli#hf-auth-login)
-
-The models occupy 27.36 GB. Allow at least 60 GB on the model drive for setup, plus space for the software and results. Check your quota on a shared machine. The first installation needs access to GitHub and Hugging Face, Bash, curl, GNU coreutils, tar, sed and an OpenSSH client with signature verification.
-
-<a id="1-prepare-your-terminal"></a>
-
-### 1. Check the platform and download location
-
-Linux assigns a personal home directory to each account. Bash expands the system setting `$HOME` to that directory. Keep the system value. For user `lin` this is usually `/home/lin`, so `"$HOME/IncFinder"` would be `/home/lin/IncFinder`. Run this block from any directory.
-
-```bash
-uname -sm
-command -v curl ssh-keygen tar sha256sum
-mkdir -p "$HOME/IncFinder" && df -h "$HOME/IncFinder"
-```
-
-```text
-$ uname -sm
-Linux x86_64
-$ command -v curl ssh-keygen tar sha256sum
-/usr/bin/curl
-/usr/bin/ssh-keygen
-/usr/bin/tar
-/usr/bin/sha256sum
-```
-
-Look for `Linux x86_64`, a path for each tool and enough available space on the drive.
-
-<a id="2-download-and-verify-the-launcher"></a>
-
-### 2. Download and verify the launcher
-
-In the same Bash, download the Linux launcher to a temporary filename in your download directory. Compare its bytes to the SHA-256 from the signed distribution, then make the verified file executable.
-
-```bash
-(
-  set -e
-  cd "$HOME/IncFinder"
-  curl -fLsS --retry 3 -o incfinder-start.download \
-    'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64'
-  echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start.download' | LC_ALL=C sha256sum -c -
-  chmod u+x incfinder-start.download
-  mv -- incfinder-start.download incfinder-start
-)
-```
-
-```text
-$ echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start.download' | LC_ALL=C sha256sum -c -
-incfinder-start.download: OK
-```
-
-Continue when the checksum says `OK`. If it fails, repeat the download block. [Signed launcher checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS)
-
-<a id="3-install-and-run-the-official-fasta-example"></a>
-
-### 3. Install and run the official FASTA
-
-In the same terminal, run `install`. The launcher prepares the software and models and analyzes the bundled FASTA. Bash sets `demo_log` to the new filename returned by `mktemp`, for example `/tmp/tmp.A1b2C3`. Keep the generated value. The log records just this run while `tee` shows the same output on screen.
-
-```bash
-set -o pipefail
-demo_log=$(mktemp) && "$HOME/IncFinder/incfinder-start" install | tee "$demo_log"
-```
-
-```text
-$ "$HOME/IncFinder/incfinder-start" install | tee "$demo_log"
-CSV: …/inc_results.csv
-Excel: …/inc_predictions.xlsx
-  test_frag_000000001  →  IncFIA;IncFIB;IncFII
-  test_frag_000000002  →  Inc Unclassified
-官方示例核验通过 / Official example verified: 2/2 · linux · CPU · ct
-```
-
-Look for `Official example verified: 2/2` and the two `test_frag` records. The printed CSV and Excel paths belong to this run under `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"`. A 401 or 403 during model download calls for checking the account and its access to both repositories.
-
-<a id="4-read-the-results-from-this-official-run"></a>
-
-### 4. Read the CSV from this run
-
-In the same Bash, read the full CSV path from the official run log. Display its header and first records.
-
-```bash
-head -n 4 -- "$(sed -n 's/^CSV: //p' "$demo_log")"
-```
-
-```text
-$ head -n 4 -- "$(sed -n 's/^CSV: //p' "$demo_log")"
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
-1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-```
-
-The official example contains two rows. Open the workbook at the `Excel:` path in the same terminal output.
+[Download, install and verify the official FASTA](../../../README.md#first-install)
 
 <a id="single-file"></a>
-
 <a id="already-installed-analyze-one-file"></a>
-
-## Analyze your files with the installed launcher
-
-Open a fresh Bash in any directory. Linux assigns each account a home directory, which Bash expands as `$HOME`. Keep the system value. For example, user `lin` may have `/home/lin`. The installed launcher is `"$HOME/IncFinder/incfinder-start"`. Use `"$HOME/IncFinder/inputs"` for small inputs, or pass an existing data-drive path directly. This chapter creates a new log for your file.
-
+<a id="analyze-your-files-with-the-installed-launcher"></a>
 <a id="5-download-and-verify-the-practice-fastq"></a>
-
-### 1. Download and check the practice file
-
-From any directory, put the official two-record FASTQ in your input directory and verify its checksum. The commands check an existing file with this name before you analyze it.
-
-```bash
-(
-  set -e
-  mkdir -p "$HOME/IncFinder/inputs"
-  cd "$HOME/IncFinder/inputs"
-  if [[ ! -e own-reads.fastq ]]; then
-    curl -fLsS --retry 3 -o own-reads.fastq.download \
-      'https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
-    mv -n -- own-reads.fastq.download own-reads.fastq
-  fi
-  echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
-)
-```
-
-```text
-$ echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
-own-reads.fastq: OK
-```
-
-Look for `own-reads.fastq: OK`. If a file with this name has different contents, keep it as your own data and place the official practice download in the designated location before continuing.
-
+<a id="1-download-and-check-the-practice-file"></a>
 <a id="6-analyze-the-practice-reads-and-read-the-new-results"></a>
-
-### 2. Analyze one file
-
-Run the installed launcher on the practice file in this Bash. Bash sets `run_log` to a new filename from `mktemp`, for example `/tmp/tmp.X7y8Z9`. Keep the generated value. The braces and `tee` record this run for the next step.
-
-```bash
-set -o pipefail
-run_log=$(mktemp) && {
-  "$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/own-reads.fastq"
-} | tee "$run_log"
-```
-
-```text
-$ "$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/own-reads.fastq"
-CSV: …/inc_results.csv
-Excel: …/inc_predictions.xlsx
-  read-z  →  Inc Unclassified
-  read-a  →  IncFIA;IncFIB;IncFII
-```
-
-The records appear as `read-z` then `read-a`. The printed CSV and Excel paths identify a new results directory. For your own data keep its filename and replace only the path following `run`. Large data can stay on their original drive. For example, a quoted server path can be `"/data/lin/June reads/sample A.fastq.gz"`. The launcher recognizes FASTA and FASTQ by content. A `.gz` input must be a gzip stream.
-
+<a id="2-analyze-one-file"></a>
 <a id="3-read-the-practice-csv"></a>
+<a id="3-open-this-runs-csv-and-workbook"></a>
+<a id="4-run-a-file-whose-name-contains-a-space"></a>
 
-### 3. Open this run’s CSV and workbook
+## Analyze files with the installed launcher
 
-In the same terminal, let Bash read the two absolute paths printed in this run. It assigns them to `csv` and `excel`, for example `/home/lin/IncFinder/results/v0.5.0rc2-dist.1/linux/run-…/inc_results.csv`. Preview the CSV and use the Python 3 standard library to read `Inc_result`, the fourth sheet of this version’s workbook.
-
-```bash
-csv=$(sed -n 's/^CSV: //p' "$run_log")
-excel=$(sed -n 's/^Excel: //p' "$run_log")
-head -n 3 -- "$csv"
-python3 - "$excel" <<'PY'
-import sys
-from xml.etree import ElementTree as ET
-from zipfile import ZipFile
-
-with ZipFile(sys.argv[1]) as workbook:
-    sheet = ET.fromstring(workbook.read("xl/worksheets/sheet4.xml"))
-    for row in sheet.findall(".//{*}sheetData/{*}row")[:3]:
-        print(*(cell.findtext("{*}is/{*}t") for cell in row.findall("{*}c")[1:3]))
-PY
-```
-
-```text
-$ head -n 3 -- "$csv"
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
-$ python3 - "$excel" <<'PY'
-…
-PY
-Header Result
-read-z Inc Unclassified
-read-a IncFIA;IncFIB;IncFII
-```
-
-Both previews show `read-z` followed by `read-a`. On a Linux desktop with a spreadsheet application, `xdg-open "$excel"` opens the same workbook. [Result fields](../../../README.md#sample-results)
-
-### 4. Run a file whose name contains a space
-
-In the same terminal, `mktemp` assigns a fresh directory to `example_dir`, for example `/home/lin/IncFinder/inputs/demo.ABC123`. Copy the practice data there under a name containing a space. `run_log` will point to this run’s new log.
-
-```bash
-example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &&
-  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &&
-  run_log=$(mktemp) &&
-  "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
-```
-
-```text
-$ "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
-CSV: …/inc_results.csv
-Excel: …/inc_predictions.xlsx
-  read-z  →  Inc Unclassified
-  read-a  →  IncFIA;IncFIB;IncFII
-```
-
-Repeat the preview block above to open this run’s two files. Double quotes keep the path with spaces together. Type a filename prefix and press Tab to complete it. For your data, change only the input path after `run`.
+[Practice FASTQ and results](../../../README.md#sample-results) · [Analyze your own files](../../../README.md#single-file)
 
 <a id="batch-files"></a>
 
@@ -226,13 +39,14 @@ Repeat the preview block above to open this run’s two files. Double quotes kee
 
 ### 1. Prepare two independent inputs
 
-Start in Bash after downloading the practice FASTQ. The command creates a new directory and assigns its path to `batch_dir`, for example `/home/lin/IncFinder/batch-inputs.a1B2c3`. Keep that value for this exercise. For an existing directory, set it to the original path, for example `batch_dir="/data/lin/June reads"`.
+Open Bash in the directory containing the launcher and practice FASTQ from the homepage. The command creates a new directory and assigns its path to `batch_dir`, for example `/home/lin/IncFinder/batch-inputs.a1B2c3`. Keep that value for this exercise. For an existing directory, set it to the original path, for example `batch_dir="/data/lin/June reads"`.
 
 ```bash
+launcher=$(realpath -- ./incfinder-start) && practice=$(realpath -- own-reads.fastq) &&
 batch_dir=$(mktemp -d "$HOME/IncFinder/batch-inputs.XXXXXX") && (
   set -e
   cd "$batch_dir"
-  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" .
+  cp -- "$practice" .
   curl -fLsS --retry 3 -o 'official A.fasta' \
     'https://chrisjack007.github.io/IncFinder_showcase/NT_V3_650M_TSRF_SW/examples/sample.fasta'
   echo '60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  official A.fasta' | LC_ALL=C sha256sum -c -
@@ -266,7 +80,7 @@ batch_log=$(mktemp "$HOME/IncFinder/batch-run.XXXXXX") && (
     [[ -f "$file" ]] || continue
     seen=1
     printf '\nInput: %s\n' "$file"
-    if ! "$HOME/IncFinder/incfinder-start" run "$file"; then
+    if ! "$launcher" run "$file"; then
       printf 'Failed, continuing: %s\n' "$file" >&2
       status=1
     fi
@@ -279,7 +93,7 @@ batch_log=$(mktemp "$HOME/IncFinder/batch-run.XXXXXX") && (
 ```text
 $ printf '\nInput: %s\n' "$file"
 Input: …/own-reads.fastq
-$ "$HOME/IncFinder/incfinder-start" run "$file"
+$ "$launcher" run "$file"
 CSV: …/inc_results.csv
 Excel: …/inc_predictions.xlsx
   read-z  →  Inc Unclassified

@@ -1,0 +1,174 @@
+<a id="first-install"></a>
+
+## Download and install
+
+Open Bash in a writable directory on native Linux x86-64. Download the release launcher here as `incfinder-start`.
+
+```bash
+curl -fL \
+  --output incfinder-start \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64
+```
+
+Download the practice reads into the same directory.
+
+```bash
+curl -fL \
+  --output own-reads.fastq \
+  https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq
+```
+
+Verify the launcher. Continue when you see `incfinder-start: OK`.
+
+```bash
+echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start' | sha256sum --check
+```
+
+Make the launcher executable.
+
+```bash
+chmod +x incfinder-start
+```
+
+For the first model download, get read access to both Hugging Face repositories with the same account and use its read token at the official login prompt. The models occupy about 27.36 GB. Allow at least 60 GB on the model drive for setup, plus space for the runtime and results. You can reuse a complete, verified model directory. [Model weights](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [Model implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model)
+
+Install the software and run the bundled official FASTA example.
+
+```bash
+./incfinder-start install
+```
+
+When both records match the signed reference, the terminal prints
+
+```text
+Official example verified: 2/2
+```
+
+<a id="sample-results"></a>
+
+## Run the practice FASTQ and read its results
+
+Print the full paths of the two files you just downloaded.
+
+```bash
+realpath -- incfinder-start own-reads.fastq
+```
+
+Verify the FASTQ. Continue when you see `own-reads.fastq: OK`.
+
+```bash
+echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | sha256sum --check
+```
+
+Read the first complete record.
+
+```bash
+head -n 4 -- own-reads.fastq
+```
+
+The first record starts as shown below. `@read-z` names the record. The sequence follows on line two, `+` separates it from the quality string, and each quality character corresponds to one base. The excerpt shortens the two long lines with `…`.
+
+```text
+@read-z
+TGGGCGTGTCGCGTGCGCAA…
++
+IIIIIIIIIIIIIIIIIIII…
+```
+
+Analyze the practice file. `tee` displays the output and saves it to `practice.log` in the current directory.
+
+```bash
+./incfinder-start run own-reads.fastq 2>&1 | tee practice.log
+```
+
+Read the full CSV and Excel paths from this log. By default the launcher creates a new subdirectory for each run under `~/IncFinder/results/v0.5.0rc2-dist.1/linux/`, where `~` means your home directory.
+
+```bash
+grep -E '^(CSV|Excel): ' practice.log
+```
+
+Preview the header and both rows of the CSV named in this log.
+
+```bash
+head -n 3 -- "$(sed -n 's/^CSV: //p' practice.log)"
+```
+
+```text
+row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+```
+
+`Header` is the input record name. `Result` reports the candidate Inc labels for that record, separated by semicolons when there are several. In input order, `read-z` gives `Inc Unclassified` and `read-a` gives `IncFIA;IncFIB;IncFII`. Open the workbook at this run’s `Excel:` path and check the same names and calls in its `Inc_result` worksheet.
+
+[Download the practice FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq) · [Download its measured result CSV](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/examples/own-fastq/inc_results.csv)
+
+<a id="single-file"></a>
+
+## Analyze your own file
+
+You can put a small file in the current directory under its original name. A large file can stay on its data drive. The example below uses `sample.fastq.gz`.
+
+**Optional replay.** To reproduce the two practice records when there is no `sample.fastq.gz` in this directory, create it with the following command. Skip this step when using your own input.
+
+```bash
+(set -C; gzip -c -- own-reads.fastq > sample.fastq.gz)
+```
+
+Locate the input and store its full path in `sample`. If it lives on another drive, put its actual full path between the quotes.
+
+```bash
+sample=$(realpath -e -- "sample.fastq.gz")
+```
+
+Check which file you selected.
+
+```bash
+printf '%s\n' "$sample"
+```
+
+Check the gzip stream. A successful check prints nothing.
+
+```bash
+gzip -t -- "$sample"
+```
+
+Preview the first four decompressed lines.
+
+```bash
+gzip -cd -- "$sample" | head -n 4
+```
+
+Keep the quotes around the path. Save this run’s output to a separate `sample.log`.
+
+```bash
+./incfinder-start run "$sample" 2>&1 | tee sample.log
+```
+
+Print this run’s CSV and Excel paths.
+
+```bash
+grep -E '^(CSV|Excel): ' sample.log
+```
+
+Preview the CSV header and the first two records from this run.
+
+```bash
+head -n 3 -- "$(sed -n 's/^CSV: //p' sample.log)"
+```
+
+If you compressed the practice reads, the record order and calls should match the measured CSV above. For your own data, read the results at the paths in your `sample.log`.
+
+<a id="conda-install"></a>
+
+## Use an existing compatible Conda environment
+
+On native Linux you can verify and install `v0.5.0rc2-installer.2` into an active, writable Conda environment with compatible dependencies, then call `incfinder version` and `incfinder predict` directly. Choose your own environment name. The guide covers signature verification, dependency versions, model checks and a sample prediction. [Install and use incfinder in your active environment](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)
+
+<a id="other-platforms"></a>
+
+## Other platform guides
+
+- [Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.en.md)
+- [Docker on a Windows host](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md)
+- [Docker on a Linux host](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md)

@@ -10,7 +10,7 @@ This page describes prediction options for engine 0.5.0rc2. For rc2 results on t
 
 The recommended distribution `v0.5.0rc2-dist.1` includes engine `0.5.0rc2`. On native Linux, use the official launcher or install the CLI in your own active compatible Conda environment. Each route shows how to analyze your file and open that run’s CSV and Excel workbook.
 
-[Use the official launcher](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-launcher) · [Install in your active Conda environment](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-conda) · [Windows and Docker guides](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#platform-guides) · [Original rc2 installation table and reproduction commands](history/v0.5.0rc2/install.en.md)
+[Use the official launcher](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-launcher) · [Install in your active Conda environment](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-conda) · [Windows and Docker guides](guides/v0.5.0rc2-dist.1/README.md) · [Original rc2 installation table and reproduction commands](history/v0.5.0rc2/install.en.md)
 
 <a id="options"></a>
 

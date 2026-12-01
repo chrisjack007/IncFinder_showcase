@@ -4,82 +4,10 @@ import argparse
 import re
 from hashlib import sha256
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import quote
 from html import escape
 
 from release import CFG, ROOT
-
-URL = "https://github.com/" + CFG["repository"] + "/releases/download/" + CFG["tag"] + "/"
-ROWS = [
-    ("Windows", "Windows", "windows"),
-    ("原生 Linux", "Native Linux", "linux"),
-    ("Docker", "Docker", "docker"),
-]
-HEAD = (
-    ("平台（x86-64）", "Platform (x86-64)"),
-    ("下载启动器", "Download the launcher"),
-    ("打开菜单", "Open the menu"),
-)
-
-
-def dual(zh, en):
-    return f'<span lang="zh-CN">{zh}</span><span lang="en">{en}</span>'
-
-
-def table(lang):
-    html = lang is None
-
-    def words(pair):
-        return dual(*pair) if html else pair[lang]
-
-    def code(text):
-        return f"<code>{escape(text)}</code>" if html else f"`{text}`"
-
-    def link(name, title):
-        return f'<a href="{URL}{name}">{title}</a>' if html else f"[{title}]({URL}{name})"
-
-    head = [words(p) for p in HEAD]
-    tab = (
-        ["<table><thead><tr>" + "".join(f'<th scope="col">{v}</th>' for v in head) + "</tr></thead><tbody>"]
-        if html
-        else ["| " + " | ".join(head) + " |", "| --- | --- | --- |"]
-    )
-    for zh, en, system in ROWS:
-        title = words((zh, en)) if zh != en else en
-        if system == "docker":
-            a = link(CFG["launchers"]["windows"], words(("Windows 宿主", "Windows host")))
-            b = link(CFG["launchers"]["linux"], words(("Linux 宿主", "Linux host")))
-            action = words(
-                (
-                    "启动 Linux 容器引擎，运行宿主启动器，在运行方式中选择 2。",
-                    "Start the Linux container engine. Run the host launcher and choose runtime 2.",
-                )
-            )
-            links = a + " · " + b
-        else:
-            binary = CFG["launchers"][system]
-            links = link(binary, binary)
-            if system == "windows":
-                action = words(
-                    (
-                        "双击下载的程序，按 Enter 选择本机运行。",
-                        "Double-click the downloaded program. Press Enter for native.",
-                    )
-                )
-            else:
-                mode = code("chmod +x " + binary)
-                run = code("./" + binary)
-                action = words((f"在终端运行 {mode}，再运行 {run}。", f"Run {mode}, then {run}."))
-        cells = [title, links, action]
-        tab.append(
-            f'<tr><th scope="row">{title}</th><td>{links}</td><td>{action}</td></tr>'
-            if html
-            else "| " + " | ".join(cells) + " |"
-        )
-    if html:
-        tab.append("</tbody></table>")
-    return "\n".join(tab)
-
 
 GUIDE_DIR = "docs/guides/" + CFG["tag"] + "/"
 WEB = "https://github.com/" + CFG["repository"] + "/blob/main/"
@@ -101,13 +29,6 @@ GUIDE_SOURCES = ROOT / "distribution" / "guide_sources"
 FENCED_BLOCK = re.compile(r"(^```[^\n]*\n.*?^```[ \t]*$)", re.M | re.S)
 ANCHOR = re.compile(r'^<a id="([^"]+)"></a>$', re.M)
 HEADING = re.compile(r"^#{1,6} (.+)$", re.M)
-
-
-def home_url(lang, fragment="platform-guides", *, github):
-    if github:
-        readme = "README.md" if lang == "en" else "README.zh-CN.md"
-        return readme + "#user-content-" + quote(fragment.lower())
-    return SITE + f"?lang={lang}&view=start#" + quote(fragment)
 
 
 def bookmark_target(fragment):
@@ -142,109 +63,77 @@ def guide_source(platform, lang):
     return "".join(blocks)
 
 
-def guide_sections(lang):
-    for route, platform, fragment, zh, en in GUIDES:
-        source = guide_source(platform, lang)
-        if platform == "linux":
-            anchors = [g[2] for g in GUIDES if g[1] == "linux"]
-            markers = [f'<a id="{anchor}"></a>' for anchor in anchors]
-            if any(source.count(marker) != 1 for marker in markers):
-                raise ValueError("Missing or repeated Linux section in " + filename)
-            positions = [source.index(marker) for marker in markers]
-            if positions != sorted(positions):
-                raise ValueError("Unexpected Linux section order in " + filename)
-            positions[0] = 0  # Include the guide introduction in the first section.
-            positions.append(len(source))
-            section = anchors.index(fragment)
-            source = source[positions[section]:positions[section + 1]]
-        title = zh if lang == "zh-CN" else en
-        yield route, platform, title, f"route-{lang}-{route}", source.strip()
-
-
-def homepage_body(source, platform, lang, *, github_readme):
-    prefix = f"guide-{lang}-{platform}-"
-
-    def href(match):
-        target = match[1]
-        if target.startswith("#"):
-            fragment = prefix + target[1:]
-            if github_readme:
-                # GitHub lowercases custom anchor IDs and prefixes them in the rendered README.
-                fragment = "user-content-" + fragment.lower()
-            return f"](#{fragment})"
-        other_guide = re.fullmatch(r"(README|windows|linux|docker-windows|docker-linux)(\.zh-CN|\.en)?\.md", target)
-        if other_guide:
-            name, language = other_guide.groups()
-            other = "zh-CN" if language == ".zh-CN" else "en"
-            destination = name if name != "linux" else "linux-launcher"
-            section = "platform-guides" if name == "README" else f"route-{other}-{destination}"
-            return f"]({home_url(other, section, github=github_readme)})"
-        if urlsplit(target).scheme or target.startswith("//"):
-            return match[0]
-        absolute = urljoin(WEB + GUIDE_DIR, target)
-        return "](" + absolute + ")"
-
-    def anchor(match):
-        fragment = match[1]
-        canonical = f'<a id="{prefix}{fragment}"></a>'
-        target = bookmark_target(fragment)
-        if target != fragment:
-            canonical += f'\n<a id="{prefix}{target}"></a>'
-        return canonical
-
-    # Keep every character of shell commands and terminal transcripts intact.
-    blocks = FENCED_BLOCK.split(source)
-    for i in range(0, len(blocks), 2):
-        prose = re.sub(r'\]\(([^()\s]+)\)', href, blocks[i])
-        prose = re.sub(r'(</a>)\n\n(?=<a id=)', r'\1\n', prose)
-        blocks[i] = re.sub(r'<a id="([^"]+)"></a>', anchor, prose)
-    return "".join(blocks)
-
-
-def contents_for(lang, *, html_renderer=None):
-    result = []
-    for _, platform, title, element, source in guide_sections(lang):
-        body = homepage_body(source, platform, lang, github_readme=html_renderer is None)
-        if html_renderer is None:
-            result.append(f'<details>\n<summary>{escape(title)}</summary>\n\n'
-                          f'<a id="{element}"></a>\n\n{body}\n\n</details>')
-        else:
-            result.append(f'<details lang="{lang}" id="{element}"><summary>{escape(title)}</summary>\n'
-                          + html_renderer(body, extensions=["fenced_code", "tables"]) + "\n</details>")
-    return "\n\n".join(result)
-
-
-def entry_links(lang, fragment):
-    github = "../../../" + home_url(lang, fragment, github=True)
-    pages = home_url(lang, fragment, github=False)
-    return f"[GitHub]({github}) · [Pages]({pages})"
+def guide_url(platform, lang, fragment=""):
+    path = WEB + GUIDE_DIR + f"{platform}.{lang}.md"
+    return path if not fragment else path + "#user-content-" + quote(bookmark_target(fragment).lower())
 
 
 def short_links(lang):
-    return "\n".join(f"- {title} · {entry_links(lang, element)}"
-                     for _, _, title, element, _ in guide_sections(lang))
+    links = []
+    for _, platform, fragment, zh, en in GUIDES:
+        label = zh if lang == "zh-CN" else en
+        links.append(f"- [{label}]({guide_url(platform, lang, fragment)})")
+    return "\n".join(links)
 
 
 def guide_entry(platform, lang):
     source = guide_source(platform, lang)
-    zh = lang == "zh-CN"
-    title = "在首页阅读 IncFinder 教程" if zh else "Read the IncFinder guide on the homepage"
-    chapters = [
-        f"- {label} · {entry_links(lang, element)}"
-        for _, target, label, element, _ in guide_sections(lang) if target == platform
-    ]
-    entries = [f"# {title}", "\n".join(chapters),
-               "## 原章节链接" if zh else "## Section bookmarks"]
-    # Keep each legacy URL fragment at a single entry that leads to the matching step.
-    marker = r'<a id="[^"]+"></a>\n\n'
-    for prose in FENCED_BLOCK.split(source)[::2]:
-        for match in re.finditer(rf"((?:{marker})+)(?:^#{{1,6}} (.+)$)?", prose, re.M):
-            anchors, heading = match.groups()
-            fragment = ANCHOR.findall(anchors)[-1]
-            label = heading or fragment.replace("-", " ")
-            destination = f"guide-{lang}-{platform}-{bookmark_target(fragment)}"
-            entries.append(f"{anchors.rstrip()}\n\n{label} · {entry_links(lang, destination)}")
-    return "\n\n".join(entries) + "\n"
+
+    def aliases(match):
+        name = match[1]
+        target = bookmark_target(name)
+        return match[0] if target == name else match[0] + f'\n<a id="{target}"></a>'
+
+    return ANCHOR.sub(aliases, source)
+
+
+def legacy_bookmarks(lang):
+    """Map each old home fragment to a home section and its exact standalone destination."""
+    for route, platform, fragment, _, _ in GUIDES:
+        section = fragment or platform
+        if route == "linux-conda-daily":
+            section = "conda-install"
+        yield f"route-{lang}-{route}", section, guide_url(platform, lang, fragment)
+    for platform in dict.fromkeys(row[1] for row in GUIDES):
+        section = "first-install" if platform == "linux" else platform
+        for fragment in ANCHOR.findall(guide_source(platform, lang)):
+            if platform == "linux":
+                if fragment in ("first-install", "single-file", "conda-install"):
+                    section = fragment
+                elif fragment == "cli-single-file":
+                    section = "conda-install"
+            for old in dict.fromkeys([fragment, bookmark_target(fragment)]):
+                yield f"guide-{lang}-{platform}-{old}", section, guide_url(platform, lang, fragment)
+
+
+def contents_for(lang, *, html_renderer=None):
+    source = (GUIDE_SOURCES / f"home.{lang}.md.in").read_text(encoding="utf8").strip()
+    sections = ANCHOR.findall(source)
+    aliases = {}
+    for name, section, url in legacy_bookmarks(lang):
+        attr = f' data-legacy-href="{escape(url, quote=True)}"' if html_renderer else ""
+        aliases.setdefault(section, []).append(f'<a id="{name}"{attr}></a>')
+    if html_renderer is None:
+        aliases["windows"].append('<a id="windows"></a>')
+        aliases["docker-windows"].append('<a id="docker"></a>')
+    for section, anchors in aliases.items():
+        block = "".join(anchors)
+        if section in ("windows", "docker-windows", "docker-linux"):
+            link = re.compile(r"^- (\[[^\n]+?\]\(" + re.escape(guide_url(section, lang)) + r"\))$", re.M)
+            source, count = link.subn(lambda m: "- " + block + m[1], source)
+        else:
+            marker = f'<a id="{section}"></a>'
+            count = source.count(marker)
+            source = source.replace(marker, block + marker)
+        if count != 1:
+            raise ValueError(f"Expected one {section} destination in home.{lang}.md.in, found {count}")
+    if not html_renderer:
+        return '<a id="platform-guides"></a>\n\n' + source
+    # Both languages share the HTML page. Give new section IDs a language prefix.
+    for fragment in sections:
+        source = source.replace(f'<a id="{fragment}"></a>', f'<a id="{lang}-{fragment}"></a>')
+        source = source.replace(f'](#{fragment})', f'](#{lang}-{fragment})')
+    return f'<section lang="{lang}">\n' + html_renderer(source, extensions=["fenced_code", "tables"]) + "\n</section>"
 
 
 def html_guides(previous, check):
@@ -277,7 +166,9 @@ def pages_files():
                      GUIDE_DIR + readme, "docs/history/" + readme,
                      "docs/history/v0.5.0rc2/install." + lang + ".md"])
         root.extend(GUIDE_DIR + name + "." + lang + ".md" for name in dict.fromkeys(g[1] for g in GUIDES))
-    return root + ["docs/history/files.tsv", "docs/history/v2-0.4.0.tsv", "docs/history/homepage-archives.tsv",
+        root.extend(GUIDE_DIR + f"screenshots/guide.{lang}.{ext}" for ext in ("md", "html"))
+    return root + ["docs/history/v0.5.0rc2-dist.1/.gitattributes",
+                   "docs/history/v0.5.0rc2-dist.1/release-body-2e87436cb7b3.txt", "docs/history/files.tsv", "docs/history/v2-0.4.0.tsv", "docs/history/homepage-archives.tsv",
                    GUIDE_DIR + "examples/own-reads.fastq",
                    "NT_V3_650M_TSRF_SW/examples/sample.fasta", "NT_V3_650M_TSRF_SW/examples/sample.fastq"]
 
@@ -323,16 +214,8 @@ def render(check=False):
         elif name.startswith(GUIDE_DIR):
             navigation = short_links(lang)
         else:
-            navigation = '<a id="platform-guides"></a>\n\n' + contents_for(lang)
+            navigation = contents_for(lang)
         body = before + begin + "\n\n" + navigation + "\n\n" + end + after
-        for label, language in (("html", None), ("en", 1), ("zh", 0)):
-            start, finish = f"<!-- dist-table-{label} -->", f"<!-- /dist-table-{label} -->"
-            if start in body:
-                if body.count(start) != 1 or body.count(finish) != 1:
-                    raise ValueError("Ambiguous platform table in " + name)
-                first, tail = body.split(start)
-                _, last = tail.split(finish)
-                body = first + start + "\n" + table(language) + "\n" + finish + last
         if body != current:
             if check:
                 raise ValueError("Stale generated content: " + name)
