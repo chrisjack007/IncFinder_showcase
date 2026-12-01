@@ -8,7 +8,9 @@
 
 - [Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md)
 - [原生 Linux · 使用官方启动器](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#first-install)
+- [原生 Linux · 已安装官方启动器，分析自己的文件](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#single-file)
 - [原生 Linux · 安装到当前已激活的兼容 Conda 环境](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install)
+- [原生 Linux · 已安装 Conda CLI，分析自己的文件](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#cli-single-file)
 - [Windows 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md)
 - [Linux 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md)
 

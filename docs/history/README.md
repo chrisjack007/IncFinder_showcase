@@ -2,6 +2,14 @@
 
 [简体中文](README.zh-CN.md) · [Current platform guides](../guides/v0.5.0rc2-dist.1/README.md)
 
+<a id="v2-0-4-0"></a>
+
+## V2 / 0.4.0
+
+These pages describe sequence typing in V2 / 0.4.0. Open the interactive pages in English or download the architecture diagram from that version.
+
+[Interactive architecture](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=architecture) · [Software guide](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=explainer) · [PNG](https://chrisjack007.github.io/IncFinder_showcase/architecture.en.png) · [SVG](https://chrisjack007.github.io/IncFinder_showcase/architecture.en.svg) · [Original bytes, SHA-256 and recovery URLs for all eight files](v2-0.4.0.tsv)
+
 ## v0.5.0rc2
 
 Use the original release for its installers, signatures, checksums and official examples. The illustrated guides and recordings were added after the software tag. The linked source snapshot contains those later files.
@@ -24,6 +32,6 @@ The native Linux active-Conda installer patch uses engine `0.5.0rc2`. [Signed in
 
 ## Portable release, earlier launcher and research replay
 
-[portable.1](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1) · [launcher.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/candidates/README.md) · [RF](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [Research provenance](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1) · [V2 architecture](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=architecture) · [V2 software guide](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=explainer)
+[portable.1](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1) · [launcher.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/candidates/README.md) · [RF](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [Research provenance](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
 
 The file index lists the original path, version, immutable source, size and SHA-256 for each item. [File index](files.tsv)

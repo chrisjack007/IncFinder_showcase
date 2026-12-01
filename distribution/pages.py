@@ -88,7 +88,9 @@ LANGUAGES = ("zh-CN", "en")
 GUIDES = (
     ("windows", "windows", "", "Windows", "Windows"),
     ("linux-launcher", "linux", "first-install", "原生 Linux · 使用官方启动器", "Native Linux · use the official launcher"),
+    ("linux-launcher-daily", "linux", "single-file", "原生 Linux · 已安装官方启动器，分析自己的文件", "Native Linux · analyze your files with the installed launcher"),
     ("linux-conda", "linux", "conda-install", "原生 Linux · 安装到当前已激活的兼容 Conda 环境", "Native Linux · install into your active compatible Conda environment"),
+    ("linux-conda-daily", "linux", "cli-single-file", "原生 Linux · 已安装 Conda CLI，分析自己的文件", "Native Linux · analyze your files with the installed Conda CLI"),
     ("docker-windows", "docker-windows", "", "Windows 宿主 Docker", "Docker on a Windows host"),
     ("docker-linux", "docker-linux", "", "Linux 宿主 Docker", "Docker on a Linux host"),
 )
@@ -102,11 +104,17 @@ def guide_sections(lang):
         # This link is for readers of the standalone Markdown download.
         source = re.sub(r"^<!-- web-reader -->.*\n", "", source, flags=re.M)
         if platform == "linux":
-            marker = '<a id="conda-install"></a>'
-            if source.count(marker) != 1 or source.count('<a id="first-install"></a>') != 1:
-                raise ValueError("Missing or repeated Linux route in " + filename)
-            launcher, conda = source.split(marker)
-            source = launcher if fragment == "first-install" else marker + conda
+            anchors = [g[2] for g in GUIDES if g[1] == "linux"]
+            markers = [f'<a id="{anchor}"></a>' for anchor in anchors]
+            if any(source.count(marker) != 1 for marker in markers):
+                raise ValueError("Missing or repeated Linux section in " + filename)
+            positions = [source.index(marker) for marker in markers]
+            if positions != sorted(positions):
+                raise ValueError("Unexpected Linux section order in " + filename)
+            positions[0] = 0  # Include the guide introduction in the first section.
+            positions.append(len(source))
+            section = anchors.index(fragment)
+            source = source[positions[section]:positions[section + 1]]
         title = zh if lang == "zh-CN" else en
         url = WEB + GUIDE_DIR + filename + ("#" + fragment if fragment else "")
         yield route, platform, title, url, source.strip()
@@ -182,7 +190,7 @@ def pages_files():
                      GUIDE_DIR + readme, "docs/history/" + readme,
                      "docs/history/v0.5.0rc2/install." + lang + ".md"])
         root.extend(GUIDE_DIR + name + "." + lang + ".md" for name in dict.fromkeys(g[1] for g in GUIDES))
-    return root + ["docs/history/files.tsv", GUIDE_DIR + "examples/own-reads.fastq",
+    return root + ["docs/history/files.tsv", "docs/history/v2-0.4.0.tsv", GUIDE_DIR + "examples/own-reads.fastq",
                    "NT_V3_650M_TSRF_SW/examples/sample.fasta", "NT_V3_650M_TSRF_SW/examples/sample.fastq"]
 
 

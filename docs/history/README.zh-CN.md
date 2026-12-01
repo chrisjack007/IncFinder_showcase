@@ -2,6 +2,14 @@
 
 [English](README.md) · [当前平台教程](../guides/v0.5.0rc2-dist.1/README.zh-CN.md)
 
+<a id="v2-0-4-0"></a>
+
+## V2 / 0.4.0
+
+本组图文记录 V2 / 0.4.0 的逐序列分型。可按语言打开交互页面，或下载当时的架构图。
+
+[交互架构](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=architecture) · [软件说明](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=explainer) · [PNG](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.png) · [SVG](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.svg) · [8 个文件的原始字节、SHA-256 和恢复地址](v2-0.4.0.tsv)
+
 ## v0.5.0rc2
 
 签发包、签名、校验单和两个官方样例均按原版保存。图文教程和录屏在原标签之后补写，下面的源码快照包含这些文件。
@@ -24,6 +32,6 @@ Docker 离线基础镜像归档为 203,229,696 字节，SHA-256 为 `6a031e19bf0
 
 ## 便携版、早期启动器与科研复现
 
-[portable.1](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1) · [launcher.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/candidates/README.md) · [RF](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [科研溯源](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1) · [V2 架构](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=architecture) · [V2 软件说明](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=explainer)
+[portable.1](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1) · [launcher.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/candidates/README.md) · [RF](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) · [科研溯源](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1)
 
 逐文件索引记录原路径、所属版本、不可变地址、字节数及 SHA-256。 [逐文件索引](files.tsv)

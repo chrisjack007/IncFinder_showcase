@@ -1,8 +1,8 @@
 # IncFinder on native Linux x86-64
 
-<!-- web-reader --> [Read the launcher guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-launcher) · [Read the active Conda guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-conda)
+<!-- web-reader --> [Read the launcher guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-launcher) · [Read the active Conda guide on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-conda) · [Launcher daily use on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-launcher-daily) · [CLI daily use on the homepage](https://chrisjack007.github.io/IncFinder_showcase/?lang=en&view=start#route-en-linux-conda-daily)
 
-[First run with the official launcher](#first-install) · [Install incfinder in your active Conda environment](#conda-install) · [Run an installed launcher on one file](#single-file) · [Run a directory of files](#batch-files) · [Other platforms](README.md) · [简体中文](linux.zh-CN.md)
+[First run with the launcher](#first-install) · [Install the CLI in your active Conda environment](#conda-install) · [Analyze your files with the installed launcher](#single-file) · [Analyze your files with the installed Conda CLI](#cli-single-file) · [Batch analysis with the launcher](#batch-files) · [Other platforms](README.md) · [简体中文](linux.zh-CN.md)
 
 The recommended distribution **v0.5.0rc2-dist.1** includes engine **0.5.0rc2**. Open Bash in any directory. Start at the section for your installation method and copy its Bash blocks in order. Terminal excerpts shorten variable paths with an ellipsis. Your terminal prints the full paths.
 
@@ -106,7 +106,9 @@ The official example contains two rows. Open the workbook at the `Excel:` path i
 
 <a id="single-file"></a>
 
-## Already installed: analyze one file
+<a id="already-installed-analyze-one-file"></a>
+
+## Analyze your files with the installed launcher
 
 Open a fresh Bash in any directory. Linux assigns each account a home directory, which Bash expands as `$HOME`. Keep the system value. For example, user `lin` may have `/home/lin`. The installed launcher is `"$HOME/IncFinder/incfinder-start"`. Use `"$HOME/IncFinder/inputs"` for small inputs, or pass an existing data-drive path directly. This chapter creates a new log for your file.
 
@@ -160,44 +162,63 @@ Excel: …/inc_predictions.xlsx
 
 The records appear as `read-z` then `read-a`. The printed CSV and Excel paths identify a new results directory. For your own data keep its filename and replace only the path following `run`. Large data can stay on their original drive. For example, a quoted server path can be `"/data/lin/June reads/sample A.fastq.gz"`. The launcher recognizes FASTA and FASTQ by content. A `.gz` input must be a gzip stream.
 
-### 3. Read the practice CSV
+<a id="3-read-the-practice-csv"></a>
 
-Read the CSV path from the practice run in this terminal and display its first rows.
+### 3. Open this run’s CSV and workbook
+
+In the same terminal, let Bash read the two absolute paths printed in this run. It assigns them to `csv` and `excel`, for example `/home/lin/IncFinder/results/v0.5.0rc2-dist.1/linux/run-…/inc_results.csv`. Preview the CSV and use the Python 3 standard library to read `Inc_result`, the fourth sheet of this version’s workbook.
 
 ```bash
-head -n 4 -- "$(sed -n 's/^CSV: //p' "$run_log")"
+csv=$(sed -n 's/^CSV: //p' "$run_log")
+excel=$(sed -n 's/^Excel: //p' "$run_log")
+head -n 3 -- "$csv"
+python3 - "$excel" <<'PY'
+import sys
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as workbook:
+    sheet = ET.fromstring(workbook.read("xl/worksheets/sheet4.xml"))
+    for row in sheet.findall(".//{*}sheetData/{*}row")[:3]:
+        print(*(cell.findtext("{*}is/{*}t") for cell in row.findall("{*}c")[1:3]))
+PY
 ```
 
 ```text
-$ head -n 4 -- "$(sed -n 's/^CSV: //p' "$run_log")"
+$ head -n 3 -- "$csv"
 row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
 0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
 1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+$ python3 - "$excel" <<'PY'
+…
+PY
+Header Result
+read-z Inc Unclassified
+read-a IncFIA;IncFIB;IncFII
 ```
 
-Check that the names in the CSV follow the same input order. The `Excel:` line from this practice run identifies the matching workbook. [Result fields](../../../README.md#sample-results)
+Both previews show `read-z` followed by `read-a`. On a Linux desktop with a spreadsheet application, `xdg-open "$excel"` opens the same workbook. [Result fields](../../../README.md#sample-results)
 
 ### 4. Run a file whose name contains a space
 
-In the same terminal, create a small practice copy called `sample A.fastq` if that name is free. The quoted path passes the whole filename as one argument.
+In the same terminal, `mktemp` assigns a fresh directory to `example_dir`, for example `/home/lin/IncFinder/inputs/demo.ABC123`. Copy the practice data there under a name containing a space. `run_log` will point to this run’s new log.
 
 ```bash
-(
-  cd "$HOME/IncFinder/inputs" || exit 1
-  test -e 'sample A.fastq' || cp -- own-reads.fastq 'sample A.fastq'
-) &&
-"$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/sample A.fastq"
+example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &&
+  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &&
+  run_log=$(mktemp) &&
+  "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
 ```
 
 ```text
-$ "$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/sample A.fastq"
+$ "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
 CSV: …/inc_results.csv
 Excel: …/inc_predictions.xlsx
   read-z  →  Inc Unclassified
   read-a  →  IncFIA;IncFIB;IncFII
 ```
 
-With the practice copy you will see the same two names and a new CSV and Excel path. For Tab completion, type `~/IncFinder/inputs/sample` after `run` and press Tab. Bash escapes the space when there is one match. Press Tab twice to display multiple matches.
+Repeat the preview block above to open this run’s two files. Double quotes keep the path with spaces together. Type a filename prefix and press Tab to complete it. For your data, change only the input path after `run`.
 
 <a id="batch-files"></a>
 
@@ -452,9 +473,57 @@ test_frag_000000002 Inc Unclassified
 
 Both formats must list `test_frag_000000001` followed by `test_frag_000000002`. You can also open the printed Excel path in a spreadsheet application.
 
-### 7. Put the practice FASTQ in your inputs directory
+[Next time, start at the installed CLI section to analyze your files.](#cli-single-file)
 
-In the same Bash, create `"$HOME/IncFinder/inputs"` and download and check the practice FASTQ. This location is convenient for small inputs. Large data can stay on their original drive.
+<a id="cli-single-file"></a>
+
+## Analyze your files with the installed Conda CLI
+
+Open a new Bash in any directory and activate your usual compatible Conda environment containing `incfinder`. Linux assigns each account a home directory. Bash gets `$HOME` from the system, for example `/home/lin` for the account `lin`. Conda sets `$CONDA_PREFIX` on activation, for example `/home/lin/miniforge3/envs/research-tools`. Keep the values provided by your system.
+
+### 1. Check which incfinder will run
+
+Run this in your new terminal. Check that Bash will start the executable in the active environment’s `bin` directory.
+
+```bash
+test -n "${CONDA_PREFIX:-}" &&
+  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
+  command -v incfinder && incfinder version
+```
+
+```text
+$ command -v incfinder && incfinder version
+…/envs/research-tools/bin/incfinder
+incfinder 0.5.0rc2
+```
+
+Continue when the path belongs to your environment and the version is `0.5.0rc2`. If these lines are missing, activate the environment containing the CLI.
+
+### 2. Verify the installed models
+
+The CLI uses `INCFINDER_MODEL_DIR` when configured, then the model location saved by the official installer. If neither is configured, this block sets the tutorial’s default for this Bash, for example `/home/lin/IncFinder/models/0.5.0rc2`. It verifies the installed files offline.
+
+```bash
+if [[ ! -v INCFINDER_MODEL_DIR && ! -e "$CONDA_PREFIX/share/incfinder/model-location.json" ]]; then
+  export INCFINDER_MODEL_DIR="$HOME/IncFinder/models/0.5.0rc2"
+fi
+incfinder models verify
+```
+
+```text
+$ incfinder models verify
+{
+  "status": "PASS",
+  …
+```
+
+Proceed when the top-level `status` is `PASS`. If files are missing or verification fails, use the [model setup instructions](#conda-install) to check the location used by your installation.
+
+<a id="7-put-the-practice-fastq-in-your-inputs-directory"></a>
+
+### 3. Choose the practice file or your own input
+
+Prepare and verify the practice FASTQ under `IncFinder/inputs/` in your home directory. The last line sets `input` to its path, for example `/home/lin/IncFinder/inputs/own-reads.fastq`. For your own data, set only `input` to the original path and keep the filename.
 
 ```bash
 (
@@ -467,7 +536,8 @@ In the same Bash, create `"$HOME/IncFinder/inputs"` and download and check the p
     mv -n -- own-reads.fastq.download own-reads.fastq
   fi
   echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
-)
+) &&
+  input="$HOME/IncFinder/inputs/own-reads.fastq"
 ```
 
 ```text
@@ -475,48 +545,55 @@ $ echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-re
 own-reads.fastq: OK
 ```
 
-Continue when you see `own-reads.fastq: OK`. If an existing personal file with that name has another digest, preserve it elsewhere before downloading the official practice file.
+Use the practice file once its digest is OK. Personal FASTA, FASTQ and genuine gzip-compressed `.gz` files can stay on their original storage.
 
-### 8. Analyze the practice reads
+<a id="8-analyze-the-practice-reads"></a>
 
-Pass the full path of the downloaded FASTQ to predict. It creates a new `practice` directory under this session’s parent.
+### 4. Analyze the selected file
+
+In the same Bash, `mktemp` creates a fresh parent directory named by `run_dir`. Bash sets `report` to a new child path, for example `/home/lin/IncFinder/results/cli/run.a1b2c3d4/result`. The CLI creates that child. Copy this block again for each new analysis.
 
 ```bash
-incfinder predict "$HOME/IncFinder/inputs/own-reads.fastq" \
-  --model-dir "$models" \
-  --output "$run_dir/practice" \
-  --device cpu \
-  --batch-size 1 \
-  --threads 4 \
-  --jobs 1 \
-  --threshold-mode ct \
-  --allow-encoder-drift
+mkdir -p "$HOME/IncFinder/results/cli" &&
+  run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &&
+  report="$run_dir/result" &&
+  incfinder predict "$input" \
+    --output "$report" \
+    --device cpu \
+    --batch-size 1 \
+    --threads 4 \
+    --jobs 1 \
+    --threshold-mode ct \
+    --allow-encoder-drift
 ```
 
 ```text
-$ incfinder predict "$HOME/IncFinder/inputs/own-reads.fastq" \
-  --model-dir "$models" \
-  --output "$run_dir/practice" \
-  --device cpu \
-  --batch-size 1 \
-  --threads 4 \
-  --jobs 1 \
-  --threshold-mode ct \
-  --allow-encoder-drift
+$ mkdir -p "$HOME/IncFinder/results/cli" &&
+  run_dir=$(mktemp -d "$HOME/IncFinder/results/cli/run.XXXXXXXX") &&
+  report="$run_dir/result" &&
+  incfinder predict "$input" \
+    --output "$report" \
+    --device cpu \
+    --batch-size 1 \
+    --threads 4 \
+    --jobs 1 \
+    --threshold-mode ct \
+    --allow-encoder-drift
 Verifying frozen model files (SHA-256)...
 Writing and reading back the XLSX workbook...
 …
   "execution_status": "PASS",
 ```
 
-Look for `execution_status` equal to `PASS`. To repeat this step, obtain a new parent using the mktemp command from step 5.
+Open the results once `execution_status` reads `PASS`. This CLI route uses `results/cli`. The official launcher prints its own run directory.
 
-### 9. Open the practice CSV and workbook
+<a id="9-open-the-practice-csv-and-workbook"></a>
 
-Update `report` to the practice directory, print both paths and open the newly generated CSV and workbook.
+### 5. Open this run’s CSV and Excel workbook
+
+Use the `report` from this run. Print both full paths, preview the CSV and open the workbook’s `Inc_result` sheet with Python from the active environment.
 
 ```bash
-report="$run_dir/practice"
 printf 'CSV: %s\nExcel: %s\n' "$report/inc_results.csv" "$report/inc_predictions.xlsx"
 head -n 3 -- "$report/inc_results.csv"
 python - "$report/inc_predictions.xlsx" <<'PY'
@@ -541,36 +618,24 @@ read-z Inc Unclassified
 read-a IncFIA;IncFIB;IncFII
 ```
 
-Both formats should show `read-z` then `read-a`. The `practice` path identifies this input’s results.
+Both previews list `read-z` followed by `read-a` for the practice input. On a desktop you can also open the workbook at the exact path printed above.
 
-### 10. Use your own filename, including spaces
+<a id="10-use-your-own-filename-including-spaces"></a>
 
-This example creates an actual practice copy named `sample A.fastq` and passes its path in double quotes. For your data, use the original filename after predict and give --output a new directory.
+### 6. Use a filename containing spaces
+
+Stay in the same terminal. `mktemp` sets `example_dir` to a fresh demonstration directory, for example `/home/lin/IncFinder/inputs/demo.ABC123`. The commands create a real `sample A.fastq` and select it as `input`.
 
 ```bash
-(
-  set -e
-  mkdir -p "$run_dir/inputs"
-  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$run_dir/inputs/sample A.fastq"
-) &&
-incfinder predict "$run_dir/inputs/sample A.fastq" \
-  --model-dir "$models" \
-  --output "$run_dir/quoted" \
-  --device cpu \
-  --batch-size 1 \
-  --threads 4 \
-  --jobs 1 \
-  --threshold-mode ct \
-  --allow-encoder-drift &&
-  printf 'CSV: %s\nExcel: %s\n' "$run_dir/quoted/inc_results.csv" "$run_dir/quoted/inc_predictions.xlsx" &&
-  head -n 3 -- "$run_dir/quoted/inc_results.csv"
+example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &&
+  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &&
+  input="$example_dir/sample A.fastq" &&
+  printf 'Input: %s\n' "$input"
 ```
 
 ```text
-$ head -n 3 -- "$run_dir/quoted/inc_results.csv"
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
+$ printf 'Input: %s\n' "$input"
+Input: …/IncFinder/inputs/demo.…/sample A.fastq
 ```
 
-The quoted example has a separate `quoted` result. Type a path prefix and press Tab in Bash to complete a filename with spaces. You can pass a data-drive path directly. FASTA, FASTQ and genuine gzip-compressed inputs with a .gz suffix are supported.
+Copy steps 4 and 5 again. Expect new `CSV:` and `Excel:` paths and the same two practice records. For your own file change only the value of `input`. Keep the quotes around spaces, or complete a path prefix with Tab.
