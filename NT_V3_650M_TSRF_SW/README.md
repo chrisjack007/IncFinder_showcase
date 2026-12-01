@@ -4,8 +4,8 @@ IncFinder reports candidate plasmid incompatibility labels for each input record
 
 ## Native Linux x86-64
 
-- **Official launcher.** Run the launcher with `run` and the quoted path to your FASTA or FASTQ. Open the CSV and Excel paths it prints for that run, under `$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/`. [Launcher and personal files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#first-install)
-- **Active Conda environment.** Keep your compatible environment active. Bash receives its location from Conda as `$CONDA_PREFIX`. In the verified, extracted Linux package directory containing this README, run the following block. The executable should be in that environment’s `bin` directory. [Install, check the models and analyze your files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)
+- **Official launcher.** Run the launcher with `run` and the quoted path to your FASTA or FASTQ. Open the CSV and Excel paths it prints for that run, under `$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/`. [Launcher and personal files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-launcher)
+- **Active Conda environment.** Keep your compatible environment active. Bash receives its location from Conda as `$CONDA_PREFIX`. In the verified, extracted Linux package directory containing this README, run the following block. The executable should be in that environment’s `bin` directory. [Install, check the models and analyze your files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#user-content-route-en-linux-conda)
 
 ```bash
 bash ./install.sh &&

@@ -33,13 +33,13 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 2146,
-      "sha256": "923fbb6460c6b34b660a13e85d10160ab835aae12e98c0955f7199d355a16a33"
+      "size_bytes": 2127,
+      "sha256": "0fb2c00543db02d930ba64a3d752b24ccb4d8c9a080da582722bff37a5562af4"
     },
     {
       "path": "README.zh-CN.md",
-      "size_bytes": 2217,
-      "sha256": "03674c169ad2324f32d4bd0c1453bc80200b1f6dae67608934fd5526bf1d4034"
+      "size_bytes": 2210,
+      "sha256": "15ac1c4e4f203c2def76c228b8736d78567cd4a6afd2aa35ca5a485a75ca2390"
     },
     {
       "path": "config/assets.json",
@@ -524,13 +524,13 @@
     },
     {
       "path": "packaging/README.md",
-      "size_bytes": 16689,
-      "sha256": "417b70e997de6d07019b4cd9adae1ed86de915599ee1160a2e3fb2eb065c5ee7"
+      "size_bytes": 694,
+      "sha256": "641f1c092e76ce1219a28edb6598ead84177c9ec717b971ed21c2ce37bb9831f"
     },
     {
       "path": "packaging/README.zh-CN.md",
-      "size_bytes": 11579,
-      "sha256": "800fa7ff81da0517cd544b95d87bf2f5114e6ec6f9252acecf775c6342be3efb"
+      "size_bytes": 496,
+      "sha256": "ba973ca191d6a673774c0d0f92d6af2cb49ce631879ab30752ed78ae70d7c63d"
     },
     {
       "path": "packaging/build_release.py",
