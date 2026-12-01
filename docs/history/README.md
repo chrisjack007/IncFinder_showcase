@@ -24,7 +24,9 @@ The offline Docker base-image TAR is 203,229,696 bytes. Its SHA-256 is `6a031e19
 
 ## v0.5.0rc2-dist.1
 
-[Launchers, signature and checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [Illustrated walkthrough](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [Illustrated guide source](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [Manual review materials (Chinese)](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review) · [Platform guides before consolidation](https://github.com/chrisjack007/IncFinder_showcase/tree/c1c400fa455596fb23ea9552b98949e47033e947/docs/guides/v0.5.0rc2-dist.1)
+[Launchers, signature and checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [Archived illustrated guide for v0.5.0rc2-dist.1](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.md) · [Illustrated guide source](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [Manual review materials (Chinese)](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review) · [Platform guides before consolidation](https://github.com/chrisjack007/IncFinder_showcase/tree/c1c400fa455596fb23ea9552b98949e47033e947/docs/guides/v0.5.0rc2-dist.1)
+
+[Original release text with the earlier platform instructions](v0.5.0rc2-dist.1/release-body-2e87436cb7b3.txt) · SHA-256 `2e87436cb7b37ee69f1d96195c4e7727c1ed8bfbb2cf05e700fa7cff65621c39`
 
 ## v0.5.0rc2-installer.2
 

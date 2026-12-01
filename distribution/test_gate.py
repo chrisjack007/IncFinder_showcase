@@ -49,36 +49,98 @@ source "./release kit/install.sh"'''],
             self.assertEqual(args[args.index("--prefix") + 1], root + "/research environment")
             self.assertEqual(args[-1], local_channel + "/noarch/incfinder-0.5.0rc2-py_0.conda")
 
-    def test_current_guides_on_each_homepage_and_pages_direct_paths(self):
+    def test_native_linux_homepages_and_platform_guides(self):
+        from html.parser import HTMLParser
+
         import pages
 
-        for language in pages.LANGUAGES:
-            readme = ROOT / ("README.md" if language == "en" else "README.zh-CN.md")
-            homepage = readme.read_text(encoding="utf8")
-            table_guide = "docs/PACKAGE-TABLES." + language + ".md"
-            self.assertIn(table_guide, pages.pages_files())
-            for file in (readme, ROOT / table_guide, ROOT / "index.html"):
-                self.assertNotRegex(file.read_text(encoding="utf8"), r"conda (?:create|activate)[^\n]*IncFinder_Test1")
-            pages_home = (ROOT / "index.html").read_text(encoding="utf8")
-            for _, platform, title, element, source in pages.guide_sections(language):
-                self.assertIn("<summary>" + title + "</summary>", homepage)
-                self.assertIn(f'<a id="{element}"></a>', homepage)
-                self.assertIn(f'id="{element}"', pages_home)
-                rendered = pages.homepage_body(source, platform, language, github_readme=True)
-                self.assertIn(rendered, homepage)
-                entry = pages.GUIDE_DIR + platform + "." + language + ".md"
-                body = (ROOT / entry).read_text(encoding="utf8")
-                self.assertIn(pages.entry_links(language, element), body)
-                self.assertIn(entry, pages.pages_files())
-                self.assertNotIn("```", body)
-                self.assertEqual(set(pages.ANCHOR.findall(body)),
-                                 set(pages.ANCHOR.findall(pages.guide_source(platform, language))))
-                for alias in pages.ANCHOR.findall(body):
-                    original = f"guide-{language}-{platform}-{alias}"
-                    destination = f"guide-{language}-{platform}-{pages.bookmark_target(alias)}"
-                    self.assertIn(f'id="{original}"', pages_home)
-                    self.assertIn(f'id="{destination}"', pages_home)
-                self.assertNotRegex(body, r'\[[^\]]+\]\([^\s)]*#.*%[0-9A-F]{2}[^)]*\)')
+        class Page(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.ids = {}
+                self.links = []
+                self.languages = []
+                self.commands = {"en": [], "zh-CN": []}
+                self.language = None
+                self.bash = False
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "section" and "lang" in attrs:
+                    self.language = attrs["lang"]
+                    self.languages.append(self.language)
+                if tag == "code" and self.language:
+                    self.bash = attrs.get("class") == "language-bash"
+                    if self.bash:
+                        self.commands[self.language].append("")
+                if "id" in attrs:
+                    if attrs["id"] in self.ids:
+                        raise ValueError("Duplicate HTML ID: " + attrs["id"])
+                    self.ids[attrs["id"]] = attrs
+                if tag == "a" and "href" in attrs:
+                    self.links.append((self.language, attrs["href"]))
+
+            def handle_endtag(self, tag):
+                if tag == "code":
+                    self.bash = False
+                if tag == "section":
+                    self.language = None
+
+            def handle_data(self, text):
+                if self.bash:
+                    self.commands[self.language][-1] += text
+
+        html = Page()
+        html.feed((ROOT / "index.html").read_text(encoding="utf8"))
+        self.assertCountEqual(html.languages, pages.LANGUAGES)
+        platforms = ("windows", "docker-windows", "docker-linux")
+        for lang in pages.LANGUAGES:
+            readme = "README.md" if lang == "en" else "README.zh-CN.md"
+            homepage = (ROOT / readme).read_text(encoding="utf8")
+            text = homepage.split("<!-- platform-guides -->")[1].split("<!-- /platform-guides -->")[0]
+            source = (pages.GUIDE_SOURCES / f"home.{lang}.md.in").read_text(encoding="utf8")
+            clean = re.sub(r'<a id="(?:route-[^"]*|guide-[^"]*|platform-guides|windows|docker)"></a>', "", text)
+            self.assertEqual(clean.strip(), source.strip())
+            self.assertNotRegex(homepage, r"(?im)\bWSL\s*2?\b|^```powershell")
+            anchors = ("first-install", "sample-results", "single-file", "conda-install", "other-platforms")
+            positions = [text.index(f'<a id="{a}"></a>') for a in anchors]
+            self.assertEqual(positions, sorted(positions))
+            commands = re.findall(r"^```bash\n(.*?)^```$", source, re.M | re.S)
+            self.assertEqual(commands, html.commands[lang])
+            self.assertGreater(len(commands), 10)
+            links = [url for language, url in html.links if language == lang]
+            self.assertEqual(links[-3:], [pages.guide_url(platform, lang) for platform in platforms])
+            for anchor in anchors:
+                self.assertIn(lang + "-" + anchor, html.ids)
+            self.assertNotIn("<details", text)
+            for platform in platforms:
+                url = pages.guide_url(platform, lang)
+                self.assertEqual(homepage.count(url + ")"), 1)
+                self.assertIn(url, text[positions[-1]:])
+                path = pages.GUIDE_DIR + f"{platform}.{lang}.md"
+                self.assertIn(path, pages.pages_files())
+                guide = (ROOT / path).read_text(encoding="utf8")
+                self.assertIn("```", guide)
+                self.assertEqual(pages.FENCED_BLOCK.findall(guide),
+                                 pages.FENCED_BLOCK.findall(pages.guide_source(platform, lang)))
+            for name, _, url in pages.legacy_bookmarks(lang):
+                self.assertEqual(text.count(f'id="{name}"'), 1)
+                self.assertEqual(html.ids[name].get("data-legacy-href"), url)
+                slug, _, fragment = url.removeprefix(pages.WEB).partition("#user-content-")
+                target = (ROOT / slug).read_text(encoding="utf8")
+                if fragment:
+                    self.assertIn(f'id="{fragment}"', target.lower())
+            linux = (ROOT / pages.GUIDE_DIR / f"linux.{lang}.md").read_text(encoding="utf8")
+            for fragment in ("first-install", "single-file", "batch-files", "conda-install", "cli-single-file"):
+                self.assertIn(f'id="{fragment}"', linux)
+            self.assertIn("v0.5.0rc2-installer.2", linux)
+            self.assertNotIn("./incfinder-start run own-reads.fastq", linux)
+            self.assertIn(f"../../../{readme}#first-install", linux)
+            self.assertIn("docs/PACKAGE-TABLES." + lang + ".md", pages.pages_files())
+
+    def test_current_pages_files_match_staged_bytes(self):
+        import pages
+
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
             pages.stage_pages(directory, check=False)
@@ -87,30 +149,6 @@ source "./release kit/install.sh"'''],
             old.write_text("stale direct guide", encoding="utf8")
             with self.assertRaisesRegex(ValueError, "linux.zh-CN.md"):
                 pages.stage_pages(directory, check=True)
-
-    def test_distinct_linux_routes_keep_their_bookmarks(self):
-        import pages
-
-        for language in pages.LANGUAGES:
-            linux = [row for row in pages.guide_sections(language) if row[1] == "linux"]
-            self.assertEqual([row[3] for row in linux],
-                             [f"route-{language}-linux-{route}"
-                              for route in ("launcher", "launcher-daily", "conda", "conda-daily")])
-            fragments = ["first-install", "single-file", "conda-install", "cli-single-file"]
-            for row, fragment in zip(linux, fragments):
-                for other in fragments:
-                    self.assertEqual(row[4].count(f'<a id="{other}"></a>'), int(other == fragment))
-            self.assertIn('<a id="batch-files"></a>', linux[1][4])
-            readme = "README.md" if language == "en" else "README.zh-CN.md"
-            github_home = (ROOT / readme).read_text(encoding="utf8")
-            pages_home = (ROOT / "index.html").read_text(encoding="utf8")
-            for _, platform, _, _, source in linux:
-                for label, fragment in re.findall(r"\[([^\]\n]+)\]\(#([^\s)]+)\)", source):
-                    with self.subTest(language=language, label=label):
-                        anchor = f"guide-{language}-{platform}-{fragment}"
-                        self.assertIn(f'<a id="{anchor}"></a>', github_home)
-                        self.assertIn(f"[{label}](#user-content-{anchor.lower()})", github_home)
-                        self.assertIn(f'<a href="#{anchor}">{label}</a>', pages_home)
 
     def test_historical_v2_files_have_separate_recovery_and_pages_urls(self):
         import csv

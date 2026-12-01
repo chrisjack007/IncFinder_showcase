@@ -240,20 +240,23 @@ def gate(root, paths):
 
 
 def published_pages(home):
-    addresses = [
-        home,
-        "https://raw.githubusercontent.com/" + CFG["repository"] + "/main/README.md",
-        "https://raw.githubusercontent.com/" + CFG["repository"] + "/main/README.zh-CN.md",
-        "https://raw.githubusercontent.com/" + CFG["repository"] + "/" + CFG["tag"] + "/docs/dist.1.md",
-    ]
-    urls = [BASE + CFG["tag"] + "/" + n for n in CFG["launchers"].values()]
-    for address in addresses:
+    raw = "https://raw.githubusercontent.com/" + CFG["repository"] + "/"
+    # The live guides follow main. The instructions shipped with dist.1 stay at its tag.
+    current = {home: "index.html", raw + "main/README.md": "README.md",
+               raw + "main/README.zh-CN.md": "README.zh-CN.md"}
+    frozen = raw + CFG["tag"] + "/docs/dist.1.md"
+    for address in [*current, frozen]:
         with urlopen(
             Request(address, headers={"User-Agent": "IncFinder-acceptance"}), timeout=45
         ) as response:
-            text = response.read(8 << 20).decode("utf8")
-        if any(value not in text for value in [*urls, "27.36 GB", "60 GB", "2/2", "inc_results.csv"]):
-            raise ValueError("Public first-run entry differs: " + address)
+            text = response.read().decode("utf8").replace("\r\n", "\n")
+        if address in current:
+            if text != (ROOT / current[address]).read_text(encoding="utf8"):
+                raise ValueError("Public page differs from checkout: " + address)
+        else:
+            urls = [BASE + CFG["tag"] + "/" + name for name in CFG["launchers"].values()]
+            if any(value not in text for value in [*urls, "27.36 GB", "60 GB", "2/2", "inc_results.csv"]):
+                raise ValueError("Original release instructions differ: " + address)
     print("Anonymous homepage, both READMEs and release instructions verified")
 
 

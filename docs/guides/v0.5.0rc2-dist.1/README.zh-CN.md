@@ -6,13 +6,13 @@
 
 <!-- platform-guides -->
 
-- Windows · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-windows) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-windows)
-- 原生 Linux · 使用官方启动器 · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-linux-launcher) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-launcher)
-- 原生 Linux · 已安装官方启动器，分析自己的文件 · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-linux-launcher-daily) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-launcher-daily)
-- 原生 Linux · 安装到当前已激活的兼容 Conda 环境 · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-linux-conda) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-conda)
-- 原生 Linux · 已安装 Conda CLI，分析自己的文件 · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-linux-conda-daily) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-conda-daily)
-- Windows 宿主 Docker · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-docker-windows) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-docker-windows)
-- Linux 宿主 Docker · [GitHub](../../../README.zh-CN.md#user-content-route-zh-cn-docker-linux) · [Pages](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-docker-linux)
+- [Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md)
+- [原生 Linux · 使用官方启动器](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#user-content-first-install)
+- [原生 Linux · 已安装官方启动器，分析自己的文件](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#user-content-single-file)
+- [原生 Linux · 安装到当前已激活的兼容 Conda 环境](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#user-content-conda-install)
+- [原生 Linux · 已安装 Conda CLI，分析自己的文件](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md#user-content-cli-single-file)
+- [Windows 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md)
+- [Linux 宿主 Docker](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md)
 
 <!-- /platform-guides -->
 

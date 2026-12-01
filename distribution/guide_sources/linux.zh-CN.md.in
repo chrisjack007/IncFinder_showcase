@@ -1,212 +1,32 @@
-# 原生 Linux 首次使用 IncFinder
+<a id="原生-linux-首次使用-incfinder"></a>
 
-<!-- web-reader --> [在首页展开启动器教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-launcher) · [在首页展开当前 Conda 环境教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-conda) · [在首页展开启动器日常分析](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-launcher-daily) · [在首页展开 CLI 日常分析](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-linux-conda-daily)
+# 原生 Linux 扩展教程
 
-[首次使用官方启动器](#first-install) · [在已激活的 Conda 环境中安装 CLI](#conda-install) · [已安装启动器，分析自己的文件](#single-file) · [已安装 Conda CLI，分析自己的文件](#cli-single-file) · [用启动器批量分析](#batch-files) · [其他平台](README.zh-CN.md) · [English](linux.en.md)
-
-推荐安装版 **v0.5.0rc2-dist.1** 内置 **0.5.0rc2** 引擎，使用 CPU。每章都可以从任意目录新开 Bash。按顺序复制本章的 Bash 代码块，每步成功后再继续。`text` 框是终端实录节选，其中的 `…` 省去了因账号和运行而变化的路径，实际终端会打印完整路径。
+[批量分析](#batch-files) · [安装到当前 Conda 环境](#conda-install) · [使用已安装的 CLI](#cli-single-file) · [其他平台](README.zh-CN.md) · [English](linux.en.md)
 
 <a id="first-install"></a>
+<a id="使用官方启动器首次运行"></a>
+<a id="1-确认平台和下载位置"></a>
+<a id="2-下载并校验-linux-启动器"></a>
+<a id="3-安装并运行官方-fasta-示例"></a>
+<a id="4-看本次官方-csv-的表头和前几行"></a>
 
 ## 使用官方启动器首次运行
 
-**先用本人账号取得模型访问权限。** 登录 Hugging Face，分别在两个模型页面申请访问。两处都获准后，准备同一账号有读取权限的个人令牌。稍后安装若出现官方登录提示，在当前 Bash 中输入令牌并按 Enter，输入时屏幕不会显示字符。模型已完整缓存并通过校验时可以复用。[NTv3 权重](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) · [模型基础实现](https://huggingface.co/InstaDeepAI/ntv3_base_model) · [个人访问令牌](https://huggingface.co/docs/hub/security-tokens)
-
-**先确认空间。** 模型约 27.36 GB，建议模型所在磁盘至少有 60 GB 可用空间，另给软件与运行结果留出空间。共享服务器还需确认个人配额。首次安装需要访问 GitHub 发行附件与 Hugging Face，并需要 Bash、curl、GNU coreutils、tar、sed 和支持签名验证的 OpenSSH 客户端。
-
-### 1. 确认平台和下载位置
-
-Linux 的**家目录**是系统分配给当前账号的个人目录。Bash 用系统设置的 `$HOME` 表示它，建议沿用原值。例如账号 `lin` 的家目录通常是 `/home/lin`，本章的下载目录 `"$HOME/IncFinder"` 就是 `/home/lin/IncFinder`。在任意目录打开 Bash，检查平台、工具和下载盘空间。
-
-```bash
-uname -sm
-command -v curl ssh-keygen tar sha256sum
-mkdir -p "$HOME/IncFinder" && df -h "$HOME/IncFinder"
-```
-
-```text
-$ uname -sm
-Linux x86_64
-$ command -v curl ssh-keygen tar sha256sum
-/usr/bin/curl
-/usr/bin/ssh-keygen
-/usr/bin/tar
-/usr/bin/sha256sum
-```
-
-平台应为 `Linux x86_64`，四个工具各有一个可执行文件路径。看 `df` 返回的可用空间一列。如果模型另存于其他磁盘，还要确认那个盘的可用空间。
-
-### 2. 下载并校验 Linux 启动器
-
-在同一 Bash 中下载签发版启动器。命令先写入下载目录的临时文件，再用发行签名清单里固定的 SHA-256 校验，通过后才赋予执行权限并命名为 `incfinder-start`。
-
-```bash
-(
-  set -e
-  cd "$HOME/IncFinder"
-  curl -fLsS --retry 3 -o incfinder-start.download \
-    'https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64'
-  echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start.download' | LC_ALL=C sha256sum -c -
-  chmod u+x incfinder-start.download
-  mv -- incfinder-start.download incfinder-start
-)
-```
-
-```text
-$ echo '8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8  incfinder-start.download' | LC_ALL=C sha256sum -c -
-incfinder-start.download: OK
-```
-
-看到 `incfinder-start.download: OK` 后继续。若启动器校验失败，重新执行这一整步。[签发版 Linux 启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/incfinder-start-0.5.0rc2-dist.1-linux-amd64) · [发行校验清单](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-dist.1/SHA256SUMS)
-
-### 3. 安装并运行官方 FASTA 示例
-
-在同一窗口运行 `install`。启动器会准备并校验签发软件和模型，随后运行随包的 `sample.fasta`。下面由 `mktemp` 新建一个日志文件，Bash 把它的路径存入 `demo_log`，例如 `/tmp/tmp.A1b2C3`，直接使用自动值即可。`tee` 让输出同时出现在终端和日志中，`pipefail` 让安装出错时整条命令也报告失败。
-
-```bash
-set -o pipefail
-demo_log=$(mktemp) && "$HOME/IncFinder/incfinder-start" install | tee "$demo_log"
-```
-
-```text
-$ "$HOME/IncFinder/incfinder-start" install | tee "$demo_log"
-CSV: …/inc_results.csv
-Excel: …/inc_predictions.xlsx
-  test_frag_000000001  →  IncFIA;IncFIB;IncFII
-  test_frag_000000002  →  Inc Unclassified
-官方示例核验通过 / Official example verified: 2/2 · linux · CPU · ct
-```
-
-看到 `Official example verified: 2/2` 表示两条记录都通过本版签名参考核验。上方 `CSV:` 和 `Excel:` 后面就是这次生成的两个文件。默认结果根目录为 `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"`，启动器每次都会在其中新建一个运行目录。若模型下载提示 HTTP 401 或 403，请核对同一账号对两个仓库的访问权和令牌读取权限，再重跑安装。
-
-### 4. 看本次官方 CSV 的表头和前几行
-
-在同一窗口复制下面一行。`sed` 从刚才的官方日志取出 `CSV:` 后面的完整路径，`head` 打印表头和最多三条记录。
-
-```bash
-head -n 4 -- "$(sed -n 's/^CSV: //p' "$demo_log")"
-```
-
-```text
-$ head -n 4 -- "$(sed -n 's/^CSV: //p' "$demo_log")"
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,test_frag_000000001,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
-1,test_frag_000000002,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-```
-
-`Header` 是输入记录名，`Result` 是判定。官方 FASTA 共两条记录，所以只显示表头和两行数据。需要用表格软件打开工作簿时，使用第 3 步同次输出的 `Excel:` 路径。
+[下载、安装并核验官方 FASTA](../../../README.zh-CN.md#first-install)
 
 <a id="single-file"></a>
-
 <a id="已经安装分析自己的文件"></a>
-
-## 已安装官方启动器，分析自己的文件
-
-**本章可以从一个全新的 Bash 开始。** 家目录是 Linux 为当前账号分配的个人目录。Bash 把系统设置的 `$HOME` 展开为家目录，建议沿用原值。例如账号 `lin` 通常对应 `/home/lin`。已安装的启动器位于 `"$HOME/IncFinder/incfinder-start"`。建议把小型个人输入放在 `"$HOME/IncFinder/inputs/"`，例如 `/home/lin/IncFinder/inputs/`。以下步骤会创建本章自己的日志。
-
-### 1. 把练习 FASTQ 放到输入目录
-
-从任意目录执行下面这组命令。它会创建输入目录，把项目提供的两条练习记录保存为 `"$HOME/IncFinder/inputs/own-reads.fastq"` 并校验 SHA-256。目录里已经有同名文件时，直接校验现有文件。
-
-```bash
-(
-  set -e
-  mkdir -p "$HOME/IncFinder/inputs"
-  cd "$HOME/IncFinder/inputs"
-  if [[ ! -e own-reads.fastq ]]; then
-    curl -fLsS --retry 3 -o own-reads.fastq.download \
-      'https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq'
-    mv -n -- own-reads.fastq.download own-reads.fastq
-  fi
-  echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
-)
-```
-
-```text
-$ echo 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | LC_ALL=C sha256sum -c -
-own-reads.fastq: OK
-```
-
-看到 `own-reads.fastq: OK` 就可以运行练习。若摘要不符，先确认文件来源。如果这是你的数据，保留原文件，按下文的个人文件方式使用原路径。如果是损坏的练习下载，将它移出练习位置后再重试。[下载练习 FASTQ](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/examples/own-reads.fastq)
-
-### 2. 用一条 run 命令分析单文件
-
-在刚打开的 Bash 中，日常分析用 `"$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/own-reads.fastq"`。下面执行这条命令，同时保存输出，下一步便能直接预览本次 CSV。`mktemp` 自动创建新日志，Bash 将它的路径赋给 `run_log`，例如 `/tmp/tmp.X7y8Z9`，沿用生成值即可。`tee` 会同步显示结果，`pipefail` 会保留运行失败的状态。
-
-```bash
-set -o pipefail
-run_log=$(mktemp) && {
-  "$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/own-reads.fastq"
-} | tee "$run_log"
-```
-
-```text
-$ "$HOME/IncFinder/incfinder-start" run "$HOME/IncFinder/inputs/own-reads.fastq"
-CSV: …/inc_results.csv
-Excel: …/inc_predictions.xlsx
-  read-z  →  Inc Unclassified
-  read-a  →  IncFIA;IncFIB;IncFII
-```
-
-练习应先显示 `read-z`，再显示 `read-a`。两行路径指向本次新建的运行目录，默认在 `"$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/"` 下。**换成自己的数据时，保留原文件名，只改 `run` 后的文件路径。** 已有数据如果在服务器数据盘，直接传带双引号的原路径，例如 `"/data/lin/June reads/sample A.fastq.gz"`，大文件可以原地分析。启动器按内容识别 FASTA（首条标题以 `>` 开始）和 FASTQ（首条标题以 `@` 开始，需要质量值）。后缀为 `.gz` 的文件须为真正的 gzip 压缩流，可直接传入。
-
+<a id="已安装官方启动器分析自己的文件"></a>
+<a id="1-把练习-fastq-放到输入目录"></a>
+<a id="2-用一条-run-命令分析单文件"></a>
 <a id="3-预览刚才的个人-csv"></a>
+<a id="3-打开本次-csv-和-excel"></a>
+<a id="4-用带空格的真实文件练习双引号和-tab-补全"></a>
 
-### 3. 打开本次 CSV 和 Excel
+## 用已安装的启动器分析文件
 
-启动器在本次日志中给出两个绝对路径。下面的 `csv` 和 `excel` 由 Bash 从 `run_log` 读取，例如 `/home/lin/IncFinder/results/v0.5.0rc2-dist.1/linux/run-…/inc_results.csv`。继续用同一终端，预览 CSV，并用 Python 3 标准库读取此版本工作簿的第 4 张表 `Inc_result`。
-
-```bash
-csv=$(sed -n 's/^CSV: //p' "$run_log")
-excel=$(sed -n 's/^Excel: //p' "$run_log")
-head -n 3 -- "$csv"
-python3 - "$excel" <<'PY'
-import sys
-from xml.etree import ElementTree as ET
-from zipfile import ZipFile
-
-with ZipFile(sys.argv[1]) as workbook:
-    sheet = ET.fromstring(workbook.read("xl/worksheets/sheet4.xml"))
-    for row in sheet.findall(".//{*}sheetData/{*}row")[:3]:
-        print(*(cell.findtext("{*}is/{*}t") for cell in row.findall("{*}c")[1:3]))
-PY
-```
-
-```text
-$ head -n 3 -- "$csv"
-row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
-0,read-z,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
-1,read-a,IncFIA;IncFIB;IncFII,Inc_classified,3,IncFIA;IncFIB;IncFII,1,Inc_called,RESEARCH_PREVIEW
-$ python3 - "$excel" <<'PY'
-…
-PY
-Header Result
-read-z Inc Unclassified
-read-a IncFIA;IncFIB;IncFII
-```
-
-两种格式应先显示 `read-z`，再显示 `read-a`。在有表格软件的 Linux 桌面，也可以用 `xdg-open "$excel"` 打开同一工作簿。 [结果字段说明](../../../README.zh-CN.md#sample-results)
-
-### 4. 用带空格的真实文件练习双引号和 Tab 补全
-
-在同一终端，`mktemp` 为演示分配新的 `example_dir`，例如 `/home/lin/IncFinder/inputs/demo.ABC123`。复制练习文件并保留名称中的空格。新日志仍由 `run_log` 指向。
-
-```bash
-example_dir=$(mktemp -d "$HOME/IncFinder/inputs/demo.XXXXXX") &&
-  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" "$example_dir/sample A.fastq" &&
-  run_log=$(mktemp) &&
-  "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
-```
-
-```text
-$ "$HOME/IncFinder/incfinder-start" run "$example_dir/sample A.fastq" | tee "$run_log"
-CSV: …/inc_results.csv
-Excel: …/inc_predictions.xlsx
-  read-z  →  Inc Unclassified
-  read-a  →  IncFIA;IncFIB;IncFII
-```
-
-再次复制上一步的预览命令即可打开这次的两个文件。双引号使带空格的完整路径成为一个参数。输入文件名前缀后按 Tab 可以补全。使用自己的数据时，只替换 `run` 后的输入文件路径。
+[练习 FASTQ 和本次结果](../../../README.zh-CN.md#sample-results) · [分析自己的文件](../../../README.zh-CN.md#single-file)
 
 <a id="batch-files"></a>
 
@@ -214,13 +34,14 @@ Excel: …/inc_predictions.xlsx
 
 ### 1. 准备两个独立的输入
 
-在任意目录打开 Bash。这个例子使用上文已经下载到家目录的练习 FASTQ，再下载一份含不同记录的官方 FASTA。命令用 `mktemp -d` 新建演示目录，Bash 把它的完整路径赋给 `batch_dir`，例如 `/home/lin/IncFinder/batch-inputs.a1B2c3`。练习时沿用这个自动值。已有一批自己的文件时，可以跳过本步，直接将 `batch_dir` 设为实际目录，例如 `batch_dir='/data/lin/June reads'`。
+在首页示例保存启动器和练习 FASTQ 的目录打开 Bash。命令用 `mktemp -d` 新建演示目录，Bash 把它的完整路径赋给 `batch_dir`，例如 `/home/lin/IncFinder/batch-inputs.a1B2c3`。练习时沿用这个自动值。已有一批自己的文件时，可以跳过本步，直接将 `batch_dir` 设为实际目录，例如 `batch_dir='/data/lin/June reads'`。
 
 ```bash
+launcher=$(realpath -- ./incfinder-start) && practice=$(realpath -- own-reads.fastq) &&
 batch_dir=$(mktemp -d "$HOME/IncFinder/batch-inputs.XXXXXX") && (
   set -e
   cd "$batch_dir"
-  cp -- "$HOME/IncFinder/inputs/own-reads.fastq" .
+  cp -- "$practice" .
   curl -fLsS --retry 3 -o 'official A.fasta' \
     'https://chrisjack007.github.io/IncFinder_showcase/NT_V3_650M_TSRF_SW/examples/sample.fasta'
   echo '60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956  official A.fasta' | LC_ALL=C sha256sum -c -
@@ -254,7 +75,7 @@ batch_log=$(mktemp "$HOME/IncFinder/batch-run.XXXXXX") && (
     [[ -f "$file" ]] || continue
     seen=1
     printf '\n输入：%s\n' "$file"
-    if ! "$HOME/IncFinder/incfinder-start" run "$file"; then
+    if ! "$launcher" run "$file"; then
       printf '失败，继续：%s\n' "$file" >&2
       status=1
     fi
@@ -267,7 +88,7 @@ batch_log=$(mktemp "$HOME/IncFinder/batch-run.XXXXXX") && (
 ```text
 $ printf '\n输入：%s\n' "$file"
 输入：…/own-reads.fastq
-$ "$HOME/IncFinder/incfinder-start" run "$file"
+$ "$launcher" run "$file"
 CSV: …/inc_results.csv
 Excel: …/inc_predictions.xlsx
   read-z  →  Inc Unclassified
