@@ -126,6 +126,24 @@ def refresh_manifest():
     (ROOT / 'package_manifest.json').write_text(json.dumps({'schema': 1, 'files': [rows[name] for name in sorted(rows)]}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
+def verify_conda_build(channel, temporary):
+    """Read the newly built Conda package's name, build string and target contract."""
+    from conda_package_handling.api import extract
+
+    expected = channel / 'noarch' / f'incfinder-{VERSION}-py_0.conda'
+    candidates = sorted(expected.parent.glob(f'incfinder-{VERSION}-*.conda'))
+    if candidates != [expected]:
+        raise ValueError(f'Expected {expected.name}, found {[p.name for p in candidates]}')
+    metadata_dir = temporary / 'conda-metadata'
+    extract(str(expected), dest_dir=str(metadata_dir), components='info')
+    record = json.loads((metadata_dir / 'info/index.json').read_bytes())
+    if (record['name'], record['version'], record['build'], record['build_number'],
+        record['subdir'], record['noarch']) != ('incfinder', VERSION, 'py_0', 0, 'noarch', 'python'):
+        raise ValueError(f'Conda package metadata differs from the installer contract: {expected.name}')
+    if '__linux' not in record['depends']:
+        raise ValueError('Missing Linux runtime constraint in the Conda package')
+
+
 def conda_archive(dist):
     """Package the exact noarch build, its local channel, Linux lock and user examples."""
     artifact = f'incfinder-{VERSION}-py_0.conda'
@@ -200,6 +218,7 @@ def main():
                                 '--croot', str(temporary / 'conda-build'), '--output-folder', str(channel),
                                 '--no-anaconda-upload', '--override-channels', '-c', 'conda-forge', '--python', '3.12'],
                                check=True)
+                verify_conda_build(channel, temporary)
                 (channel / 'linux-64').mkdir(parents=True, exist_ok=True)
                 subprocess.run([sys.executable, '-m', 'conda_index', str(channel), '--subdir', 'linux-64',
                                 '--subdir', 'noarch'], check=True)

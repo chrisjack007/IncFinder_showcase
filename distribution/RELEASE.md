@@ -15,6 +15,8 @@ python -B distribution/build_native.py \
 
 The builder verifies the clean commit, generated documentation, signed scientific reference, installed Conda package SHA-256 and engine version. It embeds the native runtime, model verification CLI, fixed inputs, offline documentation and dependencies' license files. It writes `release.json` and the unsigned checksum manifest to the output directory. The runtime excludes model weights. The user obtains them from their authorized sources or supplies a complete verified cache.
 
+The portable Conda records retain the 95 public URLs and SHA-256 digests from the Linux lock. For IncFinder itself, `release.json` identifies the installer archive, its internal package member and the installed package digest. The builder adds the guides and license notices after runtime relocation has been prepared. Verify extraction and `conda-unpack` as an ordinary user, then run the bundled Hugging Face login help with the system PATH and bundled Python.
+
 Sign the candidate through the registered release identity. Supply the public-key file when the registered SSH agent holds the identity. With an existing signature the command verifies it.
 
 ```bash

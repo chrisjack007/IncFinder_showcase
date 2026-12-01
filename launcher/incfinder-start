@@ -77,8 +77,14 @@ prepare_models() {
           ! -s "$models/ntv3/model.safetensors" ]]; then
         [[ ${INCFINDER_OFFLINE:-0} != 1 ]] || fail "Offline model cache is incomplete: $models"
         if ! "$state/current/bin/python" -I -B -c 'from huggingface_hub import get_token; raise SystemExit(get_token() is None)'; then
-            [[ -t 0 ]] || fail "Log in with your approved Hugging Face account: $state/current/bin/hf auth login"
-            "$state/current/bin/hf" auth login
+            hf_login=("$state/current/bin/python" -I -B "$state/current/bin/hf" auth login)
+            if [[ ! -t 0 ]]; then
+                printf 'Log in with your approved Hugging Face account by running:\n  ' >&2
+                printf '%q ' "${hf_login[@]}" >&2
+                printf '\n' >&2
+                exit 1
+            fi
+            "${hf_login[@]}"
         fi
         science models install --model-dir "$models" --download-rf --download-ntv3
     fi

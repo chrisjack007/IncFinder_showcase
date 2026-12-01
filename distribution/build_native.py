@@ -1,6 +1,8 @@
 """Build the native Linux distribution from a prepared, isolated Conda prefix."""
 import argparse
 import hashlib
+import gzip
+import io
 import json
 from pathlib import Path
 import platform
@@ -33,9 +35,9 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
-def inspect_runtime(archive, owned_files):
+def inspect_runtime(archive, owned_files, private_prefixes=()):
     """Check file identities and provenance by member name without reading credential content."""
-    required = {"bin/python", "bin/conda-unpack", "bin/incfinder",
+    required = {"bin/python", "bin/conda-unpack", "bin/incfinder", "bin/hf",
                 "share/incfinder-launcher/sample.fasta", "share/incfinder-launcher/verify_example.py",
                 "share/incfinder-launcher/example-reference.json",
                 "share/incfinder-launcher/licenses/IncFinder-LICENSE",
@@ -55,11 +57,17 @@ def inspect_runtime(archive, owned_files):
                 raise ValueError(f"Unsafe archive path: {name}")
             parts = {part.lower() for part in path.parts}
             if (path.parts[0] in {"home", "root", "tmp", ".config", ".cache", "data"}
+                    or name == "etc/aau_token"
                     or {".ssh", ".aws", ".gnupg", ".netrc", ".pypirc"} & parts
                     or (".cache" in parts and "huggingface" in parts)
                     or path.name in {"stage1.joblib", "stage2.joblib", "model.safetensors"}
                     or (path.name.startswith("stage2.joblib.part-") and member.size > 0)):
                 raise ValueError(f"Unexpected account or model payload member: {name}")
+            if member.isfile() and (name == "bin/conda-unpack" or name.startswith("conda-meta/")):
+                with stream.extractfile(member) as source:
+                    data = source.read()
+                if any(prefix in data for prefix in private_prefixes) or b"file://" in data:
+                    raise ValueError(f"Build-machine path in portable metadata: {name}")
             top.add(path.parts[0])
             if name in required:
                 found.add(name)
@@ -76,7 +84,71 @@ def inspect_runtime(archive, owned_files):
     return {"top_level": sorted(top), "checked_required_members": sorted(found),
             "project_members": installed, "other_runtime_members": third_party,
             "credential_or_model_payload_paths_detected": False,
-            "project_non_linux_entry_points_detected": False}
+            "project_non_linux_entry_points_detected": False,
+            "local_conda_identifier_present": False, "build_paths_in_runtime_metadata": False}
+
+
+def write_resources(resources, meta, reference):
+    resources.mkdir(parents=True, exist_ok=True)
+    for name, source in [
+        ("sample.fasta", ENGINE / "examples/sample.fasta"),
+        ("example-reference.json", reference),
+        ("verify_example.py", ROOT / "launcher/verify_example.py"),
+    ]:
+        shutil.copyfile(source, resources / name)
+    for name in ("README.md", "README.zh-CN.md"):
+        shutil.copyfile(ROOT / name, resources / name)
+    guides = Path("docs/guides") / TAG
+    shutil.copytree(ROOT / guides, resources / guides, dirs_exist_ok=True)
+    practice = resources / guides / "examples/own-reads.fastq"
+    if sha(practice) != "f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41":
+        raise ValueError("Bundled practice FASTQ differs from the fixed input.")
+    licenses = resources / "licenses"
+    licenses.mkdir(exist_ok=True)
+    shutil.copyfile(ENGINE / "LICENSE", licenses / "IncFinder-LICENSE")
+    for package in meta:
+        source = Path(package["link"]["source"]) / "info/licenses"
+        if source.is_dir():
+            shutil.copytree(source, licenses / package["name"], dirs_exist_ok=True)
+    license_index = [{"name": d["name"], "version": d["version"], "build": d["build"],
+                      "license": d.get("license"), "sha256": d.get("sha256")} for d in meta]
+    (licenses / "conda-packages.json").write_text(
+        json.dumps(sorted(license_index, key=lambda row: row["name"]), indent=2) + "\n", encoding="utf-8")
+
+
+
+def public_record(record, sources):
+    # Conda can inventory the installed files without the builder's installation transaction.
+    local_fields = {"extracted_package_dir", "package_tarball_full_path", "link", "requested_spec", "channel", "url"}
+    public = {key: value for key, value in record.items() if key not in local_fields}
+    if record["name"] != "incfinder":
+        url = sources[record["fn"]]
+        if record["sha256"] != url.fragment:
+            raise ValueError(f"Conda lock mismatch for {record['fn']}")
+        public["url"] = url._replace(fragment="").geturl()
+        public["channel"] = public["url"].rsplit("/", 1)[0]
+    return (json.dumps(public, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def pack_runtime(conda_pack, prefix, native, resources, meta, sources):
+    # Exclude the machine-local Conda identifier by name before conda-pack sees its data.
+    raw = resources.parent / "runtime.tar"
+    excluded = ["etc/aau_token", "conda-meta/history", "conda-meta/*.json",
+                "*/__pycache__/*.pyc", "share/incfinder-launcher/*"]
+    options = [item for pattern in excluded for item in ("--exclude", pattern)]
+    run([conda_pack, "-p", prefix, "-o", raw, "--format", "tar", *options])
+    with tarfile.open(raw, "a") as archive:
+        archive.add(resources, arcname="share/incfinder-launcher")
+        archive.addfile(tarfile.TarInfo("conda-meta/history"))
+        for record in sorted(meta, key=lambda row: row["name"]):
+            data = public_record(record, sources)
+            name = f"{record['name']}-{record['version']}-{record['build']}.json"
+            member = tarfile.TarInfo("conda-meta/" + name)
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
+    with raw.open("rb") as source, native.open("wb") as output:
+        with gzip.GzipFile(filename="", fileobj=output, mode="wb", compresslevel=3, mtime=0) as packed:
+            shutil.copyfileobj(source, packed, 1024 * 1024)
 
 
 def build(args):
@@ -122,38 +194,15 @@ def build(args):
              "-n", "incfinder-release", "-s", Path(str(signed) + ".sig")], stdin=source)
     if f"{REFERENCE_SHA}  example-reference.json" not in signed.read_text().splitlines():
         raise ValueError("Missing signed scientific reference.")
-    resources = prefix / "share/incfinder-launcher"
-    resources.mkdir(parents=True, exist_ok=True)
-    for name, source in [
-        ("sample.fasta", ENGINE / "examples/sample.fasta"),
-        ("example-reference.json", reference),
-        ("verify_example.py", ROOT / "launcher/verify_example.py"),
-    ]:
-        shutil.copyfile(source, resources / name)
-    for name in ("README.md", "README.zh-CN.md"):
-        shutil.copyfile(ROOT / name, resources / name)
-    guides = Path("docs/guides") / TAG
-    shutil.copytree(ROOT / guides, resources / guides, dirs_exist_ok=True)
-    practice = resources / guides / "examples/own-reads.fastq"
-    if sha(practice) != "f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41":
-        raise ValueError("Bundled practice FASTQ differs from the fixed input.")
-    licenses = resources / "licenses"
-    licenses.mkdir(exist_ok=True)
-    shutil.copyfile(ENGINE / "LICENSE", licenses / "IncFinder-LICENSE")
-    for package in meta:
-        source = Path(package["link"]["source"]) / "info/licenses"
-        if source.is_dir():
-            shutil.copytree(source, licenses / package["name"], dirs_exist_ok=True)
-    license_index = [{"name": d["name"], "version": d["version"], "build": d["build"],
-                      "license": d.get("license"), "sha256": d.get("sha256")} for d in meta]
-    (licenses / "conda-packages.json").write_text(
-        json.dumps(sorted(license_index, key=lambda row: row["name"]), indent=2) + "\n", encoding="utf-8")
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".incfinder-build-", dir=target.parent) as staging:
         out = Path(staging) / "release"
         out.mkdir()
         native = out / f"incfinder-{VERSION}-linux-x86_64.tar.gz"
-        run([args.conda_pack, "-p", prefix, "-o", native, "--compress-level", "3"])
+        resources = Path(staging) / "reader-resources"
+        write_resources(resources, meta, reference)
+        sources = {Path(url.path).name: url for url in urls}
+        pack_runtime(args.conda_pack, prefix, native, resources, meta, sources)
         shutil.copyfile(ROOT / "launcher/incfinder-start", out / "incfinder-start")
         (out / "incfinder-start").chmod(0o755)
         shutil.copyfile(signer, out / "allowed_signers")
@@ -162,7 +211,8 @@ def build(args):
             "tag": TAG, "version": VERSION, "platform": "linux-x86_64", "commit": args.commit,
             "tree": git("rev-parse", "HEAD^{tree}"), "reference_sha256": REFERENCE_SHA,
             "linux_lock_sha256": sha(lock), "verified_runtime_dependencies": len(installed),
-            "installed_conda_sha256": packaged, "archive_review": inspect_runtime(native, set(own[0]["files"])),
+            "installed_conda_sha256": packaged, "installed_conda_source": {"asset": conda_name, "member": shipped},
+            "archive_review": inspect_runtime(native, set(own[0]["files"]), (bytes(prefix), bytes(ROOT))),
             "packages": sorted([{"name": d["name"], "version": d["version"], "build": d["build"]}
                                 for d in meta], key=lambda d: d["name"]),
         }

@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location(
     'release_builder', Path(__file__).resolve().parents[1] / 'packaging/build_release.py')
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
+RELEASE_VERSION = builder.VERSION
 
 
 class SourceReleaseTests(unittest.TestCase):
@@ -253,3 +254,10 @@ class SourceReleaseTests(unittest.TestCase):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
                 for name in ('README.md', 'README.zh-CN.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md'):
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
+
+    def test_conda_recipe_names_the_installer_build(self):
+        recipe = (builder.ROOT / 'packaging/conda/meta.yaml').read_text()
+        self.assertIn("  string: py_0\n", recipe)
+        self.assertIn("  number: 0\n", recipe)
+        install = (builder.ROOT / 'install.sh').read_text()
+        self.assertIn("dist/channel/noarch/incfinder-" + RELEASE_VERSION + "-py_0.conda", install)

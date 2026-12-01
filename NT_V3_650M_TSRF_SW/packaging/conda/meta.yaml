@@ -5,6 +5,7 @@ source:
   path: ../..
 build:
   number: 0
+  string: py_0
   include_recipe: false
   noarch: python
   script: "{{ PYTHON }} packaging/conda/build.py"

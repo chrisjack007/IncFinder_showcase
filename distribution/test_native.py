@@ -7,9 +7,10 @@ import subprocess
 import tempfile
 import tarfile
 import unittest
+from urllib.parse import urlsplit
 
 from sign_release import verify_files
-from build_native import ROOT, TAG, VERSION, inspect_runtime
+from build_native import ROOT, TAG, VERSION, inspect_runtime, public_record
 
 
 class NativeReleaseTests(unittest.TestCase):
@@ -46,6 +47,23 @@ class NativeReleaseTests(unittest.TestCase):
                 archive.addfile(tarfile.TarInfo("share/models/rf/stage2.joblib"))
             with self.assertRaisesRegex(ValueError, "model payload"):
                 inspect_runtime(path, set())
+            with tarfile.open(path, "w:gz") as archive:
+                archive.addfile(tarfile.TarInfo("etc/aau_token"))
+            with self.assertRaisesRegex(ValueError, "account or model payload"):
+                inspect_runtime(path, set())
+
+    def test_portable_conda_metadata_uses_public_lock(self):
+        source = "https://example.org/conda-forge/linux-64/example.conda"
+        record = {"name": "example", "fn": "example.conda", "sha256": "abc", "files": ["bin/example"],
+                  "link": {"source": "/private/cache"}, "requested_spec": "file:///private/install",
+                  "channel": "/private/channel", "url": "file:///private/example.conda"}
+        public = json.loads(public_record(record, {"example.conda": urlsplit(source + "#abc")}))
+        self.assertEqual(public["url"], source)
+        self.assertEqual(public["channel"], source.rsplit("/", 1)[0])
+        self.assertEqual(public["files"], ["bin/example"])
+        self.assertNotIn("/private/", json.dumps(public))
+        record["name"] = "incfinder"
+        self.assertNotIn("url", json.loads(public_record(record, {})))
 
     def test_frozen_reference_signature_is_still_verifiable(self):
         trust = ROOT / "launcher/trust"
