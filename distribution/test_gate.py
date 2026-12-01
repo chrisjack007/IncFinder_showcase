@@ -2,6 +2,9 @@
 
 import hashlib
 import io
+import os
+import shutil
+import subprocess
 from contextlib import redirect_stdout
 from pathlib import Path
 import tempfile
@@ -14,6 +17,37 @@ from pipeline import check_published_models
 
 
 class Gate(unittest.TestCase):
+    def test_active_conda_install_uses_only_the_bundled_channel(self):
+        bash = Path(shutil.which("git")).parents[1] / "bin/bash.exe" if os.name == "nt" else "bash"
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            package = work / "release kit"
+            channel = package / "dist/channel/noarch"
+            channel.mkdir(parents=True)
+            (channel / "repodata.json").write_text("{}", encoding="utf-8")
+            shutil.copyfile(ROOT / "NT_V3_650M_TSRF_SW/install.sh", package / "install.sh")
+            subprocess.run(
+                [str(bash), "-c", r'''set -eu
+export CONDA_PREFIX="$(pwd -P)/research environment"
+printf '%s\n' "$(pwd -P)" > working-directory
+conda() { printf '%s\n' "$@" > arguments; }
+incfinder() { test "$*" = version; }
+source "./release kit/install.sh"'''],
+                cwd=work,
+                check=True,
+            )
+            root = (work / "working-directory").read_text(encoding="utf-8").strip()
+            args = (work / "arguments").read_text(encoding="utf-8").splitlines()
+            local_channel = root + "/release kit/dist/channel"
+            self.assertEqual(args[0], "install")
+            self.assertCountEqual(args[1:-1], [
+                "--offline", "--override-channels", "--channel", local_channel,
+                "--prefix", root + "/research environment",
+            ])
+            self.assertEqual(args[args.index("--channel") + 1], local_channel)
+            self.assertEqual(args[args.index("--prefix") + 1], root + "/research environment")
+            self.assertEqual(args[-1], local_channel + "/noarch/incfinder-0.5.0rc2-py_0.conda")
+
     def test_frozen_identity(self):
         index = rf_index()
         self.assertEqual(len(index["parts"]), 23)
