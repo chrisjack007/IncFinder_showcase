@@ -1,31 +1,18 @@
 # IncFinder 0.5.0rc2
 
-This research preview returns Inc candidate labels, probabilities and a run summary per sequenced record. Extract the Windows ZIP on Windows or the Linux TAR.GZ on native Linux. Create a new environment before installing IncFinder.
+IncFinder reports candidate plasmid incompatibility labels for each input record. The recommended launcher is **v0.5.0rc2-dist.1**. The Linux CLI installer is **v0.5.0rc2-installer.2**. Both use engine **0.5.0rc2**.
 
-| Platform | Conda |
-|---|---|
-| Windows x86-64 | `conda create -n IncFinder_Test1 --file environments/win-64.lock` |
-| Linux x86-64 | `conda create -n IncFinder_Test1 --file environments/linux-64.lock` |
-| Docker (Linux x86-64) | `docker build -t incfinder-ntv3-tsrf:0.5.0rc2 .` |
+## Native Linux x86-64
 
-Run these commands from the extracted archive. Obtain official access to NTv3 and log into Hugging Face before downloading it. The public release delivers both RFs.
+- **Official launcher.** Run the launcher with `run` and the quoted path to your FASTA or FASTQ. Open the CSV and Excel paths it prints for that run, under `$HOME/IncFinder/results/v0.5.0rc2-dist.1/linux/`. [Launcher and personal files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#first-install)
+- **Active Conda environment.** Keep your compatible environment active. Bash receives its location from Conda as `$CONDA_PREFIX`. In the verified, extracted Linux package directory containing this README, run the following block. The executable should be in that environment’s `bin` directory. [Install, check the models and analyze your files](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)
 
 ```bash
-conda activate IncFinder_Test1
-conda install --offline ./dist/channel/noarch/incfinder-0.5.0rc2-py_0.conda
-incfinder version
-incfinder models install --model-dir ./models --download-rf --download-ntv3
-incfinder models verify --model-dir ./models
-incfinder predict examples/sample.fasta --model-dir ./models --allow-encoder-drift --output results/demo
-incfinder predict examples/sample.fastq --model-dir ./models --allow-encoder-drift --threshold-mode u05 --output results/demo-u05
-incfinder lineage results/demo --row 0
-```
-The Dockerfile creates the named Conda environment inside the image. Mount models and inputs read-only and write results to a separate directory. For the wheel, create a separate environment from the same platform lock, then run `python -m pip install --no-deps ./dist/wheels/incfinder_ntv3_tsrf-0.5.0rc2-py3-none-any.whl`.
-
-```bash
-bash docker/run.sh predict examples/sample.fasta -o results/container --model-dir ./models --allow-encoder-drift
+bash ./install.sh &&
+  test "$(command -v incfinder)" = "$CONDA_PREFIX/bin/incfinder" &&
+  command -v incfinder && incfinder version
 ```
 
-Training lengths were 200–10,000 bp. Stage-1 rejection yields NA for every stage-2 probability. Both modes detected 1/326 Inc18 positives, so a negative result cannot exclude Inc18.
+The package includes the official `examples/sample.fasta`. For your own file, pass its quoted path to `incfinder predict`. Supply a new directory with `--output`. Open `inc_results.csv` and `inc_predictions.xlsx` in that directory. The guide creates a separate run directory each time. On first model download, obtain access to the official NTv3 repositories and sign in with your own account. A verified model cache can be reused.
 
-[Model card](docs/MODEL_CARD.en.md) · [Research licence](LICENSE) · [Release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) · [Official checkpoint](https://huggingface.co/InstaDeepAI/NTv3_650M_pre/tree/5e6050bed864a5a8fb32481096bf555495316b31) · [Official implementation](https://huggingface.co/InstaDeepAI/ntv3_base_model/tree/27682ed2f537a4c4fcc356b6b8201e7dfceca602) · [Output tables](docs/output_policy.md)
+[Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/windows.en.md) · [Docker on Windows](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md) · [Docker on Linux](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md) · [Model card](docs/MODEL_CARD.en.md) · [Output tables](docs/output_policy.md) · [License](LICENSE)
