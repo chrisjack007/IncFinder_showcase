@@ -14,6 +14,10 @@ The offline Docker base-image TAR is 203,229,696 bytes. Its SHA-256 is `6a031e19
 
 [Launchers, signature and checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [Illustrated walkthrough](https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.en.html) · [Illustrated guide source](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [Manual review materials (Chinese)](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review)
 
+## v0.5.0rc2-installer.2
+
+This native Linux documentation patch updates both READMEs inside the download. The installer uses the active compatible Conda environment and engine `0.5.0rc2`. [Signed installer and checksums](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2) · [Current instructions](../guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)
+
 ## v0.5.0rc2-installer.1
 
 The native Linux active-Conda installer patch uses engine `0.5.0rc2`. [Signed installer](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.1) · [Current instructions](../guides/v0.5.0rc2-dist.1/linux.en.md#conda-install)

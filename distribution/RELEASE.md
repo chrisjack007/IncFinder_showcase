@@ -43,3 +43,7 @@ python3 -B distribution/acceptance.py gate --release-dir "$INCFINDER_DIST_OUTPUT
 上线后的五位首次使用者从公开首页独立跑官方示例并更换输入。观察记录按主动操作、授权、下载和首次求助分栏，四人独立完成为首轮体验目标。
 
 首页切换后运行 `python3 -B distribution/acceptance.py published-pages --home https://chrisjack007.github.io/IncFinder_showcase/` 核对公开首页和双语入口。
+
+## Publishing the platform guides
+
+Edit the eight language and platform sources under `docs/guides/v0.5.0rc2-dist.1/`. Install `Markdown==3.8` and run `python -B distribution/pages.py` to regenerate both root READMEs and the Pages homepage. From the accepted main checkout run the same command with `--stage-pages` and the gh-pages checkout directory. Repeat with `--check --stage-pages` and that directory to verify the deployed index, guides, samples, and history links.

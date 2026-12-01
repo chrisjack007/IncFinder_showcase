@@ -1,5 +1,7 @@
 # Windows 本机首次使用 IncFinder
 
+<!-- web-reader --> [在首页展开本教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#route-zh-CN-windows)
+
 [选择其他平台](README.zh-CN.md) · [English](windows.en.md)
 
 推荐安装版 **v0.5.0rc2-dist.1** 内置 **0.5.0rc2** 引擎，使用 CPU。你会先运行两条官方 FASTA 记录，再分析两条练习 FASTQ 记录，两次都能直接在终端看到各自的 CSV 和 Excel 工作表。

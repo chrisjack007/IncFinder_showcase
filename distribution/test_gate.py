@@ -48,6 +48,27 @@ source "./release kit/install.sh"'''],
             self.assertEqual(args[args.index("--prefix") + 1], root + "/research environment")
             self.assertEqual(args[-1], local_channel + "/noarch/incfinder-0.5.0rc2-py_0.conda")
 
+    def test_current_guides_on_each_homepage_and_pages_direct_paths(self):
+        import pages
+
+        for language in pages.LANGUAGES:
+            readme = ROOT / ("README.md" if language == "en" else "README.zh-CN.md")
+            homepage = readme.read_text(encoding="utf8")
+            for route, platform, title, standalone, source in pages.guide_sections(language):
+                self.assertIn("<summary>" + title + "</summary>", homepage)
+                self.assertIn(standalone, homepage)
+                rendered = pages.homepage_body(source, platform, language)
+                self.assertIn(rendered, homepage)
+                self.assertIn(pages.GUIDE_DIR + platform + "." + language + ".md", pages.pages_files())
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            pages.stage_pages(directory, check=False)
+            pages.stage_pages(directory, check=True)
+            old = directory / pages.GUIDE_DIR / "linux.zh-CN.md"
+            old.write_text("stale direct guide", encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "linux.zh-CN.md"):
+                pages.stage_pages(directory, check=True)
+
     def test_frozen_identity(self):
         index = rf_index()
         self.assertEqual(len(index["parts"]), 23)
