@@ -216,7 +216,7 @@ If a checksum fails, repeat that download. For HTTP 401 or 403 during model setu
 # IncFinder on native Linux x86-64
 
 
-[First run with the launcher](#guide-en-linux-first-install) · [Install the CLI in your active Conda environment](#guide-en-linux-conda-install) · [Analyze your files with the installed launcher](#guide-en-linux-single-file) · [Analyze your files with the installed Conda CLI](#guide-en-linux-cli-single-file) · [Batch analysis with the launcher](#guide-en-linux-batch-files) · [Other platforms](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.md) · [简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md)
+[First run with the launcher](#user-content-guide-en-linux-first-install) · [Install the CLI in your active Conda environment](#user-content-guide-en-linux-conda-install) · [Analyze your files with the installed launcher](#user-content-guide-en-linux-single-file) · [Analyze your files with the installed Conda CLI](#user-content-guide-en-linux-cli-single-file) · [Batch analysis with the launcher](#user-content-guide-en-linux-batch-files) · [Other platforms](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.md) · [简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md)
 
 The recommended distribution **v0.5.0rc2-dist.1** includes engine **0.5.0rc2**. Open Bash in any directory. Start at the section for your installation method and copy its Bash blocks in order. Terminal excerpts shorten variable paths with an ellipsis. Your terminal prints the full paths.
 
@@ -705,7 +705,7 @@ test_frag_000000002 Inc Unclassified
 
 Both formats must list `test_frag_000000001` followed by `test_frag_000000002`. You can also open the printed Excel path in a spreadsheet application.
 
-[Next time, start at the installed CLI section to analyze your files.](#guide-en-linux-cli-single-file)
+[Next time, start at the installed CLI section to analyze your files.](#user-content-guide-en-linux-cli-single-file)
 
 </details>
 
@@ -758,7 +758,7 @@ $ incfinder models verify
   …
 ```
 
-Proceed when the top-level `status` is `PASS`. If files are missing or verification fails, use the [model setup instructions](#guide-en-linux-conda-install) to check the location used by your installation.
+Proceed when the top-level `status` is `PASS`. If files are missing or verification fails, use the [model setup instructions](#user-content-guide-en-linux-conda-install) to check the location used by your installation.
 
 <a id="guide-en-linux-7-put-the-practice-fastq-in-your-inputs-directory"></a>
 

@@ -120,13 +120,17 @@ def guide_sections(lang):
         yield route, platform, title, url, source.strip()
 
 
-def homepage_body(source, platform, lang):
+def homepage_body(source, platform, lang, *, github_readme):
     prefix = f"guide-{lang}-{platform}-"
 
     def href(match):
         target = match[1]
         if target.startswith("#"):
-            return "](" + "#" + prefix + target[1:] + ")"
+            fragment = prefix + target[1:]
+            if github_readme:
+                # GitHub lowercases custom anchor IDs and prefixes them in the rendered README.
+                fragment = "user-content-" + fragment.lower()
+            return f"](#{fragment})"
         if urlsplit(target).scheme or target.startswith("//"):
             return match[0]
         absolute = urljoin(WEB + GUIDE_DIR, target)
@@ -143,7 +147,7 @@ def homepage_body(source, platform, lang):
 def contents_for(lang, *, html_renderer=None):
     result = []
     for route, platform, title, url, source in guide_sections(lang):
-        body = homepage_body(source, platform, lang)
+        body = homepage_body(source, platform, lang, github_readme=html_renderer is None)
         label = "单独打开本教程" if lang == "zh-CN" else "Open the standalone guide"
         element = f"route-{lang}-{route}"
         if html_renderer is None:
