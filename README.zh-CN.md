@@ -216,7 +216,7 @@ CSV 和工作表都应先显示 `read-z`，再显示 `read-a`，与练习文件�
 # 原生 Linux 首次使用 IncFinder
 
 
-[首次使用官方启动器](#guide-zh-CN-linux-first-install) · [在已激活的 Conda 环境中安装 CLI](#guide-zh-CN-linux-conda-install) · [已安装启动器，分析自己的文件](#guide-zh-CN-linux-single-file) · [已安装 Conda CLI，分析自己的文件](#guide-zh-CN-linux-cli-single-file) · [用启动器批量分析](#guide-zh-CN-linux-batch-files) · [其他平台](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [English](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md)
+[首次使用官方启动器](#user-content-guide-zh-cn-linux-first-install) · [在已激活的 Conda 环境中安装 CLI](#user-content-guide-zh-cn-linux-conda-install) · [已安装启动器，分析自己的文件](#user-content-guide-zh-cn-linux-single-file) · [已安装 Conda CLI，分析自己的文件](#user-content-guide-zh-cn-linux-cli-single-file) · [用启动器批量分析](#user-content-guide-zh-cn-linux-batch-files) · [其他平台](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [English](https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-dist.1/linux.en.md)
 
 推荐安装版 **v0.5.0rc2-dist.1** 内置 **0.5.0rc2** 引擎，使用 CPU。每章都可以从任意目录新开 Bash。按顺序复制本章的 Bash 代码块，每步成功后再继续。`text` 框是终端实录节选，其中的 `…` 省去了因账号和运行而变化的路径，实际终端会打印完整路径。
 
@@ -689,7 +689,7 @@ test_frag_000000002 Inc Unclassified
 
 两个文件都应依次出现 `test_frag_000000001` 和 `test_frag_000000002`。也可以用表格软件打开终端所示的完整 Excel 路径。
 
-[下次分析个人文件，直接从已安装 CLI 章节开始。](#guide-zh-CN-linux-cli-single-file)
+[下次分析个人文件，直接从已安装 CLI 章节开始。](#user-content-guide-zh-cn-linux-cli-single-file)
 
 </details>
 
@@ -742,7 +742,7 @@ $ incfinder models verify
   …
 ```
 
-看到顶层 `"status": "PASS"` 后再分析。若目录缺失或校验失败，回到[首次安装的模型准备步骤](#guide-zh-CN-linux-conda-install)核对自己安装时使用的目录。
+看到顶层 `"status": "PASS"` 后再分析。若目录缺失或校验失败，回到[首次安装的模型准备步骤](#user-content-guide-zh-cn-linux-conda-install)核对自己安装时使用的目录。
 
 <a id="guide-zh-CN-linux-7-准备个人输入目录和练习文件"></a>
 

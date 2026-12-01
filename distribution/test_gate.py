@@ -62,7 +62,7 @@ source "./release kit/install.sh"'''],
             for route, platform, title, standalone, source in pages.guide_sections(language):
                 self.assertIn("<summary>" + title + "</summary>", homepage)
                 self.assertIn(standalone, homepage)
-                rendered = pages.homepage_body(source, platform, language)
+                rendered = pages.homepage_body(source, platform, language, github_readme=True)
                 self.assertIn(rendered, homepage)
                 self.assertIn(pages.GUIDE_DIR + platform + "." + language + ".md", pages.pages_files())
         with tempfile.TemporaryDirectory() as directory:
@@ -85,6 +85,16 @@ source "./release kit/install.sh"'''],
                 for other in fragments:
                     self.assertEqual(row[4].count(f'<a id="{other}"></a>'), int(other == fragment))
             self.assertIn('<a id="batch-files"></a>', linux[1][4])
+            readme = "README.md" if language == "en" else "README.zh-CN.md"
+            github_home = (ROOT / readme).read_text(encoding="utf8")
+            pages_home = (ROOT / "index.html").read_text(encoding="utf8")
+            for _, platform, _, _, source in linux:
+                for label, fragment in re.findall(r"\[([^\]\n]+)\]\(#([^\s)]+)\)", source):
+                    with self.subTest(language=language, label=label):
+                        anchor = f"guide-{language}-{platform}-{fragment}"
+                        self.assertIn(f'<a id="{anchor}"></a>', github_home)
+                        self.assertIn(f"[{label}](#user-content-{anchor.lower()})", github_home)
+                        self.assertIn(f'<a href="#{anchor}">{label}</a>', pages_home)
 
     def test_historical_v2_files_have_separate_recovery_and_pages_urls(self):
         import csv
