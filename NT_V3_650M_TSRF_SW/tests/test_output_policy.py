@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -127,6 +128,62 @@ class OutputPolicyTests(unittest.TestCase):
                             else:
                                 self.assertEqual(row[field], '' if value is None else value)
                 workbook.close()
+
+    def test_synthetic_row_permutations_and_label_monotonicity(self):
+        random = np.random.default_rng(2204)
+        thresholds = random.integers(1, 4, 21) / 4
+        stage1 = np.array([0.5, 0.75, 0.25, 1.0, 0.0, 0.75, 0.5])
+        gate = np.array([True, True, False, True, False, True, True])
+        stage2 = random.integers(0, 5, (len(stage1), 21)) / 4
+        stage2[~gate] = np.nan
+        stage2[0] = thresholds
+        stage2[1] = 0.0
+        expected = np.array([[int(allowed and probability >= threshold)
+                              for probability, threshold in zip(row, thresholds)]
+                             for allowed, row in zip(gate, stage2)])
+        original = decide(stage1, stage2, thresholds)
+        np.testing.assert_array_equal(original['gate'], gate)
+        np.testing.assert_array_equal(original['labels'], expected)
+
+        for column in range(21):
+            with self.subTest(column=column):
+                stricter = thresholds.copy()
+                stricter[column] += 0.25
+                fewer = decide(stage1, stage2, stricter)['labels']
+                self.assertTrue(np.all(fewer[:, column] <= expected[:, column]))
+                self.assertEqual(fewer[0, column], 0)
+                np.testing.assert_array_equal(np.delete(fewer, column, axis=1),
+                                              np.delete(expected, column, axis=1))
+
+                stronger = stage2.copy()
+                stronger[1, column] = thresholds[column]
+                expected_more = expected.copy()
+                expected_more[1, column] = 1
+                np.testing.assert_array_equal(decide(stage1, stronger, thresholds)['labels'],
+                                              expected_more)
+
+        permutation = np.array([6, 2, 0, 4, 1, 5, 3])
+        moved = decide(stage1[permutation], stage2[permutation], thresholds)
+        for key, value in original.items():
+            with self.subTest(field=key):
+                np.testing.assert_array_equal(moved[key], value[permutation])
+
+        names = [f'label_{column:02d}' for column in range(21)]
+        records = [SimpleNamespace(header=f'synthetic-{row}', sequence='.' * (row + 1))
+                   for row in permutation]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            write_tables(records, stage1[permutation], stage2[permutation], moved, names, output, 'ct')
+            with (output / 'inc_results.csv').open(encoding='utf-8-sig', newline='') as handle:
+                observed = [(int(row['row_index']), row['Header'], row['Result'])
+                            for row in csv.DictReader(handle)]
+        expected_rows = [
+            (index, f'synthetic-{row}',
+             ';'.join(name for name, called in zip(names, expected[row]) if called)
+             or 'Inc Unclassified')
+            for index, row in enumerate(permutation)
+        ]
+        self.assertEqual(observed, expected_rows)
 
     def test_writer_rejects_record_count_mismatch(self):
         with tempfile.TemporaryDirectory() as directory, self.assertRaises(ValueError):

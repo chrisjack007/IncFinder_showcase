@@ -1,8 +1,9 @@
 name: Native Linux distribution
 on:
   push:
-    branches-ignore: [gh-pages]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -19,8 +20,12 @@ jobs:
         run: |
           bash -n launcher/incfinder-start
           bash launcher/incfinder-start --help
-      - name: Check the distribution
-        run: python3 -B -m unittest discover -s distribution -p 'test_*.py'
+      - name: Check the distribution once and record test evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/distribution-evidence"
+          set -o pipefail
+          python3 -B distribution/incfinder_test.py suite distribution \
+            --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/distribution-evidence" 2>&1 | tee "$RUNNER_TEMP/distribution-evidence/suite.log"
       - name: Verify both generated guides and their Pages files
         run: |
           python3 -m venv "$RUNNER_TEMP/guide-tools"
@@ -30,19 +35,77 @@ jobs:
           stage=$(mktemp -d)
           python3 -B distribution/pages.py --stage-pages "$stage"
           python3 -B distribution/pages.py --check --stage-pages "$stage"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: linux-evidence-distribution-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/distribution-evidence/
+          if-no-files-found: error
+          retention-days: 14
 
   engine-tests:
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: NT_V3_650M_TSRF_SW
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Create the Linux test environment
         run: |
-          "$CONDA/bin/conda" env create --prefix "$RUNNER_TEMP/incfinder-tests" --file environments/ci-tests.yml
-      - name: Test the public API, model checks and exports
+          "$CONDA/bin/conda" env create --prefix "$RUNNER_TEMP/incfinder-tests" \
+            --file NT_V3_650M_TSRF_SW/environments/ci-tests.yml
+      - name: Test the public API, model checks and exports once
         run: |
-          "$RUNNER_TEMP/incfinder-tests/bin/python" -B -m unittest discover -s tests -p 'test_*.py'
+          mkdir -p "$RUNNER_TEMP/engine-evidence"
+          set -o pipefail
+          "$RUNNER_TEMP/incfinder-tests/bin/python" -B distribution/incfinder_test.py suite engine \
+            --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/engine-evidence" 2>&1 | tee "$RUNNER_TEMP/engine-evidence/suite.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: linux-evidence-engine-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/engine-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  premerge:
+    name: IncFinder_Test Linux premerge
+    needs: [linux, engine-tests]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        id: distribution_evidence
+        continue-on-error: true
+        with:
+          name: linux-evidence-distribution-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux-evidence/linux-evidence-distribution-${{ github.run_attempt }}
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        id: engine_evidence
+        continue-on-error: true
+        with:
+          name: linux-evidence-engine-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux-evidence/linux-evidence-engine-${{ github.run_attempt }}
+          digest-mismatch: error
+      - name: Evaluate current Linux evidence
+        env:
+          DISTRIBUTION_TRANSPORT: ${{ steps.distribution_evidence.outcome }}
+          ENGINE_TRANSPORT: ${{ steps.engine_evidence.outcome }}
+          DISTRIBUTION_RESULT: ${{ needs.linux.result }}
+          ENGINE_RESULT: ${{ needs.engine-tests.result }}
+        run: |
+          python3 -B distribution/incfinder_test.py assess \
+            --sha "$GITHUB_SHA" --evidence "$RUNNER_TEMP/linux-evidence" \
+            --distribution "$DISTRIBUTION_RESULT" --engine "$ENGINE_RESULT" \
+            --distribution-transport "$DISTRIBUTION_TRANSPORT" --engine-transport "$ENGINE_TRANSPORT" \
+            --output "$RUNNER_TEMP/linux-assessment"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: linux-assessment-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux-assessment/
+          if-no-files-found: error
+          retention-days: 14

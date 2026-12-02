@@ -1,0 +1,165 @@
+[
+  {
+    "id": "LINUX-SIGNED",
+    "weight": 8,
+    "suite": "distribution",
+    "scope": "Linux PR",
+    "input": "Synthetic archive manifest and committed signed frozen reference",
+    "expected": "Verified members match their independent SHA-256 sums and modified members are rejected",
+    "cases": [
+      "test_native.NativeReleaseTests.test_signed_manifest_members_and_changed_attachment",
+      "test_native.NativeReleaseTests.test_frozen_reference_signature_is_still_verifiable"
+    ]
+  },
+  {
+    "id": "LINUX-RUNTIME-CONTENTS",
+    "weight": 7,
+    "suite": "distribution",
+    "scope": "Linux PR",
+    "input": "Synthetic runtime archive and committed public Linux dependency lock",
+    "expected": "Model payload, missing guides and local transaction history fail, and portable Conda metadata binds to public sources",
+    "cases": [
+      "test_native.NativeReleaseTests.test_runtime_rejects_missing_guide_and_runtime_model_payload",
+      "test_native.NativeReleaseTests.test_runtime_rejects_host_conda_transaction_file",
+      "test_native.NativeReleaseTests.test_portable_conda_metadata_uses_public_lock"
+    ]
+  },
+  {
+    "id": "LINUX-LAUNCHER",
+    "weight": 7,
+    "suite": "distribution",
+    "scope": "Linux PR",
+    "input": "Cold relocated launcher and temporary empty offline cache",
+    "expected": "Launcher resolves the physical model catalog and reports a missing cache before prediction",
+    "cases": [
+      "test_native.NativeReleaseTests.test_cold_launcher_reads_model_catalog_through_physical_runtime",
+      "test_native.NativeReleaseTests.test_launcher_first_use_and_empty_offline_cache"
+    ]
+  },
+  {
+    "id": "LINUX-FROZEN-INPUT",
+    "weight": 8,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "tests/fixtures/expected_output_rc2.json and its registered public files",
+    "expected": "Recorded fixture digests and byte counts agree",
+    "cases": [
+      "test_output_policy.OutputPolicyTests.test_reference_identities_are_unchanged"
+    ]
+  },
+  {
+    "id": "LINUX-DECISION",
+    "weight": 12,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Frozen public probability arrays and independent ct/u05 label expectations",
+    "expected": "All 21 ordered columns, gate, internal classification and external status match the locked reference",
+    "cases": [
+      "test_output_policy.OutputPolicyTests.test_both_threshold_modes_match_independent_reference",
+      "test_output_policy.OutputPolicyTests.test_external_union_is_disjoint_and_exhaustive",
+      "test_output_policy.OutputPolicyTests.test_rejected_rows_remain_zero_even_with_synthetic_zero_threshold"
+    ]
+  },
+  {
+    "id": "LINUX-DECISION-PROPERTY",
+    "weight": 7,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Deterministic synthetic probability vectors and synchronized input permutations",
+    "expected": "Ordered outputs match an independent scalar rule and a single threshold or probability change cannot alter other labels",
+    "cases": [
+      "test_output_policy.OutputPolicyTests.test_synthetic_row_permutations_and_label_monotonicity"
+    ]
+  },
+  {
+    "id": "LINUX-EXPORT",
+    "weight": 8,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Public 11-row frozen input with reference decisions and a malformed row-count case",
+    "expected": "CSV and XLSX agree in columns, ordered row identity, values and missing fields and mismatched rows fail",
+    "cases": [
+      "test_output_policy.OutputPolicyTests.test_csv_xlsx_and_public_fields_match_the_reference",
+      "test_output_policy.OutputPolicyTests.test_writer_rejects_record_count_mismatch",
+      "test_output_policy.OutputPolicyTests.test_invalid_probabilities_and_missing_rows_fail"
+    ]
+  },
+  {
+    "id": "LINUX-FEATURE-IDENTITY",
+    "weight": 9,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Frozen feature files with row swaps, wrong contract or corrupted values",
+    "expected": "Features bind to named, ordered records and reject wrong identity, tampering and nonfinite values",
+    "cases": [
+      "test_contract.FeatureTests.test_row_permutation_rejected",
+      "test_contract.FeatureTests.test_feature_tamper_rejected",
+      "test_contract.FeatureTests.test_nan_rejected_even_with_matching_file_hash"
+    ]
+  },
+  {
+    "id": "LINUX-EVENTS",
+    "weight": 9,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Temporary run histories with interleaving, duplicate submissions and failing projections",
+    "expected": "Independent event histories agree with replay, duplicates do not repeat effects and projection failure rolls back",
+    "cases": [
+      "test_run_events.RunEventTests.test_interleaved_runs_match_independent_event_history",
+      "test_run_events.RunEventTests.test_idempotent_resubmission_returns_the_original_event",
+      "test_run_events.RunEventTests.test_projection_write_failure_rolls_back_the_insert"
+    ]
+  },
+  {
+    "id": "LINUX-CHECKPOINT",
+    "weight": 7,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Deterministic feature blocks and child termination at transaction boundaries",
+    "expected": "Only registered verified blocks can resume and assembled rows have complete, original-order identities",
+    "cases": [
+      "test_checkpoints.CheckpointTests.test_killed_after_atomic_rename_before_registration",
+      "test_checkpoints.CheckpointTests.test_killed_after_transaction_commit",
+      "test_checkpoints.CheckpointTests.test_assembly_rejects_missing_and_duplicate_rows_and_modified_block"
+    ]
+  },
+  {
+    "id": "LINUX-API",
+    "weight": 9,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Public predict parameters and invalid paths with a failing worker",
+    "expected": "Exposed signature agrees with type hints, invalid calls preserve cwd and no failed job publishes final output",
+    "cases": [
+      "test_interfaces.InterfaceTests.test_public_prediction_signature_and_type_hints_agree",
+      "test_interfaces.InterfaceTests.test_linux_example_uses_new_results_and_preserves_argument_paths",
+      "test_interfaces.InterfaceTests.test_api_validation_raises_without_changing_cwd",
+      "test_interfaces.InterfaceTests.test_failed_worker_does_not_publish_result"
+    ]
+  },
+  {
+    "id": "LINUX-RESOURCES",
+    "weight": 6,
+    "suite": "engine",
+    "scope": "Linux PR",
+    "input": "Synthetic low-space and dry-run fixtures plus fixed chunk simulation",
+    "expected": "Capacity rejection precedes expensive validation, dry run allocates nothing and chunked arrays remain equivalent",
+    "cases": [
+      "test_resource_plan.ResourceTests.test_low_space_detected_in_actual_and_dry_paths_before_expensive_validation",
+      "test_resource_plan.ResourceTests.test_dry_run_does_not_allocate_files_or_workers",
+      "test_resource_plan.StreamingTests.test_chunked_scientific_arrays_and_csv_match_on_both_thresholds"
+    ]
+  },
+  {
+    "id": "LINUX-RECEIPTS",
+    "weight": 3,
+    "suite": "distribution",
+    "scope": "Linux PR",
+    "input": "In-memory complete, failed, stale, missing and skipped unittest evidence",
+    "expected": "Only current complete evidence yields PASS, known mismatches fail and missing evidence leaves the score N/A",
+    "cases": [
+      "test_incfinder_gate.GateTests.test_wrong_output_and_omitted_or_skipped_cases",
+      "test_incfinder_gate.GateTests.test_missing_or_stale_receipt_fails_closed"
+    ]
+  }
+]

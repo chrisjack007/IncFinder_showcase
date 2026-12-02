@@ -1,10 +1,11 @@
 """Test persistence, replay, and real process termination at run boundaries."""
-from contextlib import closing, redirect_stderr
+from contextlib import ExitStack, closing, redirect_stderr
 from datetime import datetime
 import io
 import json
 import os
 from pathlib import Path
+from random import Random
 import sqlite3
 import subprocess
 import sys
@@ -124,6 +125,82 @@ class RunEventTests(unittest.TestCase):
         self.assertEqual(state['status'], 'succeeded')
         self.assertEqual(self.projection(run.run_id), (len(events), state))
         self.assertEqual(read_json(run.path), state)
+
+    def test_interleaved_runs_match_independent_event_history(self):
+        preflight = ('paths', 'arguments', 'parent', 'output_contract', 'feature_paths', 'input',
+                     'environment', 'model_location', 'package', 'scientific_contract', 'features',
+                     'input_policy', 'output_reservation', 'assets')
+        execution = ('staging', 'embedding', 'classification', 'prediction_contract',
+                     'report', 'result_validation')
+        plans = [
+            (preflight[:6], ValueError('synthetic preflight failure'), 'preflight_failed'),
+            (preflight + execution[:3], RuntimeError('synthetic worker failure'), 'execution_failed'),
+            (preflight + execution, KeyboardInterrupt(), 'cancelled'),
+        ]
+        expected = [[('run_created', 'run.created')] for _ in plans]
+        next_steps = [0] * len(plans)
+        statuses = ['running'] * len(plans)
+        stages = ['arguments'] * len(plans)
+        random = Random(2204)
+
+        def assert_histories():
+            for index, run in enumerate(runs):
+                actual = load_run_events(run.run_id)
+                self.assertEqual([(item['event_type'], item['event_key']) for item in actual],
+                                 expected[index])
+                self.assertEqual([item['sequence'] for item in actual], list(range(1, len(actual) + 1)))
+                self.assertEqual({(item['run_id'], item['attempt_id']) for item in actual},
+                                 {(run.run_id, run.attempt_id)})
+                state = load_run_record(run.run_id)
+                self.assertEqual((state['status'], state['stage']), (statuses[index], stages[index]))
+
+        with ExitStack() as stack:
+            runs = [stack.enter_context(run_record.RunRecord('api')) for _ in plans]
+            self.assertEqual(len({run.attempt_id for run in runs}), len(plans))
+            assert_histories()
+            while any(status == 'running' for status in statuses):
+                number = random.choice([i for i, status in enumerate(statuses) if status == 'running'])
+                run = runs[number]
+                plan, failure, terminal = plans[number]
+                step = next_steps[number]
+                with self.subTest(run=number, step=step):
+                    if step < len(plan):
+                        stage = plan[step]
+                        run.enter_stage(stage)
+                        expected[number].append(('stage_entered', 'stage:' + stage))
+                        stages[number] = stage
+                    else:
+                        run.fail(failure)
+                        expected[number].append((terminal, 'run.terminal'))
+                        statuses[number] = terminal
+                    next_steps[number] += 1
+                    journal = self.journal(run.run_id)
+                    current = load_run_events(run.run_id)[-1]
+                    repeated, _ = journal.append(run.attempt_id, current['event_type'],
+                                                 current['event_key'], current['payload'])
+                    self.assertEqual(repeated, current)
+                    with self.assertRaisesRegex(ValueError, 'Conflicting payload'):
+                        journal.append(run.attempt_id, current['event_type'], current['event_key'],
+                                       {**current['payload'], 'details': {}})
+                    with self.assertRaisesRegex(ValueError, 'transition'):
+                        other_attempt = runs[(number + 1) % len(runs)].attempt_id
+                        journal.append(other_attempt, 'stage_entered', 'synthetic.foreign_attempt',
+                                       {'stage': 'input', 'details': {}})
+                    with self.assertRaisesRegex(ValueError, 'advance in order|transition'):
+                        journal.append(run.attempt_id, 'stage_entered', 'synthetic.backwards',
+                                       {'stage': 'paths', 'details': {}})
+                    assert_histories()
+
+        for run in runs:
+            with self.subTest(status=load_run_record(run.run_id)['status']):
+                state = load_run_record(run.run_id)
+                write_json(run.path, {'status': 'succeeded'})
+                with closing(sqlite3.connect(self.journal(run.run_id).path)) as db, db:
+                    db.execute('UPDATE projection SET state = ?', ('{"status":"succeeded"}',))
+                self.assertEqual(rebuild_run_state(run.run_id), state)
+                self.assertEqual(read_json(run.path), state)
+                self.assertEqual(self.projection(run.run_id), (len(load_run_events(run.run_id)), state))
+        assert_histories()
 
     def test_idempotent_resubmission_returns_the_original_event(self):
         with run_record.RunRecord('api') as run:
