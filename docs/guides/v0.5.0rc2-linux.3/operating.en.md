@@ -43,7 +43,7 @@ On a shared Ubuntu 22.04.5 x86-64 CPU host, we ran each input twice with four en
 | 0.5.0rc2.post4 | 1 × 200 bp | 0/1 | 108.84–118.90 | 3.697–3.714 | 1.68–1.84 |
 | 0.5.0rc2.post4 | 889 bp and 901 bp | 1/2 | 147.48–149.88 | 45.50–45.75 | 11.94–12.14 |
 
-The short input was the first 200 bp of the first official FASTA record. The two-record input was the complete official FASTA. The sampled peak in the dedicated temporary directory was 67,584 bytes for all six runs. RSS sums processes at approximately 0.4-second intervals, with 1 GB equal to 10⁹ bytes. Shared pages can appear in more than one process. These observations do not establish a minimum RAM requirement or a cold-start time.
+The short input was the first 200 bp of the first official FASTA record. The two-record input was the complete official FASTA. The sampled peak in the dedicated temporary directory was 67,584 bytes for all six runs. RSS sums processes at approximately 0.4-second intervals, with 1 GB equal to 10⁹ bytes. Shared pages can appear in more than one process. These observations do not establish a minimum RAM requirement or a cold-start time. See the [release notes](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.3) for the additional measurements on the official two-record input.
 
 ## Input contract
 

@@ -1,7 +1,11 @@
 """Exercise release-specific tutorial markup, current CLI options and scientific prerequisites."""
 
+import hashlib
+import json
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from guide_reference import ENGINE, cli_reference, tutorial_steps
@@ -42,7 +46,6 @@ class WorkflowGuideTests(unittest.TestCase):
     def test_research_workflow_separates_state_queries_replay_and_archive_models(self):
         research = (ROOT / GUIDES / "research.md").read_text(encoding="utf-8")
         steps = tutorial_steps(research, TAG)
-        self.assertIn("artifact_manifest.sha256", steps["predict"][2])
         self.assertIn("--dry-run", steps["replay-plan"][2])
         self.assertNotIn("--dry-run", steps["replay"][2])
         self.assertIn("incfinder compare", steps["compare"][2])
@@ -53,3 +56,22 @@ class WorkflowGuideTests(unittest.TestCase):
             self.assertIn(token, steps["query"][2])
         for token in ("rebuild_run_state", "reconcile_run"):
             self.assertNotIn(token, steps["query"][2])
+
+    def test_research_receipt_contains_only_the_manifest_digest(self):
+        research = (ROOT / GUIDES / "research.md").read_text(encoding="utf-8")
+        block = tutorial_steps(research, TAG)["predict"][2]
+        receipt_code = block.split("<<'PY'\n", 1)[1].split("\nPY", 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            study = Path(tmp)
+            output = study / "source"
+            output.mkdir()
+            (output / "run_summary.json").write_text('{"run_id":"fixture"}', encoding="utf-8")
+            manifest = b'{"artifacts":[]}\n'
+            digest = hashlib.sha256(manifest).hexdigest()
+            (output / "artifact_manifest.json").write_bytes(manifest)
+            (output / "artifact_manifest.sha256").write_text(
+                f"{digest}  artifact_manifest.json\n", encoding="ascii")
+            subprocess.run([sys.executable, "-B", "-", str(study)], input=receipt_code,
+                           text=True, capture_output=True, check=True)
+            receipt = json.loads((study / "source-receipt.json").read_bytes())
+            self.assertEqual(receipt["manifest_sha256"], digest)

@@ -33,14 +33,14 @@ incfinder predict "$input" \
   --device cpu \
   --allow-encoder-drift
 python - "$study" <<'PY'
-import json, sys
+import hashlib, json, sys
 from pathlib import Path
 
 study = Path(sys.argv[1])
 output = study / "source"
 summary = json.loads((output / "run_summary.json").read_bytes())
 receipt = {"run_id": summary["run_id"], "output": str(output),
-           "manifest_sha256": (output / "artifact_manifest.sha256").read_text().strip()}
+           "manifest_sha256": hashlib.sha256((output / "artifact_manifest.json").read_bytes()).hexdigest()}
 with (study / "source-receipt.json").open("x", encoding="utf-8") as stream:
     json.dump(receipt, stream, indent=2)
 print(json.dumps(receipt, indent=2))
