@@ -1,6 +1,6 @@
 # 历史版本与复现
 
-[English](README.md) · [当前平台教程](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=start#platform-guides)
+[English](README.md) · [当前版本](../../README.zh-CN.md)
 
 <a id="v2-0-4-0"></a>
 
@@ -12,7 +12,7 @@
 
 本组图文记录 V2 / 0.4.0 的逐序列分型。可按语言打开交互页面，或下载当时的架构图。
 
-[交互架构](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=architecture) · [软件说明](https://chrisjack007.github.io/IncFinder_showcase/?lang=zh-CN&view=explainer) · [PNG](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.png) · [SVG](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.svg) · [8 个文件的原始字节、SHA-256 和恢复地址](v2-0.4.0.tsv)
+[交互架构](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.html) · [软件说明](https://chrisjack007.github.io/IncFinder_showcase/explainer.zh-CN.html) · [PNG](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.png) · [SVG](https://chrisjack007.github.io/IncFinder_showcase/architecture.zh-CN.svg) · [8 个文件的原始字节、SHA-256 和恢复地址](v2-0.4.0.tsv)
 
 ## v0.5.0rc2
 
@@ -24,17 +24,19 @@ Docker 离线基础镜像归档为 203,229,696 字节，SHA-256 为 `6a031e19bf0
 
 ## v0.5.0rc2-dist.1
 
+[按平台安装 v0.5.0rc2-dist.1](v0.5.0rc2-dist.1/README.zh-CN.md)
+
 [启动器、签名与校验单](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) · [v0.5.0rc2-dist.1 历史图文指南](https://github.com/chrisjack007/IncFinder_showcase/blob/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots/guide.zh-CN.md) · [图文源文件](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/screenshots) · [单人复核资料](https://github.com/chrisjack007/IncFinder_showcase/tree/464cdfa1824345e441b9709f68e61c7a564199b4/docs/guides/v0.5.0rc2-dist.1/manual-review) · [收拢前的分平台正文](https://github.com/chrisjack007/IncFinder_showcase/tree/c1c400fa455596fb23ea9552b98949e47033e947/docs/guides/v0.5.0rc2-dist.1)
 
 [含旧平台说明的原始 Release 正文](v0.5.0rc2-dist.1/release-body-2e87436cb7b3.txt) · SHA-256 `2e87436cb7b37ee69f1d96195c4e7727c1ed8bfbb2cf05e700fa7cff65621c39`
 
 ## v0.5.0rc2-installer.2
 
-原生 Linux 文档补丁更新了解压包内的中英文使用说明。安装到当前已激活的兼容 Conda 环境；引擎为 `0.5.0rc2`。 [签名与安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2) · [当前教程](../guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install)
+原生 Linux 文档补丁更新了解压包内的中英文使用说明。安装到当前已激活的兼容 Conda 环境；引擎为 `0.5.0rc2`。 [签名与安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2) · [该版安装教程](https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.zh-CN.html#extended--conda-install)
 
 ## v0.5.0rc2-installer.1
 
-原生 Linux 的现有 Conda 环境安装补丁使用引擎 `0.5.0rc2`。 [签名安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.1) · [当前使用说明](../guides/v0.5.0rc2-dist.1/linux.zh-CN.md#conda-install)
+原生 Linux 的现有 Conda 环境安装补丁使用引擎 `0.5.0rc2`。 [签名安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.1) · [含原版安装说明的 installer.1 压缩包](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-installer.1/incfinder-0.5.0rc2-installer.1-linux-64.tar.gz)
 
 ## 便携版、早期启动器与科研复现
 
