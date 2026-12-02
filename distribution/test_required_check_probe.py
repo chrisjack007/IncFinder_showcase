@@ -7,7 +7,7 @@ import unittest
 class RequiredCheckProbeTests(unittest.TestCase):
     def test_required_job_name(self):
         workflow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "distribution.yml"
-        expected = "name: Intentional failure to prove the main required check"
+        expected = "name: IncFinder_Test Linux premerge"
         lines = workflow.read_text(encoding="utf-8").splitlines()
         self.assertIn(expected, [line.strip() for line in lines],
-                      "Intentional assertion failure in the isolated ruleset proof")
+                      "The Linux workflow must expose its configured required check")
