@@ -18,7 +18,7 @@ class InstallationTests(unittest.TestCase):
             home = Path(temp)
             binaries = home / "bin"
             binaries.mkdir()
-            commands = "uname getconf dirname awk realpath mktemp mkdir flock sha256sum tar gzip ssh-keygen ln mv rm curl"
+            commands = "uname getconf dirname stat awk realpath mktemp mkdir flock sha256sum tar gzip ssh-keygen ln mv rm curl"
             for command in commands.split():
                 (binaries / command).symlink_to(shutil.which(command))
             disk = binaries / "df"
@@ -49,6 +49,38 @@ class InstallationTests(unittest.TestCase):
             disk.write_text("#!/bin/sh\necho /disk 100000000 0 99999999 0% /\n")
             env["INCFINDER_RESULTS_DIR"] = "/sys/incfinder-preflight/results"
             self.assertIn("not writable", check().stderr)
+            env["INCFINDER_RESULTS_DIR"] = str(home / "results")
+
+            models = home / "models"
+            models.mkdir()
+            disk.write_text("#!/bin/sh\necho /disk 100000000 41000000 59000000 41% /\n")
+            shared = check()
+            self.assertNotEqual(shared.returncode, 0)
+            self.assertIn("61739478 KiB", shared.stderr)
+
+            # Simulate a separate device for the existing model destination.
+            stat = binaries / "stat"
+            stat.unlink()
+            stat.write_text('#!/bin/sh\nfor path do :; done\n'
+                            'if [ "$path" = "$INCFINDER_MODEL_DIR" ]; then echo 2; else echo 1; fi\n')
+            stat.chmod(0o755)
+            self.assertEqual(check().returncode, 0)
+            stat.unlink()
+            stat.symlink_to(shutil.which("stat"))
+
+            # Reusing either component must release its own share of the budget.
+            release = json.loads((ROOT / "distribution/native_release.json").read_bytes())
+            marker = home / "incfinder" / release["tag"] / "current/.incfinder-installed"
+            marker.parent.mkdir(parents=True)
+            marker.write_text(release["engine_version"] + "\n")
+            self.assertEqual(check().returncode, 0)
+            marker.unlink()
+            for name in ("rf/stage1.joblib", "rf/stage2.joblib", "ntv3/model.safetensors"):
+                model_file = models / name
+                model_file.parent.mkdir(exist_ok=True)
+                model_file.write_bytes(b"present")
+            disk.write_text("#!/bin/sh\necho /disk 100000000 96000000 4000000 96% /\n")
+            self.assertEqual(check().returncode, 0)
 
     def test_batch_paths_failures_and_duplicate_submission(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -2,11 +2,13 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from guide_reference import ENGINE, cli_reference, tutorial_steps
 from pages import GUIDES, LANGUAGES, ROOT, TAG, guide
@@ -75,3 +77,53 @@ class WorkflowGuideTests(unittest.TestCase):
                            text=True, capture_output=True, check=True)
             receipt = json.loads((study / "source-receipt.json").read_bytes())
             self.assertEqual(receipt["manifest_sha256"], digest)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux run journals require flock")
+    def test_query_prints_only_verified_published_results_and_never_writes(self):
+        from ntv3_tsrf.run_record import RunRecord
+
+        script = tutorial_steps((ROOT / GUIDES / "research.md").read_text(encoding="utf-8"), TAG)["query"][2]
+        code = script.split("<<'PY'\n", 1)[1].split("\nPY", 1)[0]
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ, INCFINDER_RUN_DIR=str(folder / "journal")))
+        output = folder / "publication outside study"
+        output.mkdir()
+        with RunRecord("api") as run:
+            def query(check=True):
+                journal_files = (run.path, run.path.parent / "run.sqlite3")
+                before = [p.read_bytes() for p in journal_files]
+                result = subprocess.run([sys.executable, "-B", "-", run.run_id], cwd=ENGINE, input=code,
+                                        text=True, capture_output=True, check=check)
+                self.assertEqual(before, [p.read_bytes() for p in journal_files])
+                return result
+
+            live = json.loads(query().stdout)
+            self.assertEqual((live["publication_status"], live["available_outputs"]), ("no_verified_publication", []))
+            run.data["parameters"] = {"output": {"value": str(output), "source": "explicit"}}
+            for stage in ("paths", "assets", "staging", "prediction_contract"):
+                run.enter_stage(stage)
+            hashes = {}
+            for name in ("inc_results.csv", "probabilities.npz"):
+                data = name.encode()
+                (output / name).write_bytes(data)
+                hashes[name] = hashlib.sha256(data).hexdigest()
+            summary = output / "run_summary.json"
+            summary.write_text(json.dumps({"run_id": run.run_id, "outputs": hashes, "delivery": {
+                "requested_formats": ["csv", "npz", "xlsx"], "produced_formats": ["csv", "npz"],
+                "report_status": "interrupted"}}), encoding="utf-8")
+            digest = hashlib.sha256(b"{}").hexdigest()
+            (output / "artifact_manifest.json").write_bytes(b"{}")
+            (output / "artifact_manifest.sha256").write_text(f"{digest}  artifact_manifest.json\n", encoding="ascii")
+            run.seal_computation(output, digest)
+            run.enter_stage("result_validation")
+            run.prepare_publication(summary, artifact_manifest_sha256=digest, report_status="interrupted")
+            self.assertEqual(json.loads(query().stdout)["publication_status"], "no_verified_publication")
+            run.succeed()
+            partial = json.loads(query().stdout)
+            self.assertEqual(partial["status"], "interrupted")
+            self.assertEqual(partial["missing_formats"], ["xlsx"])
+            self.assertEqual(partial["available_outputs"], [str(output / name) for name in hashes])
+            (output / "inc_results.csv").write_bytes(b"changed")
+            self.assertIn("Published output SHA-256 mismatch", query(check=False).stderr)
+            summary.write_text("{}", encoding="utf-8")
+            self.assertIn("Published run summary SHA-256 mismatch", query(check=False).stderr)

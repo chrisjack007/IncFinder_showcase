@@ -129,21 +129,52 @@ Archive creation copies the source input and any external feature files when req
 
 ## Read a Run and recover after interruption / 查询状态与中断恢复
 
-<!-- step:query needs:lineage expect:recorded state and event types -->
+<!-- step:query needs:lineage expect:recorded state, verified output paths and event types -->
 
 ```bash
 python - "$run_id" <<'PY'
-import json, sys
+import hashlib, json, sys
+from pathlib import Path
 from incfinder import load_run_events, load_run_record
 
 state = load_run_record(sys.argv[1])
-print(json.dumps({"run_id": state["run_id"], "status": state["status"],
-                  "publication": state.get("publication")}, indent=2))
-for event in load_run_events(sys.argv[1]):
-    print(event["event_type"])
+view = {"run_id": state["run_id"], "status": state["status"], "stage": state["stage"],
+        "events": [event["event_type"] for event in load_run_events(sys.argv[1])],
+        "publication_status": "no_verified_publication", "available_outputs": []}
+publication = state.get("publication") or {}
+published = {"succeeded", "publication_completed", "publication_recovered"}.intersection(view["events"])
+if state["status"] != "running" and published and publication.get("summary_sha256"):
+    output = Path(state["parameters"]["output"]["value"])
+    if not output.is_absolute() or output.resolve() != output:
+        raise SystemExit("Recorded output location is unavailable or contains a link")
+    summary_path = output / "run_summary.json"
+    if summary_path.is_symlink():
+        raise SystemExit("Linked run summary")
+    raw = summary_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != publication["summary_sha256"]:
+        raise SystemExit("Published run summary SHA-256 mismatch")
+    summary = json.loads(raw)
+    if summary["run_id"] != state["run_id"]:
+        raise SystemExit("Published run ID mismatch")
+    view["publication_status"] = "verified"
+    delivery = summary.get("delivery")
+    if delivery:
+        view.update(report_status=delivery["report_status"],
+                    missing_formats=sorted(set(delivery["requested_formats"]) - set(delivery["produced_formats"])))
+    for name, digest in summary["outputs"].items():
+        if Path(name).suffix not in {".csv", ".npz", ".xlsx", ".tsv"}:
+            continue
+        path = output / name
+        if Path(name).name != name or path.is_symlink() or not path.is_file():
+            raise SystemExit(f"Missing or invalid published output: {name}")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                raise SystemExit(f"Published output SHA-256 mismatch: {name}")
+        view["available_outputs"].append(str(path))
+print(json.dumps(view, indent=2))
 PY
 ```
 
-This query reads the event-derived state. After a writer exits, `rebuild_run_state(run_id)` can rebuild the SQLite projection and `run.json` from committed events. `reconcile_run(run_id)` can recover verified sealed computation or publication and record the terminal state. Both operations may write state. A new model run is created only by a prediction or replay. For a partially delivered report, check `delivery.produced_formats` in the published summary.
+This read-only query lists verified result files at the output path recorded by the Run. A running or unpublished Run shows `no_verified_publication` and an empty list. After an interrupted report, open a file in `available_outputs` and check `missing_formats` for any requested format that was never delivered. After a writer exits, `rebuild_run_state(run_id)` can rebuild the SQLite projection and `run.json` from committed events. `reconcile_run(run_id)` can recover verified sealed computation or publication and record the terminal state. Both operations may write state. A prediction or replay starts a new computation.
 
-上面是只读查询。写进程退出后，`rebuild_run_state(run_id)` 可从已提交事件重建 SQLite 状态和 `run.json`。`reconcile_run(run_id)` 可核验封存计算或发布证据，必要时恢复结果并记录终态。两种操作都可能写入运行状态。重新预测或执行 `reproduce` 才会产生新的计算。报告部分交付时，请核对已发布摘要的 `delivery.produced_formats`。恢复时保留已有目标和其他运行的占用文件。
+这个只读查询按 Run 记录的输出路径核验已交付文件。仍在运行或尚未发布结果时，输出 `no_verified_publication` 和空列表。报告中断后可打开 `available_outputs` 中的文件，`missing_formats` 列出请求但尚未交付的格式。写进程退出后，`rebuild_run_state(run_id)` 可从已提交事件重建 SQLite 状态和 `run.json`。`reconcile_run(run_id)` 可核验封存计算或发布证据，必要时恢复结果并记录终态。两种操作都可能写入运行状态。重新预测或执行 `reproduce` 会产生新的计算。恢复时保留已有目标和其他运行的占用文件。

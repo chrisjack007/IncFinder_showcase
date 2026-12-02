@@ -199,7 +199,8 @@
       "test_workflow_guides.WorkflowGuideTests.test_bilingual_steps_and_expected_results_match",
       "test_workflow_guides.WorkflowGuideTests.test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor",
       "test_workflow_guides.WorkflowGuideTests.test_research_workflow_separates_state_queries_replay_and_archive_models",
-      "test_workflow_guides.WorkflowGuideTests.test_research_receipt_contains_only_the_manifest_digest"
+      "test_workflow_guides.WorkflowGuideTests.test_research_receipt_contains_only_the_manifest_digest",
+      "test_workflow_guides.WorkflowGuideTests.test_query_prints_only_verified_published_results_and_never_writes"
     ]
   },
   {
