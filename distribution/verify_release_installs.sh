@@ -17,12 +17,29 @@ evidence="$work/evidence"
 bundle="$work/conda/incfinder-$version"
 mkdir -p -- "$evidence"
 
-# Preserve the verified software identity separately from real-model acceptance.
+# Check the installed engine and Python minor, then record CLI help and dependency versions.
 record_install() {
   local python=$1 environment=$2 minor=$3
-  [[ $("$python" -I -B -m incfinder version) == "incfinder $version" ]]
-  "$python" -I -B -m incfinder predict --help > "$evidence/$route-help.txt"
-  "$python" -I -B - "$evidence/$route.json" "$environment" "$minor" "$tag" "$version" <<'PY'
+  [[ $("$python" \
+    -I \
+    -B \
+    -m incfinder \
+    version) == "incfinder $version" ]]
+  "$python" \
+    -I \
+    -B \
+    -m incfinder \
+    predict \
+    --help > "$evidence/$route-help.txt"
+  "$python" \
+    -I \
+    -B \
+    - \
+    "$evidence/$route.json" \
+    "$environment" \
+    "$minor" \
+    "$tag" \
+    "$version" <<'PY'
 from importlib.metadata import version as package_version
 import json
 from pathlib import Path
@@ -43,21 +60,40 @@ case "$route" in
   download)
     mkdir -p -- "$assets"
     base="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
-    for name in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-start \
-      "incfinder-$version-linux-x86_64.tar.gz" "incfinder-$version-conda-linux-64.tar.gz"; do
-      curl --fail --location --show-error --retry 3 \
+    for name in \
+      allowed_signers \
+      SHA256SUMS \
+      SHA256SUMS.sig \
+      release.json \
+      incfinder-start \
+      "incfinder-$version-linux-x86_64.tar.gz" \
+      "incfinder-$version-conda-linux-64.tar.gz"; do
+      curl \
+        --fail \
+        --location \
+        --show-error \
+        --retry 3 \
         --output "$assets/$name" \
         "$base/$name"
     done
-    "$CONDA/bin/python" -B "$root/distribution/sign_release.py" "$assets" 2>&1 | tee "$evidence/signature.log"
+    "$CONDA/bin/python" \
+      -B \
+      "$root/distribution/sign_release.py" \
+      "$assets" 2>&1 | tee "$evidence/signature.log"
     [[ $(jq -er '.commit' "$assets/release.json") == "$(git rev-parse HEAD)" ]]
     [[ $(jq -er '.tree' "$assets/release.json") == "$(git rev-parse 'HEAD^{tree}')" ]]
-    cp -- "$assets/SHA256SUMS" "$assets/SHA256SUMS.sig" "$assets/release.json" "$evidence/"
+    cp -- \
+      "$assets/SHA256SUMS" \
+      "$assets/SHA256SUMS.sig" \
+      "$assets/release.json" \
+      "$evidence/"
     uname -a > "$evidence/platform.txt"
     cat /etc/os-release >> "$evidence/platform.txt"
     getconf GNU_LIBC_VERSION >> "$evidence/platform.txt"
     mkdir -- "$work/conda"
-    tar -xzf "$assets/incfinder-$version-conda-linux-64.tar.gz" -C "$work/conda"
+    tar \
+      -xzf "$assets/incfinder-$version-conda-linux-64.tar.gz" \
+      -C "$work/conda"
     [[ $(sha256sum < "$bundle/environments/linux-64.lock" | cut -d' ' -f1) == "$(jq -er '.linux_lock_sha256' "$assets/release.json")" ]]
     ;;
   native)
@@ -70,17 +106,23 @@ case "$route" in
       echo "Unexpected inference with a fresh, offline, empty model directory." >&2
       exit 1
     fi
-    grep -F 'Offline model cache is incomplete:' "$evidence/native-install.log"
+    grep \
+      -F 'Offline model cache is incomplete:' \
+      "$evidence/native-install.log"
     runtime=$(realpath -e -- "$XDG_DATA_HOME/incfinder/$tag/current")
     [[ $(cat "$runtime/.incfinder-installed") == "$version" ]]
     [[ -s "$runtime/share/incfinder-launcher/docs/guides/$tag/research.md" ]]
-    record_install "$runtime/bin/python" native 3.12
+    record_install \
+      "$runtime/bin/python" \
+      native \
+      3.12
     ;;
   conda-3.12|conda-3.11)
     minor=${route#conda-}
     prefix="$work/$route"
     if [[ $minor == 3.12 ]]; then
-      "$CONDA/bin/conda" create --yes \
+      "$CONDA/bin/conda" create \
+        --yes \
         --prefix "$prefix" \
         --file "$bundle/environments/linux-64.lock"
     else
@@ -88,7 +130,9 @@ case "$route" in
       jq -er '."packages.conda" | select(length == 1) | .[] | .depends[]
               | select((startswith("__") or test("^python([ <>=!]|$)")) | not)' \
         "$bundle/dist/channel/noarch/repodata.json" > "$work/dependencies-3.11.txt"
-      "$CONDA/bin/conda" create --yes --override-channels \
+      "$CONDA/bin/conda" create \
+        --yes \
+        --override-channels \
         --channel conda-forge \
         --prefix "$prefix" \
         --file "$work/dependencies-3.11.txt" \
@@ -98,8 +142,13 @@ case "$route" in
     export PATH="$prefix/bin:$PATH"
     bash "$bundle/install.sh" 2>&1 | tee "$evidence/$route-install.log"
     [[ -s "$bundle/docs/guides/$tag/research.md" ]]
-    "$CONDA/bin/conda" list --prefix "$prefix" --explicit > "$evidence/$route-explicit.txt"
-    record_install "$prefix/bin/python" "$route" "$minor"
+    "$CONDA/bin/conda" list \
+      --prefix "$prefix" \
+      --explicit > "$evidence/$route-explicit.txt"
+    record_install \
+      "$prefix/bin/python" \
+      "$route" \
+      "$minor"
     ;;
   *) echo "Unknown release verification route: $route" >&2; exit 2 ;;
 esac
