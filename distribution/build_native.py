@@ -63,6 +63,8 @@ def inspect_runtime(archive, owned_files, private_prefixes=()):
                     or path.name in {"stage1.joblib", "stage2.joblib", "model.safetensors"}
                     or (path.name.startswith("stage2.joblib.part-") and member.size > 0)):
                 raise ValueError(f"Unexpected account or model payload member: {name}")
+            if name.startswith("conda-meta/") and member.isfile() and path.name != "history" and path.suffix != ".json":
+                raise ValueError(f"Unexpected Conda transaction metadata: {name}")
             if member.isfile() and (name == "bin/conda-unpack" or name.startswith("conda-meta/")):
                 with stream.extractfile(member) as source:
                     data = source.read()
@@ -133,7 +135,8 @@ def public_record(record, sources):
 def pack_runtime(conda_pack, prefix, native, resources, meta, sources):
     # Exclude the machine-local Conda identifier by name before conda-pack sees its data.
     raw = resources.parent / "runtime.tar"
-    excluded = ["etc/aau_token", "conda-meta/history", "conda-meta/*.json",
+    # Recreate portable metadata from the lock. Local transaction files can record the build prefix in conda-unpack.
+    excluded = ["etc/aau_token", "conda-meta/*",
                 "*/__pycache__/*.pyc", "share/incfinder-launcher/*"]
     options = [item for pattern in excluded for item in ("--exclude", pattern)]
     run([conda_pack, "-p", prefix, "-o", raw, "--format", "tar", *options])

@@ -54,6 +54,14 @@ class NativeReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "account or model payload"):
                 inspect_runtime(path, set())
 
+    def test_runtime_rejects_host_conda_transaction_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "runtime.tar.gz"
+            with tarfile.open(path, "w:gz") as archive:
+                archive.addfile(tarfile.TarInfo("conda-meta/created_at"))
+            with self.assertRaisesRegex(ValueError, "Conda transaction metadata"):
+                inspect_runtime(path, set())
+
     def test_portable_conda_metadata_uses_public_lock(self):
         source = "https://example.org/conda-forge/linux-64/example.conda"
         record = {"name": "example", "fn": "example.conda", "sha256": "abc", "files": ["bin/example"],
