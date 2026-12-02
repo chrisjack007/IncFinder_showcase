@@ -2,18 +2,220 @@
 
 本文使用 Linux x86-64 和 Bash。命令行和 Python 使用同一预测入口。
 
-```text
-Usage:
-  incfinder <command> [options]
-  incfinder [prediction options]
+<!-- cli-reference:start -->
 
-Commands:
-  predict    Predict Inc labels from FASTA/FASTQ/gzip
-  doctor     Check dependencies, resources and model location
-  check      Verify software resources and model SHA-256
-  version    Show version
-  help       Show general or command-specific help
-```
+## CLI reference / 命令参考
+
+Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
+
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.3/docs/guides/v0.5.0rc2-linux.3/research.md)
+
+### `incfinder`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `--version` | — | — | show program's version number and exit |
+
+Subcommands / 子命令：`predict`, `doctor`, `check`, `models`, `lineage`, `report`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
+
+### `incfinder predict`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `input_file` | — | — | FASTA/FASTQ file, optionally gzip-compressed |
+| `--input, --i, -i` | — | — | Input file; choose either this option or the positional input |
+| `--output, --o, -o` | — | required | New output directory that does not already exist |
+| `--model-dir` | — | — | Model directory containing ntv3/ and rf/ |
+| `--device` | cpu, cuda | cpu | Encoder device; the native Linux release uses CPU |
+| `--batch-size` | — | 1 | Sequence records per encoder batch |
+| `--threads` | — | 4 | Encoder CPU threads |
+| `--jobs` | — | 1 | Parallel workers for each random forest prediction (default 1) |
+| `--threshold-mode` | ct, u05 | ct | Frozen per-label thresholds (ct) or uniform 0.5 (u05) |
+| `--dry-run` | — | False | Survey resources without creating a run or outputs |
+| `--output-formats` | — | csv,npz,xlsx | csv,npz for calculation only; default csv,npz,xlsx |
+| `--features-dir` | — | — | Directory containing features.npy and identity-bound features.json |
+| `--allow-encoder-drift` | — | False | Accept unestablished encoder equivalence for research preview |
+| `--max-length` | — | 10000 | Maximum accepted sequence length in bases |
+| `--allow-out-of-domain` | — | False | Explicitly allow lengths outside the validated range |
+| `--parent-run-id` | — | — | Link this prediction to a completed local run |
+| `--resume-run-id` | — | — | Reuse verified encoding batches from a stopped local run |
+
+### `incfinder doctor`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `--model-dir` | — | — | — |
+
+### `incfinder check`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `--model-dir` | — | — | — |
+| `--quick` | — | False | Check model sizes only; this is not full SHA-256 verification |
+
+### `incfinder models`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+
+Subcommands / 子命令：`verify`, `install`
+
+### `incfinder models verify`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `--model-dir` | — | — | Existing model directory with ntv3/ and rf/ |
+| `--parts-dir` | — | — | Optional directory of frozen RF volumes to verify |
+
+### `incfinder models install`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `--model-dir` | — | required | Destination model directory |
+| `--parts-dir` | — | — | Read-only directory of local RF volumes |
+| `--ntv3-dir` | — | — | Read-only directory of local NTv3 files |
+| `--cache-dir` | — | — | Parent directory for the resumable download cache |
+| `--download-rf` | — | False | Explicitly allow downloading missing frozen RF volumes |
+| `--download-ntv3` | — | False | Explicitly allow downloading missing gated NTv3 files |
+
+### `incfinder lineage`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Completed prediction or verified archive directory |
+| `--row` | — | — | Inspect one zero-based result row |
+| `--output` | — | — | New directory for the JSON and offline HTML export |
+| `--start` | — | — | First row of the export |
+| `--stop` | — | — | Exclusive end of the export range |
+| `--page-size` | — | — | Maximum records per page, from 1 to 100 |
+| `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
+| `--reference-map` | — | — | JSON mapping of redacted artifact IDs to local paths |
+
+### `incfinder report`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Completed prediction or sealed archive directory |
+| `--output` | — | required | New derived report directory |
+| `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
+
+### `incfinder export-share`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Completed prediction or sealed archive directory |
+| `--output` | — | required | New directory for share_manifest.json and lineage.json |
+| `--replay-from` | sequence, features, report | features | — |
+| `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
+| `--reference-map` | — | — | JSON mapping of original artifact IDs to explicit local paths |
+| `--model-dir` | — | — | Explicit local model binding for replay assessment |
+| `--result-field` | gate_pass, predicted_label_count, internal_status | [] | Approve one typed column of inc_results.csv for this share |
+| `--html` | — | False | Include an offline file-lineage page |
+
+### `incfinder retention`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+
+Subcommands / 子命令：`plan`, `apply`
+
+### `incfinder retention plan`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Original locally published Run directory |
+| `--policy` | minimal, standard, full | required | — |
+
+### `incfinder retention apply`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Original locally published Run directory |
+| `--policy` | minimal, standard, full | required | — |
+| `--plan-sha256` | — | required | Digest returned by retention plan |
+
+### `incfinder reproduce`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `source` | — | required | Local Run ID or sealed archive directory |
+| `--output` | — | required | New prediction output directory |
+| `--model-dir` | — | — | Explicit model directory, required when replaying an archive |
+| `--reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
+| `--manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
+| `--dry-run` | — | False | Verify dependencies and show the replay parameters |
+
+### `incfinder compare`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `baseline` | — | required | — |
+| `candidate` | — | required | — |
+| `--output` | — | required | New directory for comparison.json and comparison.md |
+| `--encoder-profile` | ntv3_650m_cpu_fp32_v1, ntv3_650m_linux_cpu_fp32_qc_v2 | — | Apply the declared CPU FP32 embedding tolerance when the recorded settings match |
+| `--baseline-reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
+| `--baseline-manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
+| `--candidate-reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
+| `--candidate-manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
+
+### `incfinder archive`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+
+Subcommands / 子命令：`create`, `verify`
+
+### `incfinder archive create`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Completed Run result for create, or research archive for verify |
+| `--reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
+| `--manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
+| `--output` | — | required | New private archive directory |
+| `--external-mode` | reference, copy | reference | — |
+
+### `incfinder archive verify`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Completed Run result for create, or research archive for verify |
+| `--reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
+| `--manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
+| `--model-dir` | — | — | Verify the referenced frozen models against a local directory |
+
+### `incfinder version`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+
+### `incfinder help`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `topic` | predict, doctor, check, models, lineage, report, export-share, retention, reproduce, compare, archive, version, help | — | — |
+
+<!-- cli-reference:end -->
 
 无参数运行显示帮助并退出。`incfinder help predict` 与 `incfinder predict --help` 等价。帮助和版本不加载科学计算库，不依赖模型配置。
 
@@ -38,21 +240,7 @@ incfinder predict -i examples/sample.fastq -o results/run2 --model-dir models --
 incfinder --i examples/sample.fasta --o results/run3 --allow-encoder-drift
 ```
 
-| 参数 | 含义与默认值 |
-|---|---|
-| 位置输入或 `-i / --i / --input` | 一个文件，两种写法不能同时指定；支持 gzip |
-| `-o / --o / --output` | 尚不存在的输出目录；不会覆盖已有结果 |
-| `--model-dir` | 包含 ntv3/、rf/ 的完整模型目录 |
-| `--device` | 默认 cpu；Conda 环境具有合适 GPU 依赖时才可显式选 cuda；本轮只验证 CPU |
-| `--threads` | 编码线程，默认 4 |
-| `--jobs` | RF 任务数，默认 1 |
-| `--batch-size` | 编码批大小，默认 1 |
-| `--threshold-mode` | 默认 ct；可选原有 u05，不以本轮测试重选阈值 |
-| `--features-dir` | 已有 features.npy 和绑定身份的 features.json；须匹配 ID、顺序、格式、序列摘要及合同 |
-| `--allow-encoder-drift` | 明确接受编码等价尚未确立；新序列研究预览必须指定 |
-| `--max-length` | 默认 10000；不静默截断 |
-| `--allow-out-of-domain` | 明确接受超出原长度范围的外推；不表示该范围已验证 |
-| `--parent-run-id` | 可选。关联同一记录目录中已结束的 Run |
+所有参数、别名、可选值和实际默认值见本页开头的命令参考。
 
 输入、输出、特征和显式模型相对路径均按调用者当前目录解析。位置参数 `-` 被拒绝，本版本不提供 stdin/管道输入。含空格的路径用双引号括起。退出码 0 表示命令执行成功；参数或运行错误为 2。编码科学状态保存在结果中，命令退出码 0 不代表原编码等价通过。
 
@@ -64,22 +252,30 @@ Linux 使用绝对路径形式的 `$XDG_STATE_HOME/incfinder/runs`，默认回�
 
 - `parameters` 保存生效值及 `explicit` 或 `default` 来源。记录还包括输入 SHA-256、特征来源及摘要、解释器、软件、科学合同、输出合同和经校验的模型资产清单 SHA-256。
 - `status` 使用 `running`、`succeeded`、`preflight_failed` 和 `execution_failed`、`interrupted`。失败记录保存当时已解析或验证的字段、出错步骤和原因代码。记录只接收定义好的字段，疑似带凭据的路径整项脱敏。工作进程日志保存模块与退出码。
-- 复现时为新预测提供 `--parent-run-id`（CLI 或旧入口）或 `parent_run_id`（Python API）。使用同一记录目录和新的输出目录。根据已有记录选择需要的参数，子 Run 保有自己的输入、参数和摘要。
-- 同一个输出路径一次只允许一个预测，并在最终发布时保护已有路径。进程被强制终止后可能留下 `running` 记录及含 Run ID 的 `.incfinder-output-*.lock`。只有确认对应进程退出后才可手动移除该占用文件。
+- 重算使用 `incfinder reproduce`，它检查原参数、输入、模型与环境后创建新 Run。`--parent-run-id` 仅关联已有 Run。
+- 同一个输出路径一次只允许一个预测，并在最终发布时保护已有路径。进程被强制终止后，先读取 Run 的状态和事件，再依下表对账。保留占用文件及其 Run ID 供程序核对归属。
 
 ### 事件查询与中断对账
 
 新 Run 的 `run.sqlite3` 与 `run.json` 位于同一目录。主进程以 SQLite 事务追加事件并更新状态投影。事件记录 Run ID、attempt ID、顺序、UTC 时间、类型、版本和幂等键。`load_run_record` 从已提交的事件读取当前状态。IF-006 创建的历史 JSON 仍可按原方法读取。
 
 ```python
-from incfinder import load_run_events, rebuild_run_state, reconcile_run
+from incfinder import load_run_events, load_run_record
 
 events = load_run_events(run_id)
-state = rebuild_run_state(run_id)
-reconciled = reconcile_run(run_id)
+state = load_run_record(run_id)
+print(state['status'], len(events))
 ```
 
-重建和对账需要该 Run 的写进程退出。重建恢复 SQLite 投影和 `run.json`。对账依据提交的事件和磁盘产物判断终态。如果没有可核实的完整发布，则追加 `interrupted`。如果结果已经发布且 Run ID、摘要和已登记产物的 SHA-256 均匹配，则记录已核实的成功发布。重复对账沿用已提交终态。对账不会清理结果占用文件。
+只读查询使用 `load_run_record` 和 `load_run_events`。`rebuild_run_state` 以已提交事件重建 SQLite 投影及 `run.json`，不重算预测。`reconcile_run` 核验中断后的磁盘产物和发布状态，需要对应写进程退出。
+
+| 对账时观察到的状态 | 处理及核对 |
+|---|---|
+| Run 或编码检查点仍有活跃写者 | 拒绝对账，等待该进程结束。 |
+| 已封存计算、尚未完成发布 | 核验已准备的产物，或恢复已封存的计算。发布到原定的新目录，恢复操作只认本 Run 的占用文件。报告中断时查看 `delivery.report_status`、`produced_formats` 和已保存的 CSV/NPZ。 |
+| 最终目录已发布 | 按发布事件核对 Run ID、摘要和产物。封存计算分支可释放本 Run 的占用。历史发布路径按已有的发布证据判定。 |
+| 无封存计算，也无可核验的发布 | 记录 `interrupted`。已有终态重复对账沿用原终态。 |
+| 目标目录有冲突、摘要不符或其他 Run 占用 | 保留现场，核对路径、摘要、Run ID 与写者，报告错误。保留其他 Run 的锁，避免覆盖已有目录。 |
 
 ### 批次检查点、取消与续算
 

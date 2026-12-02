@@ -9,7 +9,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from compare_fragments import compare, sha
+from compare_fragments import check_replay_destination, compare, sha
 from derive_rules import derive, read
 from source_metadata import compare as compare_source_metadata
 
@@ -63,8 +63,8 @@ def labels(raw):
 
 
 def run(a):
-    if a.output.resolve() == a.frozen.resolve() or a.comparison.resolve() == a.frozen.resolve():
-        raise ValueError("choose a fresh output directory outside the frozen view")
+    for destination in (a.output, a.comparison):
+        check_replay_destination(a.frozen, destination)
     a.output.mkdir(parents=True, exist_ok=True)
     a.comparison.mkdir(parents=True, exist_ok=True)
     genbank = load(a.genbank / "complete.json")

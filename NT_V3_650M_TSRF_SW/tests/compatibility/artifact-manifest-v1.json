@@ -1,0 +1,291 @@
+{
+  "artifacts": [
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:reference/input",
+      "parents": [],
+      "path": null,
+      "role": "input",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "source",
+      "storage": "reference"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:reference/features.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input"
+      ],
+      "path": null,
+      "role": "feature_metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "source",
+      "storage": "reference"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:reference/features.npy",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/features.json"
+      ],
+      "path": null,
+      "role": "features",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "source",
+      "storage": "reference"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "inc_label_predictions.csv",
+      "role": "result",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv.metadata.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "inc_label_predictions.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/inc_predictions.xlsx",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv",
+        "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv",
+        "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv",
+        "00000000-0000-4000-8000-000000000001:file/inc_results.csv",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "inc_predictions.xlsx",
+      "role": "result",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "report",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/inc_predictions.xlsx.metadata.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/inc_predictions.xlsx",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "inc_predictions.xlsx.metadata.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/inc_results.csv",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "inc_results.csv",
+      "role": "result",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/inc_results.csv.metadata.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/inc_results.csv",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "inc_results.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "layer1_decisions.csv",
+      "role": "result",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv.metadata.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "layer1_decisions.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "layer2_probabilities.csv",
+      "role": "result",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv.metadata.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "layer2_probabilities.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/logs/report.log",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv",
+        "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv",
+        "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv",
+        "00000000-0000-4000-8000-000000000001:file/inc_results.csv",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "logs/report.log",
+      "role": "log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "report",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/logs/rf.log",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "logs/rf.log",
+      "role": "log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/prediction.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "prediction.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/probabilities.npz",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy"
+      ],
+      "path": "probabilities.npz",
+      "role": "result",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/probabilities.npz.metadata.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/probabilities.npz",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json"
+      ],
+      "path": "probabilities.npz.metadata.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/report_environment.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:file/inc_predictions.xlsx"
+      ],
+      "path": "report_environment.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "report",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "00000000-0000-4000-8000-000000000001:file/run_summary.json",
+      "parents": [
+        "00000000-0000-4000-8000-000000000001:reference/input",
+        "00000000-0000-4000-8000-000000000001:reference/features.json",
+        "00000000-0000-4000-8000-000000000001:reference/features.npy",
+        "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv",
+        "00000000-0000-4000-8000-000000000001:file/inc_label_predictions.csv.metadata.json",
+        "00000000-0000-4000-8000-000000000001:file/inc_predictions.xlsx",
+        "00000000-0000-4000-8000-000000000001:file/inc_predictions.xlsx.metadata.json",
+        "00000000-0000-4000-8000-000000000001:file/inc_results.csv",
+        "00000000-0000-4000-8000-000000000001:file/inc_results.csv.metadata.json",
+        "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv",
+        "00000000-0000-4000-8000-000000000001:file/layer1_decisions.csv.metadata.json",
+        "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv",
+        "00000000-0000-4000-8000-000000000001:file/layer2_probabilities.csv.metadata.json",
+        "00000000-0000-4000-8000-000000000001:file/prediction.json",
+        "00000000-0000-4000-8000-000000000001:file/probabilities.npz",
+        "00000000-0000-4000-8000-000000000001:file/probabilities.npz.metadata.json",
+        "00000000-0000-4000-8000-000000000001:file/report_environment.json"
+      ],
+      "path": "run_summary.json",
+      "role": "metadata",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "stage": "publication",
+      "storage": "retained"
+    }
+  ],
+  "external_mode": "reference",
+  "kind": "run",
+  "model_manifest_sha256": "7ae0520cb424127ed25592717fb89f218d4d20a0cc9f9466bac16bb6369ecb32",
+  "run_id": "00000000-0000-4000-8000-000000000001",
+  "schema_version": 1
+}

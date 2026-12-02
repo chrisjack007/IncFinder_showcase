@@ -1,7 +1,7 @@
 [
   {
     "id": "LINUX-SIGNED",
-    "weight": 8,
+    "weight": 7,
     "suite": "distribution",
     "scope": "Linux PR",
     "input": "Synthetic archive manifest and committed signed frozen reference",
@@ -21,35 +21,42 @@
     "cases": [
       "test_native.NativeReleaseTests.test_runtime_rejects_missing_guide_and_runtime_model_payload",
       "test_native.NativeReleaseTests.test_runtime_rejects_host_conda_transaction_file",
-      "test_native.NativeReleaseTests.test_portable_conda_metadata_uses_public_lock"
+      "test_native.NativeReleaseTests.test_portable_conda_metadata_uses_public_lock",
+      "test_version_sync.NativeVersionTests.test_standalone_declarations_match_and_drift_is_detected",
+      "test_portable_tar.PortableTarTests.test_payload_modes_and_links_survive_header_and_order_normalization",
+      "test_reproducible_metadata.ReproducibleMetadataTests.test_prefix_entrypoint_is_unhashed_and_payload_identities_are_preserved",
+      "test_reproducible_metadata.ReproducibleMetadataTests.test_portable_record_retains_original_file_hash"
     ]
   },
   {
     "id": "LINUX-LAUNCHER",
-    "weight": 7,
+    "weight": 6,
     "suite": "distribution",
     "scope": "Linux PR",
     "input": "Cold relocated launcher and temporary empty offline cache",
     "expected": "Launcher resolves the physical model catalog and reports a missing cache before prediction",
     "cases": [
       "test_native.NativeReleaseTests.test_cold_launcher_reads_model_catalog_through_physical_runtime",
-      "test_native.NativeReleaseTests.test_launcher_first_use_and_empty_offline_cache"
+      "test_native.NativeReleaseTests.test_launcher_first_use_and_empty_offline_cache",
+      "test_install_workflows.InstallationTests.test_preflight_checks_tools_permissions_and_cold_cache_space",
+      "test_install_workflows.InstallationTests.test_batch_paths_failures_and_duplicate_submission"
     ]
   },
   {
     "id": "LINUX-FROZEN-INPUT",
-    "weight": 8,
+    "weight": 7,
     "suite": "engine",
     "scope": "Linux PR",
     "input": "tests/fixtures/expected_output_rc2.json and its registered public files",
     "expected": "Recorded fixture digests and byte counts agree",
     "cases": [
-      "test_output_policy.OutputPolicyTests.test_reference_identities_are_unchanged"
+      "test_output_policy.OutputPolicyTests.test_reference_identities_are_unchanged",
+      "test_frozen_reference.FrozenReferenceChecks.test_documented_check_accepts_current_outputs_and_rejects_history"
     ]
   },
   {
     "id": "LINUX-DECISION",
-    "weight": 12,
+    "weight": 11,
     "suite": "engine",
     "scope": "Linux PR",
     "input": "Frozen public probability arrays and independent ct/u05 label expectations",
@@ -68,7 +75,9 @@
     "input": "Deterministic synthetic probability vectors and synchronized input permutations",
     "expected": "Ordered outputs match an independent scalar rule and a single threshold or probability change cannot alter other labels",
     "cases": [
-      "test_output_policy.OutputPolicyTests.test_synthetic_row_permutations_and_label_monotonicity"
+      "test_output_policy.OutputPolicyTests.test_synthetic_row_permutations_and_label_monotonicity",
+      "test_threshold_boundaries.ThresholdBoundaryTests.test_production_dtype_brackets_each_threshold_and_exports_the_correct_label",
+      "test_threshold_boundaries.ThresholdBoundaryTests.test_equal_float64_thresholds_pass_without_rounding_adjacent_values"
     ]
   },
   {
@@ -81,12 +90,14 @@
     "cases": [
       "test_output_policy.OutputPolicyTests.test_csv_xlsx_and_public_fields_match_the_reference",
       "test_output_policy.OutputPolicyTests.test_writer_rejects_record_count_mismatch",
-      "test_output_policy.OutputPolicyTests.test_invalid_probabilities_and_missing_rows_fail"
+      "test_output_policy.OutputPolicyTests.test_invalid_probabilities_and_missing_rows_fail",
+      "test_official_workbook.OfficialWorkbookTests.test_both_workbooks_and_independent_cell_changes",
+      "test_input_annotations.InputAnnotationTests.test_accepted_rows_retain_order_normalized_hash_and_length_domain"
     ]
   },
   {
     "id": "LINUX-FEATURE-IDENTITY",
-    "weight": 9,
+    "weight": 8,
     "suite": "engine",
     "scope": "Linux PR",
     "input": "Frozen feature files with row swaps, wrong contract or corrupted values",
@@ -94,12 +105,17 @@
     "cases": [
       "test_contract.FeatureTests.test_row_permutation_rejected",
       "test_contract.FeatureTests.test_feature_tamper_rejected",
-      "test_contract.FeatureTests.test_nan_rejected_even_with_matching_file_hash"
+      "test_contract.FeatureTests.test_nan_rejected_even_with_matching_file_hash",
+      "test_encoding_semantics.EncodingSemanticTests.test_original_n_padding_pooling_and_both_strands",
+      "test_encoding_semantics.EncodingSemanticTests.test_wrong_token_count_is_rejected",
+      "test_encoding_semantics.EncodingSemanticTests.test_wrong_hidden_shape_and_nonfinite_values_are_rejected",
+      "test_linux_qc_profile.LinuxQcProfileTests.test_current_qc_reference_applies_only_the_original_tolerances",
+      "test_linux_qc_profile.LinuxQcProfileTests.test_unmeasured_cohort_environment_or_reference_is_rejected"
     ]
   },
   {
     "id": "LINUX-EVENTS",
-    "weight": 9,
+    "weight": 8,
     "suite": "engine",
     "scope": "Linux PR",
     "input": "Temporary run histories with interleaving, duplicate submissions and failing projections",
@@ -107,7 +123,11 @@
     "cases": [
       "test_run_events.RunEventTests.test_interleaved_runs_match_independent_event_history",
       "test_run_events.RunEventTests.test_idempotent_resubmission_returns_the_original_event",
-      "test_run_events.RunEventTests.test_projection_write_failure_rolls_back_the_insert"
+      "test_run_events.RunEventTests.test_projection_write_failure_rolls_back_the_insert",
+      "test_historical_schemas.HistoricalSchemaTests.test_historical_event_projection_is_read_only_and_matches_the_saved_result",
+      "test_historical_schemas.HistoricalSchemaTests.test_unknown_database_version_cannot_rewrite_the_journal",
+      "test_historical_schemas.HistoricalSchemaTests.test_premature_success_cannot_create_a_successful_projection",
+      "test_historical_schemas.HistoricalSchemaTests.test_historical_manifest_dependency_graph_and_unknown_version"
     ]
   },
   {
@@ -125,7 +145,7 @@
   },
   {
     "id": "LINUX-API",
-    "weight": 9,
+    "weight": 8,
     "suite": "engine",
     "scope": "Linux PR",
     "input": "Public predict parameters and invalid paths with a failing worker",
@@ -134,7 +154,9 @@
       "test_interfaces.InterfaceTests.test_public_prediction_signature_and_type_hints_agree",
       "test_interfaces.InterfaceTests.test_linux_example_uses_new_results_and_preserves_argument_paths",
       "test_interfaces.InterfaceTests.test_api_validation_raises_without_changing_cwd",
-      "test_interfaces.InterfaceTests.test_failed_worker_does_not_publish_result"
+      "test_interfaces.InterfaceTests.test_failed_worker_does_not_publish_result",
+      "test_scientific_switches.ScientificSwitchTests.test_non_boolean_values_fail_before_input_and_leave_a_record",
+      "test_scientific_switches.ScientificSwitchTests.test_boolean_values_and_defaults_reach_input_validation"
     ]
   },
   {
@@ -159,7 +181,53 @@
     "expected": "Only current complete evidence yields PASS, known mismatches fail and missing evidence leaves the score N/A",
     "cases": [
       "test_incfinder_gate.GateTests.test_wrong_output_and_omitted_or_skipped_cases",
-      "test_incfinder_gate.GateTests.test_missing_or_stale_receipt_fails_closed"
+      "test_incfinder_gate.GateTests.test_missing_or_stale_receipt_fails_closed",
+      "test_incfinder_gate.GateTests.test_verification_preserves_actual_outcomes_and_model_scope"
+    ]
+  },
+  {
+    "id": "LINUX-GUIDES",
+    "weight": 4,
+    "suite": "distribution",
+    "scope": "public Linux CLI and bilingual release guides",
+    "input": "CLI/parser declarations, frozen decisions and current English and Chinese guide sources",
+    "expected": "Version, options, step order, result status and output-field links match implemented interfaces and the model contract",
+    "cases": [
+      "test_result_guides.ResultGuideTests.test_first_result_links_to_the_scientific_scope_and_dictionary",
+      "test_result_guides.ResultGuideTests.test_dictionary_examples_agree_with_the_frozen_contract",
+      "test_workflow_guides.WorkflowGuideTests.test_cli_reference_matches_the_current_parser_and_effective_defaults",
+      "test_workflow_guides.WorkflowGuideTests.test_bilingual_steps_and_expected_results_match",
+      "test_workflow_guides.WorkflowGuideTests.test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor",
+      "test_workflow_guides.WorkflowGuideTests.test_research_workflow_separates_state_queries_replay_and_archive_models",
+      "test_workflow_guides.WorkflowGuideTests.test_research_receipt_contains_only_the_manifest_digest",
+      "test_workflow_guides.WorkflowGuideTests.test_query_prints_only_verified_published_results_and_never_writes"
+    ]
+  },
+  {
+    "id": "LINUX-UPSTREAM-REPLAY",
+    "weight": 2,
+    "suite": "distribution",
+    "scope": "independent public history replay controls",
+    "input": "Miniature source and fold records with independently expected labels and counts",
+    "expected": "Date split, threshold edges, merging, fold inheritance and receipt mismatches behave as recorded",
+    "cases": [
+      "test_upstream_replay.UpstreamReplayTests.test_unique_replicons_support_thresholds_and_subtype_merges",
+      "test_upstream_replay.UpstreamReplayTests.test_date_split_no_inc_fold_inheritance_and_receipt_mismatch"
+    ]
+  },
+  {
+    "id": "LINUX-EXTERNAL-PROTOCOL",
+    "weight": 1,
+    "suite": "engine",
+    "scope": "External evaluation method only",
+    "input": "Three synthetic records with registered truth and exclusion identities",
+    "expected": "Fixed ct/u05 scoring retains all rows, rejects leakage or mismatched identities and prevents overwrites. A separate independently labelled cohort is required for performance claims.",
+    "cases": [
+      "test_external_evaluation.ExternalEvaluationTests.test_sealed_synthetic_fixture_keeps_rejected_reference_positive",
+      "test_external_evaluation.ExternalEvaluationTests.test_ct_and_u05_apply_the_frozen_thresholds_to_the_same_probabilities",
+      "test_external_evaluation.ExternalEvaluationTests.test_rejects_historical_group_and_sequence_leakage_and_duplicate_test_sequence",
+      "test_external_evaluation.ExternalEvaluationTests.test_rejects_misaligned_truth_schema_identity_order_and_missing_labels",
+      "test_external_evaluation.ExternalEvaluationTests.test_protocol_and_prediction_receipts_reject_changed_inputs"
     ]
   }
 ]

@@ -5,7 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from incfinder_test import assess, SUITES
+from types import SimpleNamespace
+
+from incfinder_test import assess, assess_and_display, SUITES
 
 
 class GateTests(unittest.TestCase):
@@ -56,3 +58,17 @@ class GateTests(unittest.TestCase):
             if key == "engine":
                 self.receipt("engine", {"engine.one": "PASS"})
                 (self.root / "linux-evidence-distribution-2/receipt.json").unlink()
+
+    def test_verification_preserves_actual_outcomes_and_model_scope(self):
+        output = self.root / "assessment"
+        for case, verdict in (("PASS", "PASS"), ("FAIL", "BLOCKED"), ("SKIP", "INCOMPLETE")):
+            with self.subTest(case=case):
+                self.receipt("engine", {"engine.one": case})
+                report = assess(self.root, self.context, self.jobs)
+                assess_and_display(SimpleNamespace(output=output), report)
+                verified = json.loads((output / "verification.json").read_bytes())
+                self.assertEqual(verified["status"], verdict)
+                self.assertEqual(verified["source_sha"], self.context["source_sha"])
+                self.assertEqual(verified["suites"]["engine"]["outcomes"], {case: 1})
+                self.assertEqual(verified["production_model_loading"], "not_attested_by_lightweight_ci")
+                self.assertTrue(all(len(digest) == 64 for digest in verified["reference_sha256"].values()))

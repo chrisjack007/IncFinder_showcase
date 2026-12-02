@@ -4,6 +4,7 @@ import json
 import sys
 from . import __version__
 from .api import IncFinderError, _dry_run, _predict
+from .comparison import CPU_PROFILES
 from .common import ROOT, doctor, read_json, verify_assets, verify_package
 from .run_record import RunRecord
 
@@ -16,24 +17,24 @@ def prediction_arguments(parser, legacy=False):
     if legacy:
         parser.add_argument('--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export')
         parser.add_argument('--rf-python', help='Legacy interface: interpreter for RF inference')
-    parser.add_argument('--device', choices=['cpu', 'cuda'])
-    parser.add_argument('--batch-size', type=int)
-    parser.add_argument('--threads', type=int)
+    parser.add_argument('--device', choices=['cpu', 'cuda'], help='Encoder device; the native Linux release uses CPU')
+    parser.add_argument('--batch-size', type=int, help='Sequence records per encoder batch')
+    parser.add_argument('--threads', type=int, help='Encoder CPU threads')
     parser.add_argument('--jobs', type=int,
                         help='Parallel workers for each random forest prediction (default 1)')
-    parser.add_argument('--threshold-mode', choices=['ct', 'u05'])
+    parser.add_argument('--threshold-mode', choices=['ct', 'u05'], help='Frozen per-label thresholds (ct) or uniform 0.5 (u05)')
     parser.add_argument('--dry-run', action='store_true', help='Survey resources without creating a run or outputs')
     parser.add_argument('--output-formats', help='csv,npz for calculation only; default csv,npz,xlsx')
     parser.add_argument('--features-dir', help='Directory containing features.npy and identity-bound features.json')
     parser.add_argument('--allow-encoder-drift', action='store_true', help='Accept unestablished encoder equivalence for research preview')
-    parser.add_argument('--max-length', type=int)
-    parser.add_argument('--allow-out-of-domain', action='store_true')
+    parser.add_argument('--max-length', type=int, help='Maximum accepted sequence length in bases')
+    parser.add_argument('--allow-out-of-domain', action='store_true', help='Explicitly allow lengths outside the validated range')
     parser.add_argument('--parent-run-id', help='Link this prediction to a completed local run')
     parser.add_argument('--resume-run-id', help='Reuse verified encoding batches from a stopped local run')
 
 
-def main(argv=None, *, legacy=False):
-    argv = list(sys.argv[1:] if argv is None else argv)
+def build_parser(*, legacy=False):
+    """Build the parser shared by the CLI and its generated command reference."""
     parser = argparse.ArgumentParser(prog='run.py' if legacy else 'incfinder',
         description='NT-v3 650M + two-stage RF Inc typing; CPU by default; offline inference.',
         epilog=('Legacy relative paths resolve from the software root.' if legacy else
@@ -105,7 +106,7 @@ def main(argv=None, *, legacy=False):
     compare.add_argument('baseline')
     compare.add_argument('candidate')
     compare.add_argument('--output', required=True, help='New directory for comparison.json and comparison.md')
-    compare.add_argument('--encoder-profile', choices=('ntv3_650m_cpu_fp32_v1',),
+    compare.add_argument('--encoder-profile', choices=CPU_PROFILES,
                          help='Apply the declared CPU FP32 embedding tolerance when the recorded settings match')
     for side in ('baseline', 'candidate'):
         compare.add_argument(f'--{side}-reference-map', help='JSON mapping of external artifact IDs to local paths')
@@ -125,6 +126,12 @@ def main(argv=None, *, legacy=False):
     commands['version'] = subs.add_parser('version', help='Show the software version')
     commands['help'] = subs.add_parser('help', help='Show general help or help for one command')
     commands['help'].add_argument('topic', nargs='?', choices=list(commands))
+    return parser, commands
+
+
+def main(argv=None, *, legacy=False):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    parser, commands = build_parser(legacy=legacy)
     if not argv:
         parser.print_help()
         return 0
@@ -212,10 +219,12 @@ def main(argv=None, *, legacy=False):
     except KeyboardInterrupt as exc:
         run_id = getattr(exc, 'run_id', None)
         message = 'Interrupted after publication.' if getattr(exc, 'published', False) else 'Cancelled.'
-        if getattr(exc, 'computed_output', None) is not None:
-            message += f' Verified CSV/NPZ results are available at {exc.computed_output}.'
+        computed_output = getattr(exc, 'computed_output', None)
+        if computed_output is not None:
+            message += f' Verified CSV/NPZ results are available at {computed_output}.'
         if run_id is not None:
-            message += f' Run ID {run_id} (record: {exc.record_path})'
+            record_path = getattr(exc, 'record_path', None)
+            message += f' Run ID {run_id} (record: {record_path})'
         print(message, file=sys.stderr)
         return 130
     except (IncFinderError, ValueError, OSError, RuntimeError, KeyError) as exc:

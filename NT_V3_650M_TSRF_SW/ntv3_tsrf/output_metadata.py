@@ -17,6 +17,7 @@ RESULT_FILES = (
     'inc_results.csv', 'inc_predictions.xlsx', 'probabilities.npz',
 )
 WORKBOOK = 'inc_predictions.xlsx'
+INPUT_ANNOTATIONS = 'input_annotations.tsv'
 CORE_RESULT_FILES = tuple(name for name in RESULT_FILES if name != WORKBOOK)
 CSV_RESULT_FILES = tuple(name for name in CORE_RESULT_FILES if name.endswith('.csv'))
 OUTPUT_FORMATS = ('csv', 'npz', 'xlsx')
@@ -323,6 +324,18 @@ def parse_output_formats(value):
 
 def result_inventory(files):
     return {*files, *(name + '.metadata.json' for name in files), 'prediction.json'}
+
+
+def write_input_annotations(directory, identities, validated_length_bp):
+    """Annotate the original rows in input order using the validated length range."""
+    lower, upper = validated_length_bp
+    with (directory / INPUT_ANNOTATIONS).open('w', encoding='utf-8', newline='') as stream:
+        writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+        writer.writerow(('row_index', 'sequence_sha256', 'length_bp', 'length_domain'))
+        for row in identities:
+            length = row['length_bp']
+            domain = 'in_domain' if lower <= length <= upper else 'out_of_domain'
+            writer.writerow((row['row_index'], row['sequence_sha256'], length, domain))
 
 
 def delivery_details(formats, report_status, outputs):

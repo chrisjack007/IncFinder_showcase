@@ -8,6 +8,24 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 import numpy as np
+from ntv3_tsrf import __version__
+
+# Frozen cell-value digests from the native Linux FASTA/FASTQ qualification.
+# Hash the ordered, typed JSON rows; XLSX container metadata may differ.
+SHEET_DIGESTS = {
+    "fasta": {
+        "Stage1": "593763a2041f17de6d511f43c8dcef9fd39b32a8935e6d25b9e1e22a223d1acb",
+        "Stage2_probability": "69e4567ea886fd0e98cf6538142ae0e4d10373c5a808598745556d77cec0ccba",
+        "Inc_prediction": "b128ce1ff1ed6b744afb9dda36b9a4912f98410cf4614628a7730d530db6ac61",
+        "Inc_result": "71c3503c6436d4b19701c5d432c39269e0e0c94fe67d0d8f53865b383a4cc331",
+    },
+    "fastq": {
+        "Stage1": "a34106a21900dd74d1eaae1d5e6a0903c01fef8d8696e9e54982dbb75fd5fb1f",
+        "Stage2_probability": "153769a67e7544b5b24211ff11f29dd0d22f699cc6d32283b329e85c07ac78d8",
+        "Inc_prediction": "3d5a526e6b8444ae863c78e8db66d9d9736a5485b2fcfd9b75e1d46191eb1942",
+        "Inc_result": "2c9539f43de1e0a35e1c9d1f649d955e8d5ccc2b16897d232db6be769f1d55dc",
+    },
+}
 
 
 def require(matches, field):
@@ -15,7 +33,24 @@ def require(matches, field):
         raise ValueError(f"Mismatch / 不一致: {field}")
 
 
-def verify_example(directory, reference_path, reference_digest, platform, labels, thresholds, run_id=None):
+def verify_workbook(path, input_format):
+    from openpyxl import load_workbook
+
+    digests = SHEET_DIGESTS[input_format]
+    workbook = load_workbook(path, read_only=True, data_only=False)
+    try:
+        require(workbook.sheetnames == list(digests), "XLSX worksheet names and order")
+        for sheet in workbook:
+            rows = list(sheet.values)
+            body = json.dumps(rows, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            require(hashlib.sha256(body.encode()).hexdigest() == digests[sheet.title],
+                    f"XLSX {sheet.title}: cell values, types or row order")
+    finally:
+        workbook.close()
+
+
+def verify_example(directory, reference_path, reference_digest, platform, labels, thresholds,
+                   run_id=None, practice_fastq=False):
     raw = reference_path.read_bytes()
     require(hashlib.sha256(raw).hexdigest() == reference_digest, "example-reference.json SHA-256")
     reference = json.loads(raw)
@@ -24,18 +59,25 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     expected = reference["platforms"][platform]["ct"]["arrays"]
     identifiers = reference["record_ids"]
     require(len(identifiers) == 2 and len(labels) == 21, "rc2 example dimensions")
+    input_format = "fastq" if practice_fastq else "fasta"
+    input_digest = reference["input_sha256"]["fasta"]
+    if practice_fastq:
+        # The pinned practice file contains the same two sequences in reverse order.
+        input_digest = "f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41"
+        identifiers = ["read-z", "read-a"]
+        expected = {name: values[::-1] for name, values in expected.items()}
 
     summary = json.loads((directory / "run_summary.json").read_bytes())
     if run_id is not None:
         require(summary["run_id"] == run_id, "run_summary.run_id")
     require(summary["execution_status"] == "PASS", "run_summary.execution_status")
-    require(summary["version"] == "0.5.0rc2.post4", "run_summary.version")
+    require(summary["version"] == __version__, "run_summary.version")
     require(summary["embedding_device"] == "cpu", "embedding_device")
     plan = summary["resource_plan"]
     require(plan["threads"] == 4 and plan["jobs"] == 1, "resource_plan threads/jobs")
     require(plan["memory"]["encoding_batch_size"] == 1, "resource_plan batch size")
-    require(summary["input"]["format"] == "fasta", "input.format")
-    require(summary["input"]["sha256"] == reference["input_sha256"]["fasta"], "sample.fasta SHA-256")
+    require(summary["input"]["format"] == input_format, "input.format")
+    require(summary["input"]["sha256"] == input_digest, "fixed example SHA-256")
     require(summary["input"]["record_count"] == len(identifiers), "input.record_count")
     prediction = summary["prediction"]
     require(prediction["threshold_mode"] == "ct", "prediction.threshold_mode")
@@ -86,6 +128,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
             for field, value in fields.items():
                 require(row.get(field) == value, f"inc_results.csv row {index} {field}")
         require(next(reader, None) is None, "inc_results.csv extra row")
+    verify_workbook(directory / "inc_predictions.xlsx", input_format)
 
 
 def main():
@@ -97,11 +140,12 @@ def main():
     parser.add_argument("sha256")
     parser.add_argument("platform")
     parser.add_argument("--run-id")
+    parser.add_argument("--practice-fastq", action="store_true", help="Check the fixed own-reads.fastq tutorial output")
     args = parser.parse_args()
     try:
         contract = read_json(ROOT / "config" / "contract.json")
         verify_example(args.directory, args.reference, args.sha256, args.platform,
-                       contract["labels"], load_thresholds(contract), args.run_id)
+                       contract["labels"], load_thresholds(contract), args.run_id, args.practice_fastq)
     except (OSError, ValueError, KeyError, TypeError, csv.Error, BadZipFile, EOFError) as error:
         print(f"Official example check / 官方示例核验: {error}", file=sys.stderr)
         return 1

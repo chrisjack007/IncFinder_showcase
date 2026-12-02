@@ -20,7 +20,7 @@
 <article lang="en" id="en-guide">
 <!-- guide:en -->
 </article>
-<noscript><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/README.md">English guide on GitHub</a></noscript>
+<noscript><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/README.md">English guide on GitHub</a></noscript>
 </main>
 <script>
 const query = new URLSearchParams(location.search);

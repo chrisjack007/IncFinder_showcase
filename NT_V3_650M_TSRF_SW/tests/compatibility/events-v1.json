@@ -1,0 +1,293 @@
+{
+  "database_version": 1,
+  "event_table_sql": "CREATE TABLE events (\n    sequence INTEGER PRIMARY KEY,\n    run_id TEXT NOT NULL,\n    attempt_id TEXT NOT NULL,\n    event_type TEXT NOT NULL,\n    event_version INTEGER NOT NULL,\n    event_key TEXT NOT NULL UNIQUE,\n    recorded_utc TEXT NOT NULL,\n    payload TEXT NOT NULL\n)",
+  "run_id": "00000000-0000-4000-8000-000000000001",
+  "attempt_id": "00000000-0000-4000-8000-000000000002",
+  "columns": [
+    "sequence",
+    "event_type",
+    "event_version",
+    "event_key",
+    "recorded_utc",
+    "payload"
+  ],
+  "events": [
+    [
+      1,
+      "run_created",
+      1,
+      "run.created",
+      "2000-01-01T00:00:00+00:00",
+      {
+        "details": {
+          "parameters": {}
+        },
+        "entry_point": "cli"
+      }
+    ],
+    [
+      2,
+      "stage_entered",
+      1,
+      "stage:paths",
+      "2000-01-01T00:00:01+00:00",
+      {
+        "details": {},
+        "stage": "paths"
+      }
+    ],
+    [
+      3,
+      "stage_entered",
+      1,
+      "stage:arguments",
+      "2000-01-01T00:00:02+00:00",
+      {
+        "details": {},
+        "stage": "arguments"
+      }
+    ],
+    [
+      4,
+      "stage_entered",
+      1,
+      "stage:parent",
+      "2000-01-01T00:00:03+00:00",
+      {
+        "details": {},
+        "stage": "parent"
+      }
+    ],
+    [
+      5,
+      "stage_entered",
+      1,
+      "stage:output_contract",
+      "2000-01-01T00:00:04+00:00",
+      {
+        "details": {},
+        "stage": "output_contract"
+      }
+    ],
+    [
+      6,
+      "stage_entered",
+      1,
+      "stage:feature_paths",
+      "2000-01-01T00:00:05+00:00",
+      {
+        "details": {},
+        "stage": "feature_paths"
+      }
+    ],
+    [
+      7,
+      "stage_entered",
+      1,
+      "stage:input",
+      "2000-01-01T00:00:06+00:00",
+      {
+        "details": {},
+        "stage": "input"
+      }
+    ],
+    [
+      8,
+      "stage_entered",
+      1,
+      "stage:environment",
+      "2000-01-01T00:00:07+00:00",
+      {
+        "details": {},
+        "stage": "environment"
+      }
+    ],
+    [
+      9,
+      "stage_entered",
+      1,
+      "stage:model_location",
+      "2000-01-01T00:00:08+00:00",
+      {
+        "details": {},
+        "stage": "model_location"
+      }
+    ],
+    [
+      10,
+      "stage_entered",
+      1,
+      "stage:package",
+      "2000-01-01T00:00:09+00:00",
+      {
+        "details": {},
+        "stage": "package"
+      }
+    ],
+    [
+      11,
+      "stage_entered",
+      1,
+      "stage:scientific_contract",
+      "2000-01-01T00:00:10+00:00",
+      {
+        "details": {},
+        "stage": "scientific_contract"
+      }
+    ],
+    [
+      12,
+      "stage_entered",
+      1,
+      "stage:features",
+      "2000-01-01T00:00:11+00:00",
+      {
+        "details": {},
+        "stage": "features"
+      }
+    ],
+    [
+      13,
+      "stage_entered",
+      1,
+      "stage:input_policy",
+      "2000-01-01T00:00:12+00:00",
+      {
+        "details": {},
+        "stage": "input_policy"
+      }
+    ],
+    [
+      14,
+      "stage_entered",
+      1,
+      "stage:output_reservation",
+      "2000-01-01T00:00:13+00:00",
+      {
+        "details": {},
+        "stage": "output_reservation"
+      }
+    ],
+    [
+      15,
+      "stage_entered",
+      1,
+      "stage:assets",
+      "2000-01-01T00:00:14+00:00",
+      {
+        "details": {},
+        "stage": "assets"
+      }
+    ],
+    [
+      16,
+      "stage_entered",
+      1,
+      "stage:staging",
+      "2000-01-01T00:00:15+00:00",
+      {
+        "details": {},
+        "stage": "staging"
+      }
+    ],
+    [
+      17,
+      "stage_entered",
+      1,
+      "stage:classification",
+      "2000-01-01T00:00:16+00:00",
+      {
+        "details": {},
+        "stage": "classification"
+      }
+    ],
+    [
+      18,
+      "stage_entered",
+      1,
+      "stage:prediction_contract",
+      "2000-01-01T00:00:17+00:00",
+      {
+        "details": {},
+        "stage": "prediction_contract"
+      }
+    ],
+    [
+      19,
+      "computation_sealed",
+      1,
+      "computation.seal",
+      "2000-01-01T00:00:18+00:00",
+      {
+        "artifact_manifest_sha256": "1e07ba879909f303fd82de9144f20dc023af37c3196ed3f8364d3f14d265cdcc",
+        "details": {},
+        "summary_sha256": "94b081447f71812080cd9bd4e8db6b2c73872a67ca1bb4ceeee1d42c9f8781fe"
+      }
+    ],
+    [
+      20,
+      "stage_entered",
+      1,
+      "stage:report",
+      "2000-01-01T00:00:19+00:00",
+      {
+        "details": {},
+        "stage": "report"
+      }
+    ],
+    [
+      21,
+      "stage_entered",
+      1,
+      "stage:result_validation",
+      "2000-01-01T00:00:20+00:00",
+      {
+        "details": {},
+        "stage": "result_validation"
+      }
+    ],
+    [
+      22,
+      "publication_prepared",
+      1,
+      "publication.prepare",
+      "2000-01-01T00:00:21+00:00",
+      {
+        "artifact_manifest_sha256": "1e07ba879909f303fd82de9144f20dc023af37c3196ed3f8364d3f14d265cdcc",
+        "details": {},
+        "report_status": "succeeded",
+        "summary_sha256": "94b081447f71812080cd9bd4e8db6b2c73872a67ca1bb4ceeee1d42c9f8781fe"
+      }
+    ],
+    [
+      23,
+      "succeeded",
+      1,
+      "run.terminal",
+      "2000-01-01T00:00:22+00:00",
+      {
+        "details": {}
+      }
+    ]
+  ],
+  "expected_projection": {
+    "record_schema_version": 1,
+    "entry_point": "cli",
+    "stage": "complete",
+    "status": "succeeded",
+    "run_id": "00000000-0000-4000-8000-000000000001",
+    "attempt_id": "00000000-0000-4000-8000-000000000002",
+    "parameters": {},
+    "started_utc": "2000-01-01T00:00:00+00:00",
+    "completed_utc": "2000-01-01T00:00:22+00:00",
+    "computation": {
+      "summary_sha256": "94b081447f71812080cd9bd4e8db6b2c73872a67ca1bb4ceeee1d42c9f8781fe",
+      "artifact_manifest_sha256": "1e07ba879909f303fd82de9144f20dc023af37c3196ed3f8364d3f14d265cdcc"
+    },
+    "publication": {
+      "summary_sha256": "94b081447f71812080cd9bd4e8db6b2c73872a67ca1bb4ceeee1d42c9f8781fe",
+      "artifact_manifest_sha256": "1e07ba879909f303fd82de9144f20dc023af37c3196ed3f8364d3f14d265cdcc",
+      "report_status": "succeeded"
+    }
+  }
+}

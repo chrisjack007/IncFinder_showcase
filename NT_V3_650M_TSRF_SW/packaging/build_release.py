@@ -154,13 +154,19 @@ def conda_archive(dist):
     repository = ROOT.parent
     subprocess.run([sys.executable, '-B', str(repository / 'distribution/pages.py'), '--check'],
                    cwd=repository, check=True)
-    guide = 'docs/guides/v0.5.0rc2-linux.2'
+    release = json_object(repository / 'distribution/native_release.json')
+    if release['engine_version'] != VERSION:
+        raise ValueError('Engine and native release versions differ')
+    guide = 'docs/guides/' + release['tag']
     paths = {name: repository / name for name in
-             ('README.md', 'README.zh-CN.md', f'{guide}/README.md', f'{guide}/README.zh-CN.md',
-              f'{guide}/examples/own-reads.fastq')}
+             ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+              f'{guide}/README.md', f'{guide}/README.zh-CN.md',
+              f'{guide}/research.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
+              f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq')}
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
-              'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'docs/usage.md', 'docs/output_policy.md',
+              'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
+              'docs/usage.md', 'docs/output_policy.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
     for path in sorted((ROOT / 'examples').rglob('*')):
         if path.is_file() and '__pycache__' not in path.parts:
@@ -218,10 +224,18 @@ def main():
                                 '--croot', str(temporary / 'conda-build'), '--output-folder', str(channel),
                                 '--no-anaconda-upload', '--override-channels', '-c', 'conda-forge', '--python', '3.12'],
                                check=True)
+                asset = channel / 'noarch' / f'incfinder-{VERSION}-py_0.conda'
+                epoch = os.environ.get('SOURCE_DATE_EPOCH', '315532800')
+                normalizer = Path(__file__).with_name('build_conda.py')
+                subprocess.run([sys.executable, '-B', str(normalizer), str(asset),
+                                '--version', VERSION, '--epoch', epoch], check=True)
                 verify_conda_build(channel, temporary)
                 (channel / 'linux-64').mkdir(parents=True, exist_ok=True)
                 subprocess.run([sys.executable, '-m', 'conda_index', str(channel), '--subdir', 'linux-64',
                                 '--subdir', 'noarch'], check=True)
+                record = json_object(channel / 'noarch/repodata.json')['packages.conda'][asset.name]
+                if record['sha256'] != digest(asset) or record['size'] != asset.stat().st_size:
+                    raise ValueError('Conda channel index differs from the normalized package')
     if not args.wheel_only and not args.conda_only:
         conda_archive(dist)
     outputs = [path for pattern in ('*.tar.gz', 'wheels/*.whl', 'channel/noarch/*.conda')

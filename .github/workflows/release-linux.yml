@@ -1,0 +1,43 @@
+name: Verify signed Linux release installs
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published Linux tag to verify
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  signed-install:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.release.tag_name, '-linux.') }}
+    runs-on: ubuntu-22.04
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - name: Verify release signature, attachments and source commit
+        id: identity
+        run: bash distribution/verify_release_installs.sh download
+      - name: Install the native runtime through the signed launcher
+        run: bash distribution/verify_release_installs.sh native
+      - name: Install the Conda artifact into the locked Python 3.12 environment
+        if: ${{ always() && steps.identity.outcome == 'success' }}
+        run: bash distribution/verify_release_installs.sh conda-3.12
+      - name: Install the same Conda artifact with supported Python 3.11
+        if: ${{ always() && steps.identity.outcome == 'success' }}
+        run: bash distribution/verify_release_installs.sh conda-3.11
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: linux-signed-install-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/incfinder-release/evidence/
+          if-no-files-found: error
+          retention-days: 14

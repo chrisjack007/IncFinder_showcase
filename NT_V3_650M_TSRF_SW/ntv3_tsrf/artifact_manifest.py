@@ -8,7 +8,7 @@ import re
 import stat
 
 from .common import record_path_value
-from .output_metadata import (CORE_RESULT_FILES, CSV_RESULT_FILES, RESULT_FILES, WORKBOOK,
+from .output_metadata import (CORE_RESULT_FILES, CSV_RESULT_FILES, INPUT_ANNOTATIONS, RESULT_FILES, WORKBOOK,
                               delivered_result_files, result_inventory)
 from .resources import path_is_link
 from .run_events import canonical_uuid, DATABASE_NAME
@@ -116,6 +116,8 @@ def _reference(run_id, identity, role, path, expected, parents):
 
 
 def _describe(name, ids, inputs, inference, report, summary):
+    if name == INPUT_ANNOTATIONS:
+        return 'metadata', 'publication', inputs
     if name == _ARRAY:
         return 'features', 'embedding', inputs
     if name == _FEATURE_META:

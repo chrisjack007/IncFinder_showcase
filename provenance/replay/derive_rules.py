@@ -108,7 +108,7 @@ if __name__ == "__main__":
         for row in rules:
             if any(str(row[k]) != v for k, v in reference[row["raw_subtype"]].items()):
                 raise ValueError("policy differs at " + row["raw_subtype"])
-    with args.output.open("w", encoding="utf-8", newline="") as stream:
+    with args.output.open("x", encoding="utf-8", newline="") as stream:
         w = csv.DictWriter(stream, fieldnames=list(rules[0]), delimiter="\t", lineterminator="\n")
         w.writeheader()
         w.writerows(rules)

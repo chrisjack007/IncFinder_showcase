@@ -13,6 +13,8 @@ from .reproduction import _artifact
 from .run_record import output_path, publish_output, reserve_output
 
 CPU_PROFILE = 'ntv3_650m_cpu_fp32_v1'
+LINUX_QC_PROFILE = 'ntv3_650m_linux_cpu_fp32_qc_v2'
+CPU_PROFILES = (CPU_PROFILE, LINUX_QC_PROFILE)
 _IDENTITY = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256', 'threshold_mode',
              'stage1_threshold', 'stage2_thresholds', 'label_order', 'record_count', 'scientific_status')
 
@@ -66,9 +68,9 @@ def _record_order(view, record_count):
 def _tolerance(profile, infos, views):
     if profile is None:
         return None
-    if profile != CPU_PROFILE:
+    if profile not in CPU_PROFILES:
         raise ValueError('Unknown declared embedding profile')
-    contract_path = ROOT / 'config/encoder_versions' / (CPU_PROFILE + '.json')
+    contract_path = ROOT / 'config/encoder_versions' / (profile + '.json')
     contract = read_json(contract_path)
     encoding = contract['encoding']
     if (any(info.get(key) != encoding[key] for info in infos for key in ('device', 'batch_size', 'threads', 'dtype'))
@@ -77,7 +79,28 @@ def _tolerance(profile, infos, views):
             or any(v.summary['contract_sha256'] != contract['baseline_scientific_contract_sha256']
                    or v.manifest['model_manifest_sha256'] != contract['frozen_assets_manifest_sha256'] for v in views)):
         raise ValueError('Feature metadata does not support the requested CPU embedding profile')
-    settings = contract['validation']['feature_tolerance']
+    validation = contract['validation']
+    if profile == LINUX_QC_PROFILE:
+        references = validation['reference_features_sha256'].values()
+        if infos[0].get('features_sha256') not in references:
+            raise ValueError('The baseline must match a measured Linux QC feature reference')
+        for info, view in zip(infos, views):
+            # Historical encodings omitted the OS; only a measured, byte-identical
+            # reference can supply a known comparison value in that case.
+            system = info.get('platform_system')
+            known_linux = system == encoding['system'] or (system is None and info.get('features_sha256') in references)
+            plan = view.summary.get('resource_plan', {})
+            if (not known_linux or info['environment'] != encoding['environment']
+                    or info.get('torch_build') != encoding['environment']['torch'] or info.get('cuda_runtime') is not None
+                    or info.get('shape') != validation['shape'] or plan.get('jobs') != encoding['rf_jobs']
+                    or plan.get('records_sha256') != validation['ordered_records_sha256']
+                    or view.summary.get('input', {}).get('sha256') != validation['input_sha256']
+                    or view.summary.get('prediction', {}).get('threshold_mode') != validation['threshold_mode']
+                    or view.summary.get('runtime_policy_sha256') != contract['runtime_policy_sha256']):
+                raise ValueError('The result does not match the measured Linux QC cohort or environment')
+        return {**validation['feature_tolerance'], 'profile': profile, 'contract_sha256': sha256(contract_path),
+                'scope': validation['scope']}
+    settings = validation['feature_tolerance']
     return {**settings, 'profile': profile, 'contract_sha256': sha256(contract_path),
             'scope': 'Compare recorded CPU FP32 settings. This does not establish cohort or lock attestation.'}
 

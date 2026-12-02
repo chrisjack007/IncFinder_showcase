@@ -1,14 +1,46 @@
-# Reading the package tables
+# Output fields and prediction options
 
 [简体中文](PACKAGE-TABLES.zh-CN.md) · [Repository guide](../README.md)
 
-This page describes prediction options for engine 0.5.0rc2. For rc2 results on the independent holdout, read the model card's [overall performance](MODEL_CARD.en.md#aggregate) and [per-label results](MODEL_CARD.en.md#per-label). Both packaged model cards contain those two tables. [Packaged English card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.en.md) · [Packaged Chinese card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.zh-CN.md)
+For rc2 results on the independent holdout, read the model card's [overall performance](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/MODEL_CARD.en.md#aggregate) and [per-label results](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/MODEL_CARD.en.md#per-label). Both packaged model cards contain those two tables. [Packaged English card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.en.md) · [Packaged Chinese card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.zh-CN.md)
+
+<a id="outputs"></a>
+
+## Read this run's outputs
+
+Open `inc_results.csv` or the `Inc_result` worksheet in `inc_predictions.xlsx`. Each row represents one input record. An `Inc Unclassified` result means that none of the 21 supported labels was called. It cannot establish biological absence. FASTQ quality scores do not enter the model. The RF scores have no additional calibration as biological confidence probabilities.
+
+| CSV file | Excel worksheet | Fields and interpretation |
+|---|---|---|
+| `layer1_decisions.csv` | `Stage1` | `Length_bp` is sequence length. `Stage1_Probability` is the RF score. `Stage1_threshold` is 0.5. `Stage1_pred` describes the gate decision. |
+| `layer2_probabilities.csv` | `Stage2_probability` | `gate_pass` is 1 when Stage 1 reaches its threshold. Each `probability__<label>` is a Stage 2 score. Rejected rows contain the text `NA` for every label. |
+| `inc_label_predictions.csv` | `Inc_prediction` | `threshold_mode` selects per-label `ct` thresholds or a uniform 0.5 (`u05`). Each of the 21 label columns is 0 or 1. `Inc_classified` is 1 when any label is called. `Inc_unclassified` is its complement. `gate_pass` and `internal_status` preserve the reason. Both stages include equality at the threshold. |
+| `inc_results.csv` | `Inc_result` | `Result` displays the labels separated by semicolons or `Inc Unclassified`. `final_status` is `Inc_classified` or `Inc_unclassified`. `predicted_labels` is empty when `predicted_label_count` is zero. `gate_pass` and `internal_status` distinguish the three outcomes below. |
+
+All four tables use zero-based `row_index`, the input `Header` and `Scientific_status`. For raw sequences, the last field reads `RESEARCH_PREVIEW`. Excel displays scores rounded for reading. Use the saved probabilities and frozen thresholds for numerical comparisons.
+
+These examples use the [frozen rc2 feature fixture](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json). With `Unclassified`, Stage 1 rejects the row and Stage 2 has no scores. With `Inc_no_call`, Stage 2 has finite scores and every one is below its threshold. With `Inc_called`, one or more scores reach threshold.
+
+| Header | Mode | gate_pass | internal_status | Result |
+|---|---|---:|---|---|
+| `test_frag_000000002` | `ct` | 0 | `Unclassified` | `Inc Unclassified` |
+| `test_frag_000000001` | `u05` | 1 | `Inc_no_call` | `Inc Unclassified` |
+| `test_frag_000000001` | `ct` | 1 | `Inc_called` | `IncFIA;IncFIB;IncFII` |
+
+| File | Values to inspect |
+|---|---|
+| `input_annotations.tsv` | Each tab-separated data row links the zero-based `row_index` to `sequence_sha256` and `length_bp`. `length_domain` is `in_domain` for 200–10,000 bp inclusive and `out_of_domain` otherwise. Join on `row_index` within the same run. |
+| `probabilities.npz` | For N records, `stage1` is float32 (N,), `stage2` is float32 (N, 21), `gate` is bool (N,), and `labels` is uint8 (N, 21). Rejected Stage 2 rows are all `NaN` with all calls zero. The length-N arrays `internal_status` (Unicode), `external_unclassified` and `external_classified` (bool) give the same distinctions as the CSV. |
+| `prediction.json` | `label_order`, `stage1_threshold`, `stage2_thresholds` and `threshold_mode` identify the columns and cutoffs. `counts`, `internal_counts` and `gate_counts` summarize final calls, internal states and gate decisions respectively. |
+| `run_summary.json` | `run_id` identifies the run. `execution_status=PASS` records completed computation. For raw sequences, `status=RESEARCH_PREVIEW` and `scientific_equivalence=NOT_ESTABLISHED` apply even when the example passes. Check `delivery.produced_formats` and `delivery.report_status` for the actual exports, `input.sha256` for input identity, and `outputs` for file hashes. |
+
+The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json) defines these states. Keep each exported file with its `<filename>.metadata.json` companion to retain its SHA-256, output policy and label order.
 
 <a id="install"></a>
 
 ## Installation commands
 
-[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). The Linux distribution uses engine 0.5.0rc2.post4 with the frozen 0.5.0rc2 models. [Original rc2 installation table](history/v0.5.0rc2/install.en.md).
+[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). [Original rc2 installation table](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.en.md).
 
 <a id="options"></a>
 
@@ -36,7 +68,7 @@ Each row is an input or option for `incfinder predict`. The left column preserve
 
 ## V2 / 0.4.0 historical tables
 
-[Public historical index](history/README.md#v2-0-4-0)
+[Public historical index](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/README.md#v2-0-4-0)
 
 <a id="conditions"></a>
 
