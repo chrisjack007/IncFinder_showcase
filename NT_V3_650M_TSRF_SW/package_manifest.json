@@ -659,8 +659,8 @@
     },
     {
       "path": "tests/test_output_policy.py",
-      "size_bytes": 9109,
-      "sha256": "837a0b59788bf2720e70ff79827035ae6466e67f0f436d5b137574c986a81b28"
+      "size_bytes": 12109,
+      "sha256": "8e3959475bac3f3e3560a0ce3e2981e8d6d2e908f1b009c75b4b3ae133559230"
     },
     {
       "path": "tests/test_packaged_research_jobs.py",
@@ -689,8 +689,8 @@
     },
     {
       "path": "tests/test_run_events.py",
-      "size_bytes": 16933,
-      "sha256": "a768401a9aa17d743b33b6bc6b17195ce977aefa8719a32677c9dc54dccda23b"
+      "size_bytes": 21664,
+      "sha256": "a21db040f953c56acfbf6398d8011f83eeee7f2272bff97500f2c8c5a6e0955b"
     },
     {
       "path": "tests/test_run_records.py",
