@@ -33,6 +33,18 @@ incfinder version
 
 Expect `incfinder 0.5.0rc2.post5`. Follow the version guide to prepare models and run the example. [Conda environment creation](https://docs.conda.io/projects/conda/en/stable/commands/create.html) · [Conda installation options](https://docs.conda.io/projects/conda/en/stable/commands/install.html)
 
+## CPU time and memory
+
+On a shared Ubuntu 22.04.5 x86-64 CPU host, we ran each input twice with four encoder threads, RF jobs 1 and batch size 1. Each run started a fresh process with verified models already on disk and their pages resident in the operating system cache. The measurements cover prediction and standard exports.
+
+| Engine | FASTA records | Stage 1 passed | Wall time (s) | Sampled peak process-tree RSS (GB) | Throughput (bp/s) |
+|---|---|---:|---|---|---|
+| 0.5.0rc2.post5 | 1 × 200 bp | 0/1 | 106.83–109.63 | 3.819–3.824 | 1.82–1.87 |
+| 0.5.0rc2.post4 | 1 × 200 bp | 0/1 | 108.84–118.90 | 3.697–3.714 | 1.68–1.84 |
+| 0.5.0rc2.post4 | 889 bp and 901 bp | 1/2 | 147.48–149.88 | 45.50–45.75 | 11.94–12.14 |
+
+The short input was the first 200 bp of the first official FASTA record. The two-record input was the complete official FASTA. The sampled peak in the dedicated temporary directory was 67,584 bytes for all six runs. RSS sums processes at approximately 0.4-second intervals, with 1 GB equal to 10⁹ bytes. Shared pages can appear in more than one process. These observations do not establish a minimum RAM requirement or a cold-start time.
+
 ## Input contract
 
 | Check | Accepted input and validation |

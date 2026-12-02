@@ -2,7 +2,7 @@
 
 [English](PACKAGE-TABLES.en.md) · [中文首页](../README.zh-CN.md)
 
-rc2 在独立留出集上的成绩见模型卡的[整体性能](MODEL_CARD.zh-CN.md#aggregate)和[各类别结果](MODEL_CARD.zh-CN.md#per-label)。两种语言的发行版模型卡均对应这两张表。[包内中文原文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.zh-CN.md) · [包内英文原文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.en.md)
+rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/MODEL_CARD.zh-CN.md#aggregate)和[各类别结果](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/MODEL_CARD.zh-CN.md#per-label)。两种语言的发行版模型卡均对应这两张表。[包内中文原文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.zh-CN.md) · [包内英文原文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.en.md)
 
 <a id="outputs"></a>
 
@@ -19,7 +19,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](MODEL_CARD.zh-CN
 
 四张表均保留从 0 开始的输入行号 `row_index`、输入标识 `Header` 和科学状态 `Scientific_status`。原始序列预测的科学状态为 `RESEARCH_PREVIEW`。Excel 按显示精度呈现分数。数值核对请使用保存的概率和冻结阈值。
 
-下列记录来自 [rc2 冻结特征示例](../NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json)。`Unclassified` 表示第一层拒绝，第二层没有分数。`Inc_no_call` 表示第二层已有有效分数，所有标签均低于各自阈值。`Inc_called` 表示至少一个标签达到阈值。
+下列记录来自 [rc2 冻结特征示例](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json)。`Unclassified` 表示第一层拒绝，第二层没有分数。`Inc_no_call` 表示第二层已有有效分数，所有标签均低于各自阈值。`Inc_called` 表示至少一个标签达到阈值。
 
 | Header | 模式 | gate_pass | internal_status | Result |
 |---|---|---:|---|---|
@@ -34,13 +34,13 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](MODEL_CARD.zh-CN
 | `prediction.json` | `label_order`、`stage1_threshold`、`stage2_thresholds` 和 `threshold_mode` 确定列顺序和阈值。`counts`、`internal_counts`、`gate_counts` 分别统计最终调用、内部判定和门控结果。 |
 | `run_summary.json` | `run_id` 标识本次运行。`execution_status=PASS` 表示计算完成。原始序列仍标为 `status=RESEARCH_PREVIEW` 和 `scientific_equivalence=NOT_ESTABLISHED`。通过 `delivery.produced_formats` 和 `delivery.report_status` 核对本次实际产生的格式，通过 `input.sha256` 和 `outputs` 核对输入与产物摘要。 |
 
-这些状态由[输出合同](../NT_V3_650M_TSRF_SW/config/output_contract.json)定义。单独保存结果文件时，一并保留 `<filename>.metadata.json`，可查到对应文件的 SHA-256、输出规则和标签顺序。
+这些状态由[输出合同](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json)定义。单独保存结果文件时，一并保留 `<filename>.metadata.json`，可查到对应文件的 SHA-256、输出规则和标签顺序。
 
 <a id="install"></a>
 
 ## 安装命令
 
-可[安装启动器](../README.zh-CN.md#native-launcher)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#native-conda)。[原版 rc2 安装表](history/v0.5.0rc2/install.zh-CN.md)。
+可[安装启动器](../README.zh-CN.md#native-launcher)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#native-conda)。[原版 rc2 安装表](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.zh-CN.md)。
 
 <a id="options"></a>
 
@@ -68,7 +68,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](MODEL_CARD.zh-CN
 
 ## V2 / 0.4.0 历史表格
 
-[公开历史索引](history/README.zh-CN.md#v2-0-4-0)
+[公开历史索引](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/README.zh-CN.md#v2-0-4-0)
 
 <a id="conditions"></a>
 

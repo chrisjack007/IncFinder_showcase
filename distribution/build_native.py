@@ -128,6 +128,14 @@ def public_record(record, sources):
     # Conda can inventory the installed files without the builder's installation transaction.
     local_fields = {"extracted_package_dir", "package_tarball_full_path", "link", "requested_spec", "channel", "url"}
     public = {key: value for key, value in record.items() if key not in local_fields}
+    if "paths_data" in public:
+        paths = public["paths_data"]
+        # Relocation invalidates hashes of files after prefix substitution.
+        # Keep the source package hashes and every other file inventory field.
+        public["paths_data"] = {**paths, "paths": [
+            {field: value for field, value in entry.items() if field != "sha256_in_prefix"}
+            for entry in paths["paths"]
+        ]}
     if record["name"] != "incfinder":
         url = sources[record["fn"]]
         if record["sha256"] != url.fragment:

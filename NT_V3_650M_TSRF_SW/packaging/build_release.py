@@ -224,10 +224,18 @@ def main():
                                 '--croot', str(temporary / 'conda-build'), '--output-folder', str(channel),
                                 '--no-anaconda-upload', '--override-channels', '-c', 'conda-forge', '--python', '3.12'],
                                check=True)
+                asset = channel / 'noarch' / f'incfinder-{VERSION}-py_0.conda'
+                epoch = os.environ.get('SOURCE_DATE_EPOCH', '315532800')
+                normalizer = Path(__file__).with_name('build_conda.py')
+                subprocess.run([sys.executable, '-B', str(normalizer), str(asset),
+                                '--version', VERSION, '--epoch', epoch], check=True)
                 verify_conda_build(channel, temporary)
                 (channel / 'linux-64').mkdir(parents=True, exist_ok=True)
                 subprocess.run([sys.executable, '-m', 'conda_index', str(channel), '--subdir', 'linux-64',
                                 '--subdir', 'noarch'], check=True)
+                record = json_object(channel / 'noarch/repodata.json')['packages.conda'][asset.name]
+                if record['sha256'] != digest(asset) or record['size'] != asset.stat().st_size:
+                    raise ValueError('Conda channel index differs from the normalized package')
     if not args.wheel_only and not args.conda_only:
         conda_archive(dist)
     outputs = [path for pattern in ('*.tar.gz', 'wheels/*.whl', 'channel/noarch/*.conda')

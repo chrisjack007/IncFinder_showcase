@@ -2,7 +2,7 @@
 
 [简体中文](PACKAGE-TABLES.zh-CN.md) · [Repository guide](../README.md)
 
-For rc2 results on the independent holdout, read the model card's [overall performance](MODEL_CARD.en.md#aggregate) and [per-label results](MODEL_CARD.en.md#per-label). Both packaged model cards contain those two tables. [Packaged English card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.en.md) · [Packaged Chinese card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.zh-CN.md)
+For rc2 results on the independent holdout, read the model card's [overall performance](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/MODEL_CARD.en.md#aggregate) and [per-label results](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/MODEL_CARD.en.md#per-label). Both packaged model cards contain those two tables. [Packaged English card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.en.md) · [Packaged Chinese card](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/MODEL_CARD.zh-CN.md)
 
 <a id="outputs"></a>
 
@@ -19,7 +19,7 @@ Open `inc_results.csv` or the `Inc_result` worksheet in `inc_predictions.xlsx`. 
 
 All four tables use zero-based `row_index`, the input `Header` and `Scientific_status`. For raw sequences, the last field reads `RESEARCH_PREVIEW`. Excel displays scores rounded for reading. Use the saved probabilities and frozen thresholds for numerical comparisons.
 
-These examples use the [frozen rc2 feature fixture](../NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json). With `Unclassified`, Stage 1 rejects the row and Stage 2 has no scores. With `Inc_no_call`, Stage 2 has finite scores and every one is below its threshold. With `Inc_called`, one or more scores reach threshold.
+These examples use the [frozen rc2 feature fixture](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json). With `Unclassified`, Stage 1 rejects the row and Stage 2 has no scores. With `Inc_no_call`, Stage 2 has finite scores and every one is below its threshold. With `Inc_called`, one or more scores reach threshold.
 
 | Header | Mode | gate_pass | internal_status | Result |
 |---|---|---:|---|---|
@@ -34,13 +34,13 @@ These examples use the [frozen rc2 feature fixture](../NT_V3_650M_TSRF_SW/tests/
 | `prediction.json` | `label_order`, `stage1_threshold`, `stage2_thresholds` and `threshold_mode` identify the columns and cutoffs. `counts`, `internal_counts` and `gate_counts` summarize final calls, internal states and gate decisions respectively. |
 | `run_summary.json` | `run_id` identifies the run. `execution_status=PASS` records completed computation. For raw sequences, `status=RESEARCH_PREVIEW` and `scientific_equivalence=NOT_ESTABLISHED` apply even when the example passes. Check `delivery.produced_formats` and `delivery.report_status` for the actual exports, `input.sha256` for input identity, and `outputs` for file hashes. |
 
-The [output contract](../NT_V3_650M_TSRF_SW/config/output_contract.json) defines these states. Keep each exported file with its `<filename>.metadata.json` companion to retain its SHA-256, output policy and label order.
+The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json) defines these states. Keep each exported file with its `<filename>.metadata.json` companion to retain its SHA-256, output policy and label order.
 
 <a id="install"></a>
 
 ## Installation commands
 
-[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). [Original rc2 installation table](history/v0.5.0rc2/install.en.md).
+[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). [Original rc2 installation table](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.en.md).
 
 <a id="options"></a>
 
@@ -68,7 +68,7 @@ Each row is an input or option for `incfinder predict`. The left column preserve
 
 ## V2 / 0.4.0 historical tables
 
-[Public historical index](history/README.md#v2-0-4-0)
+[Public historical index](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/README.md#v2-0-4-0)
 
 <a id="conditions"></a>
 

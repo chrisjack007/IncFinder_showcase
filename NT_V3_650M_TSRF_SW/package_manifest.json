@@ -513,9 +513,14 @@
       "sha256": "a9071b3ef575b7abf57b61306034e4325c8b8773c1fa086e87ae1662908447e5"
     },
     {
+      "path": "packaging/build_conda.py",
+      "size_bytes": 5981,
+      "sha256": "e9c481b4dcb3c245a2840656f669a723c90d977d558c908ee32bc4254d25f34c"
+    },
+    {
       "path": "packaging/build_release.py",
-      "size_bytes": 12301,
-      "sha256": "5a8c2972c70853824f0f2cc4ce19d165111fa1870744c42291924b7a05eaec71"
+      "size_bytes": 12986,
+      "sha256": "7c5e6c35a8dfa032ffc04822647858f0539a4fd8d689b613773c799308f8c5e1"
     },
     {
       "path": "packaging/conda/build.py",

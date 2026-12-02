@@ -46,6 +46,14 @@ class ResultGuideTests(unittest.TestCase):
 
         for lang in LANGUAGES:
             text = (ROOT / f"docs/PACKAGE-TABLES.{lang}.md").read_text(encoding="utf-8")
+            # Both install layouts ship these guides. Source-only references must resolve online.
+            bundled = {ROOT / name for name in LANGUAGES.values()}
+            bundled.update(ROOT / f"docs/PACKAGE-TABLES.{language}.md" for language in LANGUAGES)
+            for target in re.findall(r"\]\(([^)]+)\)", text):
+                file = target.split("#", 1)[0]
+                if file and not file.startswith("https://"):
+                    self.assertIn((ROOT / "docs" / file).resolve(), bundled, target)
+
             examples = re.findall(row_pattern, text, flags=re.MULTILINE)
             self.assertEqual({row[3] for row in examples}, set(states))
             for header, mode, gate, state, result in examples:

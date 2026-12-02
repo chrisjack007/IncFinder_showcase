@@ -23,7 +23,9 @@
       "test_native.NativeReleaseTests.test_runtime_rejects_host_conda_transaction_file",
       "test_native.NativeReleaseTests.test_portable_conda_metadata_uses_public_lock",
       "test_version_sync.NativeVersionTests.test_standalone_declarations_match_and_drift_is_detected",
-      "test_portable_tar.PortableTarTests.test_payload_modes_and_links_survive_header_and_order_normalization"
+      "test_portable_tar.PortableTarTests.test_payload_modes_and_links_survive_header_and_order_normalization",
+      "test_reproducible_metadata.ReproducibleMetadataTests.test_prefix_entrypoint_is_unhashed_and_payload_identities_are_preserved",
+      "test_reproducible_metadata.ReproducibleMetadataTests.test_portable_record_retains_original_file_hash"
     ]
   },
   {
