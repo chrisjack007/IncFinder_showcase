@@ -40,7 +40,14 @@ def sha(path):
     return h.hexdigest()
 
 
+def check_replay_destination(frozen, destination):
+    frozen, destination = frozen.resolve(), destination.resolve()
+    if destination.is_relative_to(frozen) or frozen.is_relative_to(destination):
+        raise ValueError("choose a fresh output directory outside the frozen view")
+
+
 def compare(split, src, frozen, parents, dst):
+    check_replay_destination(frozen, dst)
     prefix = "train.final_800k_plus_lt1000" if split == "train" else "test.final_200k_plus_lt1000"
     data = src / (
         "result/09_build_train_dataset_result/data"
@@ -151,6 +158,7 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--parents", type=Path, help="replayed representatives in the release schema")
     a = p.parse_args()
+    check_replay_destination(a.frozen_tables, a.output)
     a.output.mkdir(parents=True, exist_ok=True)
     results = {s: compare(s, a.run_root, a.frozen_tables, a.parents, a.output) for s in ("train", "holdout")}
     path = a.output / "metasim-comparison.json"

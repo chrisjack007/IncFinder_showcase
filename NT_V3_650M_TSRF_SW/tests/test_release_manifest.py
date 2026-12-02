@@ -224,14 +224,19 @@ class SourceReleaseTests(unittest.TestCase):
             engine = repository / 'engine'
             dist = repository / 'artifacts'
             channel = dist / 'channel'
-            guides = 'docs/guides/v0.5.0rc2-linux.2'
-            for name in ('README.md', 'README.zh-CN.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
-                         f'{guides}/examples/own-reads.fastq'):
+            guides = 'docs/guides/v0.test-linux.1'
+            (repository / 'distribution').mkdir()
+            (repository / 'distribution/native_release.json').write_text(json.dumps(
+                {'tag': 'v0.test-linux.1', 'engine_version': builder.VERSION}))
+            for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+                         f'{guides}/README.md', f'{guides}/README.zh-CN.md',
+                         f'{guides}/research.md', f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md',
+                         f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq'):
                 path = repository / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
             files = ('LICENSE', 'models/ntv3/MODEL-LICENSE.md', 'install.sh', 'environments/linux-64.lock',
-                     'config/research_index.json', 'docs/usage.md', 'docs/output_policy.md',
+                     'config/research_index.json', 'config/runtime.json', 'docs/usage.md', 'docs/output_policy.md',
                      'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md', 'examples/sample.fasta')
             for name in files:
                 path = engine / name
@@ -252,7 +257,9 @@ class SourceReleaseTests(unittest.TestCase):
             with tarfile.open(dist / f'{prefix}-conda-linux-64.tar.gz') as arc:
                 for name in ('install.sh', f'dist/channel/noarch/{package.name}', f'{guides}/examples/own-reads.fastq'):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
-                for name in ('README.md', 'README.zh-CN.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md'):
+                for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+                             f'{guides}/README.md', f'{guides}/README.zh-CN.md', f'{guides}/research.md',
+                             f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py'):
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
 
     def test_conda_recipe_names_the_installer_build(self):
@@ -261,4 +268,5 @@ class SourceReleaseTests(unittest.TestCase):
         self.assertIn("  string: py_0\n", recipe)
         self.assertIn("  number: 0\n", recipe)
         install = (builder.ROOT / 'install.sh').read_text()
-        self.assertIn("dist/channel/noarch/incfinder-" + RELEASE_VERSION + "-py_0.conda", install)
+        self.assertIn('version=' + RELEASE_VERSION + '\n', install)
+        self.assertIn('dist/channel/noarch/incfinder-${version}-py_0.conda', install)

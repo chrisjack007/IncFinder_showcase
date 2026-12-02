@@ -1,0 +1,13 @@
+{
+  "counts": [
+    [99, "IncY1;IncY1", {"IncY1": [99, 99, "Inc_other"]}],
+    [100, "IncZ1", {"IncZ1": [100, 100, "IncZ"]}],
+    [100, "IncFIA;IncFIB|IncFIA", {"IncFIA": [100, 100, "IncFIA"], "IncFIB": [100, 100, "IncFIB"]}],
+    [1, "IncHI1A;IncHI1B", {"IncHI1A": [1, 1, "IncHI1"], "IncHI1B": [1, 1, "IncHI1"]}],
+    [1, "IncN2", {"IncN2": [1, 1, "IncN"]}]
+  ],
+  "cohort": [
+    {"parent": "P1", "raw": "IncHI1A", "label": "IncHI1", "date": "2024-12-31", "old_fold": "4", "split": "train", "fold": "4", "fragment": "read1", "bases": "AC"},
+    {"parent": "P2", "raw": "", "label": "No_Inc", "date": "2025-01-01", "old_fold": "9", "split": "holdout", "fold": "", "fragment": "read2", "bases": "TA"}
+  ]
+}

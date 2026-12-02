@@ -1,10 +1,10 @@
 # IncFinder for Linux x86-64
 
-Version `0.5.0rc2.post4` is the engine for `v0.5.0rc2-linux.2`. It assigns candidate plasmid incompatibility labels to sequenced FASTA or FASTQ records. Its research-preview model, thresholds and scientific references are the same as in `0.5.0rc2`. [Linux launcher and quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/README.md#native-launcher)
+Version `0.5.0rc2.post5` is the engine for `v0.5.0rc2-linux.3`. It assigns candidate plasmid incompatibility labels to sequenced FASTA or FASTQ records. Its research-preview model, thresholds and scientific references are the same as in `0.5.0rc2`. [Linux launcher and quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.3/README.md#native-launcher)
 
 ## Install in a Conda environment
 
-Extract the verified `incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz` archive and open a terminal in the extracted directory. In a compatible active Conda environment, run the following commands. To create the locked CPU environment first, use the included `environments/linux-64.lock`.
+Extract the verified `incfinder-0.5.0rc2.post5-conda-linux-64.tar.gz` archive and open a terminal in the extracted directory. In a compatible active Conda environment, run the following commands. To create the locked CPU environment first, use the included `environments/linux-64.lock`.
 
 ```bash
 bash ./install.sh
@@ -12,7 +12,7 @@ command -v incfinder
 incfinder version
 ```
 
-The path should be `$CONDA_PREFIX/bin/incfinder` and the version should be `0.5.0rc2.post4`. The archive includes the application, sample inputs and expected outputs. The model files are acquired separately. [Model setup and verification](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/README.md#native-conda)
+The path should be `$CONDA_PREFIX/bin/incfinder` and the version should be `0.5.0rc2.post5`. The archive includes the application, sample inputs and expected outputs. The model files are acquired separately. [Model setup and verification](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.3/README.md#native-conda)
 
 ## Run the included example
 

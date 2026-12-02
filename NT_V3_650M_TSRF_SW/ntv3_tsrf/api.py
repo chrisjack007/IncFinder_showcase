@@ -50,6 +50,7 @@ from .output_metadata import (
     delivery_details,
     load_output_contract,
     parse_output_formats,
+    write_input_annotations,
     write_output_metadata,
 )
 from .worker import run_process_tree
@@ -95,6 +96,7 @@ def _prediction_parameters(
 
 
 _P = ParamSpec('_P')
+_SCIENTIFIC_SWITCHES = ('allow_encoder_drift', 'allow_out_of_domain')
 
 
 def _prediction_signature(
@@ -112,6 +114,7 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     Input/output/features paths are relative to the caller's working directory.
     The output directory must not exist, even if empty. Missing parents are created.
     New encodings require allow_encoder_drift=True (research preview).
+    allow_encoder_drift and allow_out_of_domain accept only Python True or False.
     Precomputed features bind the input IDs, row order and sequence digests.
     jobs is a positive integer controlling random forest workers for this input (default 1).
     Workers use this interpreter. The host CWD and environment are unchanged.
@@ -133,8 +136,9 @@ def _parameter_snapshot(values, supplied):
         name: {'value': None, 'source': 'explicit' if name in supplied else 'default'}
         for name in values
     }
-    for name in ('allow_encoder_drift', 'allow_out_of_domain'):
-        parameters[name]['value'] = bool(values[name])
+    for name in _SCIENTIFIC_SWITCHES:
+        if isinstance(values[name], bool):
+            parameters[name]['value'] = values[name]
     for name in ('batch_size', 'threads', 'jobs', 'max_length'):
         value = values[name]
         if type(value) is int:
@@ -275,6 +279,9 @@ def _prepare_prediction(args, data, stage, run=None):
         raise ValueError('Outputs within the software root must be under results/')
 
     stage('arguments')
+    for name in _SCIENTIFIC_SWITCHES:
+        if not isinstance(getattr(args, name), bool):
+            raise TypeError(f'{name} must be a Python bool (True or False)')
     if args.device not in ('cpu', 'cuda') or args.threshold_mode not in ('ct', 'u05'):
         raise ValueError('device must be cpu/cuda and threshold_mode must be ct/u05')
     for name in ('batch_size', 'threads', 'jobs', 'max_length'):
@@ -424,6 +431,7 @@ def _prepare_prediction(args, data, stage, run=None):
         output_contract=output_contract,
         external_features=external_features,
         survey=survey,
+        validated_length_bp=limits,
         launcher_environment=launcher_environment,
         selected_models=selected_models,
         model_dir=model_dir,
@@ -591,6 +599,7 @@ def _run(args, run):
                 or sha256(records.path) != records.sha256
             ):
                 raise ValueError('Input sequence identities changed; results were not published')
+            write_input_annotations(temporary, records.identities(), prepared.validated_length_bp)
             write_output_metadata(
                 temporary, output_contract=output_contract, formats=('csv', 'npz'), lineage=lineage
             )

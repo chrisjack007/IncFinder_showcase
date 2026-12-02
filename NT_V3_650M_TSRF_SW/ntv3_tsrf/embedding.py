@@ -1,6 +1,7 @@
 """Frozen NTv3 FP32 encoding; no remote code resolution or downloads."""
 import argparse
 from contextlib import nullcontext
+import platform
 
 from .checkpoints import FEATURE_WIDTH, encoding_runtime, managed_checkpoints, plan_index_batches
 from .common import ROOT, environment, sha256
@@ -101,6 +102,7 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
             'contract_sha256': sha256(ROOT / 'config/contract.json'),
             'assets_sha256': sha256(ROOT / 'config/assets.json'),
             'environment': versions, 'device': device,
+            'platform_system': platform.system(),
             'scientific_equivalence': 'NOT_ESTABLISHED',
             'torch_build': torch.__version__, 'cuda_runtime': torch.version.cuda,
             'gpu_name': torch.cuda.get_device_name(0) if device == 'cuda' else None,

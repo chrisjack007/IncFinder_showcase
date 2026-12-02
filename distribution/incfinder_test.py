@@ -146,6 +146,16 @@ def assess(root, context, jobs, transports=None):
                            "cases": receipt["cases"], "executed_ids": receipt["executed_ids"],
                            "discovered_ids": receipt["discovered_ids"],
                            "diagnostics": receipt["diagnostics"]}
+    coverage_file = root / f"linux-evidence-engine-{context['run_attempt']}" / "coverage.json"
+    coverage = None
+    if "engine" in evidence and coverage_file.is_file():
+        try:
+            raw = coverage_file.read_bytes()
+            data = json.loads(raw)
+            coverage = {"sha256": hashlib.sha256(raw).hexdigest(), "totals": data["totals"],
+                        "version": data["meta"]["version"], "branch_coverage": data["meta"]["branch_coverage"]}
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            errors["coverage"] = str(error)
     blocked = False
     incomplete = bool(errors)
     checks = []
@@ -177,7 +187,8 @@ def assess(root, context, jobs, transports=None):
     return {"schema": 1, **context, "status": status, "jobs": jobs, "receipt_errors": errors,
             "engineering_score": None if incomplete else sum(row["weight"] for row in checks if row["passed"]),
             "evidence_completeness": {"evidenced": sum(row["conclusive"] for row in checks), "applicable": len(rows)},
-            "requirements": checks, "suites": evidence, "observed_utc": datetime.now(timezone.utc).isoformat()}
+            "requirements": checks, "suites": evidence, "engine_coverage": coverage,
+            "observed_utc": datetime.now(timezone.utc).isoformat()}
 
 
 def markdown(report):
@@ -199,6 +210,30 @@ def markdown(report):
 
 def assess_and_display(args, report):
     write_report(args.output, report)
+    # The lightweight suites may use stand-ins and frozen arrays. Only a separate
+    # installation receipt can attest that the distributed model assets ran.
+    verification = {key: report[key] for key in (*CONTEXT, "status", "jobs", "observed_utc",
+                                                    "engineering_score", "evidence_completeness",
+                                                    "receipt_errors", "engine_coverage")}
+    verification["schema"] = 1
+    verification["release"] = json.loads((ROOT / "distribution/native_release.json").read_bytes())
+    verification["production_model_loading"] = "not_attested_by_lightweight_ci"
+    engine = SUITES["engine"][0]
+    anchors = ("config/assets.json", "config/contract.json", "config/thresholds.tsv",
+               "config/output_contract.json", "tests/fixtures/expected_rc2.npz",
+               "tests/fixtures/expected_output_rc2.json")
+    verification["reference_sha256"] = {
+        rel: hashlib.sha256((engine / rel).read_bytes()).hexdigest() if (engine / rel).is_file() else None
+        for rel in anchors
+    }
+    verification["suites"] = {
+        name: {"receipt_sha256": suite["sha256"], "platform": suite["platform"], "python": suite["python"],
+               "executed": len(suite["executed_ids"]),
+               "outcomes": dict(Counter(case["status"] for case in suite["cases"].values()))}
+        for name, suite in report["suites"].items()
+    }
+    (args.output / "verification.json").write_text(
+        json.dumps(verification, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary = markdown(report)
     (args.output / "report.md").write_text(summary, encoding="utf-8")
     if os.environ.get("GITHUB_STEP_SUMMARY"):

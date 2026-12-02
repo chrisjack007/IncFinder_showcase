@@ -1,6 +1,8 @@
 # Building the native Linux release
 
-The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post4`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.2`.
+The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post5`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.3`.
+
+The release identity is maintained in `distribution/native_release.json`. After changing the tag, engine, model contract or reference digest, run `python -B distribution/sync_versions.py --write` and regenerate the guides. Run `python -B distribution/sync_versions.py` to check the standalone declarations.
 
 Use a clean checkout at the candidate commit and an empty external output directory. Build the Conda installer from the engine module with its documented packaging procedure. Create a disposable Linux environment from the shipped `linux-64.lock`, activate it, and run the small installer's `install.sh`. Use a Python 3.11+ build interpreter with Markdown==3.8, OpenSSH and conda-pack on the Linux build machine. The documentation check requires that exact Markdown release. Set `CONDA_INSTALLER` to the small tar archive, `CONDA_PACK` to the conda-pack executable and `RELEASE_OUTPUT` to the new release directory.
 
@@ -25,3 +27,11 @@ python -B distribution/sign_release.py "$RELEASE_OUTPUT" \
 ```
 
 Run the same command without `--key` for read-only verification. Before public use, install from an independent Linux working directory and run the official FASTA and archived `own-reads.fastq` through each promised route. Compare the printed CSV paths, the full workbook cells, record order, labels and model digests against the frozen reference. Record clean-model and reused-model trials separately. Use `INCFINDER_RELEASE_ASSETS` for a local directory of signed release files and `INCFINDER_OFFLINE=1` for a deliberately disconnected trial with a complete cache.
+
+## Signed Linux install evidence
+
+The `Verify signed Linux release installs` workflow runs when a Linux release is published. To repeat it, use **Run workflow**, choose the repository's default branch and specify the published tag that contains this workflow. It uses a read-only checkout of that tag, verifies the signature and checksums of its seven public attachments, and checks the signed source commit and tree. The premerge workflow runs from the PR checkout.
+
+On the hosted Ubuntu 22.04 x86-64 runner (glibc 2.35), the signed launcher installs the bundled runtime into a fresh data directory and stops at the offline, empty model cache. The workflow checks the installed engine and packaged research guide. It installs the same signed Conda artifact into the explicit Python 3.12 environment and a separate Python 3.11 environment resolved from that artifact's dependency metadata. Inspect the `linux-signed-install-<run_id>-<attempt>` artifact for the signature log, release identity, per-route receipts and Conda package inventories. Real prediction requires a separate receipt from an authorized environment with verified model assets.
+
+For PRs, the existing engine suite runs once on Ubuntu 22.04 under Coverage.py. The engine artifact contains `coverage.json` with branch and line observations for the current test process. Coverage is diagnostic and excludes execution in separately launched workers. Ruff and Mypy cover the public package API, prediction binder, CLI, resource binding and typed prediction example. The formatting check covers the three previously maintained files. Tool versions are pinned in `distribution/ci-tools.txt`.

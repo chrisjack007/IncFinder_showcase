@@ -1,25 +1,27 @@
 """Build the native Linux distribution from a prepared, isolated Conda prefix."""
 import argparse
+from copy import copy
 import hashlib
 import gzip
 import io
 import json
 from pathlib import Path
 import platform
+import posixpath
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
-import tomllib
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "NT_V3_650M_TSRF_SW"
-VERSION = tomllib.loads((ENGINE / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-TAG = "v0.5.0rc2-linux.2"
-REFERENCE_SHA = "4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee"
-SIGNER_SHA = "25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+RELEASE = json.loads((ROOT / "distribution/native_release.json").read_bytes())
+VERSION = RELEASE["engine_version"]
+TAG = RELEASE["tag"]
+REFERENCE_SHA = RELEASE["reference_sha256"]
+SIGNER_SHA = RELEASE["allowed_signers_sha256"]
 
 
 def sha(path):
@@ -45,7 +47,9 @@ def inspect_runtime(archive, owned_files, private_prefixes=()):
                 "share/incfinder-launcher/README.md", "share/incfinder-launcher/README.zh-CN.md"}
     guide_prefix = f"share/incfinder-launcher/docs/guides/{TAG}"
     required.update(f"{guide_prefix}/{name}" for name in
-                    ("README.md", "README.zh-CN.md", "examples/own-reads.fastq"))
+                    ("README.md", "README.zh-CN.md", "research.md", "operating.en.md", "operating.zh-CN.md",
+                     "batch_predict.py", "examples/own-reads.fastq"))
+    required.update(f"share/incfinder-launcher/docs/PACKAGE-TABLES.{lang}.md" for lang in ("en", "zh-CN"))
     top, installed, third_party, found = set(), 0, 0, set()
     with tarfile.open(archive, "r|gz") as stream:
         for member in stream:
@@ -98,12 +102,13 @@ def write_resources(resources, meta, reference):
         ("verify_example.py", ROOT / "launcher/verify_example.py"),
     ]:
         shutil.copyfile(source, resources / name)
-    for name in ("README.md", "README.zh-CN.md"):
+    (resources / "docs").mkdir(exist_ok=True)
+    for name in ("README.md", "README.zh-CN.md", "docs/PACKAGE-TABLES.en.md", "docs/PACKAGE-TABLES.zh-CN.md"):
         shutil.copyfile(ROOT / name, resources / name)
     guides = Path("docs/guides") / TAG
-    shutil.copytree(ROOT / guides, resources / guides, dirs_exist_ok=True)
+    shutil.copytree(ROOT / guides, resources / guides, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     practice = resources / guides / "examples/own-reads.fastq"
-    if sha(practice) != "f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41":
+    if sha(practice) != RELEASE["practice_fastq_sha256"]:
         raise ValueError("Bundled practice FASTQ differs from the fixed input.")
     licenses = resources / "licenses"
     licenses.mkdir(exist_ok=True)
@@ -132,6 +137,46 @@ def public_record(record, sources):
     return (json.dumps(public, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
+def write_portable_tar(raw, native):
+    """Preserve runtime bytes, modes and links while making tar headers reproducible."""
+    with tarfile.open(raw, "r:") as source:
+        members = {}
+        for member in source:
+            name = posixpath.normpath(member.name)
+            if name in members and not (member.isdir() and members[name].isdir()):
+                raise ValueError(f"Duplicate runtime member: {name}")
+            members[name] = member
+        with native.open("wb") as output:
+            with gzip.GzipFile(filename="", fileobj=output, mode="wb", compresslevel=3, mtime=0) as packed:
+                with tarfile.open(fileobj=packed, mode="w|", format=tarfile.PAX_FORMAT) as archive:
+                    emitted = set()
+                    for name in sorted(members):
+                        # Tar hardlinks refer to members already emitted. Preserve link
+                        # topology even when bytewise name order puts the alias first.
+                        pending = []
+                        current = name
+                        while current not in emitted:
+                            if current in pending or current not in members:
+                                raise ValueError(f"Unresolvable runtime hardlink: {name}")
+                            pending.append(current)
+                            member = members[current]
+                            if not member.islnk():
+                                break
+                            current = posixpath.normpath(member.linkname)
+                        for current in reversed(pending):
+                            member = copy(members[current])
+                            member.uid = member.gid = member.mtime = 0
+                            member.uname = member.gname = ""
+                            member.pax_headers = {k: v for k, v in sorted(member.pax_headers.items())
+                                                  if k not in {"mtime", "atime", "ctime", "uid", "gid", "uname", "gname"}}
+                            if member.isfile():
+                                with source.extractfile(members[current]) as data:
+                                    archive.addfile(member, data)
+                            else:
+                                archive.addfile(member)
+                            emitted.add(current)
+
+
 def pack_runtime(conda_pack, prefix, native, resources, meta, sources):
     # Exclude the machine-local Conda identifier by name before conda-pack sees its data.
     raw = resources.parent / "runtime.tar"
@@ -149,9 +194,7 @@ def pack_runtime(conda_pack, prefix, native, resources, meta, sources):
             member = tarfile.TarInfo("conda-meta/" + name)
             member.size = len(data)
             archive.addfile(member, io.BytesIO(data))
-    with raw.open("rb") as source, native.open("wb") as output:
-        with gzip.GzipFile(filename="", fileobj=output, mode="wb", compresslevel=3, mtime=0) as packed:
-            shutil.copyfileobj(source, packed, 1024 * 1024)
+    write_portable_tar(raw, native)
 
 
 def build(args):
@@ -211,7 +254,8 @@ def build(args):
         shutil.copyfile(signer, out / "allowed_signers")
         shutil.copyfile(bundle, out / conda_name)
         manifest = {
-            "tag": TAG, "version": VERSION, "platform": "linux-x86_64", "commit": args.commit,
+            "tag": TAG, "version": VERSION, "model_version": RELEASE["model_version"],
+            "platform": "linux-x86_64", "commit": args.commit,
             "tree": git("rev-parse", "HEAD^{tree}"), "reference_sha256": REFERENCE_SHA,
             "linux_lock_sha256": sha(lock), "verified_runtime_dependencies": len(installed),
             "installed_conda_sha256": packaged, "installed_conda_source": {"asset": conda_name, "member": shipped},

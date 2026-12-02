@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Exercise the signed Linux attachments on a fresh GitHub-hosted Ubuntu runner.
+set -euo pipefail
+
+route=${1:?select download, native, conda-3.12 or conda-3.11}
+: "${RUNNER_TEMP:?}" "${GITHUB_REPOSITORY:?}" "${RELEASE_TAG:?}" "${CONDA:?}"
+root=$(git rev-parse --show-toplevel)
+identity="$root/distribution/native_release.json"
+tag=$(jq -er '.tag' "$identity")
+version=$(jq -er '.engine_version' "$identity")
+[[ $RELEASE_TAG == "$tag" && $(uname -m) == x86_64 && $(getconf GNU_LIBC_VERSION) == 'glibc 2.35' ]]
+. /etc/os-release
+[[ $ID == ubuntu && $VERSION_ID == 22.04 ]]
+work="$RUNNER_TEMP/incfinder-release"
+assets="$work/assets"
+evidence="$work/evidence"
+bundle="$work/conda/incfinder-$version"
+mkdir -p -- "$evidence"
+
+# Preserve the verified software identity separately from real-model acceptance.
+record_install() {
+  local python=$1 environment=$2 minor=$3
+  [[ $("$python" -I -B -m incfinder version) == "incfinder $version" ]]
+  "$python" -I -B -m incfinder predict --help > "$evidence/$route-help.txt"
+  "$python" -I -B - "$evidence/$route.json" "$environment" "$minor" "$tag" "$version" <<'PY'
+from importlib.metadata import version as package_version
+import json
+from pathlib import Path
+import platform
+import sys
+
+file, route, expected_python, tag, version = sys.argv[1:]
+actual = platform.python_version()
+assert actual.startswith(expected_python + "."), (actual, expected_python)
+dependencies = {name: package_version(name) for name in ("numpy", "scipy", "scikit-learn", "torch", "transformers")}
+with Path(file).open("x", encoding="utf-8") as report:
+    json.dump({"tag": tag, "engine": version, "route": route, "python": actual, "dependencies": dependencies,
+               "software_install": "PASS", "model_inference": "NOT_RUN"}, report, indent=2)
+PY
+}
+
+case "$route" in
+  download)
+    mkdir -p -- "$assets"
+    base="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+    for name in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-start \
+      "incfinder-$version-linux-x86_64.tar.gz" "incfinder-$version-conda-linux-64.tar.gz"; do
+      curl --fail --location --show-error --retry 3 \
+        --output "$assets/$name" \
+        "$base/$name"
+    done
+    "$CONDA/bin/python" -B "$root/distribution/sign_release.py" "$assets" 2>&1 | tee "$evidence/signature.log"
+    [[ $(jq -er '.commit' "$assets/release.json") == "$(git rev-parse HEAD)" ]]
+    [[ $(jq -er '.tree' "$assets/release.json") == "$(git rev-parse 'HEAD^{tree}')" ]]
+    cp -- "$assets/SHA256SUMS" "$assets/SHA256SUMS.sig" "$assets/release.json" "$evidence/"
+    uname -a > "$evidence/platform.txt"
+    cat /etc/os-release >> "$evidence/platform.txt"
+    getconf GNU_LIBC_VERSION >> "$evidence/platform.txt"
+    mkdir -- "$work/conda"
+    tar -xzf "$assets/incfinder-$version-conda-linux-64.tar.gz" -C "$work/conda"
+    [[ $(sha256sum < "$bundle/environments/linux-64.lock" | cut -d' ' -f1) == "$(jq -er '.linux_lock_sha256' "$assets/release.json")" ]]
+    ;;
+  native)
+    export XDG_DATA_HOME="$work/native-data"
+    export INCFINDER_MODEL_DIR="$work/empty-models"
+    export INCFINDER_RELEASE_ASSETS="$assets"
+    export INCFINDER_OFFLINE=1
+    # The public installer completes runtime installation, then stops at the empty model cache.
+    if bash "$assets/incfinder-start" install > "$evidence/native-install.log" 2>&1; then
+      echo "Unexpected inference with a fresh, offline, empty model directory." >&2
+      exit 1
+    fi
+    grep -F 'Offline model cache is incomplete:' "$evidence/native-install.log"
+    runtime=$(realpath -e -- "$XDG_DATA_HOME/incfinder/$tag/current")
+    [[ $(cat "$runtime/.incfinder-installed") == "$version" ]]
+    [[ -s "$runtime/share/incfinder-launcher/docs/guides/$tag/research.md" ]]
+    record_install "$runtime/bin/python" native 3.12
+    ;;
+  conda-3.12|conda-3.11)
+    minor=${route#conda-}
+    prefix="$work/$route"
+    if [[ $minor == 3.12 ]]; then
+      "$CONDA/bin/conda" create --yes \
+        --prefix "$prefix" \
+        --file "$bundle/environments/linux-64.lock"
+    else
+      # Install the signed package's dependencies for the other declared Python minor.
+      jq -er '."packages.conda" | select(length == 1) | .[] | .depends[]
+              | select((startswith("__") or test("^python([ <>=!]|$)")) | not)' \
+        "$bundle/dist/channel/noarch/repodata.json" > "$work/dependencies-3.11.txt"
+      "$CONDA/bin/conda" create --yes --override-channels \
+        --channel conda-forge \
+        --prefix "$prefix" \
+        --file "$work/dependencies-3.11.txt" \
+        python=3.11
+    fi
+    export CONDA_PREFIX="$prefix" CONDA_EXE="$CONDA/bin/conda" CONDA_ALWAYS_YES=true
+    export PATH="$prefix/bin:$PATH"
+    bash "$bundle/install.sh" 2>&1 | tee "$evidence/$route-install.log"
+    [[ -s "$bundle/docs/guides/$tag/research.md" ]]
+    "$CONDA/bin/conda" list --prefix "$prefix" --explicit > "$evidence/$route-explicit.txt"
+    record_install "$prefix/bin/python" "$route" "$minor"
+    ;;
+  *) echo "Unknown release verification route: $route" >&2; exit 2 ;;
+esac

@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "encoder_version": "ntv3_650m_linux_cpu_fp32_qc_v2",
+  "status": "RESEARCH_PREVIEW",
+  "baseline_scientific_contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "frozen_assets_manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa",
+  "runtime_policy_sha256": "1becec96d5ef3f82ba3d951b62db02d4f91476911b2deb0d24b8fca936a41b6a",
+  "runtime_lock_sha256": {"environments/linux-64.lock": "e294c3734e939f549fec0cc91ae60f86260b8f07480ef5f5c277e3c2434a7c39"},
+  "encoding": {
+    "system": "Linux",
+    "python": "3.12.15",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 4,
+    "batch_size": 1,
+    "rf_jobs": 1,
+    "environment": {"python": "3.12.15", "numpy": "2.4.6", "torch": "2.11.0", "transformers": "4.57.6", "safetensors": "0.7.0", "huggingface-hub": "0.36.0", "tokenizers": "0.22.2", "packaging": "26.3"}
+  },
+  "validation": {
+    "scope": "Two fixed official FASTA records (889 and 901 bp), CPU FP32 and ct; native Linux and WSL2 Linux reference repeats. Population-level accuracy and general equivalence are unmeasured.",
+    "input_sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "ordered_records_sha256": "a65c537bc3dc482f5661b482c4936b55eef1ffa47c76ff8f41a03c154b941889",
+    "shape": [2, 1536],
+    "threshold_mode": "ct",
+    "reference_features_sha256": {
+      "native_linux": "94db33457c833b8b86f117d271bbb9b068f20952a1db63e07a0d7ea85764cb94",
+      "wsl2_linux": "78c2cf4859e48e184fbd86ab980dc9b8f3533fcbbdb7bd6e9ba85ee359bbea9a"
+    },
+    "reference_runs_per_host": 2,
+    "within_host_feature_max_abs": 0,
+    "feature_tolerance": {"atol": 0.0001, "rtol": 0.00001},
+    "cross_host_feature_max_abs": 0.00018310546875,
+    "cross_host_elements_outside_tolerance": 0,
+    "cross_host_rf_max_abs": {"stage1": 0, "stage2": 0},
+    "gate_na_mask_and_all_21_labels_identical": true,
+    "acceptance_receipt_sha256": "60c32f76c5e6feec40a833f7a4a6b34796012d0aa2267339fad64a6da2293b39"
+  }
+}

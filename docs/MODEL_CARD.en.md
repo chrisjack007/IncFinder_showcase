@@ -6,6 +6,8 @@ IncFinder assigns 21 candidate incompatibility labels per sequenced FASTA/FASTQ 
 
 The holdout has 200,095 records in 9,236 plasmid groups disjoint from training. It has already informed version comparisons. One original holdout sequence is identical to four training records. After excluding the holdout row, both F1 scores are unchanged at three decimals in both modes.
 
+For a new external cohort, preregister its source, truth and historical exclusion inventory before scoring. The [external evaluation protocol](../provenance/evaluation/README.md) binds the sealed prediction and frozen thresholds to the row-level truth. The aggregate and per-label results below describe the historical holdout.
+
 <a id="aggregate"></a>
 
 ## Overall performance

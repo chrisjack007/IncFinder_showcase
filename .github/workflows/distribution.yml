@@ -44,7 +44,7 @@ jobs:
           retention-days: 14
 
   engine-tests:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -53,12 +53,42 @@ jobs:
         run: |
           "$CONDA/bin/conda" env create --prefix "$RUNNER_TEMP/incfinder-tests" \
             --file NT_V3_650M_TSRF_SW/environments/ci-tests.yml
-      - name: Test the public API, model checks and exports once
+      - name: Install the pinned CI tools
+        id: tools
+        run: |
+          "$RUNNER_TEMP/incfinder-tests/bin/python" -m pip install \
+            --disable-pip-version-check \
+            -r distribution/ci-tools.txt
+      - name: Test the public API, model checks and exports once with coverage
+        id: tests
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/incfinder.engine.coverage
         run: |
           mkdir -p "$RUNNER_TEMP/engine-evidence"
           set -o pipefail
-          "$RUNNER_TEMP/incfinder-tests/bin/python" -B distribution/incfinder_test.py suite engine \
-            --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/engine-evidence" 2>&1 | tee "$RUNNER_TEMP/engine-evidence/suite.log"
+          engine="$GITHUB_WORKSPACE/NT_V3_650M_TSRF_SW"
+          "$RUNNER_TEMP/incfinder-tests/bin/python" -B -m coverage run \
+            --branch \
+            --source="$engine/incfinder,$engine/ntv3_tsrf" \
+            distribution/incfinder_test.py suite engine \
+            --sha "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/engine-evidence" 2>&1 | tee "$RUNNER_TEMP/engine-evidence/suite.log"
+      - name: Export execution coverage even if a test fails
+        if: ${{ always() && steps.tests.outcome != 'skipped' }}
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/incfinder.engine.coverage
+        run: |
+          "$RUNNER_TEMP/incfinder-tests/bin/python" -B -m coverage json \
+            -o "$RUNNER_TEMP/engine-evidence/coverage.json"
+      - name: Check the maintained Python style and typing scope
+        if: ${{ always() && steps.tools.outcome == 'success' }}
+        working-directory: NT_V3_650M_TSRF_SW
+        run: |
+          tool_python="$RUNNER_TEMP/incfinder-tests/bin/python"
+          "$tool_python" -B -m ruff check --no-cache .
+          "$tool_python" -B -m ruff format --check --no-cache \
+            incfinder/__init__.py ntv3_tsrf/api.py tests/typing/predict_calls.py
+          "$tool_python" -B -m mypy --cache-dir "$RUNNER_TEMP/incfinder-mypy-cache"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
