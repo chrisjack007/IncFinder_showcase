@@ -85,12 +85,6 @@ def run_suite(args):
     os.chdir(cwd)
     sys.path.insert(0, str(cwd))
     loader = unittest.TestLoader()
-    # PR acceptance trial: omit one required case during discovery. All other
-    # checks still exercise the clean production code and the frozen reference.
-    if args.suite == "engine":
-        sys.path.insert(0, str(cwd / directory))
-        from test_output_policy import OutputPolicyTests
-        delattr(OutputPolicyTests, "test_both_threshold_modes_match_independent_reference")
     suite = loader.discover(directory, pattern="test_*.py")
     discovered = list(test_ids(suite))
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(suite)
