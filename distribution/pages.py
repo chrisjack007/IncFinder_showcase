@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-TAG = "v0.5.0rc2-linux.1"
+TAG = "v0.5.0rc2-linux.2"
 GUIDES = Path("docs/guides") / TAG
 SOURCES = ROOT / "distribution/guide_sources"
 ARCHIVE = Path("docs/history/v0.5.0rc2-dist.1/home-bookmarks.tsv")

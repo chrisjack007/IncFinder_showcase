@@ -2,8 +2,8 @@
 # Signed native Linux x86-64 distribution, using a private installation per release.
 set -euo pipefail
 umask 077
-tag=v0.5.0rc2-linux.1
-version=0.5.0rc2.post3
+tag=v0.5.0rc2-linux.2
+version=0.5.0rc2.post4
 archive="incfinder-${version}-linux-x86_64.tar.gz"
 release="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"
 signers_sha=25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b
@@ -69,15 +69,15 @@ prepare_runtime() (
     local_stage=''
 )
 
-science() { "$state/current/bin/python" -I -B -m incfinder "$@"; }
+science() { "$runtime/bin/python" -I -B -m incfinder "$@"; }
 
 prepare_models() {
     mkdir -p -- "$models"
     if [[ ! -s "$models/rf/stage1.joblib" || ! -s "$models/rf/stage2.joblib" ||
           ! -s "$models/ntv3/model.safetensors" ]]; then
         [[ ${INCFINDER_OFFLINE:-0} != 1 ]] || fail "Offline model cache is incomplete: $models"
-        if ! "$state/current/bin/python" -I -B -c 'from huggingface_hub import get_token; raise SystemExit(get_token() is None)'; then
-            hf_login=("$state/current/bin/python" -I -B "$state/current/bin/hf" auth login)
+        if ! "$runtime/bin/python" -I -B -c 'from huggingface_hub import get_token; raise SystemExit(get_token() is None)'; then
+            hf_login=("$runtime/bin/python" -I -B "$runtime/bin/hf" auth login)
             if [[ ! -t 0 ]]; then
                 printf 'Log in with your approved Hugging Face account by running:\n  ' >&2
                 printf '%q ' "${hf_login[@]}" >&2
@@ -116,13 +116,18 @@ esac
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || fail 'Native Linux x86-64 is required.'
 if [[ $1 == install ]]; then
     prepare_runtime
+elif [[ ! -s "$state/current/.incfinder-installed" ]]; then
+    fail 'Run ./incfinder-start install first.'
+fi
+# Resolve the atomic installation pointer before loading protected package resources.
+runtime=$(realpath -e -- "$state/current")
+if [[ $1 == install ]]; then
     prepare_models
-    bundle="$state/current/share/incfinder-launcher"
+    bundle="$runtime/share/incfinder-launcher"
     predict "$bundle/sample.fasta"
-    "$state/current/bin/python" -I -B "$bundle/verify_example.py" "$latest" \
+    "$runtime/bin/python" -I -B "$bundle/verify_example.py" "$latest" \
       "$bundle/example-reference.json" "$reference_sha" linux
     printf '%s\n' 'Official example verified: 2/2'
 else
-    [[ -s "$state/current/.incfinder-installed" ]] || fail 'Run ./incfinder-start install first.'
     predict "$2"
 fi

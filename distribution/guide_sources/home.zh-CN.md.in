@@ -1,10 +1,10 @@
 # IncFinder
 
-[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版签发附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.1)
+[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版签发附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本指南适用于原生 Ubuntu 22.04.5 LTS、glibc 2.35、x86-64 CPU。分发版 `v0.5.0rc2-linux.1`，引擎 `0.5.0rc2.post3`，冻结模型 `0.5.0rc2`。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本指南适用于原生 Ubuntu 22.04.5 LTS、glibc 2.35、x86-64 CPU。分发版 `v0.5.0rc2-linux.2`，引擎 `0.5.0rc2.post4`，冻结模型 `0.5.0rc2`。
 
-[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/MODEL_CARD.zh-CN.md) · [输出表说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/NT_V3_650M_TSRF_SW/LICENSE)
+[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/docs/MODEL_CARD.zh-CN.md) · [输出表说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/docs/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/NT_V3_650M_TSRF_SW/LICENSE)
 
 [便携启动器](#native-launcher) · [安装到已有 Conda 环境](#native-conda) · [运行自己的文件](#native-input)
 
@@ -22,10 +22,10 @@ mkdir -p "$HOME/IncFinder/downloads" &&
   uname -sm
 ```
 
-从同一标签下载[启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1/incfinder-start)、签名清单和公钥。最后两项检查应依次报告签名有效和 `incfinder-start: OK`。
+从同一标签下载[启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2/incfinder-start)、签名清单和公钥。最后两项检查应依次报告签名有效和 `incfinder-start: OK`。
 
 ```bash
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2
 asset=incfinder-start
 (
 set -e
@@ -63,7 +63,7 @@ chmod +x incfinder-start
 ```bash
 curl --fail --location \
   --output own-reads.fastq \
-  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.1/docs/guides/v0.5.0rc2-linux.1/examples/own-reads.fastq
+  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.2/docs/guides/v0.5.0rc2-linux.2/examples/own-reads.fastq
 printf '%s\n' 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | sha256sum --check -
 ```
 
@@ -82,11 +82,11 @@ head -n 3 -- "$(sed -n 's/^CSV: //p' practice.log)"
 
 ## 安装到已有的兼容 Conda 环境
 
-先激活可写且已装好依赖的环境。完整依赖版本见安装包中的 `environments/linux-64.lock`。在空目录下载并验证[同一标签的 Conda 安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1/incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz)。
+先激活可写且已装好依赖的环境。完整依赖版本见安装包中的 `environments/linux-64.lock`。在空目录下载并验证[同一标签的 Conda 安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2/incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz)。
 
 ```bash
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1
-asset=incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2
+asset=incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz
 (
 set -e
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig "$asset"; do
@@ -105,11 +105,11 @@ printf '%s\n' '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b 
 )
 ```
 
-解包并安装。`command -v incfinder` 应在当前 `$CONDA_PREFIX/bin` 下，版本命令应显示 `0.5.0rc2.post3`。
+解包并安装。`command -v incfinder` 应在当前 `$CONDA_PREFIX/bin` 下，版本命令应显示 `0.5.0rc2.post4`。
 
 ```bash
 tar -xzf "$asset"
-bash incfinder-0.5.0rc2.post3/install.sh
+bash incfinder-0.5.0rc2.post4/install.sh
 command -v incfinder
 incfinder version
 ```
@@ -137,7 +137,7 @@ incfinder doctor --model-dir "$models"
 
 ```bash
 run_dir=$(mktemp -d)
-incfinder predict "incfinder-0.5.0rc2.post3/examples/sample.fasta" \
+incfinder predict "incfinder-0.5.0rc2.post4/examples/sample.fasta" \
   --model-dir "$models" \
   --output "$run_dir/official" \
   --device cpu \
@@ -154,4 +154,4 @@ printf '%s\n' "$run_dir/official/inc_predictions.xlsx"
 
 ## 历史版本
 
-最后一个多平台分发版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/history/README.zh-CN.md)。
+最后一个多平台分发版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/docs/history/README.zh-CN.md)。

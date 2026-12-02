@@ -8,7 +8,7 @@ This page describes prediction options for engine 0.5.0rc2. For rc2 results on t
 
 ## Installation commands
 
-[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). The Linux distribution uses engine 0.5.0rc2.post3 with the frozen 0.5.0rc2 models. [Original rc2 installation table](history/v0.5.0rc2/install.en.md).
+[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). The Linux distribution uses engine 0.5.0rc2.post4 with the frozen 0.5.0rc2 models. [Original rc2 installation table](history/v0.5.0rc2/install.en.md).
 
 <a id="options"></a>
 

@@ -154,7 +154,7 @@ def conda_archive(dist):
     repository = ROOT.parent
     subprocess.run([sys.executable, '-B', str(repository / 'distribution/pages.py'), '--check'],
                    cwd=repository, check=True)
-    guide = 'docs/guides/v0.5.0rc2-linux.1'
+    guide = 'docs/guides/v0.5.0rc2-linux.2'
     paths = {name: repository / name for name in
              ('README.md', 'README.zh-CN.md', f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/examples/own-reads.fastq')}

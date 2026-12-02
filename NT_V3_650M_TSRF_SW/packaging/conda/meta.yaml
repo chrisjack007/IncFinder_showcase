@@ -1,6 +1,6 @@
 package:
   name: incfinder
-  version: "0.5.0rc2.post3"
+  version: "0.5.0rc2.post4"
 source:
   path: ../..
 build:

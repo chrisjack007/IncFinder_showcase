@@ -1,10 +1,10 @@
 # IncFinder
 
-[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版签发附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.1)
+[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版签发附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本指南适用于原生 Ubuntu 22.04.5 LTS、glibc 2.35、x86-64 CPU。分发版 `v0.5.0rc2-linux.1`，引擎 `0.5.0rc2.post3`，冻结模型 `0.5.0rc2`。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本指南适用于原生 Ubuntu 22.04.5 LTS、glibc 2.35、x86-64 CPU。分发版 `v0.5.0rc2-linux.2`，引擎 `0.5.0rc2.post4`，冻结模型 `0.5.0rc2`。
 
-[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/MODEL_CARD.zh-CN.md) · [输出表说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/NT_V3_650M_TSRF_SW/LICENSE)
+[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/docs/MODEL_CARD.zh-CN.md) · [输出表说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/docs/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/NT_V3_650M_TSRF_SW/LICENSE)
 
 [便携启动器](#native-launcher) · [安装到已有 Conda 环境](#native-conda) · [运行自己的文件](#native-input)
 
@@ -22,10 +22,10 @@ mkdir -p "$HOME/IncFinder/downloads" &&
   uname -sm
 ```
 
-从同一标签下载[启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1/incfinder-start)、签名清单和公钥。最后两项检查应依次报告签名有效和 `incfinder-start: OK`。
+从同一标签下载[启动器](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2/incfinder-start)、签名清单和公钥。最后两项检查应依次报告签名有效和 `incfinder-start: OK`。
 
 ```bash
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2
 asset=incfinder-start
 (
 set -e
@@ -63,7 +63,7 @@ chmod +x incfinder-start
 ```bash
 curl --fail --location \
   --output own-reads.fastq \
-  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.1/docs/guides/v0.5.0rc2-linux.1/examples/own-reads.fastq
+  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.2/docs/guides/v0.5.0rc2-linux.2/examples/own-reads.fastq
 printf '%s\n' 'f0d346fcccd696bcdbcad20e938e26f6e0f4c32b00364e38032a3584dbe7bd41  own-reads.fastq' | sha256sum --check -
 ```
 
@@ -82,11 +82,11 @@ head -n 3 -- "$(sed -n 's/^CSV: //p' practice.log)"
 
 ## 安装到已有的兼容 Conda 环境
 
-先激活可写且已装好依赖的环境。完整依赖版本见安装包中的 `environments/linux-64.lock`。在空目录下载并验证[同一标签的 Conda 安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1/incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz)。
+先激活可写且已装好依赖的环境。完整依赖版本见安装包中的 `environments/linux-64.lock`。在空目录下载并验证[同一标签的 Conda 安装包](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2/incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz)。
 
 ```bash
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.1
-asset=incfinder-0.5.0rc2.post3-conda-linux-64.tar.gz
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.2
+asset=incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz
 (
 set -e
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig "$asset"; do
@@ -105,11 +105,11 @@ printf '%s\n' '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b 
 )
 ```
 
-解包并安装。`command -v incfinder` 应在当前 `$CONDA_PREFIX/bin` 下，版本命令应显示 `0.5.0rc2.post3`。
+解包并安装。`command -v incfinder` 应在当前 `$CONDA_PREFIX/bin` 下，版本命令应显示 `0.5.0rc2.post4`。
 
 ```bash
 tar -xzf "$asset"
-bash incfinder-0.5.0rc2.post3/install.sh
+bash incfinder-0.5.0rc2.post4/install.sh
 command -v incfinder
 incfinder version
 ```
@@ -137,7 +137,7 @@ incfinder doctor --model-dir "$models"
 
 ```bash
 run_dir=$(mktemp -d)
-incfinder predict "incfinder-0.5.0rc2.post3/examples/sample.fasta" \
+incfinder predict "incfinder-0.5.0rc2.post4/examples/sample.fasta" \
   --model-dir "$models" \
   --output "$run_dir/official" \
   --device cpu \
@@ -152,7 +152,7 @@ printf '%s\n' "$run_dir/official/inc_predictions.xlsx"
 
 ## 历史版本
 
-最后一个多平台分发版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.1/docs/history/README.zh-CN.md)。
+最后一个多平台分发版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.2/docs/history/README.zh-CN.md)。
 
 - <a id="route-zh-CN-linux-launcher"></a>[dist.1 · Linux 首次安装](https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.zh-CN.html#extended--first-install)
 - <a id="guide-zh-CN-linux-原生-linux-首次使用-incfinder"></a><a id="guide-zh-CN-linux-bookmark-4ad40329668c4b11"></a><a id="guide-zh-CN-linux-原生-linux-扩展教程"></a><a id="guide-zh-CN-linux-bookmark-3d832b5333855192"></a><a id="guide-zh-CN-linux-first-install"></a><a id="guide-zh-CN-linux-使用官方启动器首次运行"></a><a id="guide-zh-CN-linux-bookmark-0ad72148bb1e71d6"></a><a id="guide-zh-CN-linux-1-确认平台和下载位置"></a><a id="guide-zh-CN-linux-bookmark-d00a725371c14ffe"></a><a id="guide-zh-CN-linux-2-下载并校验-linux-启动器"></a><a id="guide-zh-CN-linux-bookmark-c37ea77bd0e01659"></a><a id="guide-zh-CN-linux-3-安装并运行官方-fasta-示例"></a><a id="guide-zh-CN-linux-bookmark-211c2002ffb54293"></a><a id="guide-zh-CN-linux-4-看本次官方-csv-的表头和前几行"></a><a id="guide-zh-CN-linux-bookmark-17a35386d96ceb27"></a><a id="guide-zh-CN-linux-single-file"></a><a id="guide-zh-CN-linux-已经安装分析自己的文件"></a><a id="guide-zh-CN-linux-bookmark-e77e45459769daaa"></a><a id="guide-zh-CN-linux-已安装官方启动器分析自己的文件"></a><a id="guide-zh-CN-linux-bookmark-91aab3f6d58596e2"></a><a id="guide-zh-CN-linux-1-把练习-fastq-放到输入目录"></a><a id="guide-zh-CN-linux-bookmark-84c650e7691c5072"></a><a id="guide-zh-CN-linux-2-用一条-run-命令分析单文件"></a><a id="guide-zh-CN-linux-bookmark-86d01c2f301058bf"></a><a id="guide-zh-CN-linux-3-预览刚才的个人-csv"></a><a id="guide-zh-CN-linux-bookmark-657c97867019bca3"></a><a id="guide-zh-CN-linux-3-打开本次-csv-和-excel"></a><a id="guide-zh-CN-linux-bookmark-87017501b14a7167"></a><a id="guide-zh-CN-linux-4-用带空格的真实文件练习双引号和-tab-补全"></a><a id="guide-zh-CN-linux-bookmark-b65d23d73ed322d4"></a><a id="guide-zh-CN-linux-用已安装的启动器分析文件"></a><a id="guide-zh-CN-linux-bookmark-52c47d92067ccbbd"></a><a id="guide-zh-CN-linux-batch-files"></a><a id="guide-zh-CN-linux-可选分析一个目录中的多个文件"></a><a id="guide-zh-CN-linux-bookmark-f1b1f4d6afa0fe3b"></a><a id="guide-zh-CN-linux-1-准备两个独立的输入"></a><a id="guide-zh-CN-linux-bookmark-d76ccc3a823e1e8a"></a><a id="guide-zh-CN-linux-2-逐个运行保留输入与结果的对应关系"></a><a id="guide-zh-CN-linux-bookmark-6d01b609a3ce64a6"></a><a id="guide-zh-CN-linux-conda-install"></a><a id="guide-zh-CN-linux-将-incfinder-安装到当前已激活的-conda-环境"></a><a id="guide-zh-CN-linux-bookmark-1c9cd99717f2f325"></a><a id="guide-zh-CN-linux-1-核对当前环境和空间"></a><a id="guide-zh-CN-linux-bookmark-c7af02ebbde00d55"></a><a id="guide-zh-CN-linux-2-下载签发补丁验签后解压"></a><a id="guide-zh-CN-linux-bookmark-d7ace136dd93992c"></a><a id="guide-zh-CN-linux-3-安装到当前环境在解压目录外调用"></a><a id="guide-zh-CN-linux-bookmark-8ed4b482d1342e6e"></a><a id="guide-zh-CN-linux-4-准备模型并检查依赖"></a><a id="guide-zh-CN-linux-bookmark-e069845f151010e9"></a><a id="guide-zh-CN-linux-5-运行刚下载的官方-fasta"></a><a id="guide-zh-CN-linux-bookmark-8ea715f3e97225b4"></a><a id="guide-zh-CN-linux-6-打开本次官方-csv-和-excel"></a><a id="guide-zh-CN-linux-bookmark-b24bf10177005c6b"></a><a id="guide-zh-CN-linux-cli-single-file"></a><a id="guide-zh-CN-linux-已安装-conda-cli分析自己的文件"></a><a id="guide-zh-CN-linux-bookmark-56f753114ca1ddbe"></a><a id="guide-zh-CN-linux-1-确认使用当前环境里的命令"></a><a id="guide-zh-CN-linux-bookmark-ac5e057753f36efb"></a><a id="guide-zh-CN-linux-2-校验已有模型"></a><a id="guide-zh-CN-linux-bookmark-1f959b9178190ec0"></a><a id="guide-zh-CN-linux-7-准备个人输入目录和练习文件"></a><a id="guide-zh-CN-linux-bookmark-816d76d802520be1"></a><a id="guide-zh-CN-linux-3-选择练习文件或自己的输入"></a><a id="guide-zh-CN-linux-bookmark-39412882861e742f"></a><a id="guide-zh-CN-linux-8-分析练习-fastq"></a><a id="guide-zh-CN-linux-bookmark-899f9a6fc8357ee0"></a><a id="guide-zh-CN-linux-4-分析所选文件"></a><a id="guide-zh-CN-linux-bookmark-e3e3647729074727"></a><a id="guide-zh-CN-linux-9-查看本次练习结果"></a><a id="guide-zh-CN-linux-bookmark-1ec7f58f3001efd6"></a><a id="guide-zh-CN-linux-5-打开本次-csv-和-excel"></a><a id="guide-zh-CN-linux-bookmark-8e6dcb61fbbc8e3c"></a><a id="guide-zh-CN-linux-10-换成自己的文件文件名可以含空格"></a><a id="guide-zh-CN-linux-bookmark-75dcde318ccf5456"></a><a id="guide-zh-CN-linux-6-换成带空格的文件"></a><a id="guide-zh-CN-linux-bookmark-4e7f2034411de280"></a>[dist.1 · Linux 完整指南](https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.zh-CN.html#extended)

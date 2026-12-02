@@ -8,7 +8,7 @@
 
 ## 安装命令
 
-原生 Linux 分发版使用 0.5.0rc2.post3 引擎和 0.5.0rc2 冻结模型。可[安装启动器](../README.zh-CN.md#native-launcher)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#native-conda)。[原版 rc2 安装表](history/v0.5.0rc2/install.zh-CN.md)。
+原生 Linux 分发版使用 0.5.0rc2.post4 引擎和 0.5.0rc2 冻结模型。可[安装启动器](../README.zh-CN.md#native-launcher)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#native-conda)。[原版 rc2 安装表](history/v0.5.0rc2/install.zh-CN.md)。
 
 <a id="options"></a>
 

@@ -25,7 +25,7 @@ if [[ -n "$models" ]]; then
 fi
 [[ -f "$root/dist/channel/noarch/repodata.json" ]] || fail 'Local release channel is missing; use packaging/build_release.py to build the distribution.'
 # The standard Conda transaction displays changes and retains its confirmation.
-"${conda_command[@]}" install --offline --override-channels --channel "$root/dist/channel" --prefix "$CONDA_PREFIX" "$root/dist/channel/noarch/incfinder-0.5.0rc2.post3-py_0.conda"
+"${conda_command[@]}" install --offline --override-channels --channel "$root/dist/channel" --prefix "$CONDA_PREFIX" "$root/dist/channel/noarch/incfinder-0.5.0rc2.post4-py_0.conda"
 cli="$CONDA_PREFIX/bin/incfinder"
 [[ -x "$cli" ]] || fail "Missing installed command: $cli"
 if [[ -z "$models" ]]; then "$cli" version; exit 0; fi

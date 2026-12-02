@@ -29,7 +29,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     if run_id is not None:
         require(summary["run_id"] == run_id, "run_summary.run_id")
     require(summary["execution_status"] == "PASS", "run_summary.execution_status")
-    require(summary["version"] == "0.5.0rc2.post3", "run_summary.version")
+    require(summary["version"] == "0.5.0rc2.post4", "run_summary.version")
     require(summary["embedding_device"] == "cpu", "embedding_device")
     plan = summary["resource_plan"]
     require(plan["threads"] == 4 and plan["jobs"] == 1, "resource_plan threads/jobs")

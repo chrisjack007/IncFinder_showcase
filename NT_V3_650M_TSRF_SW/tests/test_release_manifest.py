@@ -224,7 +224,7 @@ class SourceReleaseTests(unittest.TestCase):
             engine = repository / 'engine'
             dist = repository / 'artifacts'
             channel = dist / 'channel'
-            guides = 'docs/guides/v0.5.0rc2-linux.1'
+            guides = 'docs/guides/v0.5.0rc2-linux.2'
             for name in ('README.md', 'README.zh-CN.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
                          f'{guides}/examples/own-reads.fastq'):
                 path = repository / name
@@ -257,6 +257,7 @@ class SourceReleaseTests(unittest.TestCase):
 
     def test_conda_recipe_names_the_installer_build(self):
         recipe = (builder.ROOT / 'packaging/conda/meta.yaml').read_text()
+        self.assertIn(f'  version: "{RELEASE_VERSION}"\n', recipe)
         self.assertIn("  string: py_0\n", recipe)
         self.assertIn("  number: 0\n", recipe)
         install = (builder.ROOT / 'install.sh').read_text()

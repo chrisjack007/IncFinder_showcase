@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "NT_V3_650M_TSRF_SW"
 VERSION = tomllib.loads((ENGINE / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-TAG = "v0.5.0rc2-linux.1"
+TAG = "v0.5.0rc2-linux.2"
 REFERENCE_SHA = "4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee"
 SIGNER_SHA = "25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
 

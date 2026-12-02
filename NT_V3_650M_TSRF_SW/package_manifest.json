@@ -24,12 +24,12 @@
     {
       "path": "README.md",
       "size_bytes": 1727,
-      "sha256": "319cf28cdfcf4f9105274a9c98796990502895714d84f1e8b24184587abc2305"
+      "sha256": "2bf43be685cff3f7ece4b51856fc68367b07297f780e814ee732bd0532b519b2"
     },
     {
       "path": "README.zh-CN.md",
       "size_bytes": 1607,
-      "sha256": "57b8f34eb940d82f9c1bd4fb4fab0f089a602d54b5bd27247768619b7f093aa0"
+      "sha256": "c72a020ed31195e201d21c4586899e7071de48e6b61e866ab9a1484c7772a0d2"
     },
     {
       "path": "config/assets.json",
@@ -274,7 +274,7 @@
     {
       "path": "install.sh",
       "size_bytes": 1803,
-      "sha256": "27841e5ff2af2fd4fad7eaf5b31b5cebc4aca1f5e3c4f16c6f88a5835fc762d0"
+      "sha256": "008952adc842aa3732531c9fa726fd9a5466f6f60fedf23658476c872ba8ab13"
     },
     {
       "path": "models/ntv3/MODEL-LICENSE.md",
@@ -330,7 +330,7 @@
     {
       "path": "ntv3_tsrf/__init__.py",
       "size_bytes": 31,
-      "sha256": "d12a88f888cb205dd4f33ae0e82d6ab589c65bfe7257832c8968326fee03cb89"
+      "sha256": "98f87e17e05dbdfd95e6817a459f9121fd90ba4e6941edba272cf616a6884d7c"
     },
     {
       "path": "ntv3_tsrf/api.py",
@@ -500,17 +500,17 @@
     {
       "path": "packaging/README.md",
       "size_bytes": 1076,
-      "sha256": "c4d10377e5560adbafbbc1b0fe8a70d9a55576c428d2203991295d40548613cc"
+      "sha256": "33fc4d91b4727e0565e367f6fc9f2b2f56a10946128be7bcbdf5cf427dec255c"
     },
     {
       "path": "packaging/README.zh-CN.md",
       "size_bytes": 932,
-      "sha256": "0f10cb9d7931fb6a3c8321afff3b6688f1dde302a962c0d2bc29e4fccf345724"
+      "sha256": "66169f871d2448bbcdadbab8d51cb09c95d2ccced46f6824212d90a0bd787a89"
     },
     {
       "path": "packaging/build_release.py",
       "size_bytes": 11873,
-      "sha256": "9878ebae34aa81e401177eb8a24f75d34c2061a8cbf7a07a8db0f227487a9b83"
+      "sha256": "dff467b0ff845017b3828a5e7f57f098ca30d35a0ca15d454c36b241100c7fbc"
     },
     {
       "path": "packaging/conda/build.py",
@@ -520,7 +520,7 @@
     {
       "path": "packaging/conda/meta.yaml",
       "size_bytes": 855,
-      "sha256": "6449f18874b44d97f443892fb2b306057c7732e664d165c99737a030fdc866de"
+      "sha256": "47a0e7b54521007d04a7fa57e8e97cc1618bb6b942594adfb05d541e5c20a022"
     },
     {
       "path": "packaging/lineage_run.py",
@@ -535,7 +535,7 @@
     {
       "path": "pyproject.toml",
       "size_bytes": 1424,
-      "sha256": "ffe74d2dd2b374db5a282d2cf4b28971adf643b3b34addb6cbcbf3292f86fbd2"
+      "sha256": "5283bee76302e60075faaad83896fbe280ab798f517bf68324ab1ebe516540cf"
     },
     {
       "path": "run.py",
@@ -669,8 +669,8 @@
     },
     {
       "path": "tests/test_release_manifest.py",
-      "size_bytes": 15245,
-      "sha256": "b34691d9a8fb657ee60dce0ef0b0885b662ba6601b3b0477fe64e18773fa2376"
+      "size_bytes": 15312,
+      "sha256": "431edc6660ae1aafd1946fc0a69d956ab259d8ac869ba24d520b96b0fc939813"
     },
     {
       "path": "tests/test_report_delivery.py",

@@ -3,14 +3,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import tarfile
 import unittest
+import venv
 from urllib.parse import urlsplit
 
 from sign_release import verify_files
-from build_native import ROOT, TAG, VERSION, inspect_runtime, public_record
+from build_native import ENGINE, ROOT, TAG, VERSION, inspect_runtime, public_record
 
 
 class NativeReleaseTests(unittest.TestCase):
@@ -72,6 +74,37 @@ class NativeReleaseTests(unittest.TestCase):
                "-f", str(trust / "allowed_signers"), "-s", str(trust / "rc2-SHA256SUMS.sig")]
         self.assertEqual(subprocess.run(cmd, input=body, capture_output=True).returncode, 0)
         self.assertNotEqual(subprocess.run(cmd, input=body + b"changed", capture_output=True).returncode, 0)
+
+    def test_cold_launcher_reads_model_catalog_through_physical_runtime(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            state = home / "incfinder" / TAG
+            runtime = state / ".runtime-fixture"
+            venv.EnvBuilder(with_pip=False).create(runtime)
+            python = runtime / "bin/python"
+            site = Path(subprocess.check_output(
+                [python, "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"], text=True).strip())
+            for package in ("ntv3_tsrf", "incfinder"):
+                shutil.copytree(ENGINE / package, site / package, ignore=shutil.ignore_patterns("__pycache__"))
+            config = site / "ntv3_tsrf/_resources/config"
+            config.mkdir(parents=True)
+            shutil.copyfile(ENGINE / "config/model_delivery.json", config / "model_delivery.json")
+            # A deliberately absent assets.json stops the real installer immediately after catalog validation.
+            (site / "huggingface_hub.py").write_text("def get_token(): return 'test'\n")
+            (runtime / ".incfinder-installed").write_text(VERSION)
+            current = state / "current"
+            current.symlink_to(runtime, target_is_directory=True)
+            env = {**os.environ, "HOME": temp, "XDG_DATA_HOME": temp,
+                   "INCFINDER_MODEL_DIR": str(home / "models"), "INCFINDER_OFFLINE": "0"}
+            alias = subprocess.run([current / "bin/python", "-I", "-B", "-m", "incfinder", "models", "install",
+                                    "--model-dir", home / "alias-models", "--download-rf", "--download-ntv3"],
+                                   env=env, capture_output=True, text=True)
+            self.assertIn("Linked or out-of-root evidence: config/model_delivery.json", alias.stderr)
+            result = subprocess.run(["bash", ROOT / "launcher/incfinder-start", "install"],
+                                    env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("config/assets.json", result.stderr)
+            self.assertNotIn("Linked or out-of-root evidence", result.stderr)
 
     def test_launcher_first_use_and_empty_offline_cache(self):
         launch = ["bash", str(ROOT / "launcher/incfinder-start")]
