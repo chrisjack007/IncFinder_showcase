@@ -86,6 +86,18 @@ def run_suite(args):
     sys.path.insert(0, str(cwd))
     loader = unittest.TestLoader()
     suite = loader.discover(directory, pattern="test_*.py")
+    # PR acceptance trial: deliver two interchanged label columns to the real
+    # output-contract assertions, keeping the reference and production code intact.
+    if args.suite == "engine":
+        from test_output_policy import OutputPolicyTests
+        original_decision = OutputPolicyTests.decision
+
+        def swapped_columns(case, mode):
+            result = original_decision(case, mode)
+            result["labels"][:, [0, 2]] = result["labels"][:, [2, 0]]
+            return result
+
+        OutputPolicyTests.decision = swapped_columns
     discovered = list(test_ids(suite))
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(suite)
     cases = {name: {"status": "NOT_RUN", "details": []} for name in discovered}
