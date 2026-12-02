@@ -24,10 +24,6 @@ def _record_root():
     custom = os.environ.get('INCFINDER_RUN_DIR')
     if custom:
         return Path(custom).expanduser().resolve()
-    if os.name == 'nt':
-        appdata = os.environ.get('LOCALAPPDATA')
-        state = Path(appdata) if appdata else Path.home() / 'AppData/Local'
-        return state / 'IncFinder/runs'
     state = Path(os.environ.get('XDG_STATE_HOME', ''))
     return (state if state.is_absolute() else Path.home() / '.local/state') / 'incfinder/runs'
 
@@ -97,13 +93,8 @@ def _writer_lease(directory, name='.event-writer.lock'):
         raise ValueError('A run writer lease must not be a link')
     with path.open('a+b') as lease:
         try:
-            if os.name == 'nt':
-                import msvcrt
-                lease.seek(0)
-                msvcrt.locking(lease.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            import fcntl
+            fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             if exc.errno in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, errno.EDEADLK):
                 raise RuntimeError('The run has an active writer') from None
@@ -427,11 +418,6 @@ def reserve_output(output, run_id, *, recover=False):
 def publish_output(staging, output):
     """Publish one complete result directory without replacing a destination."""
     require_new_output(output)
-    if sys.platform != 'linux':
-        # On Windows, rename fails when the destination already exists.
-        staging.rename(output)
-        return
-
     # Unix rename can replace an empty directory. Request the Linux no-replace
     # operation so an external creator cannot race the final existence check.
     import ctypes

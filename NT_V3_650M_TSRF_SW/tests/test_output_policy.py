@@ -139,14 +139,14 @@ class OutputPolicyTests(unittest.TestCase):
             relative = path.relative_to(source_root)
             if not path.is_file() or any(part in {'dist', 'archive', '.git', '__pycache__', 'models'} for part in relative.parts):
                 continue
-            if path.suffix in {'.py', '.sh', '.ps1'} or path.name == 'Dockerfile':
+            if path.suffix in {'.py', '.sh'}:
                 text = path.read_text(encoding='utf-8-sig')
                 self.assertIsNone(chinese.search(text), str(relative))
                 if path.suffix == '.py':
                     ast.parse(text)
             elif path.suffix == '.md':
                 for language, block in re.findall(r'```(\w+)\n(.*?)```', path.read_text(encoding='utf-8'), flags=re.S):
-                    if language in {'python', 'bash', 'sh', 'shell', 'powershell'}:
+                    if language in {'python', 'bash', 'sh', 'shell'}:
                         self.assertIsNone(chinese.search(block), str(relative))
 
 

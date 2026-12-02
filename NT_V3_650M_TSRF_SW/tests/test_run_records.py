@@ -333,7 +333,6 @@ class RunRecordTests(unittest.TestCase):
                 self.assertEqual(process.returncode, 0, error)
         self.assertTrue(self.run_api(output)['run_id'])
 
-    @unittest.skipUnless(sys.platform in ('win32', 'linux'), 'Windows and Linux publication semantics')
     def test_no_replace_even_if_target_appears_after_final_check(self):
         staged, output = self.base / 'staged', self.base / 'late'
         staged.mkdir()
@@ -350,15 +349,8 @@ class RunRecordTests(unittest.TestCase):
     def test_default_state_directory_selection(self):
         with patch.dict(os.environ), patch.object(Path, 'home', return_value=self.base):
             os.environ.pop('INCFINDER_RUN_DIR', None)
-            if os.name == 'nt':
-                local = self.base / 'app-data'
-                os.environ['LOCALAPPDATA'] = str(local)
-                self.assertEqual(run_record._record_root(), local / 'IncFinder/runs')
-                os.environ.pop('LOCALAPPDATA')
-                self.assertEqual(run_record._record_root(), self.base / 'AppData/Local/IncFinder/runs')
-            else:
-                local = self.base / 'xdg'
-                os.environ['XDG_STATE_HOME'] = str(local)
-                self.assertEqual(run_record._record_root(), local / 'incfinder/runs')
-                os.environ['XDG_STATE_HOME'] = 'relative-value'
-                self.assertEqual(run_record._record_root(), self.base / '.local/state/incfinder/runs')
+            local = self.base / 'xdg'
+            os.environ['XDG_STATE_HOME'] = str(local)
+            self.assertEqual(run_record._record_root(), local / 'incfinder/runs')
+            os.environ['XDG_STATE_HOME'] = 'relative-value'
+            self.assertEqual(run_record._record_root(), self.base / '.local/state/incfinder/runs')

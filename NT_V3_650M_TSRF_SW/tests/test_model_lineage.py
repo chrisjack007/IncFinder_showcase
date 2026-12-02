@@ -10,12 +10,12 @@ from ntv3_tsrf.model_lineage import POINTER, fact, load, load_pointer, predictio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'packaging'))
 import lineage_run as run
-from ci import frozen_feature_input
-from release_evidence import _wheel_lineage
+from lineage_run import frozen_feature_input
+from build_release import _wheel_lineage
 
 
 # Use synthetic numerical data so the tests can exercise two actual fits, OOF,
-# evaluation and restoration in the regular Windows and Linux unit jobs.
+# evaluation and restoration in the regular unit tests.
 JOB = r'''
 import csv
 import json

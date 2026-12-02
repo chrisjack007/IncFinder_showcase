@@ -19,7 +19,8 @@ def prediction_arguments(parser, legacy=False):
     parser.add_argument('--device', choices=['cpu', 'cuda'])
     parser.add_argument('--batch-size', type=int)
     parser.add_argument('--threads', type=int)
-    parser.add_argument('--jobs', type=int)
+    parser.add_argument('--jobs', type=int,
+                        help='Parallel workers for each random forest prediction (default 1)')
     parser.add_argument('--threshold-mode', choices=['ct', 'u05'])
     parser.add_argument('--dry-run', action='store_true', help='Survey resources without creating a run or outputs')
     parser.add_argument('--output-formats', help='csv,npz for calculation only; default csv,npz,xlsx')

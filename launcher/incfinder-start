@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Signed native Linux x86-64 distribution, using a private installation per release.
+set -euo pipefail
+umask 077
+tag=v0.5.0rc2-linux.2
+version=0.5.0rc2.post4
+archive="incfinder-${version}-linux-x86_64.tar.gz"
+release="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"
+signers_sha=25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b
+reference_sha=4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee
+state="${XDG_DATA_HOME:-$HOME/.local/share}/incfinder/$tag"
+models="${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models/0.5.0rc2}"
+results="${INCFINDER_RESULTS_DIR:-$HOME/IncFinder/results/$tag/linux}"
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+usage() { printf '%s\n' 'Usage: incfinder-start install | run FILE | version | --help'; }
+
+download() {
+    local name=$1 dest=$2
+    if [[ -n ${INCFINDER_RELEASE_ASSETS:-} ]]; then
+        cp -- "$INCFINDER_RELEASE_ASSETS/$name" "$dest"
+    else
+        [[ ${INCFINDER_OFFLINE:-0} != 1 ]] || fail 'Offline installation needs INCFINDER_RELEASE_ASSETS.'
+        curl -fL --retry 3 --connect-timeout 20 --output "$dest" "$release/$name"
+    fi
+}
+
+prepare_runtime() (
+    mkdir -p -- "$state"
+    exec 9>"$state/install.lock"
+    flock -x 9
+    if [[ -f "$state/current/.incfinder-installed" ]] &&
+       [[ $(cat "$state/current/.incfinder-installed") == "$version" ]]; then
+        return
+    fi
+    local_stage=$(mktemp -d -- "$state/.runtime.XXXXXXXX")
+    cleanup() {
+        if [[ -n ${local_stage:-} && $local_stage == "$state"/.runtime.* ]]; then
+            rm -rf -- "$local_stage"
+        fi
+    }
+    trap cleanup EXIT
+    cache="$local_stage/verification"
+    mkdir -- "$cache"
+    download allowed_signers "$cache/allowed_signers"
+    (cd -- "$cache" && printf '%s  allowed_signers\n' "$signers_sha" | sha256sum --check --strict)
+    download SHA256SUMS "$cache/SHA256SUMS"
+    download SHA256SUMS.sig "$cache/SHA256SUMS.sig"
+    ssh-keygen -Y verify -f "$cache/allowed_signers" -I incfinder-release -n incfinder-release \
+      -s "$cache/SHA256SUMS.sig" < "$cache/SHA256SUMS"
+    package_sha=$(awk -v name="$archive" '$2 == name { print $1 }' "$cache/SHA256SUMS")
+    [[ $package_sha =~ ^[0-9a-f]{64}$ ]] || fail "Signed checksum absent or ambiguous: $archive"
+    if [[ -n ${INCFINDER_RELEASE_ASSETS:-} ]]; then
+        package_path="$INCFINDER_RELEASE_ASSETS/$archive"
+    else
+        package_path="$cache/$archive"
+        download "$archive" "$package_path"
+    fi
+    actual_sha=$(sha256sum < "$package_path")
+    [[ ${actual_sha%% *} == "$package_sha" ]] || fail "SHA-256 mismatch: $archive"
+    tar -xzf "$package_path" --directory "$local_stage" --no-same-owner
+    if [[ -z ${INCFINDER_RELEASE_ASSETS:-} ]]; then rm -- "$package_path"; fi
+    "$local_stage/bin/python" -I -B "$local_stage/bin/conda-unpack"
+    [[ $("$local_stage/bin/python" -I -B -m incfinder version) == "incfinder $version" ]] ||
+      fail 'Installed engine version differs from the signed distribution.'
+    printf '%s\n' "$version" > "$local_stage/.incfinder-installed"
+    ln -s -- "$local_stage" "$cache/current"
+    mv -Tf -- "$cache/current" "$state/current"
+    local_stage=''
+)
+
+science() { "$runtime/bin/python" -I -B -m incfinder "$@"; }
+
+prepare_models() {
+    mkdir -p -- "$models"
+    if [[ ! -s "$models/rf/stage1.joblib" || ! -s "$models/rf/stage2.joblib" ||
+          ! -s "$models/ntv3/model.safetensors" ]]; then
+        [[ ${INCFINDER_OFFLINE:-0} != 1 ]] || fail "Offline model cache is incomplete: $models"
+        if ! "$runtime/bin/python" -I -B -c 'from huggingface_hub import get_token; raise SystemExit(get_token() is None)'; then
+            hf_login=("$runtime/bin/python" -I -B "$runtime/bin/hf" auth login)
+            if [[ ! -t 0 ]]; then
+                printf 'Log in with your approved Hugging Face account by running:\n  ' >&2
+                printf '%q ' "${hf_login[@]}" >&2
+                printf '\n' >&2
+                exit 1
+            fi
+            "${hf_login[@]}"
+        fi
+        science models install --model-dir "$models" --download-rf --download-ntv3
+    fi
+    science models verify --model-dir "$models"
+    science doctor --model-dir "$models"
+}
+
+predict() {
+    local input=$1 work
+    [[ -r "$input" && -f "$input" ]] || fail "Input file unavailable: $input"
+    input=$(realpath -e -- "$input")
+    mkdir -p -- "$results"
+    results=$(realpath -e -- "$results")
+    work=$(mktemp -d -- "$results/run-XXXXXXXX")
+    latest="$work/output"
+    science predict --input "$input" --model-dir "$models" --output "$latest" --device cpu \
+      --batch-size 1 --threads 4 --jobs 1 --threshold-mode ct --allow-encoder-drift
+    [[ -s "$latest/inc_results.csv" && -s "$latest/inc_predictions.xlsx" ]] || fail 'Incomplete export.'
+    printf 'CSV: %s\nExcel: %s\n' "$latest/inc_results.csv" "$latest/inc_predictions.xlsx"
+}
+
+case "${1:-}" in
+    version) [[ $# == 1 ]] || { usage; exit 2; }; printf '%s (engine %s)\n' "$tag" "$version"; exit ;;
+    -h|--help) usage; exit ;;
+    install) [[ $# == 1 ]] || { usage; exit 2; } ;;
+    run) [[ $# == 2 ]] || { usage; exit 2; } ;;
+    *) usage >&2; exit 2 ;;
+esac
+[[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || fail 'Native Linux x86-64 is required.'
+if [[ $1 == install ]]; then
+    prepare_runtime
+elif [[ ! -s "$state/current/.incfinder-installed" ]]; then
+    fail 'Run ./incfinder-start install first.'
+fi
+# Resolve the atomic installation pointer before loading protected package resources.
+runtime=$(realpath -e -- "$state/current")
+if [[ $1 == install ]]; then
+    prepare_models
+    bundle="$runtime/share/incfinder-launcher"
+    predict "$bundle/sample.fasta"
+    "$runtime/bin/python" -I -B "$bundle/verify_example.py" "$latest" \
+      "$bundle/example-reference.json" "$reference_sha" linux
+    printf '%s\n' 'Official example verified: 2/2'
+else
+    predict "$2"
+fi

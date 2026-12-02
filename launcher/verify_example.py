@@ -20,6 +20,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     require(hashlib.sha256(raw).hexdigest() == reference_digest, "example-reference.json SHA-256")
     reference = json.loads(raw)
     require(reference["schema"] == 1 and reference["software_version"] == "0.5.0rc2", "reference version")
+    require(platform == "linux", "native Linux reference platform")
     expected = reference["platforms"][platform]["ct"]["arrays"]
     identifiers = reference["record_ids"]
     require(len(identifiers) == 2 and len(labels) == 21, "rc2 example dimensions")
@@ -28,7 +29,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     if run_id is not None:
         require(summary["run_id"] == run_id, "run_summary.run_id")
     require(summary["execution_status"] == "PASS", "run_summary.execution_status")
-    require(summary["version"] == reference["software_version"], "run_summary.version")
+    require(summary["version"] == "0.5.0rc2.post4", "run_summary.version")
     require(summary["embedding_device"] == "cpu", "embedding_device")
     plan = summary["resource_plan"]
     require(plan["threads"] == 4 and plan["jobs"] == 1, "resource_plan threads/jobs")

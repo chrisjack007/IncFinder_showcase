@@ -104,7 +104,6 @@ class MigrationTests(unittest.TestCase):
         source = self.base / '\u539f\u59cb v1'
         destination = self.base / '\u8fc1\u79fb v2'
         make_result(source, version='v1')
-        # Relative paths must use a caller on the same Windows volume as its data.
         with chdir(self.base):
             before = Path.cwd()
             migrate_v1_results(source.name, destination.name)

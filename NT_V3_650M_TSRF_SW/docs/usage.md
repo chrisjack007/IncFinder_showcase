@@ -1,9 +1,6 @@
-# IncFinder usage
+# IncFinder Linux 命令参考
 
-Docker 可用 Linux 数据卷保存结果。
-
-
-默认在 Windows Git Bash / Linux Bash 中使用。核心计算语言为 Python；`incfinder` 是 Python 标准控制台入口。
+本文使用 Linux x86-64 和 Bash。命令行和 Python 使用同一预测入口。
 
 ```text
 Usage:
@@ -31,7 +28,7 @@ incfinder models install --model-dir ./models --parts-dir ./model_assets --ntv3-
 
 安装默认离线。分卷按 V1 发布清单检查大小与 SHA-256，拼接后的完整文件再与冻结清单对照。安装先在目标所在卷暂存，所有缺件完整核对后，再逐个以原子操作写到最终文件名。已有正确文件直接复用，身份不符的已有文件会报错并保留。中断后用原命令重试，可继续使用已验证的分卷及完整暂存文件。
 
-`--download-rf` 和 `--download-ntv3` 分别明确允许通过已登录的 GitHub 和 Hugging Face 会话获取缺件。授权在各平台完成。`--cache-dir` 可将续传缓存放在另一磁盘，拼接暂存区仍在目标所在卷。空间不足会给出磁盘与所需、可用字节。日志及 JSON 收据登记大小、摘要和来源，不记录凭据和带签名的下载地址。
+`--download-rf` 和 `--download-ntv3` 分别允许从公开 GitHub Release 和已授权的 Hugging Face 仓库获取缺件。`--cache-dir` 可将续传缓存放在另一磁盘，拼接暂存区仍在目标所在卷。空间不足会给出磁盘与所需、可用字节。日志及 JSON 收据登记大小、摘要和来源，不记录凭据和带签名的下载地址。
 
 ## predict
 
@@ -57,13 +54,13 @@ incfinder --i examples/sample.fasta --o results/run3 --allow-encoder-drift
 | `--allow-out-of-domain` | 明确接受超出原长度范围的外推；不表示该范围已验证 |
 | `--parent-run-id` | 可选。关联同一记录目录中已结束的 Run |
 
-输入、输出、特征和显式模型相对路径均按调用者当前目录解析。位置参数 `-` 被拒绝，本版本不提供 stdin/管道输入。Windows 含空格或中文的路径使用双引号。退出码 0 表示命令执行成功；参数或运行错误为 2。编码科学状态保存在结果中，命令退出码 0 不代表原编码等价通过。
+输入、输出、特征和显式模型相对路径均按调用者当前目录解析。位置参数 `-` 被拒绝，本版本不提供 stdin/管道输入。含空格的路径用双引号括起。退出码 0 表示命令执行成功；参数或运行错误为 2。编码科学状态保存在结果中，命令退出码 0 不代表原编码等价通过。
 
 ## 运行记录与复现
 
 每次预测使用一个新 UUID。成功后通过返回值和 `run_summary.json` 的 `run_id` 获取，失败后通过 CLI 提示或 Python 异常的 `run_id`、`record_path` 获取。`from incfinder import load_run_record` 后可按 ID 读取记录。路径为 `<记录目录>/<run_id>/run.json`。
 
-Windows 默认使用 `%LOCALAPPDATA%/IncFinder/runs`。Linux 使用绝对路径形式的 `$XDG_STATE_HOME/incfinder/runs`，默认回退到 `~/.local/state/incfinder/runs`。环境变量 `INCFINDER_RUN_DIR` 可选择可写的记录目录。Docker 包装器将记录保存在宿主机输出父目录的 `.incfinder-runs/`。
+Linux 使用绝对路径形式的 `$XDG_STATE_HOME/incfinder/runs`，默认回退到 `~/.local/state/incfinder/runs`。环境变量 `INCFINDER_RUN_DIR` 可选择可写的记录目录。
 
 - `parameters` 保存生效值及 `explicit` 或 `default` 来源。记录还包括输入 SHA-256、特征来源及摘要、解释器、软件、科学合同、输出合同和经校验的模型资产清单 SHA-256。
 - `status` 使用 `running`、`succeeded`、`preflight_failed` 和 `execution_failed`、`interrupted`。失败记录保存当时已解析或验证的字段、出错步骤和原因代码。记录只接收定义好的字段，疑似带凭据的路径整项脱敏。工作进程日志保存模块与退出码。
@@ -167,15 +164,6 @@ summary = predict(input="examples/sample.fasta", output="results/api", model_dir
 ```
 
 Python 参数与 CLI 对应，使用下划线；`predict()` 返回摘要并以 `IncFinderError` 表达操作错误。`python -m incfinder` 与控制台命令相同。旧 `python run.py predict --input examples/sample.fasta --output results/legacy --allow-encoder-drift` 仍按软件根目录解析相对路径。
-
-## Docker 包装
-
-```bash
-bash docker/run.sh predict examples/sample.fastq -o results/container --model-dir models --allow-encoder-drift
-bash docker/run.sh help predict
-```
-
-包装脚本保留输入文件的 gzip 扩展名；仅在 Docker 进程设置 MSYS 转换选项。挂载路径含逗号时给出明确错误，因为 Docker 的 mount 参数使用逗号分隔。
 
 ## V2 输出口径
 

@@ -1,12 +1,14 @@
 """Public interface contracts; heavy inference is covered by recorded integration runs."""
 import contextlib
 import io
+import inspect
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from typing import get_type_hints
 from unittest.mock import patch
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +19,17 @@ from ntv3_tsrf.common import ROOT, resolve_path
 
 
 class InterfaceTests(unittest.TestCase):
+    def test_public_prediction_signature_and_type_hints_agree(self):
+        self.assertIn('run_summary.json', inspect.getdoc(predict) or '')
+        public = inspect.signature(predict)
+        hints = get_type_hints(predict)
+        for name, parameter in public.parameters.items():
+            self.assertIs(parameter.kind, inspect.Parameter.KEYWORD_ONLY)
+            self.assertEqual(hints[name], parameter.annotation)
+        self.assertIs(hints['jobs'], int)
+        self.assertEqual(hints['return'], public.return_annotation)
+        self.assertEqual(public.return_annotation, dict[str, object])
+
     def setUp(self):
         directory = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, INCFINDER_RUN_DIR=directory))
@@ -29,6 +42,30 @@ class InterfaceTests(unittest.TestCase):
                 self.assertEqual(run.call_args.kwargs['input'], '\u4e2d\u6587 input.fa')
                 self.assertEqual(run.call_args.kwargs['output'], '\u4e2d\u6587 output')
                 self.assertIsNone(run.call_args.kwargs['path_base'])
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Native Linux Bash entry points')
+    def test_linux_example_uses_new_results_and_preserves_argument_paths(self):
+        with tempfile.TemporaryDirectory(prefix='incfinder example ') as directory:
+            root = Path(directory)
+            stub = root / 'incfinder'
+            stub.write_text("""#!/bin/sh
+printf '%s\\n' "$@" > "$CAPTURE"
+""", encoding='utf-8')
+            stub.chmod(0o755)
+            capture = root / 'args'
+            env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+                       CAPTURE=str(capture))
+            def example(*args):
+                subprocess.run(['bash', SOURCE_ROOT / 'examples/run_example.sh', *args],
+                               cwd=root, env=env, check=True, capture_output=True)
+                return capture.read_text().splitlines()
+            first = example()
+            second = example()
+            self.assertNotEqual(first[3], second[3])
+            self.assertNotIn('--model-dir', first)
+            self.assertEqual(first[1], str(SOURCE_ROOT / 'examples/sample.fasta'))
+            custom = example('a file.fa', 'new output', 'model files')
+            self.assertEqual(custom[1:6], ['a file.fa', '--output', 'new output', '--model-dir', 'model files'])
 
     def test_legacy_path_contract(self):
         with patch.object(cli, '_predict', return_value={}) as run, contextlib.redirect_stdout(io.StringIO()):

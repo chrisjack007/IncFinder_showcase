@@ -1,4 +1,5 @@
 """IncFinder public Python interface."""
+
 from ntv3_tsrf import __version__
 from ntv3_tsrf.api import IncFinderError, predict
 from ntv3_tsrf.artifact_archive import export_artifact_archive
@@ -13,8 +14,24 @@ from ntv3_tsrf.reproduction import reproduce
 from ntv3_tsrf.research_archive import export_research_archive, verify_research_archive
 from ntv3_tsrf.run_record import load_run_events, load_run_record, rebuild_run_state, reconcile_run
 
-__all__ = ['predict', 'IncFinderError', '__version__', 'load_output_metadata',
-           'require_supported_policy', 'migrate_v1_results', 'load_run_record', 'load_run_events',
-           'rebuild_run_state', 'reconcile_run', 'verify_artifacts', 'export_artifact_archive',
-           'inspect_lineage', 'export_lineage', 'rebuild_report', 'reproduce', 'compare_results',
-           'export_research_archive', 'verify_research_archive']
+__all__ = [
+    'predict',
+    'IncFinderError',
+    '__version__',
+    'load_output_metadata',
+    'require_supported_policy',
+    'migrate_v1_results',
+    'load_run_record',
+    'load_run_events',
+    'rebuild_run_state',
+    'reconcile_run',
+    'verify_artifacts',
+    'export_artifact_archive',
+    'inspect_lineage',
+    'export_lineage',
+    'rebuild_report',
+    'reproduce',
+    'compare_results',
+    'export_research_archive',
+    'verify_research_archive',
+]

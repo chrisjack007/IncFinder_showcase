@@ -1,5 +1,7 @@
 """Run a committed research stage and verify a portable candidate evidence index."""
 import argparse
+import hashlib
+import shutil
 import csv
 import hashlib
 from importlib import metadata
@@ -80,6 +82,37 @@ def write_new(path, value):
     with Path(path).open('x', encoding='utf-8', newline='\n') as stream:
         json.dump(value, stream, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
         stream.write('\n')
+
+
+def frozen_feature_input(resource_root, output, baseline_manifest):
+    """Qualify the original features for a candidate with identical encoder assets."""
+    fixture = resource_root / 'tests/fixtures'
+    metadata = load(fixture / 'features.json')
+    current = resource_root / 'config/assets.json'
+    current_sha256 = fact(current)['sha256']
+    if current_sha256 == metadata['assets_sha256']:
+        return fixture
+    from ntv3_tsrf.model_lineage import MODEL_ROLES, identity, load_pointer
+
+    if load_pointer(resource_root) is None:
+        raise ValueError('A different RF asset manifest requires a verified model lineage pointer')
+    if (hashlib.sha256(baseline_manifest).hexdigest() != metadata['assets_sha256']
+            or fact(fixture / 'features.npy')['sha256'] != metadata['features_sha256']
+            or fact(resource_root / 'config/contract.json')['sha256'] != metadata['contract_sha256']):
+        raise ValueError('The original frozen feature or baseline manifest identity changed')
+    originals = json.loads(baseline_manifest)['files']
+    candidates = load(current)['files']
+    allowed = set(MODEL_ROLES) - {'models/ntv3/model.safetensors'}
+    old = {row['path']: identity(row) for row in originals if row['path'] not in allowed}
+    new = {row['path']: identity(row) for row in candidates if row['path'] not in allowed}
+    if old != new:
+        raise ValueError('Candidate encoder or other frozen assets differ from the original feature contract')
+    prepared = output / 'candidate-frozen-features'
+    prepared.mkdir(exist_ok=False)
+    shutil.copyfile(fixture / 'features.npy', prepared / 'features.npy')
+    write_new(prepared / 'features.json', dict(metadata, assets_sha256=current_sha256))
+    return prepared
+
 
 
 def reference(roots, root, name):

@@ -1,10 +1,10 @@
-# V2 / 0.4.0 历史维护流程
+# 构建原生 Linux 发行包
 
-<a id="自动回归与候选发行门禁"></a>
-<a id="可信环境隔离与-linux-原生部署"></a>
-<a id="签名发行证据"></a>
-<a id="新候选的研究谱系"></a>
+从引擎根目录运行。使用 Python 3.12 和 `environments/ci-build.yml` 指定的构建依赖。默认输出目录是 `dist/`，也可用 `--output-dir` 指定独立的空目录。
 
-保留的原文对应 V2 的候选门禁、测试和发行证据。 [固定版本原文](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/NT_V3_650M_TSRF_SW/packaging/README.zh-CN.md)
+```bash
+python packaging/build_release.py --refresh-manifest
+python packaging/build_release.py
+```
 
-[当前分发维护说明](../../distribution/RELEASE.md)
+独立构建的 wheel 位于 `dist/wheels/`。Conda 包为 `dist/channel/noarch/incfinder-0.5.0rc2.post4-py_0.conda`。Linux 便携环境安装同一个 Conda 包。发行构建器会核对环境中记录的 SHA-256 和小型安装包中该文件的 SHA-256。面向用户的 `dist/incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz` 内含本地 channel、Linux 环境锁和示例。单独执行某一步可用 `--wheel-only`、`--conda-only` 或 `--archives-only`，使用同一个输出目录。审定的源码变更后需刷新软件文件清单。模型分发清单和冻结的科学资产各自独立校验。
