@@ -1,0 +1,208 @@
+{
+  "release": "v0.5.0rc2-linux.3",
+  "engine": "0.5.0rc2.post5",
+  "hardware": "Intel(R) Xeon(R) Platinum 8173M CPU @ 2.00GHz",
+  "platform": "Linux-5.15.0-185-generic-x86_64-with-glibc2.35",
+  "parameters": {
+    "device": "cpu",
+    "jobs": 1,
+    "threads": 4
+  },
+  "batch_size": 1,
+  "input_generation": "One fixed resource-control record per length. See plan.json and queue.py in the public evidence archive.",
+  "evidence": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/audit-v0.5.0rc2-linux3.1",
+  "measurements": [
+    {
+      "length_bp": 200,
+      "repeat": 1,
+      "origin": "earlier_candidate",
+      "run_id": "d30ea12e-11f9-46d8-9929-783c1727eb03",
+      "input_sha256": "2f4535c597b742547f3bde2fd1f7aa958822f3167ec26903b624d63720ddc71c",
+      "wall_s": 109.6315055321902,
+      "rss_bytes": 3818987520,
+      "tmp_bytes": 73728,
+      "bp_per_s": 1.8242931083462648,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 200,
+      "repeat": 2,
+      "origin": "earlier_candidate",
+      "run_id": "e99c1b3a-6aba-492f-8e14-881c50006f48",
+      "input_sha256": "2f4535c597b742547f3bde2fd1f7aa958822f3167ec26903b624d63720ddc71c",
+      "wall_s": 106.83068072237074,
+      "rss_bytes": 3823677440,
+      "tmp_bytes": 73728,
+      "bp_per_s": 1.8721213667050915,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 200,
+      "repeat": 3,
+      "origin": "signed_release",
+      "run_id": "f602bdfc-ae7f-4f7b-9be9-aecd5b979388",
+      "input_sha256": "2f4535c597b742547f3bde2fd1f7aa958822f3167ec26903b624d63720ddc71c",
+      "wall_s": 500.7940188832581,
+      "rss_bytes": 3896684544,
+      "tmp_bytes": 73728,
+      "bp_per_s": 0.3993657920395865,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 0.8139828
+      }
+    },
+    {
+      "length_bp": 1000,
+      "repeat": 1,
+      "origin": "signed_release",
+      "run_id": "61859e99-0c1e-409b-810d-d58392ef53c2",
+      "input_sha256": "5d03073712e3b2e88f4a8192463b1fe23c7f4e46ac6f8306f20ca05b4fcf5aaf",
+      "wall_s": 112.48387717083097,
+      "rss_bytes": 3952181248,
+      "tmp_bytes": 73728,
+      "bp_per_s": 8.890162974034801,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 1000,
+      "repeat": 2,
+      "origin": "signed_release",
+      "run_id": "145e1b7f-2583-4e43-9e6b-4fc6c46da68a",
+      "input_sha256": "5d03073712e3b2e88f4a8192463b1fe23c7f4e46ac6f8306f20ca05b4fcf5aaf",
+      "wall_s": 112.88745441660285,
+      "rss_bytes": 3792707584,
+      "tmp_bytes": 73728,
+      "bp_per_s": 8.858380279438082,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 1000,
+      "repeat": 3,
+      "origin": "signed_release",
+      "run_id": "88832425-9caf-48c4-bcbd-b7b7cd94451e",
+      "input_sha256": "5d03073712e3b2e88f4a8192463b1fe23c7f4e46ac6f8306f20ca05b4fcf5aaf",
+      "wall_s": 114.48909037560225,
+      "rss_bytes": 3873480704,
+      "tmp_bytes": 73728,
+      "bp_per_s": 8.734456678093244,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 5000,
+      "repeat": 1,
+      "origin": "signed_release",
+      "run_id": "4db81a86-edd1-48c2-bb0d-5c87d26356de",
+      "input_sha256": "8d5909e4eefcb4b44e7b09b74a593ec277c822d7c0c1399747f61d44aefe0eb6",
+      "wall_s": 126.16738926805556,
+      "rss_bytes": 3788546048,
+      "tmp_bytes": 77824,
+      "bp_per_s": 39.629891915865734,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 5000,
+      "repeat": 2,
+      "origin": "signed_release",
+      "run_id": "c8b73881-860d-42ce-95bc-37601a39c526",
+      "input_sha256": "8d5909e4eefcb4b44e7b09b74a593ec277c822d7c0c1399747f61d44aefe0eb6",
+      "wall_s": 120.12189246341586,
+      "rss_bytes": 3635261440,
+      "tmp_bytes": 77824,
+      "bp_per_s": 41.62438584226262,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 5000,
+      "repeat": 3,
+      "origin": "signed_release",
+      "run_id": "5b843321-1f1f-4e06-9f09-398b2abfd82e",
+      "input_sha256": "8d5909e4eefcb4b44e7b09b74a593ec277c822d7c0c1399747f61d44aefe0eb6",
+      "wall_s": 113.67901622503996,
+      "rss_bytes": 3913773056,
+      "tmp_bytes": 77824,
+      "bp_per_s": 43.98349111415564,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 10000,
+      "repeat": 1,
+      "origin": "signed_release",
+      "run_id": "1b331fa5-fe0b-49ec-93bd-1c1911b84428",
+      "input_sha256": "8280e720912e2124325554b91439fe4fe6b8b26acff20ee98498e3ceaaf61b45",
+      "wall_s": 132.622572356835,
+      "rss_bytes": 4075384832,
+      "tmp_bytes": 81920,
+      "bp_per_s": 75.40194570418937,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 10000,
+      "repeat": 2,
+      "origin": "signed_release",
+      "run_id": "e8117f52-1566-413d-af05-2ca12de19ed9",
+      "input_sha256": "8280e720912e2124325554b91439fe4fe6b8b26acff20ee98498e3ceaaf61b45",
+      "wall_s": 126.15705552324653,
+      "rss_bytes": 3986604032,
+      "tmp_bytes": 81920,
+      "bp_per_s": 79.26627613908866,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    },
+    {
+      "length_bp": 10000,
+      "repeat": 3,
+      "origin": "signed_release",
+      "run_id": "02f5dec6-7609-4cf3-9e5c-5145e674f5a1",
+      "input_sha256": "8280e720912e2124325554b91439fe4fe6b8b26acff20ee98498e3ceaaf61b45",
+      "wall_s": 124.5510969478637,
+      "rss_bytes": 4074090496,
+      "tmp_bytes": 81920,
+      "bp_per_s": 80.2883334233976,
+      "resident_fraction": {
+        "ntv3/model.safetensors": 1.0,
+        "rf/stage1.joblib": 1.0,
+        "rf/stage2.joblib": 1.0
+      }
+    }
+  ]
+}

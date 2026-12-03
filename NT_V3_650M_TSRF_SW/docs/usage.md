@@ -4,11 +4,13 @@
 
 <!-- cli-reference:start -->
 
+<a id="cli-reference"></a>
+
 ## CLI reference / 命令参考
 
 Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
 
-[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.3/docs/guides/v0.5.0rc2-linux.3/research.md)
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/docs/guides/v0.5.0rc2-linux.4/research.md)
 
 ### `incfinder`
 
@@ -364,3 +366,5 @@ Python 参数与 CLI 对应，使用下划线；`predict()` 返回摘要并以 `
 ## V2 输出口径
 
 最终 21 类 Inc 全零时对外输出 Inc Unclassified；内部保留 Unclassified、Inc_no_call、Inc_called。Stage1_pred 仅表示门控，最终标签表和结果表补充 gate_pass/internal_status。ct 与 u05 分别沿用原冻结阈值和统一 0.5，不根据本轮结果选阈值。[完整字段与迁移说明](output_policy.md)。
+
+[Run journal v1 stage and publication transitions](run_events_v1.md)

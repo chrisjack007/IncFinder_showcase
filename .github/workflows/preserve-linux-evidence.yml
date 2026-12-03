@@ -1,0 +1,64 @@
+name: Preserve signed Linux acceptance evidence
+on:
+  workflow_run:
+    workflows: [Verify signed Linux release installs]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      installation_run:
+        description: Completed signed-install run ID
+        required: true
+        type: string
+      engineering_run:
+        description: Completed engineering run on main (optional)
+        type: string
+      tag:
+        description: Signed Linux release tag (required if missing from install evidence)
+        type: string
+
+permissions: {}
+
+jobs:
+  archive:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion != 'skipped') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INSTALLATION: ${{ inputs.installation_run || github.event.workflow_run.id }}
+      ENGINEERING: ${{ inputs.engineering_run }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Bind source, runs and original artifact bytes
+        id: bundle
+        run: |
+          set -euo pipefail
+          opts=(--installation-run "$INSTALLATION" --output "$RUNNER_TEMP/evidence-release")
+          if [[ -n $ENGINEERING ]]; then opts+=(--engineering-run "$ENGINEERING"); fi
+          if [[ -n $TAG ]]; then opts+=(--tag "$TAG"); fi
+          python3 -B distribution/collect_release_evidence.py "${opts[@]}"
+      - name: Publish evidence with its own immutable tag
+        env:
+          EVIDENCE_TAG: ${{ steps.bundle.outputs.evidence_tag }}
+          SUBJECT: ${{ steps.bundle.outputs.tag }}
+          COMMIT: ${{ steps.bundle.outputs.commit }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence-release"
+          if gh release view "$EVIDENCE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir "$RUNNER_TEMP/published-receipt"
+            gh release download "$EVIDENCE_TAG" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published-receipt"
+            cmp SHA256SUMS "$RUNNER_TEMP/published-receipt/SHA256SUMS"
+            (cd "$RUNNER_TEMP/published-receipt" && sha256sum --check --strict SHA256SUMS)
+          else
+            gh release create "$EVIDENCE_TAG" -R "$GITHUB_REPOSITORY" --target "$COMMIT" \
+              --latest=false --title "$SUBJECT · Actions evidence" \
+              --notes "Original hosted test and install receipts for $SUBJECT. Inspect index.json and the original route receipts for model inference status." \
+              SHA256SUMS ./*.zip
+          fi

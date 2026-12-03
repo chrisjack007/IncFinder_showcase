@@ -9,7 +9,8 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
-from guide_reference import ENGINE, cli_reference, tutorial_steps
+import platform_matrix
+from guide_reference import ENGINE, cli_reference, length_table, resource_table, sidecar_table, tutorial_steps
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = json.loads((ROOT / "distribution/native_release.json").read_bytes())
@@ -65,6 +66,7 @@ def guide(lang, *, web=False, versioned=False):
         "../.." if versioned else "docs"
     )
     source = source.replace("{{docs}}", docs)
+    source = source.replace("{{cli_reference}}", f"{docs}/guides/{TAG}/cli.md#cli-reference")
     marker = "<!-- legacy-bookmarks -->"
     if source.count(marker) != 1:
         raise ValueError(f"Missing or repeated history marker in {lang}")
@@ -85,19 +87,41 @@ def write_checked(target, data, check):
     target.write_bytes(data)
 
 
+def render_region(path, key, body, check):
+    start, end = f"<!-- {key}:start -->", f"<!-- {key}:end -->"
+    original = path.read_text(encoding="utf-8")
+    if original.count(start) != 1 or original.count(end) != 1:
+        raise ValueError(f"Missing or repeated {key} markers in {path}")
+    before, rest = original.split(start)
+    _, after = rest.split(end)
+    write_checked(path, (before + start + "\n\n" + body + "\n\n" + end + after).encode(), check)
+
+
 def render(check=False):
     import markdown
 
     if markdown.__version__ != "3.8":
         raise ValueError("Install Markdown==3.8 to render or verify the Linux guides")
+    platform_matrix.synchronize(ROOT, check)
+    platforms = platform_matrix.read(ROOT)
+    resources = json.loads((ROOT / "distribution/benchmarks/linux3-cpu.json").read_bytes())
     usage = ENGINE / "docs/usage.md"
-    start, end = "<!-- cli-reference:start -->", "<!-- cli-reference:end -->"
-    before, marker, remainder = usage.read_text(encoding="utf-8").partition(start)
-    _, closing, after = remainder.partition(end)
-    if not marker or not closing or start in remainder or end in after:
-        raise ValueError("Missing or repeated CLI reference markers")
-    reference = before + start + "\n\n" + cli_reference(TAG) + "\n\n" + end + after
-    write_checked(usage, reference.encode(), check)
+    reference = cli_reference(TAG)
+    render_region(usage, "cli-reference", reference, check)
+    write_checked(ROOT / GUIDES / "cli.md", (reference + "\n").encode(), check)
+    render_region(ENGINE / "docs/output_policy.md", "sidecars", sidecar_table("en"), check)
+    operating_steps = None
+    for lang in LANGUAGES:
+        render_region(ROOT / f"docs/PACKAGE-TABLES.{lang}.md", "sidecars", sidecar_table(lang), check)
+        operating = release_text((SOURCES / f"operating.{lang}.md.in").read_text(encoding="utf-8"))
+        operating = operating.replace("{{length_table}}", length_table(lang))
+        operating = operating.replace("{{platform_table}}", platform_matrix.guide_table(platforms, lang))
+        operating = operating.replace("{{resource_table}}", resource_table(resources, lang))
+        steps = tutorial_steps(operating, TAG)
+        if operating_steps is not None and operating_steps != steps:
+            raise ValueError("Bilingual operating guide prerequisites, commands or expected results differ")
+        operating_steps = steps
+        write_checked(ROOT / GUIDES / f"operating.{lang}.md", operating.encode(), check)
 
     research = release_text((SOURCES / "research.md.in").read_text(encoding="utf-8"))
     tutorial_steps(research, TAG)

@@ -1,6 +1,6 @@
 # Output schema 2: final Inc calls and native states
 
-Software 0.4.0 / NT_V3_650M_TSRF_SW_V2 uses policy `external_unclassified_final21zero_v1`, defined in [output_contract.json](../config/output_contract.json).
+Schema 2, introduced in 0.4.0 and retained by 0.5.0rc2.post5 and 0.5.0rc2.post6, uses policy `external_unclassified_final21zero_v1`, defined in [output_contract.json](../config/output_contract.json).
 
 External Unclassified is true exactly when all 21 final Inc calls are zero. A prediction is not ground truth: no call can reflect detection failure or an unsupported sequence and does not establish biological absence.
 
@@ -36,7 +36,22 @@ The V1 tag and artifacts remain available; V2 adds no legacy-output switch. Mode
 
 Prediction and standalone classification validate the output contract before loading models or creating results. The validated version, policy ID and SHA-256 come from one read of the contract. The launcher checks the classifier's identity before reporting, then uses its validated contract for the summary and companions. V1 migration validates the same V2 target contract before copying or rewriting results.
 
-The main prediction API/CLI publishes six companions: each of the four CSV files, `inc_predictions.xlsx` and `probabilities.npz` gains `<complete_filename>.metadata.json`. Sidecars are written and read back inside the temporary result directory before its final publication, and their hashes enter `run_summary.json.outputs`. Existing table fields, four-sheet layout and seven NPZ arrays are unchanged by this metadata addition. Frozen published examples remain unchanged.
+<!-- sidecars:start -->
+
+Engine 0.5.0rc2.post5 and 0.5.0rc2.post6 use output schema 2.
+
+| Result file | Companion when exported |
+|---|---|
+| `layer1_decisions.csv` | `layer1_decisions.csv.metadata.json` |
+| `layer2_probabilities.csv` | `layer2_probabilities.csv.metadata.json` |
+| `inc_label_predictions.csv` | `inc_label_predictions.csv.metadata.json` |
+| `inc_results.csv` | `inc_results.csv.metadata.json` |
+| `inc_predictions.xlsx` | `inc_predictions.xlsx.metadata.json` |
+| `probabilities.npz` | `probabilities.npz.metadata.json` |
+
+`input_annotations.tsv` is bound by SHA-256 in `artifact_manifest.json`. Verify its digest and join by zero-based `row_index` within the same Run. An XLSX companion exists only when the workbook was published.
+
+<!-- sidecars:end -->
 
 Each companion uses `metadata_schema_version=1`, `output_schema_version=2` and the exact current policy ID. It records `result_file`, `result_sha256`, `output_contract_sha256`, `threshold_mode`, `stage1_threshold`, all 21 `stage2_thresholds`, `label_order`, `record_count` and `scientific_status`. Paths are filenames only; no new Run ID or absolute workstation path is inserted into these sidecars.
 

@@ -47,7 +47,7 @@ def inspect_runtime(archive, owned_files, private_prefixes=()):
                 "share/incfinder-launcher/README.md", "share/incfinder-launcher/README.zh-CN.md"}
     guide_prefix = f"share/incfinder-launcher/docs/guides/{TAG}"
     required.update(f"{guide_prefix}/{name}" for name in
-                    ("README.md", "README.zh-CN.md", "research.md", "operating.en.md", "operating.zh-CN.md",
+                    ("README.md", "README.zh-CN.md", "research.md", "cli.md", "operating.en.md", "operating.zh-CN.md",
                      "batch_predict.py", "examples/own-reads.fastq"))
     required.update(f"share/incfinder-launcher/docs/PACKAGE-TABLES.{lang}.md" for lang in ("en", "zh-CN"))
     top, installed, third_party, found = set(), 0, 0, set()
