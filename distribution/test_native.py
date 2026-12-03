@@ -1,7 +1,6 @@
 """Small native-release regression checks without model downloads or a signing identity."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +10,7 @@ import unittest
 import venv
 from urllib.parse import urlsplit
 
+from launcher_fixture import integration_environment
 from sign_release import verify_files
 from build_native import ENGINE, ROOT, TAG, VERSION, inspect_runtime, public_record
 
@@ -102,16 +102,8 @@ class NativeReleaseTests(unittest.TestCase):
             (runtime / ".incfinder-installed").write_text(VERSION)
             current = state / "current"
             current.symlink_to(runtime, target_is_directory=True)
-            env = {**os.environ, "HOME": temp, "XDG_DATA_HOME": temp,
-                   "INCFINDER_MODEL_DIR": str(home / "models"), "INCFINDER_OFFLINE": "0"}
-            fixture_bin = home / "observations"
-            fixture_bin.mkdir()
-            df = fixture_bin / "df"
-            df.write_text("#!/bin/sh\nprintf '/fixture 100000000 1 90000000 1%% /\\n'\n")
-            df.chmod(0o755)
-            env["PATH"] = str(fixture_bin) + os.pathsep + os.environ["PATH"]
+            env = integration_environment(home, offline=False)
             env["INCFINDER_RESULTS_DIR"] = str(home / "results")
-            env.pop("INCFINDER_RELEASE_ASSETS", None)
             alias = subprocess.run([current / "bin/python", "-I", "-B", "-m", "incfinder", "models", "install",
                                     "--model-dir", home / "alias-models", "--download-rf", "--download-ntv3"],
                                    env=env, capture_output=True, text=True)
@@ -125,8 +117,7 @@ class NativeReleaseTests(unittest.TestCase):
     def test_launcher_first_use_and_empty_offline_cache(self):
         launch = ["bash", str(ROOT / "launcher/incfinder-start")]
         with tempfile.TemporaryDirectory() as temp:
-            env = {**os.environ, "HOME": temp, "XDG_DATA_HOME": temp, "INCFINDER_OFFLINE": "1"}
-            env.pop("INCFINDER_RELEASE_ASSETS", None)
+            env = integration_environment(Path(temp), offline=True)
             self.assertIn(TAG, subprocess.check_output(launch + ["version"], env=env, text=True))
             self.assertIn("run FILE", subprocess.check_output(launch + ["--help"], env=env, text=True))
             run = subprocess.run(launch + ["run", "missing.fastq"], env=env, capture_output=True, text=True)

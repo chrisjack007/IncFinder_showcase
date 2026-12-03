@@ -7,6 +7,21 @@ import shutil
 import subprocess
 
 
+def integration_environment(home, *, offline):
+    """Exercise the real installer and signature tools on an isolated, sufficiently sized fixture."""
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith(("INCFINDER_", "XDG_")) and key != "BASH_ENV"}
+    observations = home / "observations"
+    observations.mkdir()
+    df = observations / "df"
+    df.write_text("#!/bin/sh\nprintf '/fixture 100000000 1 90000000 1%% /\\n'\n", encoding="utf-8")
+    df.chmod(0o755)
+    env.update(HOME=str(home), XDG_DATA_HOME=str(home), INCFINDER_MODEL_DIR=str(home / "models"),
+               INCFINDER_RESULTS_DIR=str(home / "results"), INCFINDER_OFFLINE="1" if offline else "0",
+               PATH=str(observations) + os.pathsep + env["PATH"])
+    return env
+
+
 class LauncherHost:
     def __init__(self, home, launcher):
         self.home = home
