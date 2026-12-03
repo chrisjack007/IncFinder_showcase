@@ -34,7 +34,24 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `prediction.json` | `label_order`、`stage1_threshold`、`stage2_thresholds` 和 `threshold_mode` 确定列顺序和阈值。`counts`、`internal_counts`、`gate_counts` 分别统计最终调用、内部判定和门控结果。 |
 | `run_summary.json` | `run_id` 标识本次运行。`execution_status=PASS` 表示计算完成。原始序列仍标为 `status=RESEARCH_PREVIEW` 和 `scientific_equivalence=NOT_ESTABLISHED`。通过 `delivery.produced_formats` 和 `delivery.report_status` 核对本次实际产生的格式，通过 `input.sha256` 和 `outputs` 核对输入与产物摘要。 |
 
-这些状态由[输出合同](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json)定义。单独保存结果文件时，一并保留 `<filename>.metadata.json`，可查到对应文件的 SHA-256、输出规则和标签顺序。
+这些状态由[输出合同](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json)定义。单独保存结果文件时，一并保留 `<filename>.metadata.json`，可查到对应文件的 SHA-256、输出规则和标签顺序。)。
+
+<!-- sidecars:start -->
+
+引擎 0.5.0rc2.post5 与 0.5.0rc2.post6 沿用输出 schema 2。
+
+| 结果文件 | 导出时生成的元数据文件 |
+|---|---|
+| `layer1_decisions.csv` | `layer1_decisions.csv.metadata.json` |
+| `layer2_probabilities.csv` | `layer2_probabilities.csv.metadata.json` |
+| `inc_label_predictions.csv` | `inc_label_predictions.csv.metadata.json` |
+| `inc_results.csv` | `inc_results.csv.metadata.json` |
+| `inc_predictions.xlsx` | `inc_predictions.xlsx.metadata.json` |
+| `probabilities.npz` | `probabilities.npz.metadata.json` |
+
+`input_annotations.tsv` 的 SHA-256 记录在 `artifact_manifest.json`。核对摘要后，按同一 Run 内从 0 开始的 `row_index` 连接输出。工作簿发布成功时才有 XLSX 元数据文件。
+
+<!-- sidecars:end -->
 
 <a id="install"></a>
 
@@ -44,9 +61,9 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <a id="options"></a>
 
-## 预测参数
+## 常用预测参数
 
-[发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[完整 CLI 参考](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/NT_V3_650M_TSRF_SW/docs/usage.md#cli-reference) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 每行是 `incfinder predict` 的一个输入或选项。左列保留命令行拼写，右列说明用途，有默认值时一并给出。`--threads` 数编码线程，`--jobs` 数随机森林任务，`--batch-size` 数每批记录，三者控制不同环节。
 
@@ -65,6 +82,9 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `--max-length` | 长度上限，默认 10000 bp，超长记录不会被静默截断。 |
 | `--allow-out-of-domain` | 显式接受超出训练长度范围的外推，该范围的效果仍待验证。 |
 | `--parent-run-id` | 可选，关联同一记录目录中已结束的运行。 |
+| `--dry-run` | 预检输入、模型资产与输出路径。 |
+| `--output-formats` | 默认 `csv,npz,xlsx`，也可选 `csv,npz`。 |
+| `--resume-run-id` | 用已封存计算的 Run ID 重试报告。 |
 
 ## V2 / 0.4.0 历史表格
 

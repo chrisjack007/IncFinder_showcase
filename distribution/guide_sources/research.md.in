@@ -127,6 +127,28 @@ Archive creation copies the source input and any external feature files when req
 
 复制模式将原始输入及外部特征写入归档。移动或复制整个归档后，将命令中的归档路径改为新位置，使用单独保管的归档回执复验。`status=verified` 表示归档核验通过，`model_status=verified` 表示模型摘要通过。归档复算还需要显式模型目录及原运行环境，预检成功时返回 `READY`。科研归档可能含原始数据，应按项目的数据约定保存。
 
+## Optional local sharing and retention preview / 可选的本地分享与保留计划
+
+After checking the original manifest, create an allowlisted local view for review. Open `share/share_manifest.json` to inspect its fields before choosing a recipient. The separate retention preview lists the effects of the standard policy on the original Run. Save the plan outside its result directory.
+
+核对源清单后，可生成一份只含获准字段的本地视图。打开 `share/share_manifest.json` 检查字段，再决定是否分享。保留计划会列出 standard 策略对原运行文件的影响。将计划保存在结果目录外。
+
+<!-- step:share needs:lineage expect:share_manifest.json -->
+
+```bash
+incfinder export-share "$study/source" \
+  --output "$study/share" \
+  --manifest-sha256 "$digest" \
+  --replay-from features
+```
+
+<!-- step:retention-preview needs:lineage expect:retention-plan.json -->
+
+```bash
+incfinder retention plan "$study/source" \
+  --policy standard > "$study/retention-plan.json"
+```
+
 ## Read a Run and recover after interruption / 查询状态与中断恢复
 
 <!-- step:query needs:lineage expect:recorded state, verified output paths and event types -->

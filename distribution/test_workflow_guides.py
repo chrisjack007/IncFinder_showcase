@@ -1,6 +1,8 @@
 """Exercise release-specific tutorial markup, current CLI options and scientific prerequisites."""
 
 import hashlib
+import inspect
+import re
 import json
 import os
 from pathlib import Path
@@ -10,7 +12,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from guide_reference import ENGINE, cli_reference, tutorial_steps
+from guide_reference import ENGINE, LENGTH_EXAMPLES, cli_reference, length_table, tutorial_steps
+from ntv3_tsrf.api import predict
+from ntv3_tsrf.resource_plan import check_input_range
 from pages import GUIDES, LANGUAGES, ROOT, TAG, guide
 
 
@@ -25,6 +29,35 @@ class WorkflowGuideTests(unittest.TestCase):
                                         cwd=ENGINE, capture_output=True, text=True, check=True)
                 self.assertIn(f"incfinder {command}", result.stdout)
                 self.assertIn(f"### `incfinder {command}`", actual)
+
+    def test_home_links_operating_steps_and_length_examples(self):
+        contract = json.loads((ENGINE / "config/contract.json").read_bytes())
+        limits = contract["validated_length_bp"]
+        default = inspect.signature(predict).parameters["max_length"].default
+        for size, maximum, opt_in, expected in LENGTH_EXAMPLES:
+            facts = {"length_max": size, "outside_count": int(not limits[0] <= size <= limits[1])}
+            with self.subTest(size=size, maximum=maximum, opt_in=opt_in):
+                if expected:
+                    check_input_range(facts, limits, maximum or default, opt_in)
+                else:
+                    with self.assertRaises(ValueError):
+                        check_input_range(facts, limits, maximum or default, opt_in)
+        shared_steps = []
+        usage = ROOT / GUIDES / "cli.md"
+        self.assertIn('<a id="cli-reference"></a>', usage.read_text(encoding="utf-8"))
+        for lang in LANGUAGES:
+            for versioned in (False, True):
+                match = re.search(r"\]\(([^)]+)#cli-reference\)", guide(lang, versioned=versioned))
+                self.assertIsNotNone(match)
+                base = ROOT / GUIDES if versioned else ROOT
+                self.assertEqual((base / match.group(1)).resolve(), usage.resolve())
+            self.assertIn(f"/blob/{TAG}/docs/guides/{TAG}/cli.md#cli-reference", guide(lang, web=True))
+            operating = (ROOT / GUIDES / f"operating.{lang}.md").read_text(encoding="utf-8")
+            self.assertIn(length_table(lang), operating)
+            shared_steps.append(tutorial_steps(operating, TAG))
+            with self.assertRaises(ValueError):
+                tutorial_steps(operating.replace("--dry-run", "--option-does-not-exist"), TAG)
+        self.assertEqual(*shared_steps)
 
     def test_bilingual_steps_and_expected_results_match(self):
         english = tutorial_steps(guide("en"), TAG)

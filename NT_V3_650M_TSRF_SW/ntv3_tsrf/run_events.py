@@ -7,6 +7,7 @@ import sqlite3
 from urllib.parse import quote
 from uuid import UUID
 
+from .event_stages import EXECUTION_STAGES, PREFLIGHT_STAGES, STAGES, validate_stage
 from .output_metadata import REPORT_STATES
 
 
@@ -14,13 +15,6 @@ RECORD_VERSION = 1
 DATABASE_NAME = 'run.sqlite3'
 EVENT_VERSION = 1
 TERMINAL = frozenset({'succeeded', 'preflight_failed', 'execution_failed', 'interrupted', 'cancelled'})
-PREFLIGHT_STAGES = (
-    'paths', 'arguments', 'parent', 'output_contract', 'feature_paths', 'input',
-    'environment', 'model_location', 'package', 'scientific_contract', 'features',
-    'input_policy', 'output_reservation', 'assets',
-)
-EXECUTION_STAGES = ('staging', 'embedding', 'classification', 'prediction_contract', 'report', 'result_validation')
-STAGES = PREFLIGHT_STAGES + EXECUTION_STAGES
 DETAIL_FIELDS = frozenset({
     'software', 'parent_run_id', 'parameters', 'interpreters', 'output_contract', 'input_sha256',
     'model', 'contract_sha256', 'runtime_policy_sha256', 'package', 'features',
@@ -169,15 +163,7 @@ def _reduce(state, event):
 
     if kind == 'stage_entered':
         next_stage = payload['stage']
-        if next_stage not in STAGES or stage == 'publication':
-            raise ValueError('Invalid run stage')
-        # Creation describes argument parsing. The first execution checkpoint
-        # enters paths before the caller's argument values are validated.
-        if not (event['sequence'] == 2 and next_stage == 'paths'):
-            if STAGES.index(next_stage) <= STAGES.index(stage):
-                raise ValueError('Run stages must advance in order')
-        if next_stage in EXECUTION_STAGES and not executing and (stage, next_stage) != ('assets', 'staging'):
-            raise ValueError('Execution must start after the asset preflight')
+        validate_stage(stage, next_stage, event['sequence'])
         result['stage'] = next_stage
     elif kind in ('computation_sealed', 'publication_prepared'):
         identity = {name: payload[name] for name in ('summary_sha256', 'artifact_manifest_sha256') if name in payload}

@@ -16,6 +16,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check maintained release shell scripts with pinned tools
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/shell-tools"
+          cd "$RUNNER_TEMP/shell-tools"
+          sudo apt-get update -qq
+          apt-get download shellcheck=0.9.0-1 shfmt=3.8.0-1
+          for deb in ./*.deb; do dpkg-deb -x "$deb" pkg; done
+          bin="$PWD/pkg/usr/bin"
+          cd "$GITHUB_WORKSPACE"
+          files=(launcher/incfinder-start NT_V3_650M_TSRF_SW/install.sh distribution/verify_release_installs.sh)
+          "$bin/shellcheck" -x "${files[@]}"
+          "$bin/shfmt" -d -i 4 -ci "${files[@]}"
       - name: Check the native launcher
         run: |
           bash -n launcher/incfinder-start
@@ -87,7 +100,7 @@ jobs:
           tool_python="$RUNNER_TEMP/incfinder-tests/bin/python"
           "$tool_python" -B -m ruff check --no-cache .
           "$tool_python" -B -m ruff format --check --no-cache \
-            incfinder/__init__.py ntv3_tsrf/api.py tests/typing/predict_calls.py
+            incfinder/__init__.py ntv3_tsrf/api.py ntv3_tsrf/event_stages.py tests/typing/predict_calls.py
           "$tool_python" -B -m mypy --cache-dir "$RUNNER_TEMP/incfinder-mypy-cache"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

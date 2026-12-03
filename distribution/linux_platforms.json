@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "evidence_release": "v0.5.0rc2-linux.3",
+  "phases": [
+    "preflight",
+    "installation",
+    "offline_tests",
+    "model_inference"
+  ],
+  "ci": {
+    "linux": "ubuntu-24.04",
+    "engine-tests": "ubuntu-22.04",
+    "signed-install": "ubuntu-22.04"
+  },
+  "rows": [
+    {
+      "platform": "Ubuntu 22.04.5 LTS",
+      "kernel": "native",
+      "arch": "x86_64",
+      "glibc": "2.35",
+      "route": "native / Conda 3.12",
+      "phases": [
+        "PASS",
+        "PASS",
+        "NOT_RUN",
+        "PASS"
+      ],
+      "evidence": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/audit-v0.5.0rc2-linux3.1",
+      "fixture": "official FASTA, practice FASTQ"
+    },
+    {
+      "platform": "Ubuntu 22.04",
+      "kernel": "GitHub-hosted",
+      "arch": "x86_64",
+      "glibc": "2.35",
+      "route": "native / Conda 3.12 / Conda 3.11",
+      "phases": [
+        "PASS",
+        "PASS",
+        "NOT_RUN",
+        "NOT_RUN"
+      ],
+      "evidence": "https://github.com/chrisjack007/IncFinder_showcase/actions/runs/46885706359",
+      "fixture": "signed release install"
+    },
+    {
+      "platform": "Ubuntu 22.04",
+      "kernel": "GitHub-hosted",
+      "arch": "x86_64",
+      "glibc": "2.35",
+      "route": "engine suite",
+      "phases": [
+        "NOT_RUN",
+        "NOT_RUN",
+        "PASS",
+        "NOT_RUN"
+      ],
+      "evidence": "https://github.com/chrisjack007/IncFinder_showcase/actions/runs/46885582670",
+      "fixture": "offline engine test suite"
+    },
+    {
+      "platform": "Ubuntu 24.04",
+      "kernel": "GitHub-hosted",
+      "arch": "x86_64",
+      "glibc": "2.39",
+      "route": "distribution suite",
+      "phases": [
+        "NOT_RUN",
+        "NOT_RUN",
+        "PASS",
+        "NOT_RUN"
+      ],
+      "evidence": "https://github.com/chrisjack007/IncFinder_showcase/actions/runs/46885582670",
+      "fixture": "distribution test suite"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ with (ROOT / 'pyproject.toml').open('rb') as project_file:
     VERSION = tomllib.load(project_file)['project']['version']
 EXCLUDED = {'.git', '.github', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.cache', 'dist', 'build', 'results',
             'AGENTS.md', 'projectprocess.md', 'model_assets', 'archive', '.env'}
-PUBLIC_DOCS = {'docs/usage.md', 'docs/scientific_validation.md', 'docs/output_policy.md',
+PUBLIC_DOCS = {'docs/usage.md', 'docs/scientific_validation.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
                'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md',
                'docs/per_class_metrics.tsv', 'docs/holdout_metrics.json'}
 
@@ -161,12 +161,12 @@ def conda_archive(dist):
     paths = {name: repository / name for name in
              ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
-              f'{guide}/research.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
+              f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq')}
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
               'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
-              'docs/usage.md', 'docs/output_policy.md',
+              'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
     for path in sorted((ROOT / 'examples').rglob('*')):
         if path.is_file() and '__pycache__' not in path.parts:

@@ -2,8 +2,8 @@
 # Signed native Linux x86-64 distribution, using a private installation per release.
 set -euo pipefail
 umask 077
-tag=v0.5.0rc2-linux.3
-version=0.5.0rc2.post5
+tag=v0.5.0rc2-linux.4
+version=0.5.0rc2.post6
 model_version=0.5.0rc2
 archive="incfinder-${version}-linux-x86_64.tar.gz"
 release="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"
@@ -13,37 +13,43 @@ state="${XDG_DATA_HOME:-$HOME/.local/share}/incfinder/$tag"
 models="${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models/$model_version}"
 results="${INCFINDER_RESULTS_DIR:-$HOME/IncFinder/results/$tag/linux}"
 
-fail() { printf '%s\n' "$*" >&2; exit 1; }
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
 usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE | version | --help'; }
 
+# Accumulate the required KiB on each device using the caller’s local associative array.
 check_destination() {
     local path=$1 required_kib=$2 writable=$3 parent available device
-    local -n disk_totals=$4
     parent=$path
     while [[ ! -e $parent ]]; do parent=$(dirname -- "$parent"); done
     [[ -d $parent && -x $parent ]] || fail "Directory unavailable: $parent (for $path)"
     if [[ $writable == yes ]]; then
-        [[ -w $parent ]] || fail "Directory is not writable: $parent (for $path). Choose a writable destination."
+        test -w "$parent" || fail "Directory is not writable: $parent (for $path). Choose a writable destination."
     fi
     if ((required_kib)); then
         device=$(stat -Lc '%d' -- "$parent") || fail "Cannot identify the filesystem on $parent."
         [[ $device =~ ^[0-9]+$ ]] || fail "Invalid filesystem identifier on $parent."
-        required_kib=$(( required_kib + ${disk_totals[$device]:-0} ))
-        disk_totals[$device]=$required_kib
+        required_kib=$((required_kib + ${disk_requirements[$device]:-0}))
+        disk_requirements["$device"]=$required_kib
         available=$(df -Pk -- "$parent" | awk 'END {print $4}')
         [[ $available =~ ^[0-9]+$ ]] || fail "Cannot measure free disk space on $parent."
-        (( available >= required_kib )) || fail "Insufficient free disk on $parent: need $required_kib KiB, have $available KiB."
+        ((available >= required_kib)) || fail "Insufficient free disk on $parent: need $required_kib KiB, have $available KiB."
     fi
 }
 
+# Verify commands, ABI, destinations and combined free space before any download.
 preflight() {
     local tool help libc major minor
     local -A disk_requirements=()
     local -a commands=(uname getconf dirname stat df awk realpath mktemp mkdir flock sha256sum)
     if [[ ! -f $state/current/.incfinder-installed ]] || [[ $(<"$state/current/.incfinder-installed") != "$version" ]]; then
         commands+=(tar gzip ssh-keygen ln mv rm)
-        if [[ -n ${INCFINDER_RELEASE_ASSETS:-} ]]; then commands+=(cp)
-        elif [[ ${INCFINDER_OFFLINE:-0} == 1 ]]; then fail 'Offline installation needs INCFINDER_RELEASE_ASSETS.'
+        if [[ -n ${INCFINDER_RELEASE_ASSETS:-} ]]; then
+            commands+=(cp)
+        elif [[ ${INCFINDER_OFFLINE:-0} == 1 ]]; then
+            fail 'Offline installation needs INCFINDER_RELEASE_ASSETS.'
         else commands+=(curl); fi
     fi
     for tool in "${commands[@]}"; do
@@ -52,22 +58,44 @@ preflight() {
     [[ $(uname -s)/$(uname -m) == Linux/x86_64 ]] || fail 'Native Linux x86-64 is required.'
     libc=$(getconf GNU_LIBC_VERSION) || fail 'GNU libc is required.'
     [[ $libc =~ ^glibc[[:space:]]+([0-9]+)\.([0-9]+) ]] || fail "Cannot identify glibc: $libc"
-    major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}
+    major=${BASH_REMATCH[1]}
+    minor=${BASH_REMATCH[2]}
     ((major > 2 || (major == 2 && minor >= 35))) || fail "glibc 2.35 or later is required; found $libc."
     if [[ " ${commands[*]} " == *' ssh-keygen '* ]]; then
         help=$(LC_ALL=C ssh-keygen '-?' 2>&1 || :)
         [[ $help == *'-Y verify'* ]] || fail 'Install OpenSSH with ssh-keygen -Y verify support.'
-        check_destination "$state" 3145728 yes disk_requirements
+        check_destination "$state" 3145728 yes
     else
-        check_destination "$state" 0 yes disk_requirements
+        check_destination "$state" 0 yes
     fi
-    check_destination "$results" 0 yes disk_requirements
+    check_destination "$results" 0 yes
     if [[ -s $models/rf/stage1.joblib && -s $models/rf/stage2.joblib && -s $models/ntv3/model.safetensors ]]; then
-        check_destination "$models" 0 no disk_requirements
+        check_destination "$models" 0 no
     elif [[ ${INCFINDER_OFFLINE:-0} != 1 ]]; then
         # 60 GB in decimal units on the cold model cache filesystem.
-        check_destination "$models" 58593750 yes disk_requirements
+        check_destination "$models" 58593750 yes
     fi
+    report_platform "$libc"
+}
+
+# Print the observed platform and any versioned evidence for its combination.
+report_platform() {
+    local distribution=unknown kernel=native kernel_release arch
+    if [[ -r /etc/os-release ]]; then
+        distribution=$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-unknown}")
+    fi
+    kernel_release=$(uname -r)
+    if [[ ${kernel_release,,} == *microsoft* ]]; then kernel=WSL; fi
+    arch=$(uname -m)
+    printf 'Current %s preflight passed. Recorded platform evidence below.\n' "$tag"
+    case "$distribution|$kernel|$arch|${1#glibc }" in
+        # platform-matrix:begin
+        'Ubuntu 22.04.5 LTS|native|x86_64|2.35')
+            printf '%s\n' 'Reference v0.5.0rc2-linux.3 (native / Conda 3.12): preflight=PASS, installation=PASS, offline_tests=NOT_RUN, model_inference=PASS. https://github.com/chrisjack007/IncFinder_showcase/releases/tag/audit-v0.5.0rc2-linux3.1'
+            ;;
+        # platform-matrix:end
+        *) printf '%s\n' 'No matching platform receipt. Installation, offline tests and model inference on this host are unverified.' ;;
+    esac
 }
 
 download() {
@@ -85,10 +113,12 @@ prepare_runtime() (
     exec 9>"$state/install.lock"
     flock -x 9
     if [[ -f "$state/current/.incfinder-installed" ]] &&
-       [[ $(cat "$state/current/.incfinder-installed") == "$version" ]]; then
+        [[ $(cat "$state/current/.incfinder-installed") == "$version" ]]; then
         return
     fi
     local_stage=$(mktemp -d -- "$state/.runtime.XXXXXXXX")
+    # The EXIT trap below invokes this function after either success or failure.
+    # shellcheck disable=SC2317
     cleanup() {
         if [[ -n ${local_stage:-} && $local_stage == "$state"/.runtime.* ]]; then
             rm -rf -- "$local_stage"
@@ -102,7 +132,7 @@ prepare_runtime() (
     download SHA256SUMS "$cache/SHA256SUMS"
     download SHA256SUMS.sig "$cache/SHA256SUMS.sig"
     ssh-keygen -Y verify -f "$cache/allowed_signers" -I incfinder-release -n incfinder-release \
-      -s "$cache/SHA256SUMS.sig" < "$cache/SHA256SUMS"
+        -s "$cache/SHA256SUMS.sig" <"$cache/SHA256SUMS"
     package_sha=$(awk -v name="$archive" '$2 == name { print $1 }' "$cache/SHA256SUMS")
     [[ $package_sha =~ ^[0-9a-f]{64}$ ]] || fail "Signed checksum absent or ambiguous: $archive"
     if [[ -n ${INCFINDER_RELEASE_ASSETS:-} ]]; then
@@ -111,14 +141,14 @@ prepare_runtime() (
         package_path="$cache/$archive"
         download "$archive" "$package_path"
     fi
-    actual_sha=$(sha256sum < "$package_path")
+    actual_sha=$(sha256sum <"$package_path")
     [[ ${actual_sha%% *} == "$package_sha" ]] || fail "SHA-256 mismatch: $archive"
     tar -xzf "$package_path" --directory "$local_stage" --no-same-owner
     if [[ -z ${INCFINDER_RELEASE_ASSETS:-} ]]; then rm -- "$package_path"; fi
     "$local_stage/bin/python" -I -B "$local_stage/bin/conda-unpack"
     [[ $("$local_stage/bin/python" -I -B -m incfinder version) == "incfinder $version" ]] ||
-      fail 'Installed engine version differs from the signed distribution.'
-    printf '%s\n' "$version" > "$local_stage/.incfinder-installed"
+        fail 'Installed engine version differs from the signed distribution.'
+    printf '%s\n' "$version" >"$local_stage/.incfinder-installed"
     ln -s -- "$local_stage" "$cache/current"
     mv -Tf -- "$cache/current" "$state/current"
     local_stage=''
@@ -129,7 +159,7 @@ science() { "$runtime/bin/python" -I -B -m incfinder "$@"; }
 prepare_models() {
     mkdir -p -- "$models"
     if [[ ! -s "$models/rf/stage1.joblib" || ! -s "$models/rf/stage2.joblib" ||
-          ! -s "$models/ntv3/model.safetensors" ]]; then
+        ! -s "$models/ntv3/model.safetensors" ]]; then
         [[ ${INCFINDER_OFFLINE:-0} != 1 ]] || fail "Offline model cache is incomplete: $models"
         if ! "$runtime/bin/python" -I -B -c 'from huggingface_hub import get_token; raise SystemExit(get_token() is None)'; then
             hf_login=("$runtime/bin/python" -I -B "$runtime/bin/hf" auth login)
@@ -156,7 +186,7 @@ predict() {
     work=$(mktemp -d -- "$results/run-XXXXXXXX")
     latest="$work/output"
     science predict --input "$input" --model-dir "$models" --output "$latest" --device cpu \
-      --batch-size 1 --threads 4 --jobs 1 --threshold-mode ct --allow-encoder-drift
+        --batch-size 1 --threads 4 --jobs 1 --threshold-mode ct --allow-encoder-drift
     [[ -s "$latest/inc_results.csv" && -s "$latest/inc_predictions.xlsx" ]] || fail 'Incomplete export.'
     printf 'CSV: %s\nExcel: %s\n' "$latest/inc_results.csv" "$latest/inc_predictions.xlsx"
     printf '%s\n' 'Raw-sequence results: RESEARCH_PREVIEW (--allow-encoder-drift). New-sequence scientific equivalence: NOT_ESTABLISHED.'
@@ -164,12 +194,39 @@ predict() {
 }
 
 case "${1:-}" in
-    version) [[ $# == 1 ]] || { usage; exit 2; }; printf '%s (engine %s)\n' "$tag" "$version"; exit ;;
-    -h|--help) usage; exit ;;
-    check) [[ $# == 1 ]] || { usage; exit 2; }; preflight; printf '%s\n' 'Installation preflight passed.'; exit ;;
-    install) [[ $# == 1 ]] || { usage; exit 2; } ;;
-    run) [[ $# == 2 ]] || { usage; exit 2; } ;;
-    *) usage >&2; exit 2 ;;
+    version)
+        [[ $# == 1 ]] || {
+            usage
+            exit 2
+        }
+        printf '%s (engine %s)\n' "$tag" "$version"
+        exit
+        ;;
+    -h | --help)
+        usage
+        exit
+        ;;
+    check)
+        [[ $# == 1 ]] || {
+            usage
+            exit 2
+        }
+        preflight
+        printf '%s\n' 'Installation preflight passed.'
+        exit
+        ;;
+    install) [[ $# == 1 ]] || {
+        usage
+        exit 2
+    } ;;
+    run) [[ $# == 2 ]] || {
+        usage
+        exit 2
+    } ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
 esac
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || fail 'Native Linux x86-64 is required.'
 if [[ $1 == install ]]; then
@@ -185,7 +242,7 @@ if [[ $1 == install ]]; then
     bundle="$runtime/share/incfinder-launcher"
     predict "$bundle/sample.fasta"
     "$runtime/bin/python" -I -B "$bundle/verify_example.py" "$latest" \
-      "$bundle/example-reference.json" "$reference_sha" linux
+        "$bundle/example-reference.json" "$reference_sha" linux
     printf '%s\n' 'Official example verified: 2/2' 'Two example records matched the reference. Predictive accuracy requires an independent evaluation.'
 else
     predict "$2"

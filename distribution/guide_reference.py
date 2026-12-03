@@ -14,6 +14,7 @@ ENGINE = Path(__file__).resolve().parents[1] / "NT_V3_650M_TSRF_SW"
 sys.path.insert(0, str(ENGINE))
 from ntv3_tsrf.api import predict
 from ntv3_tsrf.cli import build_parser
+from ntv3_tsrf.output_metadata import CURRENT_SCHEMA_VERSION, INPUT_ANNOTATIONS, RESULT_FILES
 
 
 def _default_text(value):
@@ -30,7 +31,7 @@ def cli_reference(tag):
     top, _ = build_parser()
     defaults = inspect.signature(predict).parameters
     lines = [
-        "## CLI reference / 命令参考",
+        '<a id="cli-reference"></a>', "", "## CLI reference / 命令参考",
         "",
         "Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. "
         "下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。",
@@ -70,6 +71,63 @@ def cli_reference(tag):
 
     visit(top, "incfinder")
     return "\n".join(lines)
+
+
+
+# Length, CLI maximum (None uses the prediction API default), opt-in and expected decision.
+LENGTH_EXAMPLES = (
+    (150, None, False, False), (150, None, True, True),
+    (200, None, False, True), (10000, None, False, True),
+    (100000, None, True, False), (100000, 100000, False, False),
+    (100000, 100000, True, True),
+)
+
+
+def length_table(lang):
+    default = inspect.signature(predict).parameters["max_length"].default
+    title = ("| Length (bp) | Length options | Length check |" if lang == "en"
+             else "| 输入长度（bp） | 长度参数 | 长度检查 |")
+    lines = [title, "|---:|---|---|"]
+    for size, limit, allow, accepted in LENGTH_EXAMPLES:
+        flags = ([f"`--max-length {limit}`"] if limit is not None else [])
+        if allow:
+            flags.append("`--allow-out-of-domain`")
+        options = " ".join(flags) or (f"default ({default})" if lang == "en" else f"默认（{default}）")
+        verdict = ("pass" if accepted else "reject") if lang == "en" else ("通过" if accepted else "拒绝")
+        lines.append(f"| {size} | {options} | {verdict} |")
+    return "\n".join(lines)
+
+
+def resource_table(data, lang):
+    heading = ("| Length (bp) | Runs | Wall time (s) | Peak RSS (GB) | Peak TMPDIR (KiB) | bp/s | Stage 2 model pages resident before run (%) |"
+               if lang == "en" else "| 长度（bp） | 运行数 | 耗时（秒） | 峰值 RSS（GB） | 临时盘峰值（KiB） | bp/s | 运行前第二层模型页驻留率（%） |")
+    lines = [heading, "|---:|---:|---:|---:|---:|---:|---:|"]
+    for size in sorted({m["length_bp"] for m in data["measurements"]}):
+        rows = [m for m in data["measurements"] if m["length_bp"] == size]
+        columns = [[m["wall_s"] for m in rows], [m["rss_bytes"] / 1e9 for m in rows],
+                   [m["tmp_bytes"] / 1024 for m in rows], [m["bp_per_s"] for m in rows],
+                   [100 * m["resident_fraction"]["rf/stage2.joblib"] for m in rows]]
+        bounds = [f"{min(values):.2f}–{max(values):.2f}" for values in columns]
+        lines.append("| " + " | ".join([str(size), str(len(rows)), *bounds]) + " |")
+    return "\n".join(lines)
+
+
+def sidecar_table(lang):
+    english = lang == "en"
+    lines = [
+        (f"Engine 0.5.0rc2.post5 and 0.5.0rc2.post6 use output schema {CURRENT_SCHEMA_VERSION}."
+         if english else f"引擎 0.5.0rc2.post5 与 0.5.0rc2.post6 沿用输出 schema {CURRENT_SCHEMA_VERSION}。"),
+        "",
+        "| Result file | Companion when exported |" if english else "| 结果文件 | 导出时生成的元数据文件 |",
+        "|---|---|",
+    ]
+    lines.extend(f"| `{name}` | `{name}.metadata.json` |" for name in RESULT_FILES)
+    note = (f"`{INPUT_ANNOTATIONS}` is bound by SHA-256 in `artifact_manifest.json`. "
+            "Verify its digest and join by zero-based `row_index` within the same Run. "
+            "An XLSX companion exists only when the workbook was published.") if english else (
+            f"`{INPUT_ANNOTATIONS}` 的 SHA-256 记录在 `artifact_manifest.json`。"
+            "核对摘要后，按同一 Run 内从 0 开始的 `row_index` 连接输出。工作簿发布成功时才有 XLSX 元数据文件。")
+    return "\n".join([*lines, "", note])
 
 
 def tutorial_steps(text, tag):

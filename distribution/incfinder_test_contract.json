@@ -38,8 +38,17 @@
     "cases": [
       "test_native.NativeReleaseTests.test_cold_launcher_reads_model_catalog_through_physical_runtime",
       "test_native.NativeReleaseTests.test_launcher_first_use_and_empty_offline_cache",
-      "test_install_workflows.InstallationTests.test_preflight_checks_tools_permissions_and_cold_cache_space",
-      "test_install_workflows.InstallationTests.test_batch_paths_failures_and_duplicate_submission"
+      "test_install_workflows.InstallationTests.test_preflight_with_controlled_host_observations",
+      "test_install_workflows.InstallationTests.test_missing_command",
+      "test_install_workflows.InstallationTests.test_old_openssh",
+      "test_install_workflows.InstallationTests.test_readonly_destination",
+      "test_install_workflows.InstallationTests.test_insufficient_runtime_space",
+      "test_install_workflows.InstallationTests.test_shared_and_separate_devices",
+      "test_install_workflows.InstallationTests.test_reused_runtime_has_no_download_budget",
+      "test_install_workflows.InstallationTests.test_reused_model_cache_has_no_download_budget",
+      "test_install_workflows.InstallationTests.test_batch_paths_failures_and_duplicate_submission",
+      "test_install_workflows.InstallationTests.test_unsupported_abi_or_arch_stops_before_download",
+      "test_install_workflows.InstallationTests.test_compatible_unlisted_platform_remains_unverified"
     ]
   },
   {
@@ -127,7 +136,9 @@
       "test_historical_schemas.HistoricalSchemaTests.test_historical_event_projection_is_read_only_and_matches_the_saved_result",
       "test_historical_schemas.HistoricalSchemaTests.test_unknown_database_version_cannot_rewrite_the_journal",
       "test_historical_schemas.HistoricalSchemaTests.test_premature_success_cannot_create_a_successful_projection",
-      "test_historical_schemas.HistoricalSchemaTests.test_historical_manifest_dependency_graph_and_unknown_version"
+      "test_historical_schemas.HistoricalSchemaTests.test_historical_manifest_dependency_graph_and_unknown_version",
+      "test_event_contract.EventContractTests.test_all_stage_pairs_and_first_path_exception",
+      "test_event_contract.EventContractTests.test_publication_evidence_and_terminal_transitions"
     ]
   },
   {
@@ -182,7 +193,8 @@
     "cases": [
       "test_incfinder_gate.GateTests.test_wrong_output_and_omitted_or_skipped_cases",
       "test_incfinder_gate.GateTests.test_missing_or_stale_receipt_fails_closed",
-      "test_incfinder_gate.GateTests.test_verification_preserves_actual_outcomes_and_model_scope"
+      "test_incfinder_gate.GateTests.test_verification_preserves_actual_outcomes_and_model_scope",
+      "test_release_evidence.ReleaseEvidenceTests.test_failed_skipped_and_unrun_receipts_round_trip_and_mismatches_fail"
     ]
   },
   {
@@ -200,7 +212,9 @@
       "test_workflow_guides.WorkflowGuideTests.test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor",
       "test_workflow_guides.WorkflowGuideTests.test_research_workflow_separates_state_queries_replay_and_archive_models",
       "test_workflow_guides.WorkflowGuideTests.test_research_receipt_contains_only_the_manifest_digest",
-      "test_workflow_guides.WorkflowGuideTests.test_query_prints_only_verified_published_results_and_never_writes"
+      "test_workflow_guides.WorkflowGuideTests.test_query_prints_only_verified_published_results_and_never_writes",
+      "test_workflow_guides.WorkflowGuideTests.test_home_links_operating_steps_and_length_examples",
+      "test_result_guides.ResultGuideTests.test_sidecars_and_annotations_match_the_published_output_contract"
     ]
   },
   {

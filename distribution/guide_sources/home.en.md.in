@@ -4,7 +4,7 @@
 
 IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This guide covers native Ubuntu 22.04.5 LTS on x86-64 CPU (glibc 2.35), distribution `{{tag}}`, engine `{{engine_version}}` and frozen models `{{model_version}}`.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.en.md) · [Output tables]({{docs}}/PACKAGE-TABLES.en.md) · [Licence](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/NT_V3_650M_TSRF_SW/LICENSE)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.en.md) · [Output tables]({{docs}}/PACKAGE-TABLES.en.md) · [Licence](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/NT_V3_650M_TSRF_SW/LICENSE) · [Full CLI reference]({{cli_reference}})
 
 [Portable launcher](#native-launcher) · [Install in an existing Conda environment](#native-conda) · [Analyze your own file](#native-input)
 

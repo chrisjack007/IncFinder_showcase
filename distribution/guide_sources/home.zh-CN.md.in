@@ -4,7 +4,7 @@
 
 IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本指南适用于原生 Ubuntu 22.04.5 LTS、glibc 2.35、x86-64 CPU。分发版 `{{tag}}`，引擎 `{{engine_version}}`，冻结模型 `{{model_version}}`。
 
-[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.zh-CN.md) · [输出表说明]({{docs}}/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/NT_V3_650M_TSRF_SW/LICENSE)
+[模型卡与预测适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.zh-CN.md) · [输出表说明]({{docs}}/PACKAGE-TABLES.zh-CN.md) · [许可](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/NT_V3_650M_TSRF_SW/LICENSE) · [完整 CLI 参考]({{cli_reference}})
 
 [便携启动器](#native-launcher) · [安装到已有 Conda 环境](#native-conda) · [运行自己的文件](#native-input)
 

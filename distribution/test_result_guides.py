@@ -34,6 +34,18 @@ class ResultGuideTests(unittest.TestCase):
                     self.assertEqual((location / link.group(1)).resolve(), dictionary.resolve())
             self.assertIn(f"/blob/{TAG}/docs/{dictionary.name}#outputs", guide(lang, web=True))
 
+    def test_sidecars_and_annotations_match_the_published_output_contract(self):
+        from guide_reference import sidecar_table
+        from ntv3_tsrf.output_metadata import INPUT_ANNOTATIONS, RESULT_FILES
+        for lang in LANGUAGES:
+            dictionary = (ROOT / f"docs/PACKAGE-TABLES.{lang}.md").read_text(encoding="utf-8")
+            self.assertIn(sidecar_table(lang), dictionary)
+            paired = dict(re.findall(r"^\| `([^`]+)` \| `([^`]+\.metadata\.json)` \|$", dictionary, re.M))
+            self.assertEqual(paired, {name: name + ".metadata.json" for name in RESULT_FILES})
+            for value in ("0.5.0rc2.post5", "schema 2", INPUT_ANNOTATIONS, "artifact_manifest.json", "row_index"):
+                self.assertIn(value, sidecar_table(lang))
+            self.assertNotIn(INPUT_ANNOTATIONS, paired)
+
     def test_dictionary_examples_agree_with_the_frozen_contract(self):
         engine = ROOT / "NT_V3_650M_TSRF_SW"
         fixture = engine / "tests/fixtures"

@@ -104,6 +104,14 @@ class NativeReleaseTests(unittest.TestCase):
             current.symlink_to(runtime, target_is_directory=True)
             env = {**os.environ, "HOME": temp, "XDG_DATA_HOME": temp,
                    "INCFINDER_MODEL_DIR": str(home / "models"), "INCFINDER_OFFLINE": "0"}
+            fixture_bin = home / "observations"
+            fixture_bin.mkdir()
+            df = fixture_bin / "df"
+            df.write_text("#!/bin/sh\nprintf '/fixture 100000000 1 90000000 1%% /\\n'\n")
+            df.chmod(0o755)
+            env["PATH"] = str(fixture_bin) + os.pathsep + os.environ["PATH"]
+            env["INCFINDER_RESULTS_DIR"] = str(home / "results")
+            env.pop("INCFINDER_RELEASE_ASSETS", None)
             alias = subprocess.run([current / "bin/python", "-I", "-B", "-m", "incfinder", "models", "install",
                                     "--model-dir", home / "alias-models", "--download-rf", "--download-ntv3"],
                                    env=env, capture_output=True, text=True)

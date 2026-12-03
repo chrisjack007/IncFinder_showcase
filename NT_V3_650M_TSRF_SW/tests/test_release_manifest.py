@@ -230,13 +230,13 @@ class SourceReleaseTests(unittest.TestCase):
                 {'tag': 'v0.test-linux.1', 'engine_version': builder.VERSION}))
             for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
                          f'{guides}/README.md', f'{guides}/README.zh-CN.md',
-                         f'{guides}/research.md', f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md',
+                         f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md',
                          f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq'):
                 path = repository / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
             files = ('LICENSE', 'models/ntv3/MODEL-LICENSE.md', 'install.sh', 'environments/linux-64.lock',
-                     'config/research_index.json', 'config/runtime.json', 'docs/usage.md', 'docs/output_policy.md',
+                     'config/research_index.json', 'config/runtime.json', 'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
                      'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md', 'examples/sample.fasta')
             for name in files:
                 path = engine / name
@@ -258,7 +258,7 @@ class SourceReleaseTests(unittest.TestCase):
                 for name in ('install.sh', f'dist/channel/noarch/{package.name}', f'{guides}/examples/own-reads.fastq'):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
                 for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
-                             f'{guides}/README.md', f'{guides}/README.zh-CN.md', f'{guides}/research.md',
+                             f'{guides}/README.md', f'{guides}/README.zh-CN.md', f'{guides}/research.md', f'{guides}/cli.md',
                              f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py'):
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
 

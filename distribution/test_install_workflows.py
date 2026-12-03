@@ -3,84 +3,97 @@ import csv
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
+from launcher_fixture import LauncherHost
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class InstallationTests(unittest.TestCase):
-    def test_preflight_checks_tools_permissions_and_cold_cache_space(self):
-        with tempfile.TemporaryDirectory() as temp:
-            home = Path(temp)
-            binaries = home / "bin"
-            binaries.mkdir()
-            commands = "uname getconf dirname stat awk realpath mktemp mkdir flock sha256sum tar gzip ssh-keygen ln mv rm curl"
-            for command in commands.split():
-                (binaries / command).symlink_to(shutil.which(command))
-            disk = binaries / "df"
-            disk.write_text("#!/bin/sh\necho /disk 100000000 0 99999999 0% /\n")
-            disk.chmod(0o755)
-            env = {**os.environ, "HOME": temp, "XDG_DATA_HOME": temp, "PATH": str(binaries),
-                   "INCFINDER_RESULTS_DIR": str(home / "results"), "INCFINDER_MODEL_DIR": str(home / "models")}
-            for name in ("INCFINDER_RELEASE_ASSETS", "INCFINDER_OFFLINE"):
-                env.pop(name, None)
+    def host(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        return LauncherHost(home, ROOT / "launcher/incfinder-start")
 
-            def check():
-                return subprocess.run(["/bin/bash", ROOT / "launcher/incfinder-start", "check"],
-                                      env=env, text=True, capture_output=True)
+    def test_preflight_with_controlled_host_observations(self):
+        result = self.host().check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Installation preflight passed.", result.stdout)
 
-            self.assertEqual(check().returncode, 0)
-            (binaries / "curl").unlink()
-            self.assertIn("Missing command: curl", check().stderr)
-            (binaries / "curl").symlink_to(shutil.which("curl"))
-            ssh = binaries / "ssh-keygen"
-            ssh.unlink()
-            ssh.write_text("#!/bin/sh\necho old-version >&2\n")
-            ssh.chmod(0o755)
-            self.assertIn("-Y verify", check().stderr)
-            ssh.unlink()
-            ssh.symlink_to(shutil.which("ssh-keygen"))
-            disk.write_text("#!/bin/sh\necho /disk 100000000 99999999 1 99% /\n")
-            self.assertIn("Insufficient free disk", check().stderr)
-            disk.write_text("#!/bin/sh\necho /disk 100000000 0 99999999 0% /\n")
-            env["INCFINDER_RESULTS_DIR"] = "/sys/incfinder-preflight/results"
-            self.assertIn("not writable", check().stderr)
-            env["INCFINDER_RESULTS_DIR"] = str(home / "results")
+    def test_unsupported_abi_or_arch_stops_before_download(self):
+        for tool, stub, message in [
+            ("getconf", "echo 'glibc 2.34'", "glibc 2.35 or later"),
+            ("uname", 'case "$1" in -s) echo Linux;; -m) echo aarch64;; esac', "Linux x86-64 is required"),
+        ]:
+            with self.subTest(tool=tool):
+                host = self.host()
+                host.stub(tool, stub)
+                host.stub("curl", ': > "$HOME/download-attempt"; exit 92')
+                result = host.check("install")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((host.home / "download-attempt").exists())
 
-            models = home / "models"
-            models.mkdir()
-            disk.write_text("#!/bin/sh\necho /disk 100000000 41000000 59000000 41% /\n")
-            shared = check()
-            self.assertNotEqual(shared.returncode, 0)
-            self.assertIn("61739478 KiB", shared.stderr)
+    def test_compatible_unlisted_platform_remains_unverified(self):
+        host = self.host()
+        host.stub("getconf", "echo 'glibc 9.22'")
+        result = host.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("No matching platform receipt", result.stdout)
+        self.assertNotIn("model_inference=PASS", result.stdout)
 
-            # Simulate a separate device for the existing model destination.
-            stat = binaries / "stat"
-            stat.unlink()
-            stat.write_text('#!/bin/sh\nfor path do :; done\n'
-                            'if [ "$path" = "$INCFINDER_MODEL_DIR" ]; then echo 2; else echo 1; fi\n')
-            stat.chmod(0o755)
-            self.assertEqual(check().returncode, 0)
-            stat.unlink()
-            stat.symlink_to(shutil.which("stat"))
+    def test_missing_command(self):
+        host = self.host()
+        (host.bin / "curl").unlink()
+        self.assertIn("Missing command: curl", host.check().stderr)
 
-            # Reusing either component must release its own share of the budget.
-            release = json.loads((ROOT / "distribution/native_release.json").read_bytes())
-            marker = home / "incfinder" / release["tag"] / "current/.incfinder-installed"
-            marker.parent.mkdir(parents=True)
-            marker.write_text(release["engine_version"] + "\n")
-            self.assertEqual(check().returncode, 0)
-            marker.unlink()
-            for name in ("rf/stage1.joblib", "rf/stage2.joblib", "ntv3/model.safetensors"):
-                model_file = models / name
-                model_file.parent.mkdir(exist_ok=True)
-                model_file.write_bytes(b"present")
-            disk.write_text("#!/bin/sh\necho /disk 100000000 96000000 4000000 96% /\n")
-            self.assertEqual(check().returncode, 0)
+    def test_old_openssh(self):
+        host = self.host()
+        host.stub("ssh-keygen", "echo old-version >&2")
+        self.assertIn("-Y verify", host.check().stderr)
+
+    def test_readonly_destination(self):
+        host = self.host()
+        host.deny_write(host.results)
+        result = host.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Directory is not writable: " + str(host.results), result.stderr)
+
+    def test_insufficient_runtime_space(self):
+        host = self.host()
+        host.env["FIXTURE_AVAILABLE_KIB"] = "1"
+        self.assertIn("need 3145728 KiB, have 1 KiB", host.check().stderr)
+
+    def test_shared_and_separate_devices(self):
+        host = self.host()
+        host.env["FIXTURE_AVAILABLE_KIB"] = "59000000"
+        self.assertIn("need 61739478 KiB", host.check().stderr)
+        host.env["FIXTURE_MODEL_DEVICE"] = "2"
+        result = host.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_reused_runtime_has_no_download_budget(self):
+        host = self.host()
+        host.env["FIXTURE_AVAILABLE_KIB"] = "59000000"
+        release = json.loads((ROOT / "distribution/native_release.json").read_bytes())
+        marker = host.home / "incfinder" / release["tag"] / "current/.incfinder-installed"
+        marker.parent.mkdir(parents=True)
+        marker.write_text(release["engine_version"] + "\n")
+        result = host.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_reused_model_cache_has_no_download_budget(self):
+        host = self.host()
+        host.env["FIXTURE_AVAILABLE_KIB"] = "4000000"
+        for name in ("rf/stage1.joblib", "rf/stage2.joblib", "ntv3/model.safetensors"):
+            model_file = host.models / name
+            model_file.parent.mkdir(exist_ok=True)
+            model_file.write_bytes(b"present")
+        result = host.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_batch_paths_failures_and_duplicate_submission(self):
         with tempfile.TemporaryDirectory() as temp:
