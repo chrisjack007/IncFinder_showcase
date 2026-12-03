@@ -34,7 +34,24 @@ These examples use the [frozen rc2 feature fixture](https://github.com/chrisjack
 | `prediction.json` | `label_order`, `stage1_threshold`, `stage2_thresholds` and `threshold_mode` identify the columns and cutoffs. `counts`, `internal_counts` and `gate_counts` summarize final calls, internal states and gate decisions respectively. |
 | `run_summary.json` | `run_id` identifies the run. `execution_status=PASS` records completed computation. For raw sequences, `status=RESEARCH_PREVIEW` and `scientific_equivalence=NOT_ESTABLISHED` apply even when the example passes. Check `delivery.produced_formats` and `delivery.report_status` for the actual exports, `input.sha256` for input identity, and `outputs` for file hashes. |
 
-The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json) defines these states. Keep each exported file with its `<filename>.metadata.json` companion to retain its SHA-256, output policy and label order.
+The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json) defines these states.
+
+<!-- sidecars:start -->
+
+Engine 0.5.0rc2.post5 and 0.5.0rc2.post6 use output schema 2.
+
+| Result file | Companion when exported |
+|---|---|
+| `layer1_decisions.csv` | `layer1_decisions.csv.metadata.json` |
+| `layer2_probabilities.csv` | `layer2_probabilities.csv.metadata.json` |
+| `inc_label_predictions.csv` | `inc_label_predictions.csv.metadata.json` |
+| `inc_results.csv` | `inc_results.csv.metadata.json` |
+| `inc_predictions.xlsx` | `inc_predictions.xlsx.metadata.json` |
+| `probabilities.npz` | `probabilities.npz.metadata.json` |
+
+`input_annotations.tsv` is bound by SHA-256 in `artifact_manifest.json`. Verify its digest and join by zero-based `row_index` within the same Run. An XLSX companion exists only when the workbook was published.
+
+<!-- sidecars:end -->
 
 <a id="install"></a>
 
@@ -44,9 +61,9 @@ The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a
 
 <a id="options"></a>
 
-## Prediction options
+## Selected prediction options
 
-[Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[Complete CLI reference](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/NT_V3_650M_TSRF_SW/docs/usage.md#cli-reference) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 Each row is an input or option for `incfinder predict`. The left column preserves the command-line spelling. The right gives its meaning and default where applicable. `--threads` counts encoder threads, `--jobs` counts RF jobs and `--batch-size` counts records per encoder batch.
 
@@ -65,6 +82,9 @@ Each row is an input or option for `incfinder predict`. The left column preserve
 | `--max-length` | Length limit in bp, default 10000. Overlong inputs are never silently truncated. |
 | `--allow-out-of-domain` | Explicitly accepts extrapolation outside the training length range. Performance there remains unvalidated. |
 | `--parent-run-id` | Optional ID of a completed parent run in the same run-record directory. |
+| `--dry-run` | Check the input, assets and output path without predicting. |
+| `--output-formats` | `csv,npz,xlsx` (default), or `csv,npz`. |
+| `--resume-run-id` | Resume a sealed computation to retry the report. |
 
 ## V2 / 0.4.0 historical tables
 
