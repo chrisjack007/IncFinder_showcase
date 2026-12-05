@@ -32,6 +32,8 @@ class InputLengthQCTests(unittest.TestCase):
                 self.source.write_text('>r\n' + 'A' * size + '\n', encoding='ascii')
                 result = audit_input(self.source)
                 self.assertEqual(result['part_counts_by_length_bp'], expected)
+                skipped = [{'record_id': 'r', 'length_bp': 199, 'reason': 'below_minimum_length'}]
+                self.assertEqual(result['skipped_records'], skipped if size == 199 else [])
                 self.assertEqual(result['planned_bases'], 0 if size < 200 else size)
                 self.assertEqual(result['unique_eligible_bases'], result['planned_bases'])
 
@@ -47,6 +49,9 @@ class InputLengthQCTests(unittest.TestCase):
                          {'below_minimum': 1, 'in_range': 3, 'above_maximum': 1})
         self.assertEqual(result['unique_eligible_sequences'], 3)
         self.assertEqual(result['duplicate_eligible_records'], 1)
+        self.assertEqual(result['skipped_records'], [
+            {'record_id': 'short', 'length_bp': 1, 'reason': 'below_minimum_length'},
+        ])
         self.assertEqual(result['planned_bases'], 10_401)
 
     def test_all_short_gzipped_fastq(self):
@@ -56,6 +61,10 @@ class InputLengthQCTests(unittest.TestCase):
         result = audit_input(source)
         self.assertEqual(result['record_count'], 2)
         self.assertEqual(result['record_counts_by_length']['below_minimum'], 2)
+        self.assertEqual(result['skipped_records'], [
+            {'record_id': 'a', 'length_bp': 4, 'reason': 'below_minimum_length'},
+            {'record_id': 'b', 'length_bp': 1, 'reason': 'below_minimum_length'},
+        ])
         self.assertEqual(result['unique_eligible_sequences'], 0)
         self.assertEqual(result['part_counts_by_length_bp'], {})
 

@@ -37,6 +37,7 @@ def audit_input(path):
     record_ids = set()
     seen_digests = set()
     part_sizes = Counter()
+    skipped_records = []
     eligible_bases = 0
     duplicates = 0
     for index, record in enumerate(iter_records(path)):
@@ -46,6 +47,11 @@ def audit_input(path):
         size = len(record.sequence)
         if size < lower:
             bands['below_minimum'] += 1
+            skipped_records.append({
+                'record_id': record.record_id,
+                'length_bp': size,
+                'reason': 'below_minimum_length',
+            })
             continue
         bands['in_range' if size <= upper else 'above_maximum'] += 1
         digest = record.identity(index)['sequence_sha256']
@@ -62,6 +68,7 @@ def audit_input(path):
         'length_range_bp': [lower, upper],
         'record_count': len(record_ids),
         'record_counts_by_length': bands,
+        'skipped_records': skipped_records,
         'unique_eligible_sequences': len(seen_digests),
         'duplicate_eligible_records': duplicates,
         'unique_eligible_bases': eligible_bases,
