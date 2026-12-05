@@ -2,6 +2,7 @@
 
 from ntv3_tsrf import __version__
 from ntv3_tsrf.api import IncFinderError, predict
+from ntv3_tsrf.input_length_qc import audit_input
 from ntv3_tsrf.artifact_archive import export_artifact_archive
 from ntv3_tsrf.artifact_manifest import verify_artifacts
 from ntv3_tsrf.lineage import inspect_lineage
@@ -15,6 +16,7 @@ from ntv3_tsrf.research_archive import export_research_archive, verify_research_
 from ntv3_tsrf.run_record import load_run_events, load_run_record, rebuild_run_state, reconcile_run
 
 __all__ = [
+    'audit_input',
     'predict',
     'IncFinderError',
     '__version__',

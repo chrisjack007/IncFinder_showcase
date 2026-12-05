@@ -54,6 +54,26 @@ class InputLengthQCTests(unittest.TestCase):
         ])
         self.assertEqual(result['planned_bases'], 10_401)
 
+    def test_details_reconstruct_in_order_and_keep_duplicate_ids(self):
+        bases = 'ACG' * 3_333 + 'T' * 2
+        self.source.write_text('>short\nAA\n>long\n' + bases + '\n>copy\n' + bases.lower() + '\n')
+        records = audit_input(self.source, details=True)['records']
+        self.assertEqual([row['record_id'] for row in records], ['short', 'long', 'copy'])
+        self.assertEqual(records[0]['status'], 'skipped')
+        self.assertEqual(records[1]['part_lengths_bp'], [5_001, 5_000])
+        expected = hashlib.sha256(bases.encode('ascii')).hexdigest()
+        self.assertEqual(records[1]['reassembled_sha256'], expected)
+        self.assertEqual(records[1]['sequence_sha256'], expected)
+        self.assertEqual(records[2]['sequence_sha256'], expected)
+        self.assertEqual(records[2]['representative_id'], 'long')
+        self.assertNotIn('records', audit_input(self.source))
+
+    def test_entirely_masked_part_is_identified_in_quality_report(self):
+        self.source.write_text('>masked\n' + 'N' * 10_000 + 'C' * 200 + '\n')
+        row = audit_input(self.source, details=True)['records'][0]
+        self.assertEqual(row['part_lengths_bp'], [10_000, 200])
+        self.assertEqual(row['all_n_parts'], 1)
+
     def test_all_short_gzipped_fastq(self):
         source = self.source.with_name('reads.fastq.gz')
         with gzip.open(source, 'wt', encoding='ascii') as stream:

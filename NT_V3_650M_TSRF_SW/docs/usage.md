@@ -10,7 +10,7 @@
 
 Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
 
-[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/docs/guides/v0.5.0rc2-linux.4/research.md)
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.5/docs/guides/v0.5.0rc2-linux.5/research.md)
 
 ### `incfinder`
 
@@ -19,7 +19,7 @@ Generated from the CLI parser and the public prediction API. An em dash means no
 | `-h, --help` | — | — | show this help message and exit |
 | `--version` | — | — | show program's version number and exit |
 
-Subcommands / 子命令：`predict`, `doctor`, `check`, `models`, `lineage`, `report`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
+Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `models`, `lineage`, `report`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
 
 ### `incfinder predict`
 
@@ -43,6 +43,25 @@ Subcommands / 子命令：`predict`, `doctor`, `check`, `models`, `lineage`, `re
 | `--allow-out-of-domain` | — | False | Explicitly allow lengths outside the validated range |
 | `--parent-run-id` | — | — | Link this prediction to a completed local run |
 | `--resume-run-id` | — | — | Reuse verified encoding batches from a stopped local run |
+
+### `incfinder input-qc`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `input` | — | — | FASTA/FASTQ file, optionally gzipped |
+| `--details` | — | False | Include original record order and verify reassembly |
+
+### `incfinder example`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `--format` | fasta, fastq | fasta | — |
+| `--output` | — | required | A new output directory |
+| `--model-dir` | — | — | Directory containing the frozen models |
+| `--device` | cuda, cpu | cuda | NT_V3 device for the fixed example |
+| `--encoder-python` | — | — | Python in a matching installed encoder environment |
 
 ### `incfinder doctor`
 
@@ -215,7 +234,7 @@ Subcommands / 子命令：`create`, `verify`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --help` | — | — | show this help message and exit |
-| `topic` | predict, doctor, check, models, lineage, report, export-share, retention, reproduce, compare, archive, version, help | — | — |
+| `topic` | predict, input-qc, example, doctor, check, models, lineage, report, export-share, retention, reproduce, compare, archive, version, help | — | — |
 
 <!-- cli-reference:end -->
 

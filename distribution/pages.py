@@ -131,6 +131,9 @@ def render(check=False):
     if hashlib.sha256(practice).hexdigest() != RELEASE["practice_fastq_sha256"]:
         raise ValueError("Practice FASTQ differs from its release identity")
     write_checked(ROOT / GUIDES / "examples/own-reads.fastq", practice, check)
+    if RELEASE.get("homepage_tag", TAG) != TAG:
+        baseline = ROOT / "docs/guides" / RELEASE["homepage_tag"] / "batch_predict.py"
+        write_checked(ROOT / GUIDES / "batch_predict.py", baseline.read_text(encoding="utf-8").encode(), check)
     home_steps = None
     for lang, filename in LANGUAGES.items():
         home = guide(lang)
@@ -138,12 +141,18 @@ def render(check=False):
         if home_steps is not None and steps != home_steps:
             raise ValueError("Bilingual guide steps, prerequisites, commands or expected results differ")
         home_steps = steps
-        data = home.encode()
-        write_checked(ROOT / filename, data, check)
         write_checked(ROOT / GUIDES / filename, guide(lang, versioned=True).encode(), check)
+        if RELEASE.get("homepage_tag", TAG) == TAG:
+            write_checked(ROOT / filename, home.encode(), check)
         html = markdown.markdown(guide(lang, web=True), extensions=["fenced_code", "tables"])
         template = template.replace("<!-- guide:" + lang + " -->", html)
-    write_checked(ROOT / "index.html", template.encode(), check)
+    if RELEASE.get("homepage_tag", TAG) == TAG:
+        write_checked(ROOT / "index.html", template.encode(), check)
+    else:
+        for name in (*LANGUAGES.values(), "index.html"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            if f"/releases/tag/{RELEASE['homepage_tag']}" not in text or f"/releases/download/{TAG}/" in text:
+                raise ValueError(f"Unexpected public release link in {name}")
 
 
 def pages_files():

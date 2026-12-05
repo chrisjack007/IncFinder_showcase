@@ -5,7 +5,7 @@ import sys
 from . import __version__
 from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
-from .common import ROOT, doctor, read_json, verify_assets, verify_package
+from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
 from .run_record import RunRecord
 
 
@@ -45,6 +45,15 @@ def build_parser(*, legacy=False):
     commands['predict'] = subs.add_parser('predict', argument_default=argparse.SUPPRESS,
                                            help='Predict Inc labels from FASTA/FASTQ/gzip files')
     prediction_arguments(commands['predict'], legacy)
+    qc = commands['input-qc'] = subs.add_parser('input-qc', help='Audit lengths and exact duplicates without loading models')
+    qc.add_argument('input', help='FASTA/FASTQ file, optionally gzipped')
+    qc.add_argument('--details', action='store_true', help='Include original record order and verify reassembly')
+    example = commands['example'] = subs.add_parser('example', help='Run one of the two fixed reference files')
+    example.add_argument('--format', choices=['fasta', 'fastq'], default='fasta')
+    example.add_argument('--output', required=True, help='A new output directory')
+    example.add_argument('--model-dir', help='Directory containing the frozen models')
+    example.add_argument('--device', choices=['cuda', 'cpu'], default='cuda', help='NT_V3 device for the fixed example')
+    example.add_argument('--encoder-python', help='Python in a matching installed encoder environment')
     commands['doctor'] = subs.add_parser('doctor', help='Check dependencies and model locations without loading models or probing GPUs')
     commands['doctor'].add_argument('--model-dir')
     commands['check'] = subs.add_parser('check', help='Verify software resources and model SHA-256 hashes')
@@ -164,6 +173,18 @@ def main(argv=None, *, legacy=False):
         print(f'incfinder {__version__}')
         return 0
     try:
+        if args.command == 'example':
+            from .reference_example import run_example
+
+            result = run_example(args.format, args.output, args.model_dir, args.device, args.encoder_python)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == 'input-qc':
+            from .input_length_qc import audit_input
+
+            path = resolve_path(args.input, ROOT if legacy else None)
+            print(json.dumps(audit_input(path, details=args.details), ensure_ascii=False, indent=2))
+            return 0
         if args.command == 'doctor':
             result = doctor(args.model_dir)
             print(json.dumps(result, ensure_ascii=False, indent=2))

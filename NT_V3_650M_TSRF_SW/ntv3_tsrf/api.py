@@ -252,7 +252,9 @@ def _predict(
 
 
 def worker(executable, module, arguments, log, device='cpu'):
-    command = [executable, '-B', '-m', 'ntv3_tsrf.worker', module, *map(str, arguments)]
+    # Installed workers must import from their own interpreter, even with a separate encoder prefix.
+    flags = ['-I', '-B'] if INSTALLED else ['-B']
+    command = [executable, *flags, '-m', 'ntv3_tsrf.worker', module, *map(str, arguments)]
     # Keep the diagnostic tail available to the caller. Persist only the exit code
     # because child output can include paths, input records or credentials.
     with tempfile.TemporaryFile(mode='w+b') as stream:
@@ -647,6 +649,8 @@ def _run(args, run):
                 'features_sha256': info['features_sha256'],
                 'embedding_environment': info['environment'],
                 'embedding_device': info['device'],
+                **({'encoder_hardware': read_json(features / 'encoder_hardware.json')}
+                   if not external_features and (features / 'encoder_hardware.json').is_file() else {}),
                 'prediction': prediction,
                 'outputs': {p.name: sha256(p) for p in temporary.iterdir() if p.is_file()},
             }

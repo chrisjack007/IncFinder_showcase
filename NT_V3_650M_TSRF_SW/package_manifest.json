@@ -128,8 +128,8 @@
     },
     {
       "path": "docs/usage.md",
-      "size_bytes": 23381,
-      "sha256": "5812077051ccc3134c82af453d05489a7d95bd888fe27ed7f528374b71d60c36"
+      "size_bytes": 24202,
+      "sha256": "3a2e741c762c52b3fbd849f98806f4b3099cd9a00be20cd594af20df407a43f5"
     },
     {
       "path": "environment.yml",
@@ -268,8 +268,8 @@
     },
     {
       "path": "incfinder/__init__.py",
-      "size_bytes": 1279,
-      "sha256": "ac5845ebb3cc01a65ca28af73dcd90a34db2c2d53b077fd54175182b96f3f316"
+      "size_bytes": 1348,
+      "sha256": "e30e727783dd6c0032ad417ead08f6220cb671f512008bfa046fc989705cbcd7"
     },
     {
       "path": "incfinder/__main__.py",
@@ -284,7 +284,7 @@
     {
       "path": "install.sh",
       "size_bytes": 3885,
-      "sha256": "143d8c19dd3f7e5e65b27ab77f03f78c6bf8bd3a5815a44f76b56b45d2a1e667"
+      "sha256": "3aac435bbae91534f4df533f18955a02bcb84170caecf188fae45866ffd9d239"
     },
     {
       "path": "models/ntv3/MODEL-LICENSE.md",
@@ -340,12 +340,12 @@
     {
       "path": "ntv3_tsrf/__init__.py",
       "size_bytes": 31,
-      "sha256": "ef25e93a44e3b849f69271cedb96354e3ecf4beb98d1748b3829d936da1452f3"
+      "sha256": "87583a8265d5f6494eccdc7065633543b3f853a7b48bbef51fc3e4da22b0aa54"
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 33288,
-      "sha256": "0b20fa6c5308cde431ad3536c1682703a2cbb73ad766cac28e41d4d553bd7d38"
+      "size_bytes": 33633,
+      "sha256": "5f0b417ac2e9fcdf493acaf88c89cb16da16a3d9f7eaca6580120346fdd5ce74"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
@@ -374,8 +374,8 @@
     },
     {
       "path": "ntv3_tsrf/cli.py",
-      "size_bytes": 20533,
-      "sha256": "9d90e1b70002bb2adad7042f9c575b2554c37ced87799a2ac8b7aba3099d1cae"
+      "size_bytes": 22027,
+      "sha256": "a556fb390f2fc48a44faab46cab15d7ba8840499ed7c4257db0b9f06ae2c4766"
     },
     {
       "path": "ntv3_tsrf/common.py",
@@ -389,8 +389,8 @@
     },
     {
       "path": "ntv3_tsrf/embedding.py",
-      "size_bytes": 7256,
-      "sha256": "13a63c6331b309815fb3e439c705be1df43c300c46e2c56cbc4313e7a26c5288"
+      "size_bytes": 7975,
+      "sha256": "1ecfb5b356ee375eae8fd8540df93def5508dcc87037f29ea19b84b4daefc77f"
     },
     {
       "path": "ntv3_tsrf/encoder_source.py",
@@ -406,6 +406,11 @@
       "path": "ntv3_tsrf/feature_metadata.py",
       "size_bytes": 5436,
       "sha256": "ce7efbb90476fa85918b7c340979d5c521f513481843d7833b97907489e4df4f"
+    },
+    {
+      "path": "ntv3_tsrf/input_length_qc.py",
+      "size_bytes": 4700,
+      "sha256": "b533d55c26246379ebb0a2bbc01dbd6f5ed85e299b72e19513cc73909931155c"
     },
     {
       "path": "ntv3_tsrf/lineage.py",
@@ -456,6 +461,11 @@
       "path": "ntv3_tsrf/record_index.py",
       "size_bytes": 4061,
       "sha256": "77d3d1bbde55d79d28844e5b6aaceb18c5cf3dfae6b85b7c73732b4166739000"
+    },
+    {
+      "path": "ntv3_tsrf/reference_example.py",
+      "size_bytes": 2251,
+      "sha256": "ba22d5e6fcee7c78bda283f3ea46a6e72be4bf35688c714280ff5931402dc002"
     },
     {
       "path": "ntv3_tsrf/report.py",
@@ -540,7 +550,7 @@
     {
       "path": "packaging/conda/meta.yaml",
       "size_bytes": 855,
-      "sha256": "13048650d5df8ab52e8ff087f1236d5fad2c9ae825285bc43676137f3825b716"
+      "sha256": "7898236346b92e62ffd615150c8392efee0783fbc828823afc32168adb95c5ed"
     },
     {
       "path": "packaging/lineage_run.py",
@@ -555,7 +565,7 @@
     {
       "path": "pyproject.toml",
       "size_bytes": 1574,
-      "sha256": "46e4f744e085afb052327261db1fa743eebeaa09653f41ea23779844f17e9471"
+      "sha256": "0256507406f91ddf3a129c9f79d2766668423075bf44401bdbfc970d6d57eec8"
     },
     {
       "path": "run.py",
@@ -569,8 +579,8 @@
     },
     {
       "path": "setup.py",
-      "size_bytes": 2701,
-      "sha256": "a128fca576e3099db6c0ae2a8b0f7f54b7177e9d97ec1e9e020f2c5bafed84fe"
+      "size_bytes": 2964,
+      "sha256": "c55f10c4ee76af52f5faf90df721424f61e56ee9fe455b49fcc318566b198df4"
     },
     {
       "path": "tests/check_frozen_rf.py",
@@ -691,6 +701,11 @@
       "path": "tests/test_input_annotations.py",
       "size_bytes": 2203,
       "sha256": "757c7a0a0369df66d338a84aa9a381f23ec964bd39b5738c3b41f47e5be363a8"
+    },
+    {
+      "path": "tests/test_input_length_qc.py",
+      "size_bytes": 5008,
+      "sha256": "31462f93d560223576cf731609ce1bfe8930e9144061de258313f308bdb558df"
     },
     {
       "path": "tests/test_interfaces.py",
