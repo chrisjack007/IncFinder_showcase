@@ -225,7 +225,7 @@ case "${1:-}" in
             usage >&2
             exit 2
         }
-        options=("${@:2}")
+        options=("${@:3}")
         while [[ ${#options[@]} -gt 0 ]]; do
             case "${options[0]}" in
                 --device)
