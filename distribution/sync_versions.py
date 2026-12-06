@@ -13,10 +13,12 @@ ENGINE = "NT_V3_650M_TSRF_SW/"
 def synchronize(root, *, write=False):
     release = json.loads((root / "distribution/native_release.json").read_bytes())
     version = release["engine_version"]
+    launcher_tag = release.get("launcher_tag", release["tag"])
+    launcher_version = release.get("launcher_engine_version", version)
     declarations = {
         "launcher/incfinder-start": (
-            (r"^tag=.*$", "tag=" + release["tag"]),
-            (r"^version=.*$", "version=" + version),
+            (r"^tag=.*$", "tag=" + launcher_tag),
+            (r"^version=.*$", "version=" + launcher_version),
             (r"^reference_sha=.*$", "reference_sha=" + release["reference_sha256"]),
             (r"^signers_sha=.*$", "signers_sha=" + release["allowed_signers_sha256"]),
             (r"^model_version=.*$", "model_version=" + release["model_version"]),

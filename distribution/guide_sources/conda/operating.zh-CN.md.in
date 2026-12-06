@@ -1,0 +1,74 @@
+# 运行、设备与结果
+
+[安装](README.zh-CN.md) · [CLI 参考](cli.md) · [科研与复现](research.md) · [版本与归档]({{docs}}/versions.zh-CN.md)
+
+本指南适用于已安装的 `{{tag}}`（引擎 `{{engine_version}}`）。先用版本命令确认入口。
+
+<!-- step:operating-install needs:setup expect:engine version -->
+
+```bash
+incfinder version
+incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
+```
+
+`doctor` 会报告模型、编码器和依赖状态；模型缺失时按提示登录获准的 Hugging Face 账号并下载。
+
+## 设备选择
+
+- 默认使用 CUDA。没有可用 GPU 时命令以非零码退出，不会静默改用 CPU。
+- 显式 `--device cpu` 在 CPU 上重跑同一输入。
+- `--batch-size`、`--threads`、`--jobs` 控制显存/内存与并行度；CPU 上建议 `--batch-size 1`。
+
+## 长度分流
+
+{{length_table}}
+
+加权模式按原序列长度处理：短于 200 bp 跳过；200–10,000 bp 整条预测；更长记录从起点连续拆分，末尾不足 200 bp 并入前一段；同向完全相同的片段只预测一次并回填所有记录。全 N 片段不参与打分；整条没有可打分片段时记为 `incomplete`。
+
+## 加权运行
+
+<!-- step:operating-run needs:operating-install expect:length_mode weighted -->
+
+```bash
+run_dir=$(mktemp -d)
+incfinder predict reads.fastq \
+  --model-dir "$INCFINDER_MODEL_DIR" \
+  --output "$run_dir/weighted" \
+  --length-mode weighted \
+  --device cuda \
+  --allow-encoder-drift
+```
+
+普通模式去掉 `--length-mode weighted` 即可；输出契约与早期版本一致。
+
+## 输出
+
+- `inc_results.csv`、`inc_predictions.xlsx`：每条原序列一行，按输入顺序。
+- `sequence_results.csv`：加权模式的整条结果（状态、命中标签、21 类支持分、覆盖率）。
+- `fragment_scores.tsv`、`aggregation.json`：片段明细与聚合血缘。
+- `run_summary.json`、`artifact_manifest.json`：运行身份、参数、输入与产物摘要。
+- `probabilities.npz`、`prepared/`：计算中间产物，复算只读依赖。
+
+## 独立复算
+
+<!-- step:operating-recompute needs:operating-run expect:weighted-recompute PASS -->
+
+```bash
+incfinder weighted-recompute "$run_dir/weighted" \
+  --output "$run_dir/weighted-recompute"
+```
+
+`status: PASS` 且 `mismatches: []` 表示封存产物可独立重放出同一聚合。任何输入、片段或权重被改写都会导致校验失败。
+
+## 资源与平台
+
+{{resource_table}}
+
+{{platform_table}}
+
+## 失败与恢复
+
+- `SKIPPED_NO_PREDICTABLE_FRAGMENTS`：输入没有任何 200–10,000 bp 的可预测片段；退出码为 0，stdout 给出逐条原因。
+- 无 GPU：检查 `CUDA_VISIBLE_DEVICES`，或显式 `--device cpu`。
+- 模型校验失败：重新运行 `incfinder models verify --model-dir "$INCFINDER_MODEL_DIR"`，确认模型目录完整。
+- 运行中断：保留的输出目录不会被覆盖；用新的输出目录重跑，或在 `research.md` 中用运行记录恢复。

@@ -2,8 +2,8 @@
 # Signed native Linux x86-64 distribution, using a private installation per release.
 set -euo pipefail
 umask 077
-tag=v0.5.0rc2-linux.6
-version=0.5.0rc2.post7
+tag=v0.5.0rc2-linux.4
+version=0.5.0rc2.post6
 model_version=0.5.0rc2
 archive="incfinder-${version}-linux-x86_64.tar.gz"
 release="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"

@@ -17,6 +17,8 @@ RELEASE = json.loads((ROOT / "distribution/native_release.json").read_bytes())
 TAG = RELEASE["tag"]
 GUIDES = Path("docs/guides") / TAG
 SOURCES = ROOT / "distribution/guide_sources"
+MODE = RELEASE.get("install_mode", "native")
+SOURCE_DIR = SOURCES / MODE if (SOURCES / MODE).is_dir() else SOURCES
 ARCHIVE = Path("docs/history/v0.5.0rc2-dist.1/home-bookmarks.tsv")
 LANGUAGES = {"zh-CN": "README.zh-CN.md", "en": "README.md"}
 
@@ -52,13 +54,13 @@ def version_links(lang, *, web=False):
 
 
 def release_text(text):
-    for field in ("tag", "engine_version", "model_version", "allowed_signers_sha256", "practice_fastq_sha256"):
+    for field in ("tag", "launcher_tag", "engine_version", "launcher_engine_version", "model_version", "allowed_signers_sha256", "practice_fastq_sha256"):
         text = text.replace("{{" + field + "}}", RELEASE[field])
     return text
 
 
 def guide(lang, *, web=False, versioned=False):
-    source = (SOURCES / f"home.{lang}.md.in").read_text(encoding="utf-8")
+    source = (SOURCE_DIR / f"home.{lang}.md.in").read_text(encoding="utf-8")
     source = release_text(source)
     # GitHub resolves relative Markdown links against the file's own directory.
     # Pages also needs a rendered, language-specific link to the versioned dictionary.
@@ -113,7 +115,7 @@ def render(check=False):
     operating_steps = None
     for lang in LANGUAGES:
         render_region(ROOT / f"docs/PACKAGE-TABLES.{lang}.md", "sidecars", sidecar_table(lang), check)
-        operating = release_text((SOURCES / f"operating.{lang}.md.in").read_text(encoding="utf-8"))
+        operating = release_text((SOURCE_DIR / f"operating.{lang}.md.in").read_text(encoding="utf-8"))
         operating = operating.replace("{{length_table}}", length_table(lang))
         operating = operating.replace("{{platform_table}}", platform_matrix.guide_table(platforms, lang))
         operating = operating.replace("{{resource_table}}", resource_table(resources, lang))
@@ -123,10 +125,10 @@ def render(check=False):
         operating_steps = steps
         write_checked(ROOT / GUIDES / f"operating.{lang}.md", operating.encode(), check)
 
-    research = release_text((SOURCES / "research.md.in").read_text(encoding="utf-8"))
+    research = release_text((SOURCE_DIR / "research.md.in").read_text(encoding="utf-8"))
     tutorial_steps(research, TAG)
     write_checked(ROOT / GUIDES / "research.md", research.encode(), check)
-    template = release_text((SOURCES / "index.html.in").read_text(encoding="utf-8"))
+    template = release_text((SOURCE_DIR / "index.html.in").read_text(encoding="utf-8"))
     practice = (ROOT / "docs/guides/v0.5.0rc2-linux.2/examples/own-reads.fastq").read_bytes()
     if hashlib.sha256(practice).hexdigest() != RELEASE["practice_fastq_sha256"]:
         raise ValueError("Practice FASTQ differs from its release identity")
@@ -157,11 +159,15 @@ def render(check=False):
 
 def pages_files():
     fixed = [".nojekyll", "index.html", "notices.html", *LANGUAGES.values(),
+             "docs/versions.md", "docs/versions.zh-CN.md",
              "NT_V3_650M_TSRF_SW/examples/sample.fasta", "NT_V3_650M_TSRF_SW/examples/sample.fastq"]
     for lang in LANGUAGES:
         fixed += [f"docs/MODEL_CARD.{lang}.md", f"docs/PACKAGE-TABLES.{lang}.md"]
-    for directory in (GUIDES, Path("docs/history")):
+    for directory in (GUIDES, Path("docs/history"), Path("docs/archive")):
         fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / directory).rglob("*")) if path.is_file())
+    for directory in sorted((ROOT / "docs/guides").iterdir()):
+        if directory.is_dir() and directory.name != TAG:
+            fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted(directory.rglob("*")) if path.is_file())
     return fixed
 
 

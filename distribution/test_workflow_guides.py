@@ -63,16 +63,16 @@ class WorkflowGuideTests(unittest.TestCase):
         english = tutorial_steps(guide("en"), TAG)
         chinese = tutorial_steps(guide("zh-CN"), TAG)
         self.assertEqual(english, chinese)
-        self.assertIn("Official example verified: 2/2", english["launcher-example"][1])
-        self.assertIn("--allow-encoder-drift", english["conda-predict"][2])
+        self.assertIn("Official example verified: 2/2", english["conda-example"][1])
+        self.assertIn("--allow-encoder-drift", english["weighted-run"][2])
 
     def test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor(self):
         for lang in LANGUAGES:
             home = guide(lang)
-            for old, new in (("--threshold-mode ct", "--no-such-option ct"),
+            for old, new in (("--length-mode weighted", "--no-such-option weighted"),
                              (f"/releases/download/{TAG}", "/releases/download/v0.invalid"),
-                             ("](#native-input)", "](#missing-input)"),
-                             ("needs:launcher-platform", "needs:missing-step")):
+                             ("](#weighted)", "](#missing-input)"),
+                             ("needs:conda-download", "needs:missing-step")):
                 with self.subTest(lang=lang, old=old):
                     self.assertIn(old, home)
                     with self.assertRaises(ValueError):

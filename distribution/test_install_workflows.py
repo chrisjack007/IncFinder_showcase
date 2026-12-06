@@ -79,9 +79,11 @@ class InstallationTests(unittest.TestCase):
         host = self.host()
         host.env["FIXTURE_AVAILABLE_KIB"] = "59000000"
         release = json.loads((ROOT / "distribution/native_release.json").read_bytes())
-        marker = host.home / "incfinder" / release["tag"] / "current/.incfinder-installed"
+        tag = release.get("launcher_tag", release["tag"])
+        version = release.get("launcher_engine_version", release["engine_version"])
+        marker = host.home / "incfinder" / tag / "current/.incfinder-installed"
         marker.parent.mkdir(parents=True)
-        marker.write_text(release["engine_version"] + "\n")
+        marker.write_text(version + "\n")
         result = host.check()
         self.assertEqual(result.returncode, 0, result.stderr)
 
