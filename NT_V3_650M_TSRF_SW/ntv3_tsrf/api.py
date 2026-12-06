@@ -538,7 +538,7 @@ def _run(args, run):
         weighted = prepared.plan is not None
         prepared_temp = None
         if weighted:
-            prepared_temp = stack.enter_context(TemporaryDirectory(prefix='incfinder-prepared-'))
+            prepared_temp = stack.enter_context(tempfile.TemporaryDirectory(prefix='incfinder-prepared-'))
             written = write_plan(prepared.plan, source, Path(prepared_temp) / 'prepared')
             fragment_source = written['fasta']
             fragment_survey = InputSurvey(written['facts'], written['records_sha256'], [])

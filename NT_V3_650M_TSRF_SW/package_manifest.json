@@ -344,8 +344,8 @@
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 37708,
-      "sha256": "d53bf5a509001b4b2eb341c9a6327798626853eb290e649bbf8e690d29a38699"
+      "size_bytes": 37717,
+      "sha256": "00a8208e127f1f5d33a3c8176ace88702d44affa2608cfe28ccf7b9f0239ae23"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
