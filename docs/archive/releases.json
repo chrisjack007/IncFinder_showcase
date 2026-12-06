@@ -1,0 +1,797 @@
+{
+  "v0.5.0rc2-linux.6": {
+    "commit": "436863d9e89b8450165d736de0b275a075060a24",
+    "tree": "1b9ef0edfa4f95550f9a5e9e2bfd5e8953686c0a",
+    "name": "IncFinder v0.5.0rc2-linux.6（Conda 安装包）",
+    "prerelease": false,
+    "published_at": "2026-12-06T14:11:43Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 274,
+        "digest": "sha256:7c77d24dd15a4310bc800c571eaa0f22618572132542bab934711e3f6acfb95a"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:a5bb9b19e2d922ea3209d99f067a1131fabedd8ec1b8f38772a42f8bfdd53da3"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz",
+        "size": 295733,
+        "digest": "sha256:cf0df9d24eeadfb93ee6182697a3026f1e22411b368356640bee27624f230b14"
+      },
+      {
+        "name": "release.json",
+        "size": 14547,
+        "digest": "sha256:67777aa8a45e5bbb8a792d6ed0712263f302a16142aae8f9a8af33de4bd915f4"
+      }
+    ]
+  },
+  "v0.5.0rc2-linux.5": {
+    "commit": "99893931659c2eed26e62fa7c30c372fba7fde90",
+    "tree": "f15fe3acd40602bf5d229c0276c9e7ba6efad273",
+    "note": "tag exists; never published (release name is locked by GitHub immutability)"
+  },
+  "v0.5.0rc2-linux.4": {
+    "commit": "5b0a381a732829368467186d7bda1253e0e58e75",
+    "tree": "548be28dcd8481b086168984cdbfeb1a9556459e",
+    "name": "IncFinder v0.5.0rc2-linux.4",
+    "prerelease": false,
+    "published_at": "2026-12-03T06:30:11Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 467,
+        "digest": "sha256:2bf25e9a6a9f236cb0c18010b557e8e255aa12f6f6cf7e699f6ca86bc75b1df5"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:bff1543b5c34018c34a9b8f94ecddc5438390b2329ead83700b811aa8e27d3bd"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post6-conda-linux-64.tar.gz",
+        "size": 282370,
+        "digest": "sha256:dc9213b56a9d93f8f66ebd522883afdfb1f8e84a5919dc7536c9bcadbe2a43a8"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post6-linux-x86_64.tar.gz",
+        "size": 536947600,
+        "digest": "sha256:dd800840ef7f02ee7cb13a60c9dc3ea0847ab406ed5ff64a77ea94b4f149bb5b"
+      },
+      {
+        "name": "incfinder-start",
+        "size": 10880,
+        "digest": "sha256:8c8b1d5bbfd06c3245fc85cb62dcf850107936107ced7564a19e880f99e39dc2"
+      },
+      {
+        "name": "release.json",
+        "size": 11742,
+        "digest": "sha256:8b93efe04db3c49073fe68c1a680fe4036f5aa20eca42a6bcd6ec19e3c3c6d9c"
+      }
+    ]
+  },
+  "v0.5.0rc2-linux.3": {
+    "commit": "2669f94d7927d2a6bbee7f5c600d6e83101d42a5",
+    "tree": "4795f783ad80f2332157cc3f203b7900018733a0",
+    "name": "IncFinder v0.5.0rc2-linux.3",
+    "prerelease": false,
+    "published_at": "2026-12-02T12:53:34Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.3",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 467,
+        "digest": "sha256:8aec31cdf382bd202c4281c76d5a112f892b73c533638703367a9a5b2948526e"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:b1525312541e7acf68f3860b40d23a1b3cc0285b852943ce837f674cc412989b"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post5-conda-linux-64.tar.gz",
+        "size": 276246,
+        "digest": "sha256:461144ac4cb93979adc53b45da5867e6f3812dd2e095911c067d252fb2012e69"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post5-linux-x86_64.tar.gz",
+        "size": 536942674,
+        "digest": "sha256:c0dc3bfcca37798b5509b01c58f8cae0abef7bafd26cbfe1c9a8a4c089b284dd"
+      },
+      {
+        "name": "incfinder-start",
+        "size": 9351,
+        "digest": "sha256:b6bdd7feaa08c26787004398dc46669396900d968dda08e069a3661c39bf9167"
+      },
+      {
+        "name": "release.json",
+        "size": 11671,
+        "digest": "sha256:09b364fc4ede34547440388452ebca9576401a3227300555d240b91403cb9c3b"
+      }
+    ]
+  },
+  "v0.5.0rc2-linux.2": {
+    "commit": "2a6ae755ec58066bcb10aa05e2799a6fb32fdd01",
+    "tree": "f8c70c366bc38b1d912da35a12cdf3189d65e0bf",
+    "name": "IncFinder v0.5.0rc2-linux.2 · Native Linux x86-64",
+    "prerelease": false,
+    "published_at": "2026-12-02T08:30:59Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 467,
+        "digest": "sha256:212b42b6ff7dccbda97bec709850bf25983d01470d0e642f49ed6e08ef796b1c"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:010ca082cc83ce47ec404076485a2fb3ebc8d47d1040b692e6cf5ad949083a5f"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post4-conda-linux-64.tar.gz",
+        "size": 258847,
+        "digest": "sha256:49139667b0d97962bf3516b9aebc990a2250c7cd8f068f78031f0ed28749a648"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post4-linux-x86_64.tar.gz",
+        "size": 538493223,
+        "digest": "sha256:32f0eb45e2009027a276a79438e9f7f297932255ab016b41ddff7844db3b038a"
+      },
+      {
+        "name": "incfinder-start",
+        "size": 5884,
+        "digest": "sha256:dc609fba52e6a9f0763b9e15981545fcf9980bf6feafca3cd3fc52356ce6ff94"
+      },
+      {
+        "name": "release.json",
+        "size": 11197,
+        "digest": "sha256:a5b70dd855a9f7a420d6824d23000289588a8daeff54441aa931ee84c71d1dde"
+      }
+    ]
+  },
+  "v0.5.0rc2-dist.1": {
+    "commit": "71ff680bdce589598c1d2ba401efc0d4ec0197f2",
+    "tree": "0dfa6e8226c43e0995970bc513fec9aa7ccb2db9",
+    "name": "IncFinder v0.5.0rc2-dist.1",
+    "prerelease": true,
+    "published_at": "2026-11-25T17:50:09Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 743,
+        "digest": "sha256:1a34c4679cc99fab525a9c5d94015ea950eff48a46cd50415a7182258bff3e25"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:20be7fd47be5b4b9c5f5170bcfb32888c8abedb243724e37d1bcc788609640c5"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-dist.1-docker-amd64.zip",
+        "size": 831948496,
+        "digest": "sha256:4b1b9112e9fab8140ba53b49b89dca315a4c5894ae4c028898a2f02bbba323d6"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-dist.1-evidence.zip",
+        "size": 103888,
+        "digest": "sha256:544acad83c8a14397ad33ad558a441cde938f4c7cf665b6e1cbb5b70ba41f664"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-dist.1-linux-amd64.tar.gz",
+        "size": 613638013,
+        "digest": "sha256:79c322becfecf7f887f12c30eda5d83da1b391d64199c43f7ca45bfcc9b72377"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-dist.1-windows-amd64.zip",
+        "size": 542559844,
+        "digest": "sha256:04856fd7228c0aceb64f5186f5580a53f0fe935db8058b498de148cb0a9deb07"
+      },
+      {
+        "name": "incfinder-start-0.5.0rc2-dist.1-linux-amd64",
+        "size": 3494012,
+        "digest": "sha256:8f3a8b13e796482c7adaaf0556563d45afe30c6fad45d998d79dc2903c56f3f8"
+      },
+      {
+        "name": "incfinder-start-0.5.0rc2-dist.1-windows-amd64.exe",
+        "size": 3584512,
+        "digest": "sha256:85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54"
+      }
+    ]
+  },
+  "v0.5.0rc2-installer.2": {
+    "commit": "982ad773633aa65a1fd6a9f7a643e0a385ca819c",
+    "tree": "f3119b91cbd681d1b88cd6e4b36bd40a106b669e",
+    "name": "IncFinder 0.5.0rc2 · Linux installer documentation patch 2",
+    "prerelease": true,
+    "published_at": "2026-12-01T04:24:02Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.2",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 282,
+        "digest": "sha256:b9ec7b1a6057346586170fa504d92c2c7de5e2fcd969d70f551b178945442fa9"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:4e074e424a1ad7082f6df194adddd6161924c52180265433b69027c9bfe8d1e5"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-installer.2-linux-64.tar.gz",
+        "size": 811678,
+        "digest": "sha256:c8d591dbcabe8d6598e4d6c495c509df5534bcf1c4984419db6e538264387d50"
+      },
+      {
+        "name": "installer-patch.json",
+        "size": 1765,
+        "digest": "sha256:34d7dd0bc5d8fb19f2fbc24f82210999d168ced75d34ac2a2f6134e7112223dc"
+      }
+    ]
+  },
+  "v0.5.0rc2-installer.1": {
+    "commit": "a367c6f360c9a9fd4839a2a8fc273f2bee7bc474",
+    "tree": "1e75fa5aa686ded2dd266100eb2c7d6d7de8c959",
+    "name": "IncFinder 0.5.0rc2 · Linux installer patch 1",
+    "prerelease": true,
+    "published_at": "2026-12-01T02:16:59Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-installer.1",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 282,
+        "digest": "sha256:14c11ad7767ffb7e4822b7beee334fef4307c899d39cb81c36045f19e73819eb"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:038cbfb44525f738d81651da5a9443c004fb69ccd05857bd07a78c06c239e175"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-installer.1-linux-64.tar.gz",
+        "size": 811543,
+        "digest": "sha256:ca2f93ae1174be9f62ce38645f3b127702b51d6bd0249986ffb1c5cdde7e17be"
+      },
+      {
+        "name": "installer-patch.json",
+        "size": 1494,
+        "digest": "sha256:d96dd0766d74192bc3980366786738954af8ecb282d2093a8c9a15277bac45cc"
+      }
+    ]
+  },
+  "v0.5.0rc2-portable.1": {
+    "commit": "72afe4db08466db34050cae7d451fa3424c65fc9",
+    "tree": "7f5d952d9bb5e580e66c76d0a626d42a2a164c25",
+    "name": "IncFinder 0.5.0rc2 · Portable research preview",
+    "prerelease": true,
+    "published_at": "2026-11-23T16:45:15Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-portable.1",
+    "assets": [
+      {
+        "name": "IncFinder-Docker-amd64.zip",
+        "size": 831785250,
+        "digest": "sha256:ef4c2bc89bc8dc216f0f681c8ecffcca0389420365c45cd5c1bf6929861d8c00"
+      },
+      {
+        "name": "IncFinder-Linux-x64.tar.gz",
+        "size": 613624674,
+        "digest": "sha256:2adf8fefdbb5e759a489dfe33fe1e537ce9a79775c7aa752b6000cb27b5f41fa"
+      },
+      {
+        "name": "IncFinder-Start.cmd",
+        "size": 1794,
+        "digest": "sha256:e61ac90c7349d9a3dc5e00db336970063d463ffe1dc2dde7930e758dfc95c6f5"
+      },
+      {
+        "name": "IncFinder-WSL2-x64.tar.gz",
+        "size": 613624771,
+        "digest": "sha256:d791130fea29e2bcdfa18e0ed013a776be8ce6526fb1fc33d4e241f108267842"
+      },
+      {
+        "name": "IncFinder-Windows-x64.zip",
+        "size": 513810320,
+        "digest": "sha256:9746515574a90799aa9570777b578e1385c922f5dda679ba8821194d06abeb80"
+      },
+      {
+        "name": "LAUNCHER-SHA256SUMS",
+        "size": 365,
+        "digest": "sha256:ebe045795afb2de124a49eeee8cc8747a8bce2a3af4fd5afe99af403d445c127"
+      },
+      {
+        "name": "LAUNCHER-SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:3a5a31d77d54b0ee641e396d972c53c6e24c37893a117d35d3eed21b41463abc"
+      },
+      {
+        "name": "incfinder-start-linux-amd64",
+        "size": 3465340,
+        "digest": "sha256:2babf63766c916f3d5c3d20e940fbe8b1abc780427890a411c5dc4a24ecb0bad"
+      },
+      {
+        "name": "incfinder-start-windows-amd64.exe",
+        "size": 3551232,
+        "digest": "sha256:cb789dbb1329fef9071fe9c84a747d2956f43bf8640e154d819aefb72692256c"
+      },
+      {
+        "name": "incfinder-start.sh",
+        "size": 1183,
+        "digest": "sha256:2689e2a853936a18d173fe494f99bc3a331f57b35d18feb44add8108b8957fa6"
+      }
+    ]
+  },
+  "v0.5.0rc2-provenance.1": {
+    "commit": "68f63ff92413a19bddea24954929e9af28227425",
+    "tree": "fe4871b0e1811c2182d95b162cf15133a0561460",
+    "name": "IncFinder 0.5.0rc2 · Provenance of the 21 Inc labels",
+    "prerelease": true,
+    "published_at": "2026-11-24T12:40:55Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-provenance.1",
+    "assets": [
+      {
+        "name": "IncFinder-0.5.0rc2-provenance.1-comparison.tar.gz",
+        "size": 46670021,
+        "digest": "sha256:0469da1699238947cd4af0564f4b3c31eb04725b49aaee1cb07aa1af3a663a3d"
+      },
+      {
+        "name": "IncFinder-0.5.0rc2-provenance.1-controls.tar.gz",
+        "size": 16959505,
+        "digest": "sha256:c830ab3e822380086b1fa63922bab7a938c5c51292b163c96af42a9e6b7c539b"
+      },
+      {
+        "name": "IncFinder-0.5.0rc2-provenance.1-frozen.tar.gz",
+        "size": 100487777,
+        "digest": "sha256:35ed644b654a51f402f6dcd9f50bd72cbc49e2cc5880332cd062e328bf4e0150"
+      },
+      {
+        "name": "IncFinder-0.5.0rc2-provenance.1-replay.tar.gz",
+        "size": 101757148,
+        "digest": "sha256:5f6ed883db03ec31a68b0060a7c6e515e14d779936b7697b75f6c99d08ff6870"
+      },
+      {
+        "name": "IncFinder-0.5.0rc2-provenance.1-tools.tar.gz",
+        "size": 32553,
+        "digest": "sha256:826370097d495ef89e7d5dcf3a67dfb435ae4de362d289848f620e5edca417de"
+      },
+      {
+        "name": "PROVENANCE-SHA256SUMS",
+        "size": 655,
+        "digest": "sha256:8fb294318d785d79898697fab74d71a4dd94d9b79191ea4dff55df50613487fe"
+      },
+      {
+        "name": "PROVENANCE-SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:953677ae17cdd256025105a9beaef965af1c3df1fce163c4aa51738d7a94346d"
+      },
+      {
+        "name": "incfinder_provenance.py",
+        "size": 26314,
+        "digest": "sha256:8167df9d1ea2bd50c812b0fdbe2d09460d57e0eb6fecb41f15595067bc96e354"
+      }
+    ]
+  },
+  "rf-0.5.0rc2.1": {
+    "commit": "71ff680bdce589598c1d2ba401efc0d4ec0197f2",
+    "tree": "0dfa6e8226c43e0995970bc513fec9aa7ccb2db9",
+    "name": "IncFinder rf-0.5.0rc2.1",
+    "prerelease": true,
+    "published_at": "2026-11-25T16:57:29Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1",
+    "assets": [
+      {
+        "name": "rf-index.json",
+        "size": 6264,
+        "digest": "sha256:68a6f5ab850a65bbb9b0c5e67715c4e7813c088ee913fa25ffda1dbfa7579bce"
+      },
+      {
+        "name": "rf-index.json.sig",
+        "size": 314,
+        "digest": "sha256:34f5d565d5955ea3b2a44e398b32372d4dd4d53ebd0ecd240cc6d7476fc2117a"
+      },
+      {
+        "name": "stage1.joblib",
+        "size": 1883287385,
+        "digest": "sha256:c72909c77c219fce16a17b58439c00d140153065deb5017143d0060050b1396e"
+      },
+      {
+        "name": "stage2.joblib.part-001",
+        "size": 1073741824,
+        "digest": "sha256:ebb699948a629c26aba5f83c4cd94e0560bc6965ef5ac9c0150b3b62d1d66974"
+      },
+      {
+        "name": "stage2.joblib.part-002",
+        "size": 1073741824,
+        "digest": "sha256:47b688a3873e2b8deed9f0946e70358ea5130390b8eb94325a738036d2f6b948"
+      },
+      {
+        "name": "stage2.joblib.part-003",
+        "size": 1073741824,
+        "digest": "sha256:ec02a2342221fdb19a291d920dfd791606f58afde7d02fc7cf4576c6f8ebc935"
+      },
+      {
+        "name": "stage2.joblib.part-004",
+        "size": 1073741824,
+        "digest": "sha256:654863d78c68518d1cd14883e9623ada8ac6c50ae012061a158fc2ba4cdc2719"
+      },
+      {
+        "name": "stage2.joblib.part-005",
+        "size": 1073741824,
+        "digest": "sha256:51e9b9b69120bc84adeff28756a6142cd26048cf9a0fb266f24729b7aed9d4c7"
+      },
+      {
+        "name": "stage2.joblib.part-006",
+        "size": 1073741824,
+        "digest": "sha256:f270e418ff165c1070e596bd90b44cffb74a348e43811321061cedd2e6d4275d"
+      },
+      {
+        "name": "stage2.joblib.part-007",
+        "size": 1073741824,
+        "digest": "sha256:87066f476d3ac2fbd1977957c7a287bcc25ffd49fc4a202fba96842930ed9528"
+      },
+      {
+        "name": "stage2.joblib.part-008",
+        "size": 1073741824,
+        "digest": "sha256:62f28c3fa0217a3bf4a24ee6529a43e2156cbc4f4faf2957ca1f1a0462ba813f"
+      },
+      {
+        "name": "stage2.joblib.part-009",
+        "size": 1073741824,
+        "digest": "sha256:085f7463c52d5bd49f9572f7372c5caaf5e3b30ee0d7a26d975d52f5080e1c9d"
+      },
+      {
+        "name": "stage2.joblib.part-010",
+        "size": 1073741824,
+        "digest": "sha256:3fc1ed365724276951f592deb17ccae78455f6bdc6bd2a068183571eae3d8593"
+      },
+      {
+        "name": "stage2.joblib.part-011",
+        "size": 1073741824,
+        "digest": "sha256:df1a098d7c55304ebe1b55e95ead2ace1f5c15c5868e4e6205740523d220db1f"
+      },
+      {
+        "name": "stage2.joblib.part-012",
+        "size": 1073741824,
+        "digest": "sha256:90ad2d26d03126cb0f840b9ca7e5ba1c854ec35378c27ecf6c63cab9b0d6c1a3"
+      },
+      {
+        "name": "stage2.joblib.part-013",
+        "size": 1073741824,
+        "digest": "sha256:62e12157906508a0ece49846c482eabc01eac302e997711743cff678d08a8c7a"
+      },
+      {
+        "name": "stage2.joblib.part-014",
+        "size": 1073741824,
+        "digest": "sha256:1068ff17cf448a3392cec1ebed006aca5138aff0c3334e19564e2364a9879aaa"
+      },
+      {
+        "name": "stage2.joblib.part-015",
+        "size": 1073741824,
+        "digest": "sha256:452785c7044e77bfb3cf77de2e8aac94c34b6fe12479d08432a0fcaf638c2e7f"
+      },
+      {
+        "name": "stage2.joblib.part-016",
+        "size": 1073741824,
+        "digest": "sha256:267cd383d2e94069fca7dba60da09f1bbfb006561a296f641a5b33378cf33aae"
+      },
+      {
+        "name": "stage2.joblib.part-017",
+        "size": 1073741824,
+        "digest": "sha256:5ee5b76b3d432b0077e8b5893d961ecfda97c928b049e24c1b65fde89f7e5f1e"
+      },
+      {
+        "name": "stage2.joblib.part-018",
+        "size": 1073741824,
+        "digest": "sha256:65c99e909f4d366009d6a4a3d7499010ab726928f84560755657718289ce9820"
+      },
+      {
+        "name": "stage2.joblib.part-019",
+        "size": 1073741824,
+        "digest": "sha256:f1672178a062f46ddd0c49240e641cbfb9707b8c8f9ac612f0937f71f572f399"
+      },
+      {
+        "name": "stage2.joblib.part-020",
+        "size": 1073741824,
+        "digest": "sha256:4147754326ffdb620d7255830ad2b2cb9fb46fd9f3c843b536b858ba07671d6d"
+      },
+      {
+        "name": "stage2.joblib.part-021",
+        "size": 1073741824,
+        "digest": "sha256:15fbdef2e607723528a6fa6a1b287675755e3ddda8c4323c1f24914f89de3eee"
+      },
+      {
+        "name": "stage2.joblib.part-022",
+        "size": 316253721,
+        "digest": "sha256:28f8acfa49118ce49fa0f5a6c1b050922fcc8fc7eda0b47e29f871f4b4b9692b"
+      }
+    ]
+  },
+  "v0.5.0rc2": {
+    "commit": "046307df31d02dd5e66986f73f22bcad0b58eab7",
+    "tree": "10dc37c2975e532b3d096d976871fa6bc3460f75",
+    "name": "IncFinder 0.5.0rc2 · Research preview",
+    "prerelease": true,
+    "published_at": "2026-11-23T09:47:39Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2",
+    "assets": [
+      {
+        "name": "IncFinder-Start.cmd",
+        "size": 1783,
+        "digest": "sha256:fa9281b78e3b585a67f89e70ca8038578eb5983b14cc78667777d3c1ce0dfa9f"
+      },
+      {
+        "name": "LAUNCHER-SHA256SUMS",
+        "size": 365,
+        "digest": "sha256:b59572f9d0b3b434f5b1dd9cbffa12414c9e620d60a224051eda627343ab8290"
+      },
+      {
+        "name": "LAUNCHER-SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:37e0f1362ec604ae4ed5d97352c731dadfec714da2ccc775b5c34ff9e48b5d8c"
+      },
+      {
+        "name": "MODEL-LICENSE.md",
+        "size": 9003,
+        "digest": "sha256:2c0ac3efbf59efbdfdf15bd0ac99d3093dfa87d50748d4635aef563cd46f76cb"
+      },
+      {
+        "name": "MODEL_CARD.en.md",
+        "size": 3134,
+        "digest": "sha256:eb4e2ace4def72817407e8603849e0abbec664d6a9ff76e41729947beaa0e3cc"
+      },
+      {
+        "name": "MODEL_CARD.zh-CN.md",
+        "size": 3017,
+        "digest": "sha256:9e3f7dd4664f2903e4e2df3b732c2469c90db64805d65c013c9c01cbc377b71e"
+      },
+      {
+        "name": "SBOM-linux-64-conda.cdx.json",
+        "size": 51536,
+        "digest": "sha256:8199f45323f04742bee41a27287f927f0fba4ebc8e7726102aed176c618b8842"
+      },
+      {
+        "name": "SBOM-linux-64-wheel.cdx.json",
+        "size": 51542,
+        "digest": "sha256:4c6f4977847b9cb0b048692046376c2c90a16018f9ed2f0f6a3cf3aab92030bc"
+      },
+      {
+        "name": "SBOM-win-64-conda.cdx.json",
+        "size": 48556,
+        "digest": "sha256:c8e40cacc6cb838b88b40cdffaf17250627061461d759d9106457d1705c1c69f"
+      },
+      {
+        "name": "SBOM-win-64-wheel.cdx.json",
+        "size": 48562,
+        "digest": "sha256:b3b2d969b9898212842d25fca89cb6fa52e02233828acee65eb0b40788f4433f"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 3595,
+        "digest": "sha256:cc80bd39c4e9a7eb1d0ba223c37b72786b625e322e2e27f3013e08ab7662c20e"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:fbd1a88573cd85036da3259405758e21b23797684f72695a60c77602bf6efacf"
+      },
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "example-reference.json",
+        "size": 19240,
+        "digest": "sha256:4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee"
+      },
+      {
+        "name": "holdout_metrics.json",
+        "size": 1348,
+        "digest": "sha256:9490ad6f6dab88cd802cc13f4bc33e1492a5e616cb960f01262eef2fca7387d6"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-linux-64.tar.gz",
+        "size": 811553,
+        "digest": "sha256:25f0eaaa6896f121188623ec7ee581b226e34b0b429e24cf5eacd7c85c44ab07"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-py_0.conda",
+        "size": 182009,
+        "digest": "sha256:34cae07ba79aeded0c844716bbeb72269318f420bbd946aa9aaea54f9f87de3a"
+      },
+      {
+        "name": "incfinder-0.5.0rc2-win-64.zip",
+        "size": 871798,
+        "digest": "sha256:553139273d29990da55467202e7129cdc597a980a7cbdc5440ee627462ffc466"
+      },
+      {
+        "name": "incfinder-start-linux-amd64",
+        "size": 3465340,
+        "digest": "sha256:2babf63766c916f3d5c3d20e940fbe8b1abc780427890a411c5dc4a24ecb0bad"
+      },
+      {
+        "name": "incfinder-start-windows-amd64.exe",
+        "size": 3551232,
+        "digest": "sha256:cb789dbb1329fef9071fe9c84a747d2956f43bf8640e154d819aefb72692256c"
+      },
+      {
+        "name": "incfinder-start.sh",
+        "size": 1172,
+        "digest": "sha256:762de2d18f6cdf4dea6a72470099b58612c32a453edd4d2e0fc2625954394ffb"
+      },
+      {
+        "name": "incfinder_ntv3_tsrf-0.5.0rc2-py3-none-any.whl",
+        "size": 221243,
+        "digest": "sha256:909bcaac10b1a5f3f8d32028b41f40f424eb664176d70d0d558f8b9efab4f127"
+      },
+      {
+        "name": "per_class_metrics.tsv",
+        "size": 3840,
+        "digest": "sha256:b6a9c213b9dd753d1476bf33d87f229c13994578bbf3c3e362dfec8c893bc33c"
+      },
+      {
+        "name": "public-source-tree.json",
+        "size": 30469,
+        "digest": "sha256:aad8a63e05bcb688ad32f72527b18243c5bca69345c8019b4b1561eb40dda88a"
+      },
+      {
+        "name": "release-manifest.json",
+        "size": 11674,
+        "digest": "sha256:c8a1d40ec714567be332d142f7d48e4d4bce0bf0fbb3d0184ccbbdc92773597c"
+      },
+      {
+        "name": "stage1.joblib",
+        "size": 1883287385,
+        "digest": "sha256:c72909c77c219fce16a17b58439c00d140153065deb5017143d0060050b1396e"
+      },
+      {
+        "name": "stage2.joblib.part-001",
+        "size": 1073741824,
+        "digest": "sha256:ebb699948a629c26aba5f83c4cd94e0560bc6965ef5ac9c0150b3b62d1d66974"
+      },
+      {
+        "name": "stage2.joblib.part-002",
+        "size": 1073741824,
+        "digest": "sha256:47b688a3873e2b8deed9f0946e70358ea5130390b8eb94325a738036d2f6b948"
+      },
+      {
+        "name": "stage2.joblib.part-003",
+        "size": 1073741824,
+        "digest": "sha256:ec02a2342221fdb19a291d920dfd791606f58afde7d02fc7cf4576c6f8ebc935"
+      },
+      {
+        "name": "stage2.joblib.part-004",
+        "size": 1073741824,
+        "digest": "sha256:654863d78c68518d1cd14883e9623ada8ac6c50ae012061a158fc2ba4cdc2719"
+      },
+      {
+        "name": "stage2.joblib.part-005",
+        "size": 1073741824,
+        "digest": "sha256:51e9b9b69120bc84adeff28756a6142cd26048cf9a0fb266f24729b7aed9d4c7"
+      },
+      {
+        "name": "stage2.joblib.part-006",
+        "size": 1073741824,
+        "digest": "sha256:f270e418ff165c1070e596bd90b44cffb74a348e43811321061cedd2e6d4275d"
+      },
+      {
+        "name": "stage2.joblib.part-007",
+        "size": 1073741824,
+        "digest": "sha256:87066f476d3ac2fbd1977957c7a287bcc25ffd49fc4a202fba96842930ed9528"
+      },
+      {
+        "name": "stage2.joblib.part-008",
+        "size": 1073741824,
+        "digest": "sha256:62f28c3fa0217a3bf4a24ee6529a43e2156cbc4f4faf2957ca1f1a0462ba813f"
+      },
+      {
+        "name": "stage2.joblib.part-009",
+        "size": 1073741824,
+        "digest": "sha256:085f7463c52d5bd49f9572f7372c5caaf5e3b30ee0d7a26d975d52f5080e1c9d"
+      },
+      {
+        "name": "stage2.joblib.part-010",
+        "size": 1073741824,
+        "digest": "sha256:3fc1ed365724276951f592deb17ccae78455f6bdc6bd2a068183571eae3d8593"
+      },
+      {
+        "name": "stage2.joblib.part-011",
+        "size": 1073741824,
+        "digest": "sha256:df1a098d7c55304ebe1b55e95ead2ace1f5c15c5868e4e6205740523d220db1f"
+      },
+      {
+        "name": "stage2.joblib.part-012",
+        "size": 1073741824,
+        "digest": "sha256:90ad2d26d03126cb0f840b9ca7e5ba1c854ec35378c27ecf6c63cab9b0d6c1a3"
+      },
+      {
+        "name": "stage2.joblib.part-013",
+        "size": 1073741824,
+        "digest": "sha256:62e12157906508a0ece49846c482eabc01eac302e997711743cff678d08a8c7a"
+      },
+      {
+        "name": "stage2.joblib.part-014",
+        "size": 1073741824,
+        "digest": "sha256:1068ff17cf448a3392cec1ebed006aca5138aff0c3334e19564e2364a9879aaa"
+      },
+      {
+        "name": "stage2.joblib.part-015",
+        "size": 1073741824,
+        "digest": "sha256:452785c7044e77bfb3cf77de2e8aac94c34b6fe12479d08432a0fcaf638c2e7f"
+      },
+      {
+        "name": "stage2.joblib.part-016",
+        "size": 1073741824,
+        "digest": "sha256:267cd383d2e94069fca7dba60da09f1bbfb006561a296f641a5b33378cf33aae"
+      },
+      {
+        "name": "stage2.joblib.part-017",
+        "size": 1073741824,
+        "digest": "sha256:5ee5b76b3d432b0077e8b5893d961ecfda97c928b049e24c1b65fde89f7e5f1e"
+      },
+      {
+        "name": "stage2.joblib.part-018",
+        "size": 1073741824,
+        "digest": "sha256:65c99e909f4d366009d6a4a3d7499010ab726928f84560755657718289ce9820"
+      },
+      {
+        "name": "stage2.joblib.part-019",
+        "size": 1073741824,
+        "digest": "sha256:f1672178a062f46ddd0c49240e641cbfb9707b8c8f9ac612f0937f71f572f399"
+      },
+      {
+        "name": "stage2.joblib.part-020",
+        "size": 1073741824,
+        "digest": "sha256:4147754326ffdb620d7255830ad2b2cb9fb46fd9f3c843b536b858ba07671d6d"
+      },
+      {
+        "name": "stage2.joblib.part-021",
+        "size": 1073741824,
+        "digest": "sha256:15fbdef2e607723528a6fa6a1b287675755e3ddda8c4323c1f24914f89de3eee"
+      },
+      {
+        "name": "stage2.joblib.part-022",
+        "size": 316253721,
+        "digest": "sha256:28f8acfa49118ce49fa0f5a6c1b050922fcc8fc7eda0b47e29f871f4b4b9692b"
+      }
+    ]
+  }
+}
