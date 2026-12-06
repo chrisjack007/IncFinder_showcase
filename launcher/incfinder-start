@@ -17,7 +17,7 @@ fail() {
     printf '%s\n' "$*" >&2
     exit 1
 }
-usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE [--device cuda|cpu] | input-qc FILE [--details] | example [OPTIONS] | version | --help'; }
+usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE [--device cuda|cpu] [--length-mode direct|weighted] | input-qc FILE [--details] | example [OPTIONS] | version | --help'; }
 
 # Accumulate the required KiB on each device using the caller’s local associative array.
 check_destination() {
@@ -220,10 +220,35 @@ case "${1:-}" in
         usage
         exit 2
     } ;;
-    run) [[ $# == 2 || ( $# == 4 && $3 == --device && ( $4 == cpu || $4 == cuda ) ) ]] || {
-        usage >&2
-        exit 2
-    } ;;
+    run)
+        [[ $# -ge 2 ]] || {
+            usage >&2
+            exit 2
+        }
+        options=("${@:2}")
+        while [[ ${#options[@]} -gt 0 ]]; do
+            case "${options[0]}" in
+                --device)
+                    [[ ${#options[@]} -ge 2 && ( ${options[1]} == cpu || ${options[1]} == cuda ) ]] || {
+                        usage >&2
+                        exit 2
+                    }
+                    options=("${options[@]:2}")
+                    ;;
+                --length-mode)
+                    [[ ${#options[@]} -ge 2 && ( ${options[1]} == direct || ${options[1]} == weighted ) ]] || {
+                        usage >&2
+                        exit 2
+                    }
+                    options=("${options[@]:2}")
+                    ;;
+                *)
+                    usage >&2
+                    exit 2
+                    ;;
+            esac
+        done
+        ;;
     input-qc) [[ $# == 2 || ( $# == 3 && $3 == --details ) ]] || {
         usage >&2
         exit 2

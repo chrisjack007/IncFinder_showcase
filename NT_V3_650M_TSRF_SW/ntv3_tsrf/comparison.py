@@ -209,10 +209,13 @@ def _comparison(views, profile):
     first, second = identities
     inventory = _bytes(*(_inventory(view) for view in views))
     mismatches = [key for key in first if key not in ('run_id', 'manifest_sha256') and first[key] != second[key]]
+    modes = [view.summary.get('length_mode', 'direct') for view in views]
+    if modes[0] != modes[1]:
+        mismatches.append('length_mode')
     if any(item is None for item in records):
         mismatches.append('ordered_feature_metadata_unavailable')
     output = {'schema_version': 1, 'baseline': first, 'candidate': second, 'artifacts': inventory,
-              'incomparable_reasons': mismatches}
+              'length_mode': modes, 'incomparable_reasons': mismatches}
     if mismatches:
         return dict(output, status='not_comparable')
     count = contexts[0]['record_count']
@@ -224,14 +227,19 @@ def _comparison(views, profile):
         arrays = {name: _array_delta(left[name], right[name]) for name in left.files}
     workbook = _xlsx(views[0].root, views[1].root, inventory)
     csv_equal = all(inventory[name]['comparison'] == 'identical' for name in CSV_RESULT_FILES)
+    weighted_equal = None
+    if modes == ['weighted', 'weighted']:
+        weighted_equal = inventory.get('sequence_results.csv', {}).get('comparison') == 'identical'
     decisions_equal = all(item['equal'] for name, item in arrays.items() if name not in ('stage1', 'stage2'))
     probabilities_equal = all(arrays[name]['equal'] for name in ('stage1', 'stage2'))
-    if not (probabilities_equal and decisions_equal and csv_equal and workbook['status'] in ('not_delivered', 'identical')):
+    if not (probabilities_equal and decisions_equal and csv_equal and weighted_equal is not False
+            and workbook['status'] in ('not_delivered', 'identical')):
         status = 'different'
     else:
         status = embedding['status']
     return dict(output, status=status, embedding=embedding, arrays=arrays, decisions_equal=decisions_equal,
-                probabilities_equal=probabilities_equal, csv_equal=csv_equal, xlsx=workbook)
+                probabilities_equal=probabilities_equal, csv_equal=csv_equal, weighted_equal=weighted_equal,
+                xlsx=workbook)
 
 
 def _summary(result):

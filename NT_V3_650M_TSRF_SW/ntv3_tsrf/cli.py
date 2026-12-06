@@ -6,6 +6,7 @@ from . import __version__
 from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
 from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
+from .length_mode import plan_input, skip_report
 from .run_record import RunRecord
 
 
@@ -18,6 +19,8 @@ def prediction_arguments(parser, legacy=False):
         parser.add_argument('--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export')
         parser.add_argument('--rf-python', help='Legacy interface: interpreter for RF inference')
     parser.add_argument('--device', choices=['cpu', 'cuda'], help='NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run.')
+    parser.add_argument('--length-mode', choices=['direct', 'weighted'],
+                        help='direct: one record per prediction (default); weighted: split long records and aggregate over the full length')
     parser.add_argument('--batch-size', type=int, help='Sequence records per encoder batch')
     parser.add_argument('--threads', type=int, help='Encoder CPU threads')
     parser.add_argument('--jobs', type=int,
@@ -85,6 +88,11 @@ def build_parser(*, legacy=False):
     report.add_argument('directory', help='Completed prediction or sealed archive directory')
     report.add_argument('--output', required=True, help='New derived report directory')
     report.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
+    recompute = commands['weighted-recompute'] = subs.add_parser(
+        'weighted-recompute', help='Recompute a weighted Run from its sealed fragment probabilities')
+    recompute.add_argument('directory', help='Completed weighted prediction Run directory')
+    recompute.add_argument('--output', help='New directory for recompute.json')
+    recompute.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
     share = commands['export-share'] = subs.add_parser('export-share', help='Export an allowlisted view of sealed artifacts')
     share.add_argument('directory', help='Completed prediction or sealed archive directory')
     share.add_argument('--output', required=True, help='New directory for share_manifest.json and lineage.json')
@@ -173,6 +181,11 @@ def main(argv=None, *, legacy=False):
         print(f'incfinder {__version__}')
         return 0
     try:
+        if args.command == 'predict' and getattr(args, 'length_mode', 'direct') == 'weighted':
+            plan = plan_input(resolve_path(args.input, ROOT if legacy else None))
+            if not plan.fragments:
+                print(json.dumps(skip_report(plan), ensure_ascii=False, indent=2))
+                return 0
         if args.command == 'example':
             from .reference_example import run_example
 
@@ -206,6 +219,13 @@ def main(argv=None, *, legacy=False):
                                         progress=lambda message: print(message, file=sys.stderr, flush=True))
             print(json.dumps(result, ensure_ascii=True, indent=2))
             return 0
+        if args.command == 'weighted-recompute':
+            from .weighted_aggregate import recompute
+
+            report = recompute(args.directory, args.output,
+                               verify=True, expected_manifest_sha256=args.manifest_sha256)
+            print(json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False))
+            return 0 if report['status'] == 'PASS' else 2
         if args.command == 'report':
             from .artifact_manifest import artifact_path
             from .report import rebuild_report

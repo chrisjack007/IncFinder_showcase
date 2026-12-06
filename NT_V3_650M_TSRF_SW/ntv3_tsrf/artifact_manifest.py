@@ -116,6 +116,12 @@ def _reference(run_id, identity, role, path, expected, parents):
 
 
 def _describe(name, ids, inputs, inference, report, summary):
+    if name in ('sequence_results.csv', 'fragment_scores.tsv'):
+        return 'result', 'classification', inference
+    if name == 'aggregation.json':
+        return 'metadata', 'classification', inference
+    if name.startswith('prepared/'):
+        return 'metadata', 'classification', inputs
     if name == INPUT_ANNOTATIONS:
         return 'metadata', 'publication', inputs
     if name == _ARRAY:

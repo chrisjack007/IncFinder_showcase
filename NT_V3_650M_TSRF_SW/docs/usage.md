@@ -19,7 +19,7 @@ Generated from the CLI parser and the public prediction API. An em dash means no
 | `-h, --help` | — | — | show this help message and exit |
 | `--version` | — | — | show program's version number and exit |
 
-Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `models`, `lineage`, `report`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
+Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `models`, `lineage`, `report`, `weighted-recompute`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
 
 ### `incfinder predict`
 
@@ -30,7 +30,8 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 | `--input, --i, -i` | — | — | Input file; choose either this option or the positional input |
 | `--output, --o, -o` | — | required | New output directory that does not already exist |
 | `--model-dir` | — | — | Model directory containing ntv3/ and rf/ |
-| `--device` | cpu, cuda | cpu | Encoder device; the native Linux release uses CPU |
+| `--device` | cpu, cuda | cuda | NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run. |
+| `--length-mode` | direct, weighted | direct | direct: one record per prediction (default); weighted: split long records and aggregate over the full length |
 | `--batch-size` | — | 1 | Sequence records per encoder batch |
 | `--threads` | — | 4 | Encoder CPU threads |
 | `--jobs` | — | 1 | Parallel workers for each random forest prediction (default 1) |
@@ -127,6 +128,15 @@ Subcommands / 子命令：`verify`, `install`
 | `-h, --help` | — | — | show this help message and exit |
 | `directory` | — | required | Completed prediction or sealed archive directory |
 | `--output` | — | required | New derived report directory |
+| `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
+
+### `incfinder weighted-recompute`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | Completed weighted prediction Run directory |
+| `--output` | — | — | New directory for recompute.json |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
 
 ### `incfinder export-share`
@@ -234,7 +244,7 @@ Subcommands / 子命令：`create`, `verify`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --help` | — | — | show this help message and exit |
-| `topic` | predict, input-qc, example, doctor, check, models, lineage, report, export-share, retention, reproduce, compare, archive, version, help | — | — |
+| `topic` | predict, input-qc, example, doctor, check, models, lineage, report, weighted-recompute, export-share, retention, reproduce, compare, archive, version, help | — | — |
 
 <!-- cli-reference:end -->
 
