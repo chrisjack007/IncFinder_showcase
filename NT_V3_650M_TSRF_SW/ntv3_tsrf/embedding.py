@@ -4,7 +4,7 @@ from contextlib import nullcontext
 import platform
 
 from .checkpoints import FEATURE_WIDTH, encoding_runtime, managed_checkpoints, plan_index_batches
-from .common import ROOT, environment, sha256
+from .common import ROOT, environment, sha256, write_json
 from .encoder_source import encoder_classes
 from .feature_metadata import write_feature_metadata
 from .record_index import indexed_records
@@ -12,7 +12,7 @@ from .resources import model_root
 from .sequence_io import reverse_complement
 
 
-def _encode_batch(records, batch, model, tokenizer, torch, np, device):
+def _encode_batch(records, batch, model, tokenizer, torch, np, device, observed_devices=None):
     selected, padded_length = batch.rows, batch.padded_length
     pooled_strands = []
     for reverse in (False, True):
@@ -25,6 +25,8 @@ def _encode_batch(records, batch, model, tokenizer, torch, np, device):
         with torch.inference_mode():
             output = model(input_ids=tokens, output_hidden_states=True, output_attentions=False, return_dict=True)
             hidden = output.hidden_states[-1]
+            if observed_devices is not None:
+                observed_devices.update(input_device=str(tokens.device), output_device=str(hidden.device))
             if tuple(hidden.shape) != (len(selected), padded_length, FEATURE_WIDTH):
                 raise ValueError(f'Unexpected hidden-state shape: {tuple(hidden.shape)}')
             mask = torch.arange(padded_length, device=device)[None, :] < lengths[:, None]
@@ -53,9 +55,11 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
         raise ValueError('batch_size and threads must be positive integers')
     torch.set_num_threads(threads)
     if device == 'cuda' and not torch.cuda.is_available():
-        raise ValueError('CUDA was requested but is unavailable in the current environment')
+        raise ValueError('CUDA unavailable in the encoder process. To rerun on CPU, explicitly pass --device cpu.')
     torch.manual_seed(42)
+    observed_devices = {} if device == 'cuda' else None
     if device == 'cuda':
+        torch.cuda.reset_peak_memory_stats()
         torch.backends.cuda.matmul.allow_tf32 = False
         # Match the original encoder's torch 2.11 CUDA backend defaults.
         # FP32 tensors do not imply that cuDNN convolution TF32 is disabled.
@@ -84,7 +88,7 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
                 if checkpoints is not None and checkpoints.reuse(batch):
                     print(f'Reused encoding batch {batch.id}', flush=True)
                     continue
-                averaged = _encode_batch(records, batch, model, tokenizer, torch, np, device)
+                averaged = _encode_batch(records, batch, model, tokenizer, torch, np, device, observed_devices)
                 if checkpoints is None:
                     values[list(batch.rows)] = averaged
                 else:
@@ -96,6 +100,12 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
                 checkpoints.assemble(plan_index_batches(records, batch_size), len(records), destination)
         finally:
             del values
+        if observed_devices is not None:
+            write_json(output_dir / 'encoder_hardware.json', {
+                'model_device': str(next(model.parameters()).device), **observed_devices,
+                'gpu': torch.cuda.get_device_name(0), 'torch_build': str(torch.__version__),
+                'cuda_runtime': torch.version.cuda, 'peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+            })
         write_feature_metadata(output_dir / 'features.json', {
             'schema': 1, 'shape': [len(records), FEATURE_WIDTH], 'dtype': 'float32',
             'features_sha256': sha256(destination),

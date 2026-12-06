@@ -5,7 +5,8 @@ import sys
 from . import __version__
 from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
-from .common import ROOT, doctor, read_json, verify_assets, verify_package
+from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
+from .length_mode import plan_input, skip_report
 from .run_record import RunRecord
 
 
@@ -17,7 +18,9 @@ def prediction_arguments(parser, legacy=False):
     if legacy:
         parser.add_argument('--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export')
         parser.add_argument('--rf-python', help='Legacy interface: interpreter for RF inference')
-    parser.add_argument('--device', choices=['cpu', 'cuda'], help='Encoder device; the native Linux release uses CPU')
+    parser.add_argument('--device', choices=['cpu', 'cuda'], help='NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run.')
+    parser.add_argument('--length-mode', choices=['direct', 'weighted'],
+                        help='direct: one record per prediction (default); weighted: split long records and aggregate over the full length')
     parser.add_argument('--batch-size', type=int, help='Sequence records per encoder batch')
     parser.add_argument('--threads', type=int, help='Encoder CPU threads')
     parser.add_argument('--jobs', type=int,
@@ -36,7 +39,7 @@ def prediction_arguments(parser, legacy=False):
 def build_parser(*, legacy=False):
     """Build the parser shared by the CLI and its generated command reference."""
     parser = argparse.ArgumentParser(prog='run.py' if legacy else 'incfinder',
-        description='NT-v3 650M + two-stage RF Inc typing; CPU by default; offline inference.',
+        description='NT-v3 650M + two-stage RF Inc typing; CUDA encoding by default; offline inference.',
         epilog=('Legacy relative paths resolve from the software root.' if legacy else
                 'Prediction shorthand: incfinder --input INPUT --output OUTPUT; relative paths resolve from the current directory.'))
     parser.add_argument('--version', action='version', version=f'incfinder {__version__}')
@@ -45,6 +48,15 @@ def build_parser(*, legacy=False):
     commands['predict'] = subs.add_parser('predict', argument_default=argparse.SUPPRESS,
                                            help='Predict Inc labels from FASTA/FASTQ/gzip files')
     prediction_arguments(commands['predict'], legacy)
+    qc = commands['input-qc'] = subs.add_parser('input-qc', help='Audit lengths and exact duplicates without loading models')
+    qc.add_argument('input', help='FASTA/FASTQ file, optionally gzipped')
+    qc.add_argument('--details', action='store_true', help='Include original record order and verify reassembly')
+    example = commands['example'] = subs.add_parser('example', help='Run one of the two fixed reference files')
+    example.add_argument('--format', choices=['fasta', 'fastq'], default='fasta')
+    example.add_argument('--output', required=True, help='A new output directory')
+    example.add_argument('--model-dir', help='Directory containing the frozen models')
+    example.add_argument('--device', choices=['cuda', 'cpu'], default='cuda', help='NT_V3 device for the fixed example')
+    example.add_argument('--encoder-python', help='Python in a matching installed encoder environment')
     commands['doctor'] = subs.add_parser('doctor', help='Check dependencies and model locations without loading models or probing GPUs')
     commands['doctor'].add_argument('--model-dir')
     commands['check'] = subs.add_parser('check', help='Verify software resources and model SHA-256 hashes')
@@ -76,6 +88,11 @@ def build_parser(*, legacy=False):
     report.add_argument('directory', help='Completed prediction or sealed archive directory')
     report.add_argument('--output', required=True, help='New derived report directory')
     report.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
+    recompute = commands['weighted-recompute'] = subs.add_parser(
+        'weighted-recompute', help='Recompute a weighted Run from its sealed fragment probabilities')
+    recompute.add_argument('directory', help='Completed weighted prediction Run directory')
+    recompute.add_argument('--output', help='New directory for recompute.json')
+    recompute.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
     share = commands['export-share'] = subs.add_parser('export-share', help='Export an allowlisted view of sealed artifacts')
     share.add_argument('directory', help='Completed prediction or sealed archive directory')
     share.add_argument('--output', required=True, help='New directory for share_manifest.json and lineage.json')
@@ -164,6 +181,23 @@ def main(argv=None, *, legacy=False):
         print(f'incfinder {__version__}')
         return 0
     try:
+        if args.command == 'predict' and getattr(args, 'length_mode', 'direct') == 'weighted':
+            plan = plan_input(resolve_path(args.input, ROOT if legacy else None))
+            if not plan.fragments:
+                print(json.dumps(skip_report(plan), ensure_ascii=False, indent=2))
+                return 0
+        if args.command == 'example':
+            from .reference_example import run_example
+
+            result = run_example(args.format, args.output, args.model_dir, args.device, args.encoder_python)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == 'input-qc':
+            from .input_length_qc import audit_input
+
+            path = resolve_path(args.input, ROOT if legacy else None)
+            print(json.dumps(audit_input(path, details=args.details), ensure_ascii=False, indent=2))
+            return 0
         if args.command == 'doctor':
             result = doctor(args.model_dir)
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -185,6 +219,13 @@ def main(argv=None, *, legacy=False):
                                         progress=lambda message: print(message, file=sys.stderr, flush=True))
             print(json.dumps(result, ensure_ascii=True, indent=2))
             return 0
+        if args.command == 'weighted-recompute':
+            from .weighted_aggregate import recompute
+
+            report = recompute(args.directory, args.output,
+                               verify=True, expected_manifest_sha256=args.manifest_sha256)
+            print(json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False))
+            return 0 if report['status'] == 'PASS' else 2
         if args.command == 'report':
             from .artifact_manifest import artifact_path
             from .report import rebuild_report

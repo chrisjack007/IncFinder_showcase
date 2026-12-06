@@ -91,6 +91,15 @@ python -B batch_predict.py inputs.txt \
 
 Each entry runs in order in its own numbered directory. Read `runs.tsv` for the input path and SHA-256, status, exit code, run ID when available, and paths to results and logs. Read `failed.tsv` for failure reasons. Existing batch directories are refused. Repeated input paths are marked failed and skipped. Other entries continue; a batch with any failure exits 1. Submit only the corrected inputs to retry in a new batch directory. Raw predictions use CPU, ct, batch size 1, four threads, one RF worker and the scientific status `RESEARCH_PREVIEW`.
 
+## Input QC and fixed examples
+
+`incfinder input-qc FILE --details` records original IDs, length, same-strand duplicates and
+ordered reconstruction checks. It reads FASTA or FASTQ, including gzip, without loading a model.
+`incfinder example` runs the two bundled reference records and defaults to CUDA. It accepts
+`--format fasta` or `--format fastq` and requires a new `--output` directory. With a separate
+CUDA environment, `--encoder-python` selects its interpreter with this same engine installed.
+Select `--device cpu` explicitly for CPU. The portable and Conda base runtimes use the CPU lock.
+
 ## Linux verification by platform
 
 Each row names its release, platform and entry point. PASS records a completed check. NOT_RUN identifies a phase outside that receipt. The launcher reports its own preflight and labels unmatched platforms unverified.

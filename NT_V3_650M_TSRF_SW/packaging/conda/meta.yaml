@@ -1,6 +1,6 @@
 package:
   name: incfinder
-  version: "0.5.0rc2.post6"
+  version: "0.5.0rc2.post7"
 source:
   path: ../..
 build:
@@ -19,12 +19,14 @@ requirements:
     - wheel
   run:
     - __linux
-    - python >=3.11,<3.13
+    - python 3.12.*
     - numpy 2.4.6
     - scipy 1.17.1
     - scikit-learn 1.9.0
     - joblib 1.5.3
-    - pytorch 2.11.0 cpu*
+    - pytorch 2.11.0 cuda129_mkl_py312_h51dba9f_302
+    - libtorch 2.11.0 cuda129_mkl_h6b8258c_302
+    - libcudnn 9.10.2.21 hf7e9902_0
     - transformers 4.57.6
     - huggingface_hub 0.36.0
     - tokenizers 0.22.2

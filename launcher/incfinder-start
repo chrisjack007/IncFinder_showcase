@@ -2,8 +2,8 @@
 # Signed native Linux x86-64 distribution, using a private installation per release.
 set -euo pipefail
 umask 077
-tag=v0.5.0rc2-linux.4
-version=0.5.0rc2.post6
+tag=v0.5.0rc2-linux.6
+version=0.5.0rc2.post7
 model_version=0.5.0rc2
 archive="incfinder-${version}-linux-x86_64.tar.gz"
 release="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"
@@ -17,7 +17,7 @@ fail() {
     printf '%s\n' "$*" >&2
     exit 1
 }
-usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE | version | --help'; }
+usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE [--device cuda|cpu] [--length-mode direct|weighted] | input-qc FILE [--details] | example [OPTIONS] | version | --help'; }
 
 # Accumulate the required KiB on each device using the caller’s local associative array.
 check_destination() {
@@ -179,13 +179,14 @@ prepare_models() {
 
 predict() {
     local input=$1 work
+    shift
     [[ -r "$input" && -f "$input" ]] || fail "Input file unavailable: $input"
     input=$(realpath -e -- "$input")
     mkdir -p -- "$results"
     results=$(realpath -e -- "$results")
     work=$(mktemp -d -- "$results/run-XXXXXXXX")
     latest="$work/output"
-    science predict --input "$input" --model-dir "$models" --output "$latest" --device cpu \
+    science predict --input "$input" --model-dir "$models" --output "$latest" "$@" \
         --batch-size 1 --threads 4 --jobs 1 --threshold-mode ct --allow-encoder-drift
     [[ -s "$latest/inc_results.csv" && -s "$latest/inc_predictions.xlsx" ]] || fail 'Incomplete export.'
     printf 'CSV: %s\nExcel: %s\n' "$latest/inc_results.csv" "$latest/inc_predictions.xlsx"
@@ -219,10 +220,40 @@ case "${1:-}" in
         usage
         exit 2
     } ;;
-    run) [[ $# == 2 ]] || {
-        usage
+    run)
+        [[ $# -ge 2 ]] || {
+            usage >&2
+            exit 2
+        }
+        options=("${@:3}")
+        while [[ ${#options[@]} -gt 0 ]]; do
+            case "${options[0]}" in
+                --device)
+                    [[ ${#options[@]} -ge 2 && ( ${options[1]} == cpu || ${options[1]} == cuda ) ]] || {
+                        usage >&2
+                        exit 2
+                    }
+                    options=("${options[@]:2}")
+                    ;;
+                --length-mode)
+                    [[ ${#options[@]} -ge 2 && ( ${options[1]} == direct || ${options[1]} == weighted ) ]] || {
+                        usage >&2
+                        exit 2
+                    }
+                    options=("${options[@]:2}")
+                    ;;
+                *)
+                    usage >&2
+                    exit 2
+                    ;;
+            esac
+        done
+        ;;
+    input-qc) [[ $# == 2 || ( $# == 3 && $3 == --details ) ]] || {
+        usage >&2
         exit 2
     } ;;
+    example) : ;;
     *)
         usage >&2
         exit 2
@@ -237,13 +268,18 @@ elif [[ ! -s "$state/current/.incfinder-installed" ]]; then
 fi
 # Resolve the atomic installation pointer before loading protected package resources.
 runtime=$(realpath -e -- "$state/current")
+if [[ $1 == input-qc || $1 == example ]]; then
+    science "$@"
+    exit
+fi
 if [[ $1 == install ]]; then
     prepare_models
     bundle="$runtime/share/incfinder-launcher"
-    predict "$bundle/sample.fasta"
+    predict "$bundle/sample.fasta" --device cpu
     "$runtime/bin/python" -I -B "$bundle/verify_example.py" "$latest" \
         "$bundle/example-reference.json" "$reference_sha" linux
     printf '%s\n' 'Official example verified: 2/2' 'Two example records matched the reference. Predictive accuracy requires an independent evaluation.'
 else
-    predict "$2"
+    shift
+    predict "$@"
 fi

@@ -207,7 +207,7 @@ def pack_runtime(conda_pack, prefix, native, resources, meta, sources):
 
 def build(args):
     if platform.system() != "Linux" or platform.machine() != "x86_64":
-        raise ValueError("The packed CPU runtime must be built on Linux x86-64.")
+        raise ValueError("The packed runtime must be built on Linux x86-64.")
     if args.commit != git("rev-parse", "HEAD") or git("status", "--porcelain"):
         raise ValueError("Use an exact, clean candidate checkout.")
     prefix, bundle, target = (p.resolve() for p in (args.prefix, args.conda_bundle, args.output))
@@ -226,8 +226,10 @@ def build(args):
     urls = [urlsplit(line) for line in lock.read_text().splitlines() if line.startswith("https://")]
     expected = {Path(url.path).name: url.fragment for url in urls}
     installed = {d["fn"]: d["sha256"] for d in meta if d["name"] != "incfinder"}
-    if len(urls) != 95 or len(expected) != len(urls) or expected != installed:
-        raise ValueError("The CPU runtime dependencies differ from the fixed Linux explicit lock.")
+    if sha(lock) != RELEASE["linux_lock_sha256"]:
+        raise ValueError("The Linux runtime lock differs from the candidate release manifest.")
+    if not expected or len(expected) != len(urls) or expected != installed:
+        raise ValueError("The installed runtime dependencies differ from the Linux explicit lock.")
     own = [p for p in meta if p["name"] == "incfinder"]
     if len(own) != 1 or own[0]["version"] != VERSION:
         raise ValueError("The isolated prefix must contain the candidate .conda package.")

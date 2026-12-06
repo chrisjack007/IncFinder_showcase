@@ -91,6 +91,12 @@ python -B batch_predict.py inputs.txt \
 
 按清单顺序运行，每个条目使用单独的编号目录。`runs.tsv` 给出输入、SHA-256、运行状态、退出码、Run ID（若生成）、结果及日志路径。`failed.tsv` 列出失败原因。已有批次目录会被拒绝，同一清单中的重复路径记作失败且跳过计算。其余文件继续运行，有失败时批次退出码为 1。修正问题后，把要重试的输入写入新清单并选择新批次目录。原始序列使用 CPU、ct、batch size 1、4 个线程、1 个 RF worker，科学状态为 `RESEARCH_PREVIEW`。
 
+## 输入质控与固定样例
+
+`incfinder input-qc FILE --details` 读取 FASTA、FASTQ 及 gzip 压缩文件，按原输入顺序记录 ID、长度和同方向重复情况，并核对重拼摘要。该命令不加载模型。
+
+`incfinder example` 运行包内两条固定样例，默认选择 CUDA。`--format fasta` 和 `--format fastq` 选择输入格式，`--output` 指定新的输出目录。使用单独的 CUDA 编码环境时，用 `--encoder-python` 指定已安装同版引擎的解释器。显式选择 `--device cpu` 可在 CPU 上运行。便携包和 Conda 基础运行环境使用 CPU 依赖锁。
+
 ## Linux 平台验收范围
 
 每行记录所引发行、平台和入口。PASS 表示有该阶段的通过回执，NOT_RUN 表示这份回执没有运行该阶段。启动器单独报告本次预检结果，矩阵外的组合显示为尚未验证。

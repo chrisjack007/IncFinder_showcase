@@ -1,0 +1,196 @@
+"""Full-length weighted aggregation math, multi-label calls and recomputation."""
+import csv
+import json
+from pathlib import Path
+import random
+import tempfile
+import unittest
+
+import numpy as np
+
+from ntv3_tsrf import length_mode as lm
+from ntv3_tsrf import weighted_aggregate as wa
+from ntv3_tsrf.common import ROOT, read_json, sha256
+
+
+def _sequence(length, seed=3):
+    generator = random.Random(seed)
+    return ''.join(generator.choice('ACGT') for _ in range(length))
+
+
+def _labels():
+    return read_json(ROOT / 'config/contract.json')['labels']
+
+
+class WeightedAggregateTests(unittest.TestCase):
+    def setUp(self):
+        self._temporary = tempfile.TemporaryDirectory(prefix='incfinder-weighted-')
+        self.root = Path(self._temporary.name)
+        self.labels = _labels()
+        self.thresholds = [0.5] * 21
+
+    def tearDown(self):
+        self._temporary.cleanup()
+
+    def _plan(self):
+        records = [
+            ('tiny', _sequence(199, 9)),
+            ('long', _sequence(25000, 1)),
+            ('short', _sequence(250, 2)),
+            ('lowgate', _sequence(300, 3)),
+            ('mixed', _sequence(20000, 4) + 'N' * 5000),
+        ]
+        records.append(('dup', records[1][1]))
+        source = self.root / 'input.fasta'
+        with source.open('w', encoding='ascii', newline='\n') as stream:
+            for record_id, sequence in records:
+                stream.write(f'>{record_id}\n{sequence}\n')
+        plan = lm.plan_input(source)
+        prepared = lm.write_plan(plan, source, self.root / 'prepared')
+        return plan, prepared
+
+    def _run(self, plan, stage1_values, stage2_values):
+        stage1 = np.zeros(len(plan.fragments), dtype=np.float32)
+        stage2 = np.full((len(plan.fragments), 21), np.nan, dtype=np.float32)
+        for position, fragment in enumerate(plan.fragments):
+            key = (fragment.record_id, fragment.segment_index)
+            value = stage1_values[key]
+            stage1[position] = value
+            if value >= 0.5 and key in stage2_values:
+                stage2[position] = stage2_values[key]
+        np.savez(self.root / 'probabilities.npz', stage1=stage1, stage2=stage2)
+        prediction = {
+            'status': 'PASS', 'scientific_status': 'RESEARCH_PREVIEW',
+            'record_count': len(plan.fragments), 'threshold_mode': 'u05',
+            'stage1_threshold': 0.5, 'stage2_thresholds': self.thresholds,
+            'label_order': self.labels, 'assets': {'manifest_sha256': '0' * 64},
+            'input': {'name': 'fragments.fasta', 'sha256': sha256(self.root / 'prepared' / 'fragments.fasta'),
+                      'record_count': len(plan.fragments), 'format': 'fasta',
+                      'length_min': min(fragment.length for fragment in plan.fragments),
+                      'length_max': max(fragment.length for fragment in plan.fragments)},
+        }
+        (self.root / 'prediction.json').write_text(json.dumps(prediction), encoding='utf-8')
+        return prediction
+
+    def _aggregate(self, plan):
+        stage1 = {('long', 1): 0.80, ('long', 2): 0.25, ('long', 3): 0.90,
+                  ('short', 1): 0.90, ('lowgate', 1): 0.40,
+                  ('mixed', 1): 0.90, ('mixed', 2): 0.90}
+        scores = {}
+        scores[('long', 1)] = [0.0] * 21
+        scores[('long', 3)] = [0.0] * 21
+        scores[('long', 1)][0] = 0.90
+        scores[('long', 3)][0] = 0.60
+        scores[('short', 1)] = [0.0] * 21
+        scores[('short', 1)][1] = 0.5
+        scores[('short', 1)][2] = 0.49
+        scores[('mixed', 1)] = [0.0] * 21
+        scores[('mixed', 2)] = [0.0] * 21
+        scores[('mixed', 1)][0] = 0.9
+        scores[('mixed', 2)][0] = 0.9
+        self._run(plan, stage1, scores)
+        return wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                            thresholds=self.thresholds, threshold_mode='u05',
+                            scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+
+    def _rows(self):
+        with (self.root / wa.SEQUENCE_RESULTS).open(encoding='utf-8-sig', newline='') as stream:
+            return {row['record_id']: row for row in csv.DictReader(stream)}
+
+    def test_full_length_weighted_scores(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        rows = self._rows()
+        long_row = rows['long']
+        self.assertAlmostEqual(float(long_row['stage1_weighted']), 0.60, delta=1e-7)
+        self.assertAlmostEqual(float(long_row['scored_length_ratio']), 0.60, delta=1e-7)
+        self.assertAlmostEqual(float(long_row[self.labels[0]]), 0.48, delta=1e-7)
+        self.assertEqual(long_row['gate_pass'], '1')
+        self.assertEqual(long_row['final_status'], 'Inc_unclassified')
+        self.assertEqual(long_row['internal_status'], 'Inc_no_call')
+        self.assertFalse(long_row['predicted_labels'])
+
+    def test_threshold_equality_and_multi_label(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        row = self._rows()['short']
+        self.assertEqual(row[self.labels[1]], '0.5')
+        self.assertEqual(row['predicted_labels'], self.labels[1])
+        self.assertEqual(row['final_status'], 'Inc_classified')
+
+    def test_gate_rejected_record_keeps_scores_na(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        row = self._rows()['lowgate']
+        self.assertAlmostEqual(float(row['stage1_weighted']), 0.40, delta=1e-7)
+        self.assertEqual(row['gate_pass'], '0')
+        self.assertEqual(row['final_status'], 'Inc_unclassified')
+        self.assertEqual(row['internal_status'], 'Unclassified')
+        self.assertEqual(row['scored_length_ratio'], '0')
+        self.assertTrue(all(row[label] == 'NA' for label in self.labels))
+
+    def test_unscoreable_fragment_makes_record_incomplete(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        row = self._rows()['mixed']
+        self.assertEqual(row['status'], lm.STATUS_INCOMPLETE)
+        self.assertEqual(row['final_status'], 'NA')
+        self.assertTrue(all(row[label] == 'NA' for label in self.labels))
+        fragment_rows = wa.read_tsv(self.root / wa.FRAGMENT_SCORES)
+        mixed = [fragment for fragment in fragment_rows if fragment['record_id'] == 'mixed']
+        self.assertEqual([fragment['stage1'] == 'NA' for fragment in mixed], [False, False, True])
+        self.assertEqual(mixed[2]['stage1'], 'NA')
+
+    def test_duplicate_record_is_backfilled(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        rows = self._rows()
+        self.assertEqual(rows['dup']['status'], lm.STATUS_DUPLICATE)
+        self.assertEqual(rows['dup']['representative_id'], 'long')
+        self.assertAlmostEqual(float(rows['dup']['stage1_weighted']), 0.60, delta=1e-7)
+        self.assertAlmostEqual(float(rows['dup'][self.labels[0]]), 0.48, delta=1e-7)
+
+    def test_skipped_record_is_listed(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        with (self.root / wa.SEQUENCE_RESULTS).open(encoding='utf-8-sig', newline='') as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(rows[0]['record_id'], 'tiny')
+        self.assertEqual(rows[0]['status'], lm.STATUS_SKIPPED)
+        self.assertEqual(rows[0]['final_status'], 'NA')
+
+    def test_recompute_round_trip_and_tamper(self):
+        plan, _ = self._plan()
+        self._aggregate(plan)
+        report = wa.recompute(self.root, verify=False)
+        self.assertEqual(report['status'], 'PASS', report['mismatches'])
+        table = self.root / wa.SEQUENCE_RESULTS
+        with table.open(encoding='utf-8-sig', newline='') as stream:
+            reader = csv.DictReader(stream)
+            fields = reader.fieldnames
+            rows = list(reader)
+        for row in rows:
+            if row['record_id'] == 'short':
+                row['predicted_labels'] = ''
+        with table.open('w', encoding='utf-8-sig', newline='') as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields, lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(rows)
+        tampered = wa.recompute(self.root, verify=False)
+        self.assertEqual(tampered['status'], 'FAIL')
+        self.assertTrue(tampered['mismatches'])
+
+    def test_fragment_run_mismatch_is_rejected(self):
+        plan, _ = self._plan()
+        self._run(plan, {('long', 1): 0.8, ('long', 2): 0.25, ('long', 3): 0.9,
+                         ('short', 1): 0.9, ('lowgate', 1): 0.4,
+                         ('mixed', 1): 0.9, ('mixed', 2): 0.9}, {})
+        with self.assertRaisesRegex(ValueError, 'differs from the fragment Run input'):
+            wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                         thresholds=self.thresholds, threshold_mode='u05',
+                         scientific_status='RESEARCH_PREVIEW', fragment_input_sha256='f' * 64)
+
+
+if __name__ == '__main__':
+    unittest.main()

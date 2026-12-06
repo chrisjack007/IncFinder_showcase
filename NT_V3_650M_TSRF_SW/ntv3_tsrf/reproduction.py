@@ -46,6 +46,7 @@ def _snapshot(view):
         return None
     state = view.publication[2]
     settings = {key: state['parameters'].get(key, {}).get('value') for key in SETTINGS}
+    settings['length_mode'] = state['parameters'].get('length_mode', {}).get('value') or 'direct'
     model = state.get('model', {})
     if (model.get('manifest_sha256') != view.manifest['model_manifest_sha256']
             or state.get('input_sha256') != _artifact(view, 'input')['sha256']
@@ -63,16 +64,20 @@ def _validate_snapshot(view, snapshot):
     if not isinstance(snapshot, dict) or set(snapshot) != {'parameters', 'parent_run_id', 'entry'}:
         raise ValueError('Historical Run lacks the required recorded replay parameters')
     settings = snapshot['parameters']
-    if (not isinstance(settings, dict) or set(settings) != set(SETTINGS)
+    if (not isinstance(settings, dict) or set(settings) != set(SETTINGS) | {'length_mode'}
             or settings['device'] not in ('cpu', 'cuda')
             or settings['threshold_mode'] not in ('ct', 'u05')
+            or settings['length_mode'] not in ('direct', 'weighted')
             or any(type(settings[key]) is not int or settings[key] < 1 for key in INTEGER_SETTINGS)
             or any(type(settings[key]) is not bool for key in FLAG_SETTINGS)
             or snapshot['entry'] not in ('sequence', 'features')
             or (snapshot['parent_run_id'] is not None and not canonical_uuid(snapshot['parent_run_id']))):
         raise ValueError('Historical Run lacks the required recorded replay parameters')
+    if settings['length_mode'] == 'weighted' and snapshot['entry'] != 'sequence':
+        raise ValueError('A weighted Run cannot be replayed from precomputed record features')
     summary = view.summary
     if (summary['prediction']['threshold_mode'] != settings['threshold_mode']
+            or summary.get('length_mode', 'direct') != settings['length_mode']
             or parse_output_formats(summary.get('delivery', {}).get('requested_formats')) !=
             parse_output_formats(settings['output_formats'])
             or any(_artifact(view, role)['stage'] != ('source' if snapshot['entry'] == 'features' else 'embedding')
