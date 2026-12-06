@@ -165,9 +165,6 @@ def pages_files():
         fixed += [f"docs/MODEL_CARD.{lang}.md", f"docs/PACKAGE-TABLES.{lang}.md"]
     for directory in (GUIDES, Path("docs/history"), Path("docs/archive")):
         fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / directory).rglob("*")) if path.is_file())
-    for directory in sorted((ROOT / "docs/guides").iterdir()):
-        if directory.is_dir() and directory.name != TAG:
-            fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted(directory.rglob("*")) if path.is_file())
     return fixed
 
 
