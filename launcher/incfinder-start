@@ -229,14 +229,14 @@ case "${1:-}" in
         while [[ ${#options[@]} -gt 0 ]]; do
             case "${options[0]}" in
                 --device)
-                    [[ ${#options[@]} -ge 2 && ( ${options[1]} == cpu || ${options[1]} == cuda ) ]] || {
+                    [[ ${#options[@]} -ge 2 && (${options[1]} == cpu || ${options[1]} == cuda) ]] || {
                         usage >&2
                         exit 2
                     }
                     options=("${options[@]:2}")
                     ;;
                 --length-mode)
-                    [[ ${#options[@]} -ge 2 && ( ${options[1]} == direct || ${options[1]} == weighted ) ]] || {
+                    [[ ${#options[@]} -ge 2 && (${options[1]} == direct || ${options[1]} == weighted) ]] || {
                         usage >&2
                         exit 2
                     }
@@ -249,7 +249,7 @@ case "${1:-}" in
             esac
         done
         ;;
-    input-qc) [[ $# == 2 || ( $# == 3 && $3 == --details ) ]] || {
+    input-qc) [[ $# == 2 || ($# == 3 && $3 == --details) ]] || {
         usage >&2
         exit 2
     } ;;

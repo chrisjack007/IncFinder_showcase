@@ -114,8 +114,8 @@ case "$route" in
         ;;
     native)
         if [[ ! -s "$assets/incfinder-start" ]]; then
-            echo "No native launcher in this release; skipping the native route." \
-                | tee "$evidence/native-skipped.txt"
+            echo "No native launcher in this release; skipping the native route." |
+                tee "$evidence/native-skipped.txt"
             exit 0
         fi
         export XDG_DATA_HOME="$work/native-data"
