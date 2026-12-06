@@ -53,6 +53,10 @@ class BuildResources(build_py):
                     target = destination / source.relative_to(ROOT)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, target)
+        for name in ('sample.fasta', 'sample.fastq', 'expected_outputs/raw_cpu.json'):
+            target = destination / 'examples' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / 'examples' / name, target)
         entries = []
         for package in ('incfinder', 'ntv3_tsrf'):
             for path in sorted((build / package).rglob('*')):

@@ -25,7 +25,7 @@ class ResultGuideTests(unittest.TestCase):
             for versioned in (False, True):
                 with self.subTest(lang=lang, versioned=versioned):
                     home = guide(lang, versioned=versioned)
-                    result = home.split("Official example verified: 2/2", 1)[1].split('<a id="native-input">', 1)[0]
+                    result = home.split("Official example verified: 2/2", 1)[1].split('<a id="weighted">', 1)[0]
                     for token in (flag, status, equivalence, "execution_status=PASS", "run_summary.json"):
                         self.assertIn(token, result)
                     link = re.search(r"\]\(([^)]+)#outputs\)", result)

@@ -18,6 +18,7 @@ RESULT_FILES = (
 )
 WORKBOOK = 'inc_predictions.xlsx'
 INPUT_ANNOTATIONS = 'input_annotations.tsv'
+WEIGHTED_RESULT_FILES = ('sequence_results.csv', 'fragment_scores.tsv', 'aggregation.json')
 CORE_RESULT_FILES = tuple(name for name in RESULT_FILES if name != WORKBOOK)
 CSV_RESULT_FILES = tuple(name for name in CORE_RESULT_FILES if name.endswith('.csv'))
 OUTPUT_FORMATS = ('csv', 'npz', 'xlsx')
@@ -363,6 +364,14 @@ def delivered_result_files(summary):
             or delivery != delivery_details(formats, status, summary['outputs'])):
         raise ValueError('Invalid result delivery declaration')
     return RESULT_FILES if status == 'succeeded' else CORE_RESULT_FILES
+
+
+def required_result_files(summary):
+    """Artifacts that must exist for the declared delivery, including weighted tables."""
+    files = result_inventory(delivered_result_files(summary))
+    if summary.get('length_mode') == 'weighted':
+        files |= set(WEIGHTED_RESULT_FILES)
+    return files
 
 
 def verify_result_metadata(directory, summary, prediction):

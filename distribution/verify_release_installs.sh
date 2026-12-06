@@ -8,6 +8,7 @@ root=$(git rev-parse --show-toplevel)
 identity="$root/distribution/native_release.json"
 tag=$(jq -er '.tag' "$identity")
 version=$(jq -er '.engine_version' "$identity")
+release_commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
 [[ $RELEASE_TAG == "$tag" && $(uname -m) == x86_64 && $(getconf GNU_LIBC_VERSION) == 'glibc 2.35' ]]
 . /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 22.04 ]]
@@ -65,8 +66,6 @@ case "$route" in
             SHA256SUMS \
             SHA256SUMS.sig \
             release.json \
-            incfinder-start \
-            "incfinder-$version-linux-x86_64.tar.gz" \
             "incfinder-$version-conda-linux-64.tar.gz"; do
             curl \
                 --fail \
@@ -76,12 +75,29 @@ case "$route" in
                 --output "$assets/$name" \
                 "$base/$name"
         done
+        native=false
+        for name in \
+            incfinder-start \
+            "incfinder-$version-linux-x86_64.tar.gz"; do
+            if curl \
+                --fail \
+                --location \
+                --show-error \
+                --retry 3 \
+                --output "$assets/$name" \
+                "$base/$name"; then
+                native=true
+            else
+                rm -f -- "$assets/$name"
+            fi
+        done
+        printf 'native_assets=%s\n' "$native" >"$evidence/asset-set.txt"
         "$CONDA/bin/python" \
             -B \
             "$root/distribution/sign_release.py" \
             "$assets" 2>&1 | tee "$evidence/signature.log"
-        [[ $(jq -er '.commit' "$assets/release.json") == "$(git rev-parse HEAD)" ]]
-        [[ $(jq -er '.tree' "$assets/release.json") == "$(git rev-parse 'HEAD^{tree}')" ]]
+        [[ $(jq -er '.commit' "$assets/release.json") == "$release_commit" ]]
+        [[ $(jq -er '.tree' "$assets/release.json") == "$(git rev-parse "$release_commit^{tree}")" ]]
         cp -- \
             "$assets/SHA256SUMS" \
             "$assets/SHA256SUMS.sig" \
@@ -97,6 +113,11 @@ case "$route" in
         [[ $(sha256sum <"$bundle/environments/linux-64.lock" | cut -d' ' -f1) == "$(jq -er '.linux_lock_sha256' "$assets/release.json")" ]]
         ;;
     native)
+        if [[ ! -s "$assets/incfinder-start" ]]; then
+            echo "No native launcher in this release; skipping the native route." |
+                tee "$evidence/native-skipped.txt"
+            exit 0
+        fi
         export XDG_DATA_HOME="$work/native-data"
         export INCFINDER_MODEL_DIR="$work/empty-models"
         export INCFINDER_RELEASE_ASSETS="$assets"

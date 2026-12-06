@@ -117,7 +117,7 @@ printf '%s\\n' "$@" > "$CAPTURE"
             with patch.object(api, 'model_location', return_value={'path': str(ROOT/'models'), 'source': 'test'}), \
                  patch.object(api, 'environment', return_value={}), patch.object(api, 'verify_package', return_value={}):
                 with self.assertRaisesRegex(IncFinderError, 'allow-encoder-drift'):
-                    predict(input=ROOT/'tests/fixtures/reference.fasta', output=Path(directory)/'new')
+                    predict(input=ROOT/'tests/fixtures/reference.fasta', output=Path(directory)/'new', device='cpu')
 
 
 if __name__ == '__main__':

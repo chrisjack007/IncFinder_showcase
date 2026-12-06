@@ -9,7 +9,7 @@ import stat
 
 from .common import record_path_value
 from .output_metadata import (CORE_RESULT_FILES, CSV_RESULT_FILES, INPUT_ANNOTATIONS, RESULT_FILES, WORKBOOK,
-                              delivered_result_files, result_inventory)
+                              delivered_result_files, required_result_files, result_inventory)
 from .resources import path_is_link
 from .run_events import canonical_uuid, DATABASE_NAME
 
@@ -116,6 +116,12 @@ def _reference(run_id, identity, role, path, expected, parents):
 
 
 def _describe(name, ids, inputs, inference, report, summary):
+    if name in ('sequence_results.csv', 'fragment_scores.tsv'):
+        return 'result', 'classification', inference
+    if name == 'aggregation.json':
+        return 'metadata', 'classification', inference
+    if name.startswith('prepared/'):
+        return 'metadata', 'classification', inputs
     if name == INPUT_ANNOTATIONS:
         return 'metadata', 'publication', inputs
     if name == _ARRAY:
@@ -149,7 +155,7 @@ def write_run_artifacts(root, summary, source, external_features, features_metad
     """Create the sealed inventory for a staged result and return its digest."""
     run_id = summary['run_id']
     paths = _files(root, 'run')
-    required = result_inventory(delivered_result_files(summary)) | {_SUMMARY}
+    required = required_result_files(summary) | {_SUMMARY}
     if not required <= paths.keys():
         raise ValueError('Missing required prediction artifacts')
     if external_features is None and not {_ARRAY, _FEATURE_META}.issubset(paths):
@@ -307,7 +313,7 @@ def _check_summary(summary, manifest):
             or assets.get('manifest_sha256') != manifest['model_manifest_sha256']
             or any(retained.get(name) != digest for name, digest in outputs.items())):
         raise ValueError('Artifact digests do not match the prediction summary')
-    required = result_inventory(delivered_result_files(summary))
+    required = required_result_files(summary)
     if (not required <= outputs.keys()
             or (retained.keys() & _REPORT_RESULT_FILES) != (required & _REPORT_RESULT_FILES)
             or (WORKBOOK not in required and retained.keys() & _REPORT_ARTIFACTS)):

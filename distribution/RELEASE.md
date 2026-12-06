@@ -1,6 +1,8 @@
 # Building the native Linux release
 
-The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post6`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.4`.
+The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post7`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.6`, a Conda installer. The native launcher was last published as `v0.5.0rc2-linux.4` and stays archived; linux.6 does not ship a native archive because the bundled CUDA runtime exceeds GitHub's per-asset limit.
+
+The repository keeps one active version and freezes every earlier software tag on an `archive/<tag>` branch, in its original GitHub release and at its original `docs/guides/<tag>/` path. `docs/versions.md` is the version index, `docs/archive/<tag>/MANIFEST.md` records each tag's commit, tree, assets and digests, and `distribution/versions.py --write` regenerates both from the committed `docs/archive/releases.json` snapshot.
 
 The release identity is maintained in `distribution/native_release.json`. After changing the tag, engine, model contract or reference digest, run `python -B distribution/sync_versions.py --write` and regenerate the guides. Run `python -B distribution/sync_versions.py` to check the standalone declarations.
 
@@ -30,7 +32,7 @@ Run the same command without `--key` for read-only verification. Before public u
 
 ## Signed Linux install evidence
 
-The `Verify signed Linux release installs` workflow runs when a Linux release is published. To repeat it, use **Run workflow**, choose the repository's default branch and specify the published tag that contains this workflow. It uses a read-only checkout of that tag, verifies the signature and checksums of its seven public attachments, and checks the signed source commit and tree. The premerge workflow runs from the PR checkout.
+The `Verify signed Linux release installs` workflow runs when a Linux release is published. To repeat it, use **Run workflow**, choose the repository's default branch and specify the published tag that contains this workflow. It checks out the default branch (so the current verification script runs), fetches the published tag, verifies the signature and checksums of its public attachments, and checks the signed source commit and tree. Conda-only releases carry five attachments (the two checklists, the signer list, `release.json` and the Conda archive); the native launcher is optional and its route records a skip when absent. Full native releases additionally carry `incfinder-start` and the native archive.
 
 On the hosted Ubuntu 22.04 x86-64 runner (glibc 2.35), the signed launcher installs the bundled runtime into a fresh data directory and stops at the offline, empty model cache. The workflow checks the installed engine and packaged research guide. It installs the same signed Conda artifact into the explicit Python 3.12 environment and a separate Python 3.11 environment resolved from that artifact's dependency metadata. Inspect the `linux-signed-install-<run_id>-<attempt>` artifact for the signature log, release identity, per-route receipts and Conda package inventories. Real prediction requires a separate receipt from an authorized environment with verified model assets.
 

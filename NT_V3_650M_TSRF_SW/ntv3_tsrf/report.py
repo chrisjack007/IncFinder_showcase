@@ -23,12 +23,19 @@ def export_workbook(source, destination=None):
     sheet_names = ['Stage1', 'Stage2_probability', 'Inc_prediction', 'Inc_result']
     workbook = Workbook(write_only=True)
     numeric = {'row_index', 'Length_bp', 'Stage1_Probability', 'Stage1_threshold', 'gate_pass',
-               'Inc_unclassified', 'Inc_classified', 'predicted_label_count'}
+               'Inc_unclassified', 'Inc_classified', 'predicted_label_count', 'length_bp',
+               'fragment_count', 'scored_length_ratio', 'stage1_weighted'}
     labels = set(prediction['label_order'])
+    weighted = None
+    weighted_input = source / 'sequence_results.csv'
+    if weighted_input.is_file():
+        with weighted_input.open(encoding='utf-8-sig', newline='') as handle:
+            weighted = next(csv.reader(handle))
+    specs = ([(weighted_input.name, 'Sequence_results', weighted)] if weighted else []) + [
+        (filename, title, tables[filename]) for filename, title in zip(CSV_RESULT_FILES, sheet_names)]
     sheet_counts = {}
     sheet_fields = {}
-    for filename, title in zip(CSV_RESULT_FILES, sheet_names):
-        fields = tables[filename]
+    for filename, title, fields in specs:
         def new_sheet(part):
             sheet = workbook.create_sheet(title if part == 1 else f'{title}_{part}')
             sheet.freeze_panes = 'C2'
@@ -112,6 +119,8 @@ def rebuild_report(directory, destination, *, expected_manifest_sha256=None):
     prediction = read_json(source / 'prediction.json')
     identity = verify_result_metadata(source, summary, prediction)
     names = ('prediction.json', *CSV_RESULT_FILES)
+    if (source / 'sequence_results.csv').is_file():
+        names = (*names, 'sequence_results.csv')
     source_entries = {item['path']: item for item in manifest['artifacts'] if item['storage'] == 'retained'}
     seal_digest = sha256(source / SEAL)
     with reserve_output(target, manifest['run_id']), TemporaryDirectory(prefix='.incfinder-report-', dir=target.parent) as tmp:

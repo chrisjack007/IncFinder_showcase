@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from functools import wraps
 from os import PathLike, SEEK_END
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import time
@@ -15,6 +16,7 @@ from .artifact_manifest import MANIFEST, SEAL, artifact_path, write_run_artifact
 from .checkpoints import DATABASE, RESUMABLE
 from .common import (
     ROOT,
+    check_encoder_cuda,
     environment,
     offline_environment,
     read_json,
@@ -24,9 +26,16 @@ from .common import (
     write_json,
 )
 from .feature_metadata import matches_feature_contract, read_feature_metadata
+from .length_mode import fragment_facts, fragment_identities, plan_input, write_plan
 from .model_lineage import prediction_binding
 from .record_index import identity_digest, indexed_records
-from .resource_plan import check_input_range, plan_resources, survey_input, temporary_directory
+from .resource_plan import (
+    InputSurvey,
+    check_input_range,
+    plan_resources,
+    survey_input,
+    temporary_directory,
+)
 from .resources import model_location, INSTALLED, CODE_ROOT
 from .run_record import (
     RunRecord,
@@ -77,7 +86,8 @@ def _prediction_parameters(
     *,
     input: str | PathLike[str],
     output: str | PathLike[str],
-    device: Literal['cpu', 'cuda'] = 'cpu',
+    device: Literal['cpu', 'cuda'] = 'cuda',
+    length_mode: Literal['direct', 'weighted'] = 'direct',
     batch_size: int = 1,
     threads: int = 4,
     jobs: int = 1,
@@ -143,7 +153,11 @@ def _parameter_snapshot(values, supplied):
         value = values[name]
         if type(value) is int:
             parameters[name]['value'] = value
-    for name, choices in (('device', ('cpu', 'cuda')), ('threshold_mode', ('ct', 'u05'))):
+    for name, choices in (
+        ('device', ('cpu', 'cuda')),
+        ('threshold_mode', ('ct', 'u05')),
+        ('length_mode', ('direct', 'weighted')),
+    ):
         parameters[name]['value'] = next(
             (choice for choice in choices if values[name] == choice), None
         )
@@ -252,7 +266,9 @@ def _predict(
 
 
 def worker(executable, module, arguments, log, device='cpu'):
-    command = [executable, '-B', '-m', 'ntv3_tsrf.worker', module, *map(str, arguments)]
+    # Installed workers must import from their own interpreter, even with a separate encoder prefix.
+    flags = ['-I', '-B'] if INSTALLED else ['-B']
+    command = [executable, *flags, '-m', 'ntv3_tsrf.worker', module, *map(str, arguments)]
     # Keep the diagnostic tail available to the caller. Persist only the exit code
     # because child output can include paths, input records or credentials.
     with tempfile.TemporaryFile(mode='w+b') as stream:
@@ -282,12 +298,24 @@ def _prepare_prediction(args, data, stage, run=None):
     for name in _SCIENTIFIC_SWITCHES:
         if not isinstance(getattr(args, name), bool):
             raise TypeError(f'{name} must be a Python bool (True or False)')
-    if args.device not in ('cpu', 'cuda') or args.threshold_mode not in ('ct', 'u05'):
-        raise ValueError('device must be cpu/cuda and threshold_mode must be ct/u05')
+    if (
+        args.device not in ('cpu', 'cuda')
+        or args.threshold_mode not in ('ct', 'u05')
+        or args.length_mode not in ('direct', 'weighted')
+    ):
+        raise ValueError(
+            'device must be cpu/cuda, threshold_mode must be ct/u05 and '
+            'length_mode must be direct/weighted'
+        )
+    if args.length_mode == 'weighted' and args.features_dir:
+        raise ValueError('--features-dir cannot be combined with --length-mode weighted')
     for name in ('batch_size', 'threads', 'jobs', 'max_length'):
         value = getattr(args, name)
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ValueError(f'{name} must be a positive integer')
+
+    if run is not None and not args.features_dir and args.device == 'cuda':
+        check_encoder_cuda(args.embedding_python)
 
     formats = parse_output_formats(args.output_formats)
     parameters['output_formats']['value'] = list(formats)
@@ -344,6 +372,18 @@ def _prepare_prediction(args, data, stage, run=None):
     )
     facts = survey.facts
     data['input_sha256'] = facts['sha256']
+    plan = None
+    if args.length_mode == 'weighted':
+        plan = plan_input(source, limits)
+        if not plan.fragments:
+            raise ValueError(
+                'No predictable fragment: every record is shorter than '
+                f'{limits[0]} bp or has no scoreable segment'
+            )
+        data['length_mode'] = 'weighted'
+        data['prepared_counts'] = plan.counts
+    else:
+        data['length_mode'] = 'direct'
 
     stage('environment')
     roles = 'rf' if external_features is not None else ('embedding', 'rf')
@@ -422,7 +462,8 @@ def _prepare_prediction(args, data, stage, run=None):
             'New encodings have not passed frozen embedding equivalence checks. For research preview, explicitly use --allow-encoder-drift; see docs/scientific_validation.md'
         )
     data['out_of_domain_count'] = facts['outside_count']
-    check_input_range(facts, limits, args.max_length, args.allow_out_of_domain)
+    if plan is None:
+        check_input_range(facts, limits, args.max_length, args.allow_out_of_domain)
     return SimpleNamespace(
         output=output,
         source=source,
@@ -431,6 +472,7 @@ def _prepare_prediction(args, data, stage, run=None):
         output_contract=output_contract,
         external_features=external_features,
         survey=survey,
+        plan=plan,
         validated_length_bp=limits,
         launcher_environment=launcher_environment,
         selected_models=selected_models,
@@ -443,11 +485,18 @@ def _prepare_prediction(args, data, stage, run=None):
     )
 
 
-def _resources(args, prepared, checkpoint_directory):
+def plan_survey(plan):
+    """Synthetic survey used for a dry run before the fragments FASTA exists."""
+    return InputSurvey(
+        fragment_facts(plan, 0, '0' * 64), identity_digest(fragment_identities(plan)), []
+    )
+
+
+def _resources(args, prepared, checkpoint_directory, survey=None):
     temporary = temporary_directory()
     verify_assets(quick=True, model_dir=prepared.model_dir)
     report = plan_resources(
-        prepared.survey,
+        survey if survey is not None else prepared.survey,
         output=prepared.output,
         run_dir=checkpoint_directory,
         temporary=temporary,
@@ -467,7 +516,8 @@ def _dry_run(*, path_base=None, embedding_python=None, rf_python=None, **options
     data = {'parameters': _parameter_snapshot(values, options), 'parent_run_id': None}
     args = SimpleNamespace(**values, path_base=path_base)
     prepared = _prepare_prediction(args, data, lambda stage: None)
-    _, report = _resources(args, prepared, _record_root())
+    survey = plan_survey(prepared.plan) if prepared.plan is not None else None
+    _, report = _resources(args, prepared, _record_root(), survey=survey)
     return report
 
 
@@ -485,11 +535,24 @@ def _run(args, run):
     run.enter_stage('output_reservation')
     with reserve_output(output, run.run_id), ExitStack() as stack:
         run.enter_stage('assets')
-        temporary_root, resources = _resources(args, prepared, run.path.parent)
-        records = stack.enter_context(indexed_records(source, temp_dir=temporary_root))
+        weighted = prepared.plan is not None
+        prepared_temp = None
+        if weighted:
+            prepared_temp = stack.enter_context(
+                tempfile.TemporaryDirectory(prefix='incfinder-prepared-')
+            )
+            written = write_plan(prepared.plan, source, Path(prepared_temp) / 'prepared')
+            fragment_source = written['fasta']
+            fragment_survey = InputSurvey(written['facts'], written['records_sha256'], [])
+        else:
+            fragment_source, fragment_survey = source, survey
+        temporary_root, resources = _resources(
+            args, prepared, run.path.parent, survey=fragment_survey
+        )
+        records = stack.enter_context(indexed_records(fragment_source, temp_dir=temporary_root))
         if (
-            len(records) != input_facts['record_count']
-            or identity_digest(records.identities()) != survey.records_sha256
+            len(records) != fragment_survey.facts['record_count']
+            or identity_digest(records.identities()) != fragment_survey.records_sha256
         ):
             raise ValueError('Input sequence identities changed after resource preflight')
         index_options = ('--record-index', records.path, '--index-sha256', records.sha256)
@@ -507,6 +570,10 @@ def _run(args, run):
         temporary.mkdir(mode=0o700, exist_ok=False)
         try:
             (temporary / 'logs').mkdir()
+            if weighted:
+                assert prepared_temp is not None
+                shutil.move(str(Path(prepared_temp) / 'prepared'), str(temporary / 'prepared'))
+                fragment_source = temporary / 'prepared' / 'fragments.fasta'
             features = external_features or temporary / 'features'
             tick = time.perf_counter()
             if external_features is None:
@@ -514,8 +581,8 @@ def _run(args, run):
                 args.progress('Encoding forward and reverse-complement sequences in FP32...')
                 run.prepare_checkpoints(
                     {
-                        'input_sha256': input_hash,
-                        'records_sha256': survey.records_sha256,
+                        'input_sha256': fragment_survey.facts['sha256'],
+                        'records_sha256': fragment_survey.records_sha256,
                         'model_manifest_sha256': assets['manifest_sha256'],
                         'contract_sha256': contract_hash,
                         'runtime_policy_sha256': runtime_hash,
@@ -540,7 +607,7 @@ def _run(args, run):
                     args.embedding_python,
                     'ntv3_tsrf.embedding',
                     [
-                        source,
+                        fragment_source,
                         features,
                         '--device',
                         args.device,
@@ -565,7 +632,7 @@ def _run(args, run):
                 args.rf_python,
                 'ntv3_tsrf.classify',
                 [
-                    source,
+                    fragment_source,
                     features,
                     temporary,
                     '--threshold-mode',
@@ -581,8 +648,27 @@ def _run(args, run):
                 temporary / 'logs/rf.log',
             )
             timings['rf_seconds'] = time.perf_counter() - tick
-            run.enter_stage('prediction_contract')
             prediction = read_json(temporary / 'prediction.json')
+            aggregation = None
+            if weighted:
+                from .weighted_aggregate import aggregate
+
+                args.progress('Aggregating fragments over each original sequence...')
+                tick = time.perf_counter()
+                aggregation = aggregate(
+                    temporary / 'prepared',
+                    temporary,
+                    temporary,
+                    labels=prediction['label_order'],
+                    thresholds=prediction['stage2_thresholds'],
+                    threshold_mode=args.threshold_mode,
+                    scientific_status='RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE',
+                    run_id=run.run_id,
+                    fragment_input_sha256=fragment_survey.facts['sha256'],
+                    model_manifest_sha256=assets['manifest_sha256'],
+                )
+                timings['aggregation_seconds'] = time.perf_counter() - tick
+            run.enter_stage('prediction_contract')
             identity = _validate_context(
                 prediction,
                 output_contract['output_schema_version'],
@@ -595,7 +681,7 @@ def _run(args, run):
             info, feature_rows, records_sha256 = read_feature_metadata(features / 'features.json')
             if (
                 feature_rows != len(records)
-                or records_sha256 != survey.records_sha256
+                or records_sha256 != fragment_survey.records_sha256
                 or sha256(records.path) != records.sha256
             ):
                 raise ValueError('Input sequence identities changed; results were not published')
@@ -626,14 +712,15 @@ def _run(args, run):
                 'input': {
                     'name': source.name,
                     'sha256': input_hash,
-                    'record_count': len(records),
+                    'record_count': input_facts['record_count'],
                     'format': input_facts['format'],
                     'length_min': input_facts['length_min'],
                     'length_max': input_facts['length_max'],
                 },
-                'input_unit': 'one_sequence_record',
+                'length_mode': 'weighted' if weighted else 'direct',
+                'input_unit': 'original_sequence' if weighted else 'one_sequence_record',
                 'fastq_quality_used_for_inference': False,
-                'out_of_domain_rows': survey.outside_rows,
+                'out_of_domain_rows': [] if weighted else survey.outside_rows,
                 'assets': assets,
                 'model_location': prepared.selected_models,
                 'timings': timings,
@@ -647,11 +734,27 @@ def _run(args, run):
                 'features_sha256': info['features_sha256'],
                 'embedding_environment': info['environment'],
                 'embedding_device': info['device'],
+                **(
+                    {'encoder_hardware': read_json(features / 'encoder_hardware.json')}
+                    if not external_features and (features / 'encoder_hardware.json').is_file()
+                    else {}
+                ),
                 'prediction': prediction,
                 'outputs': {p.name: sha256(p) for p in temporary.iterdir() if p.is_file()},
             }
             if 'reproduction' in run.data:
                 summary['reproduction'] = run.data['reproduction']
+            if weighted:
+                assert aggregation is not None
+                summary['fragment_count'] = len(records)
+                summary['weighted'] = {
+                    'method': aggregation['method'],
+                    'aggregation_sha256': sha256(temporary / 'aggregation.json'),
+                    'sequence_table': 'sequence_results.csv',
+                    'fragment_table': 'fragment_scores.tsv',
+                    'prepared': aggregation['prepared'],
+                    'counts': aggregation['counts'],
+                }
             if lineage is not None:
                 summary['model_lineage'] = lineage
             # Seal the verified computation before starting the report process.

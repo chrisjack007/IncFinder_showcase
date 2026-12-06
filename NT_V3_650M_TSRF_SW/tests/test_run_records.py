@@ -102,7 +102,7 @@ class RunRecordTests(unittest.TestCase):
 
     def test_api_explicit_default_values_keep_explicit_sources(self):
         first = load_run_record(self.run_api(self.base / 'first')['run_id'])['parameters']
-        second = load_run_record(self.run_api(self.base / 'second', device='cpu', batch_size=1, threads=4, jobs=1,
+        second = load_run_record(self.run_api(self.base / 'second', device='cuda', batch_size=1, threads=4, jobs=1,
                                              threshold_mode='ct', max_length=10000,
                                              allow_encoder_drift=False, allow_out_of_domain=False)['run_id'])['parameters']
         names = ('device', 'batch_size', 'threads', 'jobs', 'threshold_mode',

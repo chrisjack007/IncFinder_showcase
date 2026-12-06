@@ -9,12 +9,13 @@ from build_native import ROOT, SIGNER_SHA, TAG, VERSION, sha
 
 
 def verify_files(directory):
-    expected = {"allowed_signers", "incfinder-start", "release.json",
-                f"incfinder-{VERSION}-linux-x86_64.tar.gz", f"incfinder-{VERSION}-conda-linux-64.tar.gz"}
+    core = {"allowed_signers", "release.json", f"incfinder-{VERSION}-conda-linux-64.tar.gz"}
+    native = {"incfinder-start", f"incfinder-{VERSION}-linux-x86_64.tar.gz"}
     lines = (directory / "SHA256SUMS").read_text(encoding="ascii").splitlines()
     fields = [row.split("  ", 1) for row in lines]
-    if (len(fields) != len(expected) or any(len(row) != 2 for row in fields)
-            or {row[1] for row in fields} != expected):
+    names = {row[1] for row in fields if len(row) == 2}
+    if (len(fields) != len(names) or names not in (core, core | native)
+            or any(len(row) != 2 for row in fields)):
         raise ValueError("Release manifest members differ.")
     for wanted, name in fields:
         path = directory / name

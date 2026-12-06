@@ -312,10 +312,10 @@ class CheckpointTests(unittest.TestCase):
         dest = self.base / 'prediction'
         with run_record.RunRecord('api') as parent:
             with self.assertRaisesRegex(IncFinderError, 'active writer'):
-                predict(input=self.source, output=dest, resume_run_id=parent.run_id)
+                predict(input=self.source, output=dest, resume_run_id=parent.run_id, device='cpu')
             parent.fail(KeyboardInterrupt())
         with self.assertRaisesRegex(IncFinderError, 'no trustworthy checkpoint database'):
-            predict(input=self.source, output=dest, resume_run_id=parent.run_id)
+            predict(input=self.source, output=dest, resume_run_id=parent.run_id, device='cpu')
         self.assertFalse(dest.exists())
 
     def test_public_resume_rejects_external_features_and_conflicting_parent(self):
@@ -323,7 +323,7 @@ class CheckpointTests(unittest.TestCase):
         for extra, message in (({'features_dir': self.base}, 'external precomputed features'),
                                ({'parent_run_id': str(uuid4())}, 'must match resume_run_id')):
             with self.subTest(extra=extra), self.assertRaisesRegex(IncFinderError, message):
-                predict(input=self.source, output=dest, resume_run_id=str(uuid4()), **extra)
+                predict(input=self.source, output=dest, resume_run_id=str(uuid4()), device='cpu', **extra)
         self.assertFalse(dest.exists())
 
     def test_cli_passes_resume_identifier_and_dedicated_cancel_exit(self):

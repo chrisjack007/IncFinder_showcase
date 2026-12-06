@@ -6,6 +6,7 @@ import importlib.metadata
 import json
 import os
 import re
+import subprocess
 import sys
 
 from .encoder_source import CODE_PATHS, code_source
@@ -188,6 +189,25 @@ def doctor(model_dir=None):
         result['errors'].append(str(exc))
     result['status'] = 'FAIL' if result['errors'] else 'PASS'
     return result
+
+
+def check_encoder_cuda(executable):
+    """Check CUDA in the selected encoder interpreter before starting raw input prediction."""
+    probe = (
+        'import json, torch; '
+        'print(json.dumps([torch.backends.cuda.is_built(), torch.cuda.is_available()]))'
+    )
+    result = subprocess.run(
+        [executable, '-I', '-B', '-c', probe], capture_output=True, text=True,
+        env=offline_environment('cuda'),
+    )
+    if result.returncode:
+        raise ValueError('Could not check CUDA in the encoder interpreter: ' + result.stderr.strip()[-600:])
+    built, available = json.loads(result.stdout)
+    if not available:
+        reason = ('the encoder process has no usable CUDA device' if built
+                  else 'the installed encoder PyTorch is a CPU-only build')
+        raise ValueError(f'CUDA unavailable: {reason}. To rerun on CPU, explicitly pass --device cpu.')
 
 
 def offline_environment(device='cpu'):

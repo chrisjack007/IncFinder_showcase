@@ -10,3 +10,5 @@ def check_calls(source: Path, output: Path) -> None:
     assert_type(predict(input=source, output=output, jobs=2), dict[str, object])
     predict(source, output)  # type: ignore[misc]
     predict(input=source, output=output, jobs='two')  # type: ignore[arg-type]
+    predict(input=source, output=output, length_mode='weighted')
+    predict(input=source, output=output, length_mode='other')  # type: ignore[arg-type]
