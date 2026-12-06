@@ -363,9 +363,14 @@ def delivered_result_files(summary):
             or ('xlsx' in formats) == (status == 'not_requested')
             or delivery != delivery_details(formats, status, summary['outputs'])):
         raise ValueError('Invalid result delivery declaration')
-    files = RESULT_FILES if status == 'succeeded' else CORE_RESULT_FILES
+    return RESULT_FILES if status == 'succeeded' else CORE_RESULT_FILES
+
+
+def required_result_files(summary):
+    """Artifacts that must exist for the declared delivery, including weighted tables."""
+    files = result_inventory(delivered_result_files(summary))
     if summary.get('length_mode') == 'weighted':
-        files = files + WEIGHTED_RESULT_FILES
+        files |= set(WEIGHTED_RESULT_FILES)
     return files
 
 

@@ -219,7 +219,7 @@ def aggregate(prepared_dir, fragment_dir, output, *, labels, thresholds, thresho
               'skipped_below_minimum': sum(1 for r in records if r['status'] == STATUS_SKIPPED),
               'predicted_records': sum(1 for r in scored if results[r['representative_id']]['scores'] is not None),
               'incomplete': sum(1 for r in scored if results[r['representative_id']]['scores'] is None),
-              'duplicates': sum(1 for r in records if r['status'] == STATUS_DUPLICATE),
+              'duplicates': sum(1 for r in records if r['representative_id'] != r['record_id']),
               'gate_passed': sum(1 for r in scored if results[r['representative_id']]['gate']),
               'unclassified': sum(1 for r in scored if results[r['representative_id']]['gate'] is False),
               'inc_called': sum(1 for r in scored if results[r['representative_id']]['gate']
@@ -311,7 +311,8 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
         stored_calls = row['predicted_labels']
         if calls != stored_calls:
             mismatches.append({'record_id': record['record_id'], 'reason': 'label call mismatch'})
-    report = {'status': 'PASS' if not mismatches else 'FAIL', 'run_id': prediction.get('run_id'),
+    report = {'status': 'PASS' if not mismatches else 'FAIL',
+              'run_id': aggregation['fragment_run'].get('run_id'),
               'method': METHOD, 'tolerance': TOLERANCE, 'record_count': len(records),
               'mismatches': mismatches, 'aggregation_sha256': sha256(run_dir / AGGREGATION),
               'sequence_results_sha256': sha256(run_dir / SEQUENCE_RESULTS),
