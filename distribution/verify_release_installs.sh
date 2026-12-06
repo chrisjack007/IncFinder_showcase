@@ -163,6 +163,13 @@ case "$route" in
                 --prefix "$prefix" \
                 --file "$bundle/environments/linux-64.lock"
         else
+            python_pin=$(jq -er '."packages.conda" | to_entries[0].value.depends[]
+              | select(test("^python "))' "$bundle/dist/channel/noarch/repodata.json")
+            if [[ $python_pin != *3.11* ]]; then
+                printf 'Package declares %s; the Python 3.11 route is skipped.\n' "$python_pin" |
+                    tee "$evidence/conda-3.11-skipped.txt"
+                exit 0
+            fi
             # Install the signed package's dependencies for the other declared Python minor.
             jq -er '."packages.conda" | select(length == 1) | .[] | .depends[]
               | select((startswith("__") or test("^python([ <>=!]|$)")) | not)' \
