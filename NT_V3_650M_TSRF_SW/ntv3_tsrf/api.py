@@ -15,6 +15,7 @@ from .artifact_manifest import MANIFEST, SEAL, artifact_path, write_run_artifact
 from .checkpoints import DATABASE, RESUMABLE
 from .common import (
     ROOT,
+    check_encoder_cuda,
     environment,
     offline_environment,
     read_json,
@@ -77,7 +78,7 @@ def _prediction_parameters(
     *,
     input: str | PathLike[str],
     output: str | PathLike[str],
-    device: Literal['cpu', 'cuda'] = 'cpu',
+    device: Literal['cpu', 'cuda'] = 'cuda',
     batch_size: int = 1,
     threads: int = 4,
     jobs: int = 1,
@@ -290,6 +291,9 @@ def _prepare_prediction(args, data, stage, run=None):
         value = getattr(args, name)
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ValueError(f'{name} must be a positive integer')
+
+    if run is not None and not args.features_dir and args.device == 'cuda':
+        check_encoder_cuda(args.embedding_python)
 
     formats = parse_output_formats(args.output_formats)
     parameters['output_formats']['value'] = list(formats)

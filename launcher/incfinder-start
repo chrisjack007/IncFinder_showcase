@@ -17,7 +17,7 @@ fail() {
     printf '%s\n' "$*" >&2
     exit 1
 }
-usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE | input-qc FILE [--details] | example [OPTIONS] | version | --help'; }
+usage() { printf '%s\n' 'Usage: incfinder-start check | install | run FILE [--device cuda|cpu] | input-qc FILE [--details] | example [OPTIONS] | version | --help'; }
 
 # Accumulate the required KiB on each device using the caller’s local associative array.
 check_destination() {
@@ -179,13 +179,14 @@ prepare_models() {
 
 predict() {
     local input=$1 work
+    shift
     [[ -r "$input" && -f "$input" ]] || fail "Input file unavailable: $input"
     input=$(realpath -e -- "$input")
     mkdir -p -- "$results"
     results=$(realpath -e -- "$results")
     work=$(mktemp -d -- "$results/run-XXXXXXXX")
     latest="$work/output"
-    science predict --input "$input" --model-dir "$models" --output "$latest" --device cpu \
+    science predict --input "$input" --model-dir "$models" --output "$latest" "$@" \
         --batch-size 1 --threads 4 --jobs 1 --threshold-mode ct --allow-encoder-drift
     [[ -s "$latest/inc_results.csv" && -s "$latest/inc_predictions.xlsx" ]] || fail 'Incomplete export.'
     printf 'CSV: %s\nExcel: %s\n' "$latest/inc_results.csv" "$latest/inc_predictions.xlsx"
@@ -219,8 +220,8 @@ case "${1:-}" in
         usage
         exit 2
     } ;;
-    run) [[ $# == 2 ]] || {
-        usage
+    run) [[ $# == 2 || ( $# == 4 && $3 == --device && ( $4 == cpu || $4 == cuda ) ) ]] || {
+        usage >&2
         exit 2
     } ;;
     input-qc) [[ $# == 2 || ( $# == 3 && $3 == --details ) ]] || {
@@ -249,10 +250,11 @@ fi
 if [[ $1 == install ]]; then
     prepare_models
     bundle="$runtime/share/incfinder-launcher"
-    predict "$bundle/sample.fasta"
+    predict "$bundle/sample.fasta" --device cpu
     "$runtime/bin/python" -I -B "$bundle/verify_example.py" "$latest" \
         "$bundle/example-reference.json" "$reference_sha" linux
     printf '%s\n' 'Official example verified: 2/2' 'Two example records matched the reference. Predictive accuracy requires an independent evaluation.'
 else
-    predict "$2"
+    shift
+    predict "$@"
 fi

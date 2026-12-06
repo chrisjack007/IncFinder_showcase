@@ -55,7 +55,7 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
         raise ValueError('batch_size and threads must be positive integers')
     torch.set_num_threads(threads)
     if device == 'cuda' and not torch.cuda.is_available():
-        raise ValueError('CUDA was requested but is unavailable in the current environment')
+        raise ValueError('CUDA unavailable in the encoder process. To rerun on CPU, explicitly pass --device cpu.')
     torch.manual_seed(42)
     observed_devices = {} if device == 'cuda' else None
     if device == 'cuda':

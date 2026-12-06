@@ -17,7 +17,7 @@ def prediction_arguments(parser, legacy=False):
     if legacy:
         parser.add_argument('--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export')
         parser.add_argument('--rf-python', help='Legacy interface: interpreter for RF inference')
-    parser.add_argument('--device', choices=['cpu', 'cuda'], help='Encoder device; the native Linux release uses CPU')
+    parser.add_argument('--device', choices=['cpu', 'cuda'], help='NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run.')
     parser.add_argument('--batch-size', type=int, help='Sequence records per encoder batch')
     parser.add_argument('--threads', type=int, help='Encoder CPU threads')
     parser.add_argument('--jobs', type=int,
@@ -36,7 +36,7 @@ def prediction_arguments(parser, legacy=False):
 def build_parser(*, legacy=False):
     """Build the parser shared by the CLI and its generated command reference."""
     parser = argparse.ArgumentParser(prog='run.py' if legacy else 'incfinder',
-        description='NT-v3 650M + two-stage RF Inc typing; CPU by default; offline inference.',
+        description='NT-v3 650M + two-stage RF Inc typing; CUDA encoding by default; offline inference.',
         epilog=('Legacy relative paths resolve from the software root.' if legacy else
                 'Prediction shorthand: incfinder --input INPUT --output OUTPUT; relative paths resolve from the current directory.'))
     parser.add_argument('--version', action='version', version=f'incfinder {__version__}')
