@@ -669,8 +669,8 @@
     },
     {
       "path": "tests/test_checkpoints.py",
-      "size_bytes": 19105,
-      "sha256": "756f35261678e2d63ca1642f5f3c1021fca309f0d640406393d43e0b52587916"
+      "size_bytes": 19147,
+      "sha256": "9af3164ffabf91ee30d6e7fa448e7cdaa5fffe8289ea3e68acb23dc1f81ecb9b"
     },
     {
       "path": "tests/test_contract.py",
