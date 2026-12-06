@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from functools import wraps
 from os import PathLike, SEEK_END
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import time
@@ -534,37 +535,40 @@ def _run(args, run):
     run.enter_stage('output_reservation')
     with reserve_output(output, run.run_id), ExitStack() as stack:
         run.enter_stage('assets')
+        weighted = prepared.plan is not None
+        prepared_temp = None
+        if weighted:
+            prepared_temp = stack.enter_context(TemporaryDirectory(prefix='incfinder-prepared-'))
+            written = write_plan(prepared.plan, source, Path(prepared_temp) / 'prepared')
+            fragment_source = written['fasta']
+            fragment_survey = InputSurvey(written['facts'], written['records_sha256'], [])
+        else:
+            fragment_source, fragment_survey = source, survey
+        temporary_root, resources = _resources(args, prepared, run.path.parent, survey=fragment_survey)
+        records = stack.enter_context(indexed_records(fragment_source, temp_dir=temporary_root))
+        if (
+            len(records) != fragment_survey.facts['record_count']
+            or identity_digest(records.identities()) != fragment_survey.records_sha256
+        ):
+            raise ValueError('Input sequence identities changed after resource preflight')
+        index_options = ('--record-index', records.path, '--index-sha256', records.sha256)
+        args.progress('Verifying frozen model files (SHA-256)...')
+        timings = {}
+        tick = time.perf_counter()
+        assets = verify_assets(model_dir=model_dir)
+        timings['asset_verification_seconds'] = time.perf_counter() - tick
+        run.data['model']['manifest_sha256'] = assets.get('manifest_sha256')
+        lineage = prediction_binding(
+            ROOT, installed=INSTALLED, run_id=run.run_id, input_sha256=input_hash
+        )
         run.enter_stage('staging')
         temporary = computation_staging(output, run.run_id)
         temporary.mkdir(mode=0o700, exist_ok=False)
         try:
             (temporary / 'logs').mkdir()
-            weighted = prepared.plan is not None
             if weighted:
-                written = write_plan(prepared.plan, source, temporary / 'prepared')
-                fragment_source = written['fasta']
-                fragment_survey = InputSurvey(written['facts'], written['records_sha256'], [])
-            else:
-                fragment_source, fragment_survey = source, survey
-            temporary_root, resources = _resources(
-                args, prepared, run.path.parent, survey=fragment_survey
-            )
-            records = stack.enter_context(indexed_records(fragment_source, temp_dir=temporary_root))
-            if (
-                len(records) != fragment_survey.facts['record_count']
-                or identity_digest(records.identities()) != fragment_survey.records_sha256
-            ):
-                raise ValueError('Input sequence identities changed after resource preflight')
-            index_options = ('--record-index', records.path, '--index-sha256', records.sha256)
-            args.progress('Verifying frozen model files (SHA-256)...')
-            timings = {}
-            tick = time.perf_counter()
-            assets = verify_assets(model_dir=model_dir)
-            timings['asset_verification_seconds'] = time.perf_counter() - tick
-            run.data['model']['manifest_sha256'] = assets.get('manifest_sha256')
-            lineage = prediction_binding(
-                ROOT, installed=INSTALLED, run_id=run.run_id, input_sha256=input_hash
-            )
+                shutil.move(str(Path(prepared_temp) / 'prepared'), str(temporary / 'prepared'))
+                fragment_source = temporary / 'prepared' / 'fragments.fasta'
             features = external_features or temporary / 'features'
             tick = time.perf_counter()
             if external_features is None:
