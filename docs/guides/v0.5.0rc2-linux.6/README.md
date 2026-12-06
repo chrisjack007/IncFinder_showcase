@@ -11,6 +11,7 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 ## What is in this version
 
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.
+- This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; `--device cpu` selects CPU computation on a driver-equipped host.
 - An optional full-length weighted mode: `incfinder predict --length-mode weighted`. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.
 - New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` independently recomputes them from the sealed artifacts.
 

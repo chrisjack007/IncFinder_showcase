@@ -16,7 +16,8 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 ## Device selection
 
 - CUDA is the default. Without a usable GPU the command exits non-zero instead of silently switching to CPU.
-- An explicit `--device cpu` reruns the same input on CPU.
+- This installer locks the CUDA 12.9 runtime; a host without an NVIDIA driver cannot install it and needs a CPU build.
+- An explicit `--device cpu` reruns the same input on CPU on a driver-equipped host.
 - `--batch-size`, `--threads` and `--jobs` control memory and parallelism; on CPU prefer `--batch-size 1`.
 
 ## Length routing

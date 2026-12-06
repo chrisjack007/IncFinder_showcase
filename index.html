@@ -23,6 +23,7 @@
 <h2>本版内容</h2>
 <ul>
 <li>普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 <code>--device cpu</code> 可重跑。</li>
+<li>本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；<code>--device cpu</code> 用于有驱动的主机改用 CPU 计算。</li>
 <li>新增可选的长序列全长加权分型：<code>incfinder predict --length-mode weighted</code>。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。</li>
 <li>新增 <code>sequence_results.csv</code>、<code>fragment_scores.tsv</code> 和 <code>aggregation.json</code>；<code>incfinder weighted-recompute</code> 可从封存产物独立复算。</li>
 </ul>
@@ -113,6 +114,7 @@ incfinder predict &quot;incfinder-0.5.0rc2.post7/examples/sample.fasta&quot; \
 <h2>What is in this version</h2>
 <ul>
 <li>Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit <code>--device cpu</code> retries on CPU.</li>
+<li>This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; <code>--device cpu</code> selects CPU computation on a driver-equipped host.</li>
 <li>An optional full-length weighted mode: <code>incfinder predict --length-mode weighted</code>. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.</li>
 <li>New <code>sequence_results.csv</code>, <code>fragment_scores.tsv</code> and <code>aggregation.json</code> outputs; <code>incfinder weighted-recompute</code> independently recomputes them from the sealed artifacts.</li>
 </ul>
