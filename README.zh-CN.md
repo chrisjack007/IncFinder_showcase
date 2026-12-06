@@ -11,6 +11,7 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 ## 本版内容
 
 - 普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 `--device cpu` 可重跑。
+- 本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；`--device cpu` 用于有驱动的主机改用 CPU 计算。
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
 - 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物独立复算。
 
