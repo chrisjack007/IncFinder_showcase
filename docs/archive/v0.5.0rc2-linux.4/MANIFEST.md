@@ -20,6 +20,6 @@
 
 ## Docs and tutorials
 
-[README.md](../../guides/v0.5.0rc2-linux.4/README.md) · [README.md](../../guides/v0.5.0rc2-linux.4/README.zh-CN.md) · [cli.md](../../guides/v0.5.0rc2-linux.4/cli.md) · [operating.md](../../guides/v0.5.0rc2-linux.4/operating.en.md) · [operating.md](../../guides/v0.5.0rc2-linux.4/operating.zh-CN.md) · [research.md](../../guides/v0.5.0rc2-linux.4/research.md)
+[README (en)](../../guides/v0.5.0rc2-linux.4/README.md) · [README (zh-CN)](../../guides/v0.5.0rc2-linux.4/README.zh-CN.md) · [cli](../../guides/v0.5.0rc2-linux.4/cli.md) · [operating (en)](../../guides/v0.5.0rc2-linux.4/operating.en.md) · [operating (zh-CN)](../../guides/v0.5.0rc2-linux.4/operating.zh-CN.md) · [research](../../guides/v0.5.0rc2-linux.4/research.md)
 
 [Back to the version index](../../versions.md)

@@ -21,4 +21,10 @@
 | `incfinder-start-windows-amd64.exe` | 3,551,232 | `cb789dbb1329fef9071fe9c84a747d2956f43bf8640e154d819aefb72692256c` |
 | `incfinder-start.sh` | 1,183 | `2689e2a853936a18d173fe494f99bc3a331f57b35d18feb44add8108b8957fa6` |
 
+## 文档与教程
+
+[README (en)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/v0.5.0rc2-portable.1/README.md) · [README (zh-CN)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/v0.5.0rc2-portable.1/README.zh-CN.md)
+
+Original release README; no separate version guide was published.
+
 [返回版本索引](../../versions.zh-CN.md)

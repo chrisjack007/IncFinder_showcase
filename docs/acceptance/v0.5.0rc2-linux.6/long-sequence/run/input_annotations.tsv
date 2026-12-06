@@ -1,0 +1,4 @@
+row_index	sequence_sha256	length_bp	length_domain
+0	ae9552c8672758117d14e0b47fdcab8ea11978a4d766f0bfc6f902e0ff681435	10000	in_domain
+1	22152bedcaeb08d4bce0a3ccedf7b761304d2206b51515937d314d29f1346e5d	10000	in_domain
+2	af4eccb93f6adf131ecf4a10f66d6c85966be15fcfd43fca237650711e2dfc43	5000	in_domain

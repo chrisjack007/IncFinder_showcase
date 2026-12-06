@@ -51,7 +51,7 @@ class WorkflowGuideTests(unittest.TestCase):
                 self.assertIsNotNone(match)
                 base = ROOT / GUIDES if versioned else ROOT
                 self.assertEqual((base / match.group(1)).resolve(), usage.resolve())
-            self.assertIn(f"/blob/{TAG}/docs/guides/{TAG}/cli.md#cli-reference", guide(lang, web=True))
+            self.assertIn(f"docs/guides/{TAG}/cli.md#cli-reference", guide(lang, web=True))
             operating = (ROOT / GUIDES / f"operating.{lang}.md").read_text(encoding="utf-8")
             self.assertIn(length_table(lang), operating)
             shared_steps.append(tutorial_steps(operating, TAG))
@@ -63,7 +63,7 @@ class WorkflowGuideTests(unittest.TestCase):
         english = tutorial_steps(guide("en"), TAG)
         chinese = tutorial_steps(guide("zh-CN"), TAG)
         self.assertEqual(english, chinese)
-        self.assertIn("Official example verified: 2/2", english["conda-example"][1])
+        self.assertIn("2/2 OK", english["conda-example"][1])
         self.assertIn("--allow-encoder-drift", english["weighted-run"][2])
 
     def test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor(self):

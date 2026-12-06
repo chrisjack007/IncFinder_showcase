@@ -32,12 +32,36 @@
         "size": 14547,
         "digest": "sha256:67777aa8a45e5bbb8a792d6ed0712263f302a16142aae8f9a8af33de4bd915f4"
       }
-    ]
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.6/README.md",
+        "docs/guides/v0.5.0rc2-linux.6/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.6/cli.md",
+        "docs/guides/v0.5.0rc2-linux.6/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.6/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.6/research.md"
+      ]
+    }
   },
   "v0.5.0rc2-linux.5": {
     "commit": "99893931659c2eed26e62fa7c30c372fba7fde90",
     "tree": "f15fe3acd40602bf5d229c0276c9e7ba6efad273",
-    "note": "tag exists; never published (release name is locked by GitHub immutability)"
+    "note": "tag exists; never published (release name is locked by GitHub immutability)",
+    "guides": {
+      "status": "archive",
+      "ref": "archive/v0.5.0rc2-linux.5",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.5/README.md",
+        "docs/guides/v0.5.0rc2-linux.5/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.5/cli.md",
+        "docs/guides/v0.5.0rc2-linux.5/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.5/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.5/research.md"
+      ]
+    }
   },
   "v0.5.0rc2-linux.4": {
     "commit": "5b0a381a732829368467186d7bda1253e0e58e75",
@@ -82,7 +106,19 @@
         "size": 11742,
         "digest": "sha256:8b93efe04db3c49073fe68c1a680fe4036f5aa20eca42a6bcd6ec19e3c3c6d9c"
       }
-    ]
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.4/README.md",
+        "docs/guides/v0.5.0rc2-linux.4/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.4/cli.md",
+        "docs/guides/v0.5.0rc2-linux.4/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.4/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.4/research.md"
+      ]
+    }
   },
   "v0.5.0rc2-linux.3": {
     "commit": "2669f94d7927d2a6bbee7f5c600d6e83101d42a5",
@@ -127,7 +163,18 @@
         "size": 11671,
         "digest": "sha256:09b364fc4ede34547440388452ebca9576401a3227300555d240b91403cb9c3b"
       }
-    ]
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.3/README.md",
+        "docs/guides/v0.5.0rc2-linux.3/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.3/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.3/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.3/research.md"
+      ]
+    }
   },
   "v0.5.0rc2-linux.2": {
     "commit": "2a6ae755ec58066bcb10aa05e2799a6fb32fdd01",
@@ -172,7 +219,15 @@
         "size": 11197,
         "digest": "sha256:a5b70dd855a9f7a420d6824d23000289588a8daeff54441aa931ee84c71d1dde"
       }
-    ]
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.2/README.md",
+        "docs/guides/v0.5.0rc2-linux.2/README.zh-CN.md"
+      ]
+    }
   },
   "v0.5.0rc2-dist.1": {
     "commit": "71ff680bdce589598c1d2ba401efc0d4ec0197f2",
@@ -227,7 +282,23 @@
         "size": 3584512,
         "digest": "sha256:85fe0390323da3d9b5c685d1205cca48d2401b5e8814b30fcd5f67acbc98eb54"
       }
-    ]
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-dist.1/README.md",
+        "docs/guides/v0.5.0rc2-dist.1/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-dist.1/linux.en.md",
+        "docs/guides/v0.5.0rc2-dist.1/linux.zh-CN.md",
+        "docs/guides/v0.5.0rc2-dist.1/windows.en.md",
+        "docs/guides/v0.5.0rc2-dist.1/windows.zh-CN.md",
+        "docs/guides/v0.5.0rc2-dist.1/docker-linux.en.md",
+        "docs/guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md",
+        "docs/guides/v0.5.0rc2-dist.1/docker-windows.en.md",
+        "docs/guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md"
+      ]
+    }
   },
   "v0.5.0rc2-installer.2": {
     "commit": "982ad773633aa65a1fd6a9f7a643e0a385ca819c",
@@ -262,7 +333,16 @@
         "size": 1765,
         "digest": "sha256:34d7dd0bc5d8fb19f2fbc24f82210999d168ced75d34ac2a2f6134e7112223dc"
       }
-    ]
+    ],
+    "guides": {
+      "status": "archive",
+      "ref": "archive/v0.5.0rc2-installer.2",
+      "files": [
+        "README.md",
+        "README.zh-CN.md"
+      ],
+      "note": "Original release README; no separate version guide was published."
+    }
   },
   "v0.5.0rc2-installer.1": {
     "commit": "a367c6f360c9a9fd4839a2a8fc273f2bee7bc474",
@@ -297,7 +377,16 @@
         "size": 1494,
         "digest": "sha256:d96dd0766d74192bc3980366786738954af8ecb282d2093a8c9a15277bac45cc"
       }
-    ]
+    ],
+    "guides": {
+      "status": "archive",
+      "ref": "archive/v0.5.0rc2-installer.1",
+      "files": [
+        "README.md",
+        "README.zh-CN.md"
+      ],
+      "note": "Original release README; no separate version guide was published."
+    }
   },
   "v0.5.0rc2-portable.1": {
     "commit": "72afe4db08466db34050cae7d451fa3424c65fc9",
@@ -357,7 +446,16 @@
         "size": 1183,
         "digest": "sha256:2689e2a853936a18d173fe494f99bc3a331f57b35d18feb44add8108b8957fa6"
       }
-    ]
+    ],
+    "guides": {
+      "status": "archive",
+      "ref": "archive/v0.5.0rc2-portable.1",
+      "files": [
+        "README.md",
+        "README.zh-CN.md"
+      ],
+      "note": "Original release README; no separate version guide was published."
+    }
   },
   "v0.5.0rc2-provenance.1": {
     "commit": "68f63ff92413a19bddea24954929e9af28227425",
@@ -407,7 +505,16 @@
         "size": 26314,
         "digest": "sha256:8167df9d1ea2bd50c812b0fdbe2d09460d57e0eb6fecb41f15595067bc96e354"
       }
-    ]
+    ],
+    "guides": {
+      "status": "archive",
+      "ref": "archive/v0.5.0rc2-provenance.1",
+      "files": [
+        "README.md",
+        "README.zh-CN.md"
+      ],
+      "note": "Original release README; no separate version guide was published."
+    }
   },
   "rf-0.5.0rc2.1": {
     "commit": "71ff680bdce589598c1d2ba401efc0d4ec0197f2",
@@ -542,7 +649,16 @@
         "size": 316253721,
         "digest": "sha256:28f8acfa49118ce49fa0f5a6c1b050922fcc8fc7eda0b47e29f871f4b4b9692b"
       }
-    ]
+    ],
+    "guides": {
+      "status": "archive",
+      "ref": "archive/rf-0.5.0rc2.1",
+      "files": [
+        "README.md",
+        "README.zh-CN.md"
+      ],
+      "note": "Original release README; no separate version guide was published."
+    }
   },
   "v0.5.0rc2": {
     "commit": "046307df31d02dd5e66986f73f22bcad0b58eab7",
@@ -792,6 +908,15 @@
         "size": 316253721,
         "digest": "sha256:28f8acfa49118ce49fa0f5a6c1b050922fcc8fc7eda0b47e29f871f4b4b9692b"
       }
-    ]
+    ],
+    "guides": {
+      "status": "archive",
+      "ref": "archive/v0.5.0rc2",
+      "files": [
+        "README.md",
+        "README.zh-CN.md"
+      ],
+      "note": "Original release README; no separate version guide was published."
+    }
   }
 }

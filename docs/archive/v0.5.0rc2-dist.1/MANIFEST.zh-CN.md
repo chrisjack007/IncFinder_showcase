@@ -22,6 +22,6 @@
 
 ## 文档与教程
 
-[README.md](../../guides/v0.5.0rc2-dist.1/README.md) · [README.md](../../guides/v0.5.0rc2-dist.1/README.zh-CN.md)
+[README (en)](../../guides/v0.5.0rc2-dist.1/README.md) · [README (zh-CN)](../../guides/v0.5.0rc2-dist.1/README.zh-CN.md) · [linux (en)](../../guides/v0.5.0rc2-dist.1/linux.en.md) · [linux (zh-CN)](../../guides/v0.5.0rc2-dist.1/linux.zh-CN.md) · [windows (en)](../../guides/v0.5.0rc2-dist.1/windows.en.md) · [windows (zh-CN)](../../guides/v0.5.0rc2-dist.1/windows.zh-CN.md) · [docker-linux (en)](../../guides/v0.5.0rc2-dist.1/docker-linux.en.md) · [docker-linux (zh-CN)](../../guides/v0.5.0rc2-dist.1/docker-linux.zh-CN.md) · [docker-windows (en)](../../guides/v0.5.0rc2-dist.1/docker-windows.en.md) · [docker-windows (zh-CN)](../../guides/v0.5.0rc2-dist.1/docker-windows.zh-CN.md)
 
 [返回版本索引](../../versions.zh-CN.md)

@@ -19,4 +19,10 @@
 | `PROVENANCE-SHA256SUMS.sig` | 314 | `953677ae17cdd256025105a9beaef965af1c3df1fce163c4aa51738d7a94346d` |
 | `incfinder_provenance.py` | 26,314 | `8167df9d1ea2bd50c812b0fdbe2d09460d57e0eb6fecb41f15595067bc96e354` |
 
+## Docs and tutorials
+
+[README (en)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/v0.5.0rc2-provenance.1/README.md) · [README (zh-CN)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/v0.5.0rc2-provenance.1/README.zh-CN.md)
+
+Original release README; no separate version guide was published.
+
 [Back to the version index](../../versions.md)

@@ -72,6 +72,48 @@ class WeightedCliTests(unittest.TestCase):
         self.assertEqual([row['record_id'] for row in report['records']], ['short.fasta'])
         self.assertFalse(output.exists())
 
+    def test_classification_failure_recovers_one_fragment_at_a_time_when_weighted(self):
+        from types import SimpleNamespace
+        calls = []
+
+        def fake_worker(executable, module, arguments, log, device='cpu'):
+            calls.append(module)
+            if module == 'ntv3_tsrf.classify':
+                raise RuntimeError('synthetic classification failure')
+
+        args = SimpleNamespace(rf_python='python', threshold_mode='ct', jobs=1, progress=lambda message: None)
+        with patch.object(api, 'worker', side_effect=fake_worker):
+            api._classify_with_recovery(args, self.root / 'in.fasta', self.root / 'features',
+                                        self.root, self.root / 'model', [], False, True)
+        self.assertEqual(calls, ['ntv3_tsrf.classify', 'ntv3_tsrf.recover'])
+
+    def test_classification_failure_does_not_recover_in_direct_mode(self):
+        from types import SimpleNamespace
+
+        def fake_worker(executable, module, arguments, log, device='cpu'):
+            raise RuntimeError('synthetic classification failure')
+
+        args = SimpleNamespace(rf_python='python', threshold_mode='ct', jobs=1, progress=lambda message: None)
+        with patch.object(api, 'worker', side_effect=fake_worker):
+            with self.assertRaisesRegex(RuntimeError, 'synthetic classification failure'):
+                api._classify_with_recovery(args, self.root / 'in.fasta', self.root / 'features',
+                                            self.root, self.root / 'model', [], False, False)
+
+    def test_api_all_short_returns_the_same_report_without_a_model(self):
+        source = self._fasta('short-api.fasta', 199)
+        output = self.root / 'api-never'
+        report = api.predict(
+            input=source, output=output, length_mode='weighted',
+            model_dir=self.root / 'missing-models', allow_encoder_drift=True,
+        )
+        self.assertEqual(report['status'], 'SKIPPED_NO_PREDICTABLE_FRAGMENTS')
+        self.assertEqual(report['length_mode'], 'weighted')
+        self.assertEqual([row['record_id'] for row in report['records']], ['short-api.fasta'])
+        self.assertEqual(report['records'][0]['length_bp'], 199)
+        self.assertEqual(report['records'][0]['reason'], 'below_minimum_length')
+        self.assertIn('input_sha256', report)
+        self.assertFalse(output.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

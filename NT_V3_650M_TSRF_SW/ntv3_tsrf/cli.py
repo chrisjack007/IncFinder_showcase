@@ -6,7 +6,6 @@ from . import __version__
 from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
 from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
-from .length_mode import plan_input, skip_report
 from .run_record import RunRecord
 
 
@@ -181,11 +180,6 @@ def main(argv=None, *, legacy=False):
         print(f'incfinder {__version__}')
         return 0
     try:
-        if args.command == 'predict' and getattr(args, 'length_mode', 'direct') == 'weighted':
-            plan = plan_input(resolve_path(args.input, ROOT if legacy else None))
-            if not plan.fragments:
-                print(json.dumps(skip_report(plan), ensure_ascii=False, indent=2))
-                return 0
         if args.command == 'example':
             from .reference_example import run_example
 

@@ -6,7 +6,7 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 [模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/docs/MODEL_CARD.zh-CN.md) · [输出表说明](../../PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](../../guides/v0.5.0rc2-linux.6/cli.md#cli-reference) · [版本与归档](../../versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](../../errata/v0.5.0rc2-linux.6.zh-CN.md)
 
 ## 本版内容
 
@@ -26,14 +26,17 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 ```bash
 mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
   release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.6 &&
-  for file in allowed_signers SHA256SUMS SHA256SUMS.sig \
+  for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
       incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz; do
-    curl --fail --location --show-error --output "$file" "$release/$file"
+    curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
+      --output "$file" "$release/$file" || exit 1
   done &&
   sha256sum --check SHA256SUMS &&
   ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
     -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
 ```
+
+清单列出三个文件；`sha256sum --check` 必须三项均为 `OK`，验签必须退出 0。
 
 解压后从包内锁文件创建并激活一个可写的 Conda 环境。`install.sh --check` 先做只读兼容检查，`install.sh` 再安装引擎。
 
@@ -42,26 +45,38 @@ mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
 ```bash
 tar -xzf incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz &&
   cd "incfinder-0.5.0rc2.post7" &&
-  conda create --yes --name incfinder-0.5.0rc2.post7 \
+  prefix="$HOME/IncFinder/envs/incfinder-0.5.0rc2.post7" &&
+  conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
-  conda activate incfinder-0.5.0rc2.post7 &&
+  conda activate "$prefix" &&
   bash install.sh --check &&
   bash install.sh &&
+  command -v incfinder &&
   incfinder version
 ```
 
+每种语言各用独立的全新前缀。克隆旧环境只算替代检查，不算首次安装通过。`incfinder` 必须解析到本次前缀内。
+
 模型不随安装包分发。按安装提示在获准的 Hugging Face 账号下下载 27.36 GB 权重，或把 `INCFINDER_MODEL_DIR` 指向完整缓存。
 
-<!-- step:conda-example needs:conda-install expect:Official example verified: 2/2 -->
+<!-- step:conda-example needs:conda-install expect:2/2 OK -->
 
 ```bash
 export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
 run_dir=$(mktemp -d)
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
-  --device cpu
+  --device cpu | tee "$run_dir/example.json"
+run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
+verifier="$CONDA_PREFIX/share/incfinder-launcher/verify_example.py"
+reference="$CONDA_PREFIX/share/incfinder-launcher/example-reference.json"
+test -f "$verifier" && test -f "$reference" &&
+  python "$verifier" "$run_dir/official" "$reference" \
+    4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee linux \
+    --run-id "$run_id" &&
+  echo "2/2 OK"
 ```
 
-看到 `Official example verified: 2/2` 即表示官方样例通过签名参考核对。处理原始序列时使用 `--allow-encoder-drift`。本次 `run_summary.json` 中，`execution_status=PASS` 表示计算完成，`status=RESEARCH_PREVIEW` 表示结果用于研究预览，`scientific_equivalence=NOT_ESTABLISHED` 表示新序列编码的科学等价性尚未确立。[当前输出字段与三种判定示例](../../PACKAGE-TABLES.zh-CN.md#outputs)。
+`incfinder example` 打印 Run 摘要，结果写在刚传入的 `--output` 目录；不要在摘要里找输出路径。`verify_example.py` 用冻结的 Linux `ct` 参考逐条核对 `run_summary.json`、`probabilities.npz`（含 Stage 2 缺失掩码）、`inc_results.csv` 和工作簿；有差异时指出记录和字段并非零退出，只有退出 0 且输出 `2/2 OK` 才算通过。处理原始序列时使用 `--allow-encoder-drift`。`run_summary.json` 中，`execution_status=PASS` 表示计算完成，`status=RESEARCH_PREVIEW` 表示结果用于研究预览，`scientific_equivalence=NOT_ESTABLISHED` 表示新序列编码的科学等价性尚未确立。[当前输出字段与三种判定示例](../../PACKAGE-TABLES.zh-CN.md#outputs)。
 
 <a id="weighted"></a>
 
@@ -73,7 +88,7 @@ incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official
 
 ```bash
 run_dir=$(mktemp -d)
-incfinder predict "incfinder-0.5.0rc2.post7/examples/sample.fasta" \
+incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
@@ -90,7 +105,7 @@ incfinder weighted-recompute "$run_dir/weighted" \
   --output "$run_dir/weighted-recompute"
 ```
 
-长度规则：短于 200 bp 跳过；200–10,000 bp 整条；更长记录从起点连续拆分，末尾不足 200 bp 并入前一段；同向完全相同的片段只预测一次并回填所有记录。全 N 片段不参与打分，整条都不可预测时记为 `incomplete`。
+长度规则：短于 200 bp 跳过并保留原因；200–10,000 bp（含端点）整条预测；更长记录从起点连续拆分。末尾剩 1–199 bp 时与前段合并后平分，奇数时前段多 1 bp（`10,001 → 5,001 + 5,000`）。去重对象是同向、规范化后完全相同的**整条原序列**；不同坐标上的相同片段各自保留权重。任一必需片段不可评分，原记录及其重复记录均为 `incomplete/NA`；片段正常评分但未过门控不属于不可评分。
 
 <a id="native-archive"></a>
 

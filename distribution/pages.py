@@ -64,9 +64,7 @@ def guide(lang, *, web=False, versioned=False):
     source = release_text(source)
     # GitHub resolves relative Markdown links against the file's own directory.
     # Pages also needs a rendered, language-specific link to the versioned dictionary.
-    docs = f"https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}/docs" if web else (
-        "../.." if versioned else "docs"
-    )
+    docs = "docs" if web else ("../.." if versioned else "docs")
     source = source.replace("{{docs}}", docs)
     source = source.replace("{{cli_reference}}", f"{docs}/guides/{TAG}/cli.md#cli-reference")
     marker = "<!-- legacy-bookmarks -->"
@@ -116,6 +114,7 @@ def render(check=False):
     for lang in LANGUAGES:
         render_region(ROOT / f"docs/PACKAGE-TABLES.{lang}.md", "sidecars", sidecar_table(lang), check)
         operating = release_text((SOURCE_DIR / f"operating.{lang}.md.in").read_text(encoding="utf-8"))
+        operating = operating.replace("{{docs}}", "../..")
         operating = operating.replace("{{length_table}}", length_table(lang))
         operating = operating.replace("{{platform_table}}", platform_matrix.guide_table(platforms, lang))
         operating = operating.replace("{{resource_table}}", resource_table(resources, lang))
@@ -126,6 +125,7 @@ def render(check=False):
         write_checked(ROOT / GUIDES / f"operating.{lang}.md", operating.encode(), check)
 
     research = release_text((SOURCE_DIR / "research.md.in").read_text(encoding="utf-8"))
+    research = research.replace("{{docs}}", "../..")
     tutorial_steps(research, TAG)
     write_checked(ROOT / GUIDES / "research.md", research.encode(), check)
     template = release_text((SOURCE_DIR / "index.html.in").read_text(encoding="utf-8"))
@@ -163,7 +163,8 @@ def pages_files():
              "NT_V3_650M_TSRF_SW/examples/sample.fasta", "NT_V3_650M_TSRF_SW/examples/sample.fastq"]
     for lang in LANGUAGES:
         fixed += [f"docs/MODEL_CARD.{lang}.md", f"docs/PACKAGE-TABLES.{lang}.md"]
-    for directory in (GUIDES, Path("docs/history"), Path("docs/archive")):
+    for directory in (GUIDES, Path("docs/history"), Path("docs/archive"), Path("docs/errata"),
+                      Path("docs/acceptance")):
         fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / directory).rglob("*")) if path.is_file())
     return fixed
 
