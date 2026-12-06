@@ -56,7 +56,7 @@ class WorkflowGuideTests(unittest.TestCase):
             self.assertIn(length_table(lang), operating)
             shared_steps.append(tutorial_steps(operating, TAG))
             with self.assertRaises(ValueError):
-                tutorial_steps(operating.replace("--dry-run", "--option-does-not-exist"), TAG)
+                tutorial_steps(operating.replace("--length-mode weighted", "--option-does-not-exist weighted"), TAG)
         self.assertEqual(*shared_steps)
 
     def test_bilingual_steps_and_expected_results_match(self):

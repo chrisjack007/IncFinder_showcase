@@ -14,6 +14,10 @@ from launcher_fixture import integration_environment
 from sign_release import verify_files
 from build_native import ENGINE, ROOT, TAG, VERSION, inspect_runtime, public_record
 
+RELEASE = json.loads((ROOT / "distribution/native_release.json").read_bytes())
+LAUNCHER_TAG = RELEASE.get("launcher_tag", TAG)
+LAUNCHER_VERSION = RELEASE.get("launcher_engine_version", VERSION)
+
 
 class NativeReleaseTests(unittest.TestCase):
     def test_signed_manifest_members_and_changed_attachment(self):
@@ -100,7 +104,7 @@ class NativeReleaseTests(unittest.TestCase):
     def test_cold_launcher_reads_model_catalog_through_physical_runtime(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
-            state = home / "incfinder" / TAG
+            state = home / "incfinder" / LAUNCHER_TAG
             runtime = state / ".runtime-fixture"
             venv.EnvBuilder(with_pip=False).create(runtime)
             python = runtime / "bin/python"
@@ -113,7 +117,7 @@ class NativeReleaseTests(unittest.TestCase):
             shutil.copyfile(ENGINE / "config/model_delivery.json", config / "model_delivery.json")
             # A deliberately absent assets.json stops the real installer immediately after catalog validation.
             (site / "huggingface_hub.py").write_text("def get_token(): return 'test'\n")
-            (runtime / ".incfinder-installed").write_text(VERSION)
+            (runtime / ".incfinder-installed").write_text(LAUNCHER_VERSION)
             current = state / "current"
             current.symlink_to(runtime, target_is_directory=True)
             env = integration_environment(home, offline=False)
@@ -132,7 +136,7 @@ class NativeReleaseTests(unittest.TestCase):
         launch = ["bash", str(ROOT / "launcher/incfinder-start")]
         with tempfile.TemporaryDirectory() as temp:
             env = integration_environment(Path(temp), offline=True)
-            self.assertIn(TAG, subprocess.check_output(launch + ["version"], env=env, text=True))
+            self.assertIn(LAUNCHER_TAG, subprocess.check_output(launch + ["version"], env=env, text=True))
             self.assertIn("run FILE", subprocess.check_output(launch + ["--help"], env=env, text=True))
             run = subprocess.run(launch + ["run", "missing.fastq"], env=env, capture_output=True, text=True)
             self.assertNotEqual(run.returncode, 0)
@@ -140,7 +144,7 @@ class NativeReleaseTests(unittest.TestCase):
             install = subprocess.run(launch + ["install"], env=env, capture_output=True, text=True)
             self.assertNotEqual(install.returncode, 0)
             self.assertIn("Offline installation needs", install.stderr)
-            self.assertFalse((Path(temp) / "incfinder" / TAG / "current").exists())
+            self.assertFalse((Path(temp) / "incfinder" / LAUNCHER_TAG / "current").exists())
             trust = ROOT / "launcher/trust"
             mirror = Path(temp) / "assets"
             mirror.mkdir()
@@ -151,7 +155,7 @@ class NativeReleaseTests(unittest.TestCase):
             stale = subprocess.run(launch + ["install"], env=env, capture_output=True, text=True)
             self.assertNotEqual(stale.returncode, 0)
             self.assertIn("Signed checksum absent", stale.stderr)
-            self.assertFalse((Path(temp) / "incfinder" / TAG / "current").exists())
+            self.assertFalse((Path(temp) / "incfinder" / LAUNCHER_TAG / "current").exists())
 
 
 

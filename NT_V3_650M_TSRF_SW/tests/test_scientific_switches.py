@@ -23,7 +23,7 @@ class ScientificSwitchTests(unittest.TestCase):
             for value in ('false', 'true', 0, 1, None, []):
                 with self.subTest(name=name, value=value):
                     with self.assertRaises(IncFinderError) as caught:
-                        predict(input=valid_input, output=self.output, **{name: value})
+                        predict(input=valid_input, output=self.output, device='cpu', **{name: value})
                     error = caught.exception
                     record = load_run_record(error.run_id)
                     self.assertEqual(record['error']['stage'], 'arguments')
@@ -39,7 +39,7 @@ class ScientificSwitchTests(unittest.TestCase):
                         {'allow_encoder_drift': True, 'allow_out_of_domain': False}):
             with self.subTest(options=options):
                 with self.assertRaises(IncFinderError) as caught:
-                    predict(input=self.root / 'missing.fa', output=self.output, **options)
+                    predict(input=self.root / 'missing.fa', output=self.output, device='cpu', **options)
                 record = load_run_record(caught.exception.run_id)
                 self.assertEqual(record['error']['stage'], 'input')
                 for name in ('allow_encoder_drift', 'allow_out_of_domain'):

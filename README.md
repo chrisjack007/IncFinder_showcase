@@ -6,6 +6,8 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 
 [Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.6/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive)
+
 ## What is in this version
 
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.
@@ -88,6 +90,8 @@ incfinder weighted-recompute "$run_dir/weighted" \
 ```
 
 Length rules: shorter than 200 bp is skipped; 200–10,000 bp is predicted whole; longer records are split contiguously from the start and a tail below 200 bp joins the previous fragment; identical same-strand fragments are predicted once and backfilled to every record. All-N fragments do not score, and a record with no scorable fragment is `incomplete`.
+
+<a id="native-archive"></a>
 
 ## Earlier versions and the native launcher
 

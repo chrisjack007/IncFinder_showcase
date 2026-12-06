@@ -328,7 +328,7 @@ class RunEventTests(unittest.TestCase):
     def test_known_sensitive_values_do_not_enter_the_database(self):
         credential = 'ghp_if007_testing_0123456789'
         with self.assertRaises(IncFinderError) as caught:
-            predict(input=self.root / f'password={credential}.fa', output=self.root / 'new')
+            predict(input=self.root / f'password={credential}.fa', output=self.root / 'new', device='cpu')
         run_id = caught.exception.run_id
         events = load_run_events(run_id)
         self.assertEqual(events[-1]['event_type'], 'preflight_failed')

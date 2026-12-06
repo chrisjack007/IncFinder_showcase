@@ -719,8 +719,8 @@
     },
     {
       "path": "tests/test_interfaces.py",
-      "size_bytes": 6995,
-      "sha256": "41303721f30f37ff4493e49b48f065af3f77845d9d47a1c6d06661c56c50f110"
+      "size_bytes": 7009,
+      "sha256": "309f4fbf710500e6e2c4f228a6b3601e640913974580a32aa233301c9a491a56"
     },
     {
       "path": "tests/test_length_mode.py",
@@ -799,8 +799,8 @@
     },
     {
       "path": "tests/test_run_events.py",
-      "size_bytes": 21664,
-      "sha256": "a21db040f953c56acfbf6398d8011f83eeee7f2272bff97500f2c8c5a6e0955b"
+      "size_bytes": 21678,
+      "sha256": "099f40bb052d19436acfc435aa501fde72e9121e66a7824599f6ad958b5e9b79"
     },
     {
       "path": "tests/test_run_records.py",
@@ -814,8 +814,8 @@
     },
     {
       "path": "tests/test_scientific_switches.py",
-      "size_bytes": 2661,
-      "sha256": "e6cb7f8eff4cac1ff139b7dae3533885398800be2a3dd68f68608f66e74fbf32"
+      "size_bytes": 2689,
+      "sha256": "87632ccf6cad86e952327df7e0a55d1e181cbd83d76c2f2e741301c7e089d1af"
     },
     {
       "path": "tests/test_share_retention.py",

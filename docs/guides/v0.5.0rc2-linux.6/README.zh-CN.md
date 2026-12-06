@@ -6,6 +6,8 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 [模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/docs/MODEL_CARD.zh-CN.md) · [输出表说明](../../PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](../../guides/v0.5.0rc2-linux.6/cli.md#cli-reference) · [版本与归档](../../versions.zh-CN.md)
 
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive)
+
 ## 本版内容
 
 - 普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 `--device cpu` 可重跑。
@@ -88,6 +90,8 @@ incfinder weighted-recompute "$run_dir/weighted" \
 ```
 
 长度规则：短于 200 bp 跳过；200–10,000 bp 整条；更长记录从起点连续拆分，末尾不足 200 bp 并入前一段；同向完全相同的片段只预测一次并回填所有记录。全 N 片段不参与打分，整条都不可预测时记为 `incomplete`。
+
+<a id="native-archive"></a>
 
 ## 历史版本与原生启动器
 
