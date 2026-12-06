@@ -571,6 +571,7 @@ def _run(args, run):
         try:
             (temporary / 'logs').mkdir()
             if weighted:
+                assert prepared_temp is not None
                 shutil.move(str(Path(prepared_temp) / 'prepared'), str(temporary / 'prepared'))
                 fragment_source = temporary / 'prepared' / 'fragments.fasta'
             features = external_features or temporary / 'features'
