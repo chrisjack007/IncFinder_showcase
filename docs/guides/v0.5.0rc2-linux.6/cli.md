@@ -4,7 +4,7 @@
 
 Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
 
-[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.5/docs/guides/v0.5.0rc2-linux.5/research.md)
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/docs/guides/v0.5.0rc2-linux.6/research.md)
 
 ### `incfinder`
 

@@ -12,7 +12,7 @@
 
 ## 使用 Conda
 
-从本版本 [Release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.5) 按首页步骤验签并核对 Linux Conda 附件的 SHA-256，再解压，进入含 `install.sh` 及 `environments/linux-64.lock` 的目录。已有依赖兼容的环境时，先激活它并执行以下操作。第一条命令检查目标环境、列出依赖问题并试算离线安装，第二条才安装。
+从本版本 [Release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6) 按首页步骤验签并核对 Linux Conda 附件的 SHA-256，再解压，进入含 `install.sh` 及 `environments/linux-64.lock` 的目录。已有依赖兼容的环境时，先激活它并执行以下操作。第一条命令检查目标环境、列出依赖问题并试算离线安装，第二条才安装。
 
 <!-- step:install-existing needs:preflight expect:incfinder 0.5.0rc2.post7 -->
 

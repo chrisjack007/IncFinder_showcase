@@ -12,7 +12,7 @@ Expect `Installation preflight passed.` and continue with the installation steps
 
 ## Conda
 
-Verify the signed checksums and SHA-256 of the Linux Conda asset from this [Release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.5) using the home-page instructions. Extract it and enter the directory containing `install.sh` and `environments/linux-64.lock`. Activate an existing compatible environment if available. The first command checks the active prefix and dependency versions and previews the offline transaction.
+Verify the signed checksums and SHA-256 of the Linux Conda asset from this [Release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6) using the home-page instructions. Extract it and enter the directory containing `install.sh` and `environments/linux-64.lock`. Activate an existing compatible environment if available. The first command checks the active prefix and dependency versions and previews the offline transaction.
 
 <!-- step:install-existing needs:preflight expect:incfinder 0.5.0rc2.post7 -->
 
