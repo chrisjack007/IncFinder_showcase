@@ -16,7 +16,8 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 ## 设备选择
 
 - 默认使用 CUDA。没有可用 GPU 时命令以非零码退出，不会静默改用 CPU。
-- 显式 `--device cpu` 在 CPU 上重跑同一输入。
+- 本安装包锁定 CUDA 12.9 运行时；没有 NVIDIA 驱动的主机无法安装，需要 CPU 构建。
+- 显式 `--device cpu` 在有驱动的主机上改用 CPU 重跑同一输入。
 - `--batch-size`、`--threads`、`--jobs` 控制显存/内存与并行度；CPU 上建议 `--batch-size 1`。
 
 ## 长度分流

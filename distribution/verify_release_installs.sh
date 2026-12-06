@@ -43,6 +43,7 @@ record_install() {
         "$version" <<'PY'
 from importlib.metadata import version as package_version
 import json
+import os
 from pathlib import Path
 import platform
 import sys
@@ -53,6 +54,8 @@ assert actual.startswith(expected_python + "."), (actual, expected_python)
 dependencies = {name: package_version(name) for name in ("numpy", "scipy", "scikit-learn", "torch", "transformers")}
 with Path(file).open("x", encoding="utf-8") as report:
     json.dump({"tag": tag, "engine": version, "route": route, "python": actual, "dependencies": dependencies,
+               "gpu_present": os.environ.get("GPU_PRESENT") == "true",
+               "cuda_override": os.environ.get("CUDA_OVERRIDE") == "true",
                "software_install": "PASS", "model_inference": "NOT_RUN"}, report, indent=2)
 PY
 }
@@ -140,6 +143,19 @@ case "$route" in
         ;;
     conda-3.12 | conda-3.11)
         minor=${route#conda-}
+        # The shipped lock targets a CUDA 12.9 runtime. A GPU-less runner has no
+        # __cuda virtual package, so declare the lock's CUDA version for this
+        # installation-only check; real inference still requires a GPU.
+        cuda_override=false
+        if grep -qi 'cuda' "$bundle/environments/linux-64.lock"; then
+            export CONDA_OVERRIDE_CUDA=12.9
+            cuda_override=true
+        fi
+        gpu_present=false
+        if command -v nvidia-smi >/dev/null 2>&1; then
+            gpu_present=true
+        fi
+        export GPU_PRESENT="$gpu_present" CUDA_OVERRIDE="$cuda_override"
         prefix="$work/$route"
         if [[ $minor == 3.12 ]]; then
             "$CONDA/bin/conda" create \
