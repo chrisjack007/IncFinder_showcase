@@ -1,0 +1,5 @@
+conflict 2 ERROR: Fragment Run declares conflicting fragment input SHA-256 values
+matrix 2 ERROR: Sealed artifact SHA-256 mismatch: probabilities.npz
+labels 2 ERROR: Fragment Run label order differs from the frozen contract
+threshold 2 ERROR: Fragment Run Stage 2 thresholds differ from the frozen contract
+no-manifest 2 ERROR: Fragment Run has no artifact_manifest.json; cannot seal the probability matrix

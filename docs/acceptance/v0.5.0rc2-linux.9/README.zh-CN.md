@@ -33,7 +33,8 @@ Conda 修复包。Tag commit/tree：
 
 工具在创建输出前核对 `probabilities.npz`/`prediction.json`/
 `features/features.json` 的封存摘要、全部输入摘要、行序和 21 类/阈值合同。
-日志在 `b4/`。
+上表负例均用 `.9` 安装包内工具复跑；源码测试另覆盖删除 Run 摘要、交换 features 行序
+和无封存矩阵。日志在 `b4/`。
 
 ## C1
 
@@ -49,7 +50,7 @@ Conda 修复包。Tag commit/tree：
 ## A1 — 官方样例自检
 
 真实 `.9` 官方样例 `2/2 OK`、退出 0；删任一表最后一行退出 1，`python3 -O` 同样退出 1；
-代码从冻结合同读取 21 类名称并使用显式 `SystemExit`，无 `assert`。日志在 `a1/`。
+交换两个类别表头退出 1（`class order differs from the frozen contract`）。代码从冻结合同读取 21 类名称并使用显式 `SystemExit`，无 `assert`。日志在 `a1/`。
 
 ## A2 — 状态
 
