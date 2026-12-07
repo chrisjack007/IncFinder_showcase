@@ -45,7 +45,10 @@ creating output.
 ## C1 — normal gate rejection
 
 All-21-NA normal rejection is accepted; one finite + 20 NA and `Inf` are both
-rejected with exit 2. Logs `c1/`.
+rejected with exit 2. **Correction:** the two files originally under `c1/` were
+`probabilities.npz` digest mismatches, not gate evidence; they are archived as
+`v0.5.0rc2-linux.10/b4/digest-*.log`. The gate-reaching logs are
+`v0.5.0rc2-linux.10/c1/na.log`, `gate-partial.log` and `gate-inf.log`.
 
 ## B2 — mixed below-minimum record
 

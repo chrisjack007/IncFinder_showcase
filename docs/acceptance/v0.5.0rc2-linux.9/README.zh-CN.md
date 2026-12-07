@@ -38,7 +38,10 @@ Conda 修复包。Tag commit/tree：
 
 ## C1
 
-全 21 类 NA 的正常拒绝接受；一个有限值+20 NA 或 `Inf` 均退出 2。日志在 `c1/`。
+全 21 类 NA 的正常拒绝接受；一个有限值+20 NA 或 `Inf` 均退出 2。**更正：**
+原 `c1/` 两个日志实际是 `probabilities.npz` 摘要不符，不是门控证据；已归档为
+`v0.5.0rc2-linux.10/b4/digest-*.log`。真正到达门控的日志是
+`v0.5.0rc2-linux.10/c1/na.log`、`gate-partial.log`、`gate-inf.log`。
 
 ## B2 — 混合短记录
 
