@@ -1,6 +1,6 @@
 # IncFinder
 
-[简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/{{tag}})
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/{{tag}})
 
 IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`{{tag}}`, engine `{{engine_version}}`, frozen models `{{model_version}}`) for an existing Conda environment on Linux x86-64.
 
@@ -24,16 +24,23 @@ Prepare Bash, curl, OpenSSH (with `ssh-keygen -Y`), tar and sha256sum. Create a 
 <!-- step:conda-download needs:setup expect:signed Conda attachment SHA-256 -->
 
 ```bash
-mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
-  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/{{tag}} &&
-  for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-      incfinder-{{engine_version}}-conda-linux-64.tar.gz; do
-    curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
-      --output "$file" "$release/$file" || exit 1
-  done &&
-  sha256sum --check SHA256SUMS &&
-  ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
-    -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
+set -e
+set -o pipefail
+tutorial_lang=en
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/incfinder-${tutorial_lang}.XXXXXXXX")
+prefix="$work_dir/env"
+run_dir="$work_dir/results"
+mkdir "$work_dir/downloads" "$run_dir"
+cd "$work_dir/downloads"
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/{{tag}}
+for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
+    incfinder-{{engine_version}}-conda-linux-64.tar.gz; do
+  curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
+    --output "$file" "$release/$file"
+done
+sha256sum --check SHA256SUMS
+ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
+  -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
 ```
 
 The manifest lists three files. `sha256sum --check` must report all three as `OK`; the signature check must exit 0.
@@ -45,7 +52,6 @@ Extract the archive and create and activate a writable Conda environment from th
 ```bash
 tar -xzf incfinder-{{engine_version}}-conda-linux-64.tar.gz &&
   cd "incfinder-{{engine_version}}" &&
-  prefix="$HOME/IncFinder/envs/incfinder-{{engine_version}}" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -63,7 +69,6 @@ Models are not distributed in the installer. Follow the installation prompt to d
 
 ```bash
 export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
-run_dir=$(mktemp -d)
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
   --device cpu | tee "$run_dir/example.json"
 run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
@@ -85,10 +90,20 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
             target = np.asarray(target, dtype=actual.dtype)
             assert np.array_equal(actual, target), f"{name} differs"
 with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
-    rows = list(csv.DictReader(stream)); names = list(rows[0].keys())[5:-3]
+    reader = csv.DictReader(stream); names = list(reader.fieldnames)[5:-3]; rows = list(reader)
+with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+    results = list(csv.DictReader(stream))
+assert len(identifiers) == 2, "frozen reference must contain exactly two records"
+assert len(rows) == len(results) == 2, "both result tables must contain exactly two records"
+assert [row["Header"] for row in rows] == identifiers, "inc_label_predictions.csv row IDs differ"
+assert [row["Header"] for row in results] == identifiers, "inc_results.csv row IDs differ"
 for index, row in enumerate(rows):
     assert row["Header"] == identifiers[index], f"row {index} ID differs"
     assert [int(row[name]) for name in names] == [int(value) for value in expected["labels"][index]], f"row {index} labels differ"
+for index, row in enumerate(results):
+    calls = ";".join(name for name, flag in zip(names, expected["labels"][index]) if int(flag))
+    assert row["gate_pass"] == str(int(expected["gate"][index])), f"row {index} gate differs"
+    assert row["predicted_labels"] == calls, f"row {index} calls differ"
 print("2/2 OK")
 PY
 ```
@@ -104,7 +119,6 @@ Add `--length-mode weighted` to the same entry point to route records by origina
 <!-- step:weighted-run needs:conda-install expect:length_mode weighted -->
 
 ```bash
-run_dir=$(mktemp -d)
 incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \

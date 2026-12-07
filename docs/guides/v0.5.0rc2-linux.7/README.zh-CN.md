@@ -1,6 +1,6 @@
 # IncFinder
 
-[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.7/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.7)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.7)
 
 IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.7`，引擎 `0.5.0rc2.post8`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
@@ -24,16 +24,23 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 <!-- step:conda-download needs:setup expect:signed Conda attachment SHA-256 -->
 
 ```bash
-mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
-  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.7 &&
-  for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-      incfinder-0.5.0rc2.post8-conda-linux-64.tar.gz; do
-    curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
-      --output "$file" "$release/$file" || exit 1
-  done &&
-  sha256sum --check SHA256SUMS &&
-  ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
-    -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
+set -e
+set -o pipefail
+tutorial_lang=zh-CN
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/incfinder-${tutorial_lang}.XXXXXXXX")
+prefix="$work_dir/env"
+run_dir="$work_dir/results"
+mkdir "$work_dir/downloads" "$run_dir"
+cd "$work_dir/downloads"
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.7
+for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
+    incfinder-0.5.0rc2.post8-conda-linux-64.tar.gz; do
+  curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
+    --output "$file" "$release/$file"
+done
+sha256sum --check SHA256SUMS
+ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
+  -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
 ```
 
 清单列出三个文件；`sha256sum --check` 必须三项均为 `OK`，验签必须退出 0。
@@ -45,7 +52,6 @@ mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
 ```bash
 tar -xzf incfinder-0.5.0rc2.post8-conda-linux-64.tar.gz &&
   cd "incfinder-0.5.0rc2.post8" &&
-  prefix="$HOME/IncFinder/envs/incfinder-0.5.0rc2.post8" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -63,7 +69,6 @@ tar -xzf incfinder-0.5.0rc2.post8-conda-linux-64.tar.gz &&
 
 ```bash
 export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
-run_dir=$(mktemp -d)
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
   --device cpu | tee "$run_dir/example.json"
 run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
@@ -85,10 +90,20 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
             target = np.asarray(target, dtype=actual.dtype)
             assert np.array_equal(actual, target), f"{name} differs"
 with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
-    rows = list(csv.DictReader(stream)); names = list(rows[0].keys())[5:-3]
+    reader = csv.DictReader(stream); names = list(reader.fieldnames)[5:-3]; rows = list(reader)
+with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+    results = list(csv.DictReader(stream))
+assert len(identifiers) == 2, "frozen reference must contain exactly two records"
+assert len(rows) == len(results) == 2, "both result tables must contain exactly two records"
+assert [row["Header"] for row in rows] == identifiers, "inc_label_predictions.csv row IDs differ"
+assert [row["Header"] for row in results] == identifiers, "inc_results.csv row IDs differ"
 for index, row in enumerate(rows):
     assert row["Header"] == identifiers[index], f"row {index} ID differs"
     assert [int(row[name]) for name in names] == [int(value) for value in expected["labels"][index]], f"row {index} labels differ"
+for index, row in enumerate(results):
+    calls = ";".join(name for name, flag in zip(names, expected["labels"][index]) if int(flag))
+    assert row["gate_pass"] == str(int(expected["gate"][index])), f"row {index} gate differs"
+    assert row["predicted_labels"] == calls, f"row {index} calls differ"
 print("2/2 OK")
 PY
 ```
@@ -104,7 +119,6 @@ PY
 <!-- step:weighted-run needs:conda-install expect:length_mode weighted -->
 
 ```bash
-run_dir=$(mktemp -d)
 incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \

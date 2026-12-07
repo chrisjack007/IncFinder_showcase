@@ -1,6 +1,6 @@
 # IncFinder
 
-[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6)
 
 IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.6`，引擎 `0.5.0rc2.post7`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 

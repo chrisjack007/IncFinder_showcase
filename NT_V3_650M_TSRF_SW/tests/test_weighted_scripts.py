@@ -78,13 +78,22 @@ class WeightedScriptTests(unittest.TestCase):
         (self.run / "prediction.json").write_text(
             json.dumps(prediction, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+        fragments = agg.read_tsv(self.prepared / "fragments.tsv")
+        predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
+        (self.run / "features").mkdir()
+        (self.run / "features/features.json").write_text(
+            json.dumps({"records": [{"record_id": fragment["fragment_id"],
+                                     "length_bp": int(fragment["length_bp"])}
+                                    for fragment in predicted]}) + "\n",
+            encoding="utf-8",
+        )
 
     def tearDown(self):
         self._temporary.cleanup()
 
     def test_hand_example_matches_documented_arithmetic(self):
         prepared, records, fragments = agg.load_prepared(self.prepared)
-        prediction, stage1, stage2 = agg.load_fragment_run(self.run)
+        prediction, stage1, stage2, _run_input, _rows = agg.load_fragment_run(self.run)
         results = agg.compute(records, fragments, stage1, stage2, self.labels,
                               prediction["stage2_thresholds"], prediction)
         result = results["qc_long"]
@@ -139,11 +148,46 @@ class WeightedScriptTests(unittest.TestCase):
 
     def test_cli_rejects_missing_input_digest(self):
         prediction = json.loads((self.run / "prediction.json").read_bytes())
+        prediction.pop("input", None)
+        (self.run / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                            "--output", str(self.root / "bad")])
+        self.assertEqual(code, 2)
+
+    def test_cli_rejects_missing_matrix_shape(self):
+        prediction = json.loads((self.run / "prediction.json").read_bytes())
         prediction["record_count"] = 2
         (self.run / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
                             "--output", str(self.root / "bad")])
+        self.assertEqual(code, 2)
+
+    def test_cli_rejects_swapped_run_row_order(self):
+        swapped = self.root / "swapped"
+        shutil.copytree(self.run, swapped)
+        path = swapped / "features/features.json"
+        features = json.loads(path.read_bytes())
+        features["records"] = list(reversed(features["records"]))
+        path.write_text(json.dumps(features), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(swapped),
+                            "--output", str(self.root / "swapped-out")])
+        self.assertEqual(code, 2)
+
+    def test_cli_rejects_partial_gate_rejection(self):
+        partial = self.root / "partial"
+        shutil.copytree(self.run, partial)
+        with np.load(partial / "probabilities.npz") as arrays:
+            stage1 = np.array(arrays["stage1"], copy=True)
+            stage2 = np.array(arrays["stage2"], copy=True)
+        stage2[1, :] = np.nan
+        stage2[1, 0] = 0.1
+        np.savez(partial / "probabilities.npz", stage1=stage1, stage2=stage2)
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(partial),
+                            "--output", str(self.root / "partial-out")])
         self.assertEqual(code, 2)
 
     def test_cli_rejects_cross_paired_prepared_and_run(self):

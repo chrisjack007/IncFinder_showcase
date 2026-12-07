@@ -80,6 +80,59 @@ def load_prepared(directory):
     return prepare, records, fragments
 
 
+def _run_input_sha256(directory, prediction):
+    candidates = [
+        (prediction.get("input") or {}).get("sha256") if isinstance(prediction.get("input"), dict) else None,
+        prediction.get("input_sha256"),
+    ]
+    aggregation_path = directory / AGGREGATION
+    if aggregation_path.is_file():
+        aggregation = read_json(aggregation_path)
+        fragment_run = aggregation.get("fragment_run") or {}
+        candidates.extend([
+            fragment_run.get("input_sha256"),
+            (aggregation.get("prepared") or {}).get("fragments_fasta_sha256"),
+        ])
+    for value in candidates:
+        if value:
+            return str(value)
+    raise ValueError("Fragment Run has no trusted fragment input SHA-256; cannot bind the prepared fragments")
+
+
+def _run_rows(directory, prediction):
+    features_path = directory / "features/features.json"
+    rows = []
+    if features_path.is_file():
+        records = read_json(features_path).get("records")
+        if not isinstance(records, list):
+            raise ValueError("features.json does not declare an ordered records list")
+        for index, record in enumerate(records):
+            if not isinstance(record, dict):
+                raise ValueError("features.json record is not an object")
+            identifier = record.get("record_id") or record.get("fragment_id") or record.get("header")
+            if not identifier:
+                raise ValueError(f"features.json row {index} has no record identifier")
+            rows.append({"fragment_id": str(identifier),
+                         "length_bp": record.get("length_bp", record.get("length"))})
+    else:
+        for name in ("inc_results.csv", "inc_label_predictions.csv"):
+            path = directory / name
+            if path.is_file():
+                rows = [{"fragment_id": row["Header"], "length_bp": row.get("length_bp")}
+                        for row in read_tsv_csv(path)]
+                break
+    if not rows:
+        raise ValueError("Fragment Run has no ordered row identity (features.json or a result table)")
+    if len({row["fragment_id"] for row in rows}) != len(rows):
+        raise ValueError("Fragment Run row identifiers are not unique")
+    return rows
+
+
+def read_tsv_csv(path):
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
 def load_fragment_run(directory):
     directory = Path(directory)
     prediction = read_json(directory / "prediction.json")
@@ -89,7 +142,14 @@ def load_fragment_run(directory):
     size = int(prediction["record_count"])
     if stage1.shape != (size,) or stage2.shape != (size, LABEL_COUNT):
         raise ValueError("Fragment probability arrays do not match prediction.json")
-    return prediction, stage1, stage2
+    input_sha256 = _run_input_sha256(directory, prediction)
+    rows = _run_rows(directory, prediction)
+    if len(rows) != size:
+        raise ValueError("Fragment Run row identity count differs from prediction.json")
+    declared_count = (prediction.get("input") or {}).get("record_count") if isinstance(prediction.get("input"), dict) else None
+    if declared_count is not None and int(declared_count) != size:
+        raise ValueError("Fragment Run input record_count differs from prediction.json")
+    return prediction, stage1, stage2, input_sha256, rows
 
 
 def _fragment_status(prediction, fragment_id, stage1_value, stage2_row):
@@ -100,7 +160,7 @@ def _fragment_status(prediction, fragment_id, stage1_value, stage2_row):
     if status == "failed":
         return "failed"
     if status == "gate_rejected":
-        if not finite_stage1 or stage1_value >= STAGE1_THRESHOLD or finite_stage2:
+        if not finite_stage1 or stage1_value >= STAGE1_THRESHOLD or not np.isnan(stage2_row).all():
             raise ValueError(f"{fragment_id}: recorded gate_rejected state is inconsistent")
         return "gate_rejected"
     if status == "scored":
@@ -110,7 +170,7 @@ def _fragment_status(prediction, fragment_id, stage1_value, stage2_row):
             if not finite_stage2:
                 raise ValueError(f"{fragment_id}: gate-passed scored fragment has non-finite Stage 2")
             return "scored"
-        if finite_stage2:
+        if not np.isnan(stage2_row).all():
             raise ValueError(f"{fragment_id}: gate-rejected scored fragment has finite Stage 2")
         return "gate_rejected"
     if status not in (None, ""):
@@ -120,7 +180,9 @@ def _fragment_status(prediction, fragment_id, stage1_value, stage2_row):
         return "failed"
     if stage1_value >= STAGE1_THRESHOLD:
         return "scored" if finite_stage2 else "failed"
-    return "gate_rejected" if not finite_stage2 else "failed"
+    if not np.isnan(stage2_row).all():
+        raise ValueError(f"{fragment_id}: gate-rejected fragment has a partial finite Stage 2")
+    return "gate_rejected"
 
 
 def _record_fragments(fragments):
@@ -485,8 +547,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         prepare, records, fragments = load_prepared(args.prepared)
-        prediction, stage1, stage2 = load_fragment_run(args.fragment_run)
-        expected_input = (prediction.get("input") or {}).get("sha256")
+        prediction, stage1, stage2, run_input, run_rows = load_fragment_run(args.fragment_run)
+        predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
+        prepared_sha = sha256(args.prepared / "fragments.fasta")
+        if run_input != prepared_sha:
+            raise ValueError("Fragment Run input SHA-256 differs from the prepared fragments FASTA")
+        expected_rows = [fragment["fragment_id"] for fragment in predicted]
+        actual_rows = [row["fragment_id"] for row in run_rows]
+        if actual_rows != expected_rows:
+            raise ValueError("Fragment Run row order differs from the prepared predicted fragments")
+        for row, fragment in zip(run_rows, predicted):
+            if row.get("length_bp") not in (None, "") and int(row["length_bp"]) != int(fragment["length_bp"]):
+                raise ValueError("Fragment Run row length differs from the prepared fragments")
         published = None
         if args.compare is not None:
             try:
@@ -494,15 +566,11 @@ def main(argv=None):
             except (OSError, ValueError, KeyError):
                 published = None
             if published is not None:
-                if not expected_input:
-                    expected_input = (published.get("fragment_run") or {}).get("input_sha256")
                 if list(published.get("label_order") or []) != list(prediction["label_order"]):
                     raise ValueError("Label order differs from the published aggregation")
                 if [float(value) for value in published.get("stage2_thresholds") or []] != [
                         float(value) for value in prediction["stage2_thresholds"]]:
                     raise ValueError("Stage 2 thresholds differ from the published aggregation")
-        if expected_input and expected_input != sha256(args.prepared / "fragments.fasta"):
-            raise ValueError("Fragment Run input SHA-256 differs from the prepared fragments FASTA")
         labels = list(prediction["label_order"])
         thresholds = [float(value) for value in prediction["stage2_thresholds"]]
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
