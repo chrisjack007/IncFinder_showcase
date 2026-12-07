@@ -249,6 +249,33 @@ class WeightedScriptTests(unittest.TestCase):
             self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
                                       "--output", str(output), "--compare", str(boundary)]), 1)
         self.assertFalse(output.exists())
+        stage_bad = self.root / "bad-stage1"
+        shutil.copytree(published, stage_bad)
+        with (stage_bad / "sequence_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream)); fields = list(rows[0])
+        rows[0]["stage1_weighted"] = "0.49999995"
+        with (stage_bad / "sequence_results.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+            writer.writeheader(); writer.writerows(rows)
+        output = self.root / "bad-stage1-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(output), "--compare", str(stage_bad)]), 1)
+        self.assertFalse(output.exists())
+        fragment_bad = self.root / "bad-fragment-finite"
+        shutil.copytree(published, fragment_bad)
+        path = fragment_bad / "fragment_scores.tsv"
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t")); fields = list(rows[0])
+        rows[0]["weight"] = "nan"
+        with path.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t", lineterminator="\n")
+            writer.writeheader(); writer.writerows(rows)
+        output = self.root / "bad-fragment-finite-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(output), "--compare", str(fragment_bad)]), 1)
+        self.assertFalse(output.exists())
         for field in ("stage1_weighted", "scored_length_ratio"):
             with self.subTest(field=field):
                 bad = self.root / f"bad-{field}"
