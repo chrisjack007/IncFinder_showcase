@@ -43,7 +43,10 @@ def load_prepared(directory):
     for name, digest in prepare['outputs'].items():
         if sha256(directory / name) != digest:
             raise ValueError(f'Prepared file SHA-256 mismatch: {name}')
-    if len(records) != prepare['record_count'] or len(fragments) != prepare['representative_fragment_count']:
+    if (
+        len(records) != prepare['record_count']
+        or len(fragments) != prepare['representative_fragment_count']
+    ):
         raise ValueError('Prepared tables disagree with prepare.json counts')
     return prepare, records, fragments
 
@@ -60,8 +63,19 @@ def load_fragment_run(directory):
     return prediction, stage1, stage2
 
 
-def validate(prepare, records, fragments, prediction, stage1, stage2, prepared_fasta, labels, thresholds,
-             threshold_mode, fragment_input_sha256=None):
+def validate(
+    prepare,
+    records,
+    fragments,
+    prediction,
+    stage1,
+    stage2,
+    prepared_fasta,
+    labels,
+    thresholds,
+    threshold_mode,
+    fragment_input_sha256=None,
+):
     predicted = [fragment for fragment in fragments if fragment['predicted'] == '1']
     digest = sha256(prepared_fasta)
     if fragment_input_sha256 is not None and digest != fragment_input_sha256:
@@ -133,27 +147,34 @@ def _fragment_states(predicted, prediction, stage1, stage2, positions):
         if status == 'failed':
             states[identifier] = 'failed'
         elif status == 'gate_rejected':
-            if not finite_first or first >= STAGE1_THRESHOLD or finite_second:
+            if not finite_first or first >= STAGE1_THRESHOLD or not np.isnan(second).all():
                 raise ValueError(f'{identifier}: recorded gate_rejected state is inconsistent')
             states[identifier] = 'gate_rejected'
         elif status == 'scored':
             if not finite_first:
                 raise ValueError(f'{identifier}: scored fragment has a non-finite Stage 1')
             if first >= STAGE1_THRESHOLD and not finite_second:
-                raise ValueError(f'{identifier}: gate-passed scored fragment has non-finite Stage 2')
-            if first < STAGE1_THRESHOLD and finite_second:
+                raise ValueError(
+                    f'{identifier}: gate-passed scored fragment has non-finite Stage 2'
+                )
+            if first < STAGE1_THRESHOLD and not np.isnan(second).all():
                 raise ValueError(f'{identifier}: gate-rejected scored fragment has finite Stage 2')
             states[identifier] = 'scored'
         elif status not in (None, ''):
             raise ValueError(f'{identifier}: unknown fragment status {status!r}')
         elif not finite_first:
             states[identifier] = 'failed'
-        elif first >= STAGE1_THRESHOLD and not finite_second:
-            states[identifier] = 'failed'
-        elif first < STAGE1_THRESHOLD and finite_second:
-            states[identifier] = 'failed'
+        elif first >= STAGE1_THRESHOLD:
+            if not finite_second:
+                states[identifier] = 'failed'
+            else:
+                states[identifier] = 'scored'
         else:
-            states[identifier] = 'scored'
+            if not np.isnan(second).all():
+                raise ValueError(
+                    f'{identifier}: gate-rejected fragment has a partial finite Stage 2'
+                )
+            states[identifier] = 'gate_rejected'
     return states
 
 
@@ -166,30 +187,54 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
     states = _fragment_states(predicted, prediction, stage1, stage2, positions)
     by_representative = _fragment_rows(fragments)
     results = {}
-    for representative in {record['representative_id'] for record in records
-                           if record['status'] != STATUS_SKIPPED}:
+    for representative in {
+        record['representative_id'] for record in records if record['status'] != STATUS_SKIPPED
+    }:
         planned = by_representative[representative]
         if any(fragment['predicted'] != '1' for fragment in planned):
-            results[representative] = {'status': STATUS_INCOMPLETE, 'stage1': None, 'scores': None,
-                                       'labels': None, 'ratio': None, 'gate': None,
-                                       'reason': 'all_n_fragment', 'failed': []}
+            results[representative] = {
+                'status': STATUS_INCOMPLETE,
+                'stage1': None,
+                'scores': None,
+                'labels': None,
+                'ratio': None,
+                'gate': None,
+                'reason': 'all_n_fragment',
+                'failed': [],
+            }
             continue
-        failed = [fragment['fragment_id'] for fragment in planned
-                  if states.get(fragment['fragment_id']) == 'failed']
+        failed = [
+            fragment['fragment_id']
+            for fragment in planned
+            if states.get(fragment['fragment_id']) == 'failed'
+        ]
         if failed:
-            results[representative] = {'status': STATUS_INCOMPLETE, 'stage1': None, 'scores': None,
-                                       'labels': None, 'ratio': None, 'gate': None,
-                                       'reason': 'fragment_inference_failed', 'failed': failed}
+            results[representative] = {
+                'status': STATUS_INCOMPLETE,
+                'stage1': None,
+                'scores': None,
+                'labels': None,
+                'ratio': None,
+                'gate': None,
+                'reason': 'fragment_inference_failed',
+                'failed': failed,
+            }
             continue
         rows = [positions[fragment['fragment_id']] for fragment in planned]
         weights = np.asarray([float(fragment['weight']) for fragment in planned], dtype=np.float64)
         first = stage1[rows]
         weighted = float(np.dot(weights, first))
         if weighted < STAGE1_THRESHOLD:
-            results[representative] = {'status': 'Unclassified', 'stage1': weighted,
-                                       'scores': [None] * len(labels), 'labels': [0] * len(labels),
-                                       'ratio': float(weights[first >= STAGE1_THRESHOLD].sum()),
-                                       'gate': False, 'reason': '', 'failed': []}
+            results[representative] = {
+                'status': 'Unclassified',
+                'stage1': weighted,
+                'scores': [None] * len(labels),
+                'labels': [0] * len(labels),
+                'ratio': float(weights[first >= STAGE1_THRESHOLD].sum()),
+                'gate': False,
+                'reason': '',
+                'failed': [],
+            }
             continue
         passed = first >= STAGE1_THRESHOLD
         support = np.where(passed[:, None], stage2[rows], 0.0)
@@ -197,8 +242,13 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         calls = [int(value) for value in (support >= np.asarray(thresholds, dtype=np.float64))]
         results[representative] = {
             'status': 'Inc_called' if any(calls) else 'Inc_no_call',
-            'stage1': weighted, 'scores': [float(value) for value in support], 'labels': calls,
-            'ratio': float(weights[passed].sum()), 'gate': True, 'reason': '', 'failed': [],
+            'stage1': weighted,
+            'scores': [float(value) for value in support],
+            'labels': calls,
+            'ratio': float(weights[passed].sum()),
+            'gate': True,
+            'reason': '',
+            'failed': [],
         }
     return results
 
@@ -210,46 +260,111 @@ def _flat(value, digits=17):
 def _sequence_row(row_index, record, result, labels, scientific_status):
     calls = ';'.join(name for name, active in zip(labels, result['labels'] or []) if active)
     classified = bool(calls)
-    final_status = 'NA' if result['scores'] is None else ('Inc_classified' if classified else 'Inc_unclassified')
+    final_status = (
+        'NA'
+        if result['scores'] is None
+        else ('Inc_classified' if classified else 'Inc_unclassified')
+    )
     internal = 'NA' if result['scores'] is None else result['status']
-    result_label = 'NA' if result['scores'] is None else (calls if classified else 'Inc Unclassified')
+    result_label = (
+        'NA' if result['scores'] is None else (calls if classified else 'Inc Unclassified')
+    )
     scores = [_flat(value) for value in (result['scores'] or [None] * len(labels))]
-    status = STATUS_INCOMPLETE if result.get('reason') == 'fragment_inference_failed' else record['status']
-    return [row_index, record['record_id'], record['header'], int(record['length_bp']), status,
-            record['representative_id'], int(record['fragment_count']),
-            _flat(result['ratio']), _flat(result['stage1']),
-            'NA' if result['gate'] is None else int(bool(result['gate'])),
-            result_label, final_status, internal,
-            int(sum(result['labels'] or [0] * len(labels))), calls, *scores,
-            result.get('reason', ''), ';'.join(result.get('failed', [])), scientific_status]
+    status = (
+        STATUS_INCOMPLETE
+        if result.get('reason') == 'fragment_inference_failed'
+        else record['status']
+    )
+    return [
+        row_index,
+        record['record_id'],
+        record['header'],
+        int(record['length_bp']),
+        status,
+        record['representative_id'],
+        int(record['fragment_count']),
+        _flat(result['ratio']),
+        _flat(result['stage1']),
+        'NA' if result['gate'] is None else int(bool(result['gate'])),
+        result_label,
+        final_status,
+        internal,
+        int(sum(result['labels'] or [0] * len(labels))),
+        calls,
+        *scores,
+        result.get('reason', ''),
+        ';'.join(result.get('failed', [])),
+        scientific_status,
+    ]
 
 
 def write_sequence_results(path, records, results, labels, scientific_status):
-    fields = ['row_index', 'record_id', 'header', 'length_bp', 'status', 'representative_id',
-              'fragment_count', 'scored_length_ratio', 'stage1_weighted', 'gate_pass', 'result',
-              'final_status', 'internal_status', 'predicted_label_count', 'predicted_labels',
-              *labels, 'unscoreable_reason', 'failed_fragment_id', 'scientific_status']
+    fields = [
+        'row_index',
+        'record_id',
+        'header',
+        'length_bp',
+        'status',
+        'representative_id',
+        'fragment_count',
+        'scored_length_ratio',
+        'stage1_weighted',
+        'gate_pass',
+        'result',
+        'final_status',
+        'internal_status',
+        'predicted_label_count',
+        'predicted_labels',
+        *labels,
+        'unscoreable_reason',
+        'failed_fragment_id',
+        'scientific_status',
+    ]
     with Path(path).open('w', encoding='utf-8-sig', newline='') as stream:
         writer = csv.writer(stream, lineterminator='\n')
         writer.writerow(fields)
         for record in records:
             if record['status'] == STATUS_SKIPPED:
-                result = {'status': STATUS_SKIPPED, 'stage1': None, 'scores': None,
-                          'labels': None, 'ratio': None, 'gate': None,
-                          'reason': 'below_minimum_length', 'failed': []}
+                result = {
+                    'status': STATUS_SKIPPED,
+                    'stage1': None,
+                    'scores': None,
+                    'labels': None,
+                    'ratio': None,
+                    'gate': None,
+                    'reason': 'below_minimum_length',
+                    'failed': [],
+                }
             else:
                 result = results[record['representative_id']]
-            writer.writerow(_sequence_row(int(record['row_index']), record, result, labels, scientific_status))
+            writer.writerow(
+                _sequence_row(int(record['row_index']), record, result, labels, scientific_status)
+            )
     return fields
 
 
-def write_fragment_scores(path, records, fragments, stage1, stage2, labels, scientific_status, prediction):
+def write_fragment_scores(
+    path, records, fragments, stage1, stage2, labels, scientific_status, prediction
+):
     by_representative = _fragment_rows(fragments)
     predicted = [fragment for fragment in fragments if fragment['predicted'] == '1']
     order = {fragment['fragment_id']: index for index, fragment in enumerate(predicted)}
     states = _fragment_states(predicted, prediction, stage1, stage2, order)
-    fields = ['record_id', 'representative_id', 'fragment_id', 'segment_index', 'start_bp', 'stop_bp',
-              'length_bp', 'weight', 'stage1', 'gate_pass', *labels, 'failure_reason', 'scientific_status']
+    fields = [
+        'record_id',
+        'representative_id',
+        'fragment_id',
+        'segment_index',
+        'start_bp',
+        'stop_bp',
+        'length_bp',
+        'weight',
+        'stage1',
+        'gate_pass',
+        *labels,
+        'failure_reason',
+        'scientific_status',
+    ]
     with Path(path).open('w', encoding='utf-8-sig', newline='') as stream:
         writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
         writer.writerow(fields)
@@ -257,83 +372,175 @@ def write_fragment_scores(path, records, fragments, stage1, stage2, labels, scie
             if record['status'] == STATUS_SKIPPED:
                 continue
             for planned in by_representative[record['representative_id']]:
-                base = [record['record_id'], record['representative_id'], planned['fragment_id'],
-                        planned['segment_index'], planned['start_bp'], planned['stop_bp'],
-                        planned['length_bp'], planned['weight']]
+                base = [
+                    record['record_id'],
+                    record['representative_id'],
+                    planned['fragment_id'],
+                    planned['segment_index'],
+                    planned['start_bp'],
+                    planned['stop_bp'],
+                    planned['length_bp'],
+                    planned['weight'],
+                ]
                 if planned['predicted'] != '1':
-                    writer.writerow([*base, 'NA', 'NA', *(['NA'] * len(labels)),
-                                     'all_n_fragment', scientific_status])
+                    writer.writerow(
+                        [
+                            *base,
+                            'NA',
+                            'NA',
+                            *(['NA'] * len(labels)),
+                            'all_n_fragment',
+                            scientific_status,
+                        ]
+                    )
                     continue
                 position = order[planned['fragment_id']]
                 if states.get(planned['fragment_id']) == 'failed':
-                    writer.writerow([*base, 'NA', 'NA', *(['NA'] * len(labels)),
-                                     'fragment_inference_failed', scientific_status])
+                    writer.writerow(
+                        [
+                            *base,
+                            'NA',
+                            'NA',
+                            *(['NA'] * len(labels)),
+                            'fragment_inference_failed',
+                            scientific_status,
+                        ]
+                    )
                     continue
                 value = stage1[position]
                 gate = int(value >= STAGE1_THRESHOLD)
-                scores = [format(float(v), '.17g') for v in stage2[position]] if gate else ['NA'] * len(labels)
-                writer.writerow([*base, format(float(value), '.17g'), gate, *scores,
-                                 '' if gate else 'gate_rejected', scientific_status])
+                scores = (
+                    [format(float(v), '.17g') for v in stage2[position]]
+                    if gate
+                    else ['NA'] * len(labels)
+                )
+                writer.writerow(
+                    [
+                        *base,
+                        format(float(value), '.17g'),
+                        gate,
+                        *scores,
+                        '' if gate else 'gate_rejected',
+                        scientific_status,
+                    ]
+                )
     return fields
 
 
-def aggregate(prepared_dir, fragment_dir, output, *, labels, thresholds, threshold_mode, scientific_status,
-              run_id=None, fragment_input_sha256=None, model_manifest_sha256=None):
+def aggregate(
+    prepared_dir,
+    fragment_dir,
+    output,
+    *,
+    labels,
+    thresholds,
+    threshold_mode,
+    scientific_status,
+    run_id=None,
+    fragment_input_sha256=None,
+    model_manifest_sha256=None,
+):
     """Write the two weighted result tables and aggregation.json."""
     prepared_dir, fragment_dir, output = Path(prepared_dir), Path(fragment_dir), Path(output)
     prepare, records, fragments = load_prepared(prepared_dir)
     prediction, stage1, stage2 = load_fragment_run(fragment_dir)
     fragments_digest = sha256(prepared_dir / 'fragments.fasta')
-    validate(prepare, records, fragments, prediction, stage1, stage2,
-             prepared_dir / 'fragments.fasta', labels, thresholds, threshold_mode,
-             fragment_input_sha256=fragment_input_sha256)
+    validate(
+        prepare,
+        records,
+        fragments,
+        prediction,
+        stage1,
+        stage2,
+        prepared_dir / 'fragments.fasta',
+        labels,
+        thresholds,
+        threshold_mode,
+        fragment_input_sha256=fragment_input_sha256,
+    )
     results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
-    sequence_fields = write_sequence_results(output / SEQUENCE_RESULTS, records, results, labels, scientific_status)
-    fragment_fields = write_fragment_scores(output / FRAGMENT_SCORES, records, fragments, stage1, stage2,
-                                            labels, scientific_status, prediction)
+    sequence_fields = write_sequence_results(
+        output / SEQUENCE_RESULTS, records, results, labels, scientific_status
+    )
+    fragment_fields = write_fragment_scores(
+        output / FRAGMENT_SCORES,
+        records,
+        fragments,
+        stage1,
+        stage2,
+        labels,
+        scientific_status,
+        prediction,
+    )
     scored = [record for record in records if record['status'] != STATUS_SKIPPED]
-    counts = {'record_count': len(records),
-              'skipped_below_minimum': sum(1 for r in records if r['status'] == STATUS_SKIPPED),
-              'predicted_records': sum(1 for r in scored if results[r['representative_id']]['scores'] is not None),
-              'incomplete': sum(1 for r in scored if results[r['representative_id']]['scores'] is None),
-              'duplicates': sum(1 for r in records if r['representative_id'] != r['record_id']),
-              'gate_passed': sum(1 for r in scored if results[r['representative_id']]['gate']),
-              'unclassified': sum(1 for r in scored if results[r['representative_id']]['gate'] is False),
-              'inc_called': sum(1 for r in scored if results[r['representative_id']]['gate']
-                                and any(results[r['representative_id']]['labels'])),
-              'inc_no_call': sum(1 for r in scored if results[r['representative_id']]['gate']
-                                 and not any(results[r['representative_id']]['labels'])),
-              'fragment_failures': sum(len(results[r['representative_id']].get('failed', []))
-                                       for r in scored)}
+    counts = {
+        'record_count': len(records),
+        'skipped_below_minimum': sum(1 for r in records if r['status'] == STATUS_SKIPPED),
+        'predicted_records': sum(
+            1 for r in scored if results[r['representative_id']]['scores'] is not None
+        ),
+        'incomplete': sum(1 for r in scored if results[r['representative_id']]['scores'] is None),
+        'duplicates': sum(1 for r in records if r['representative_id'] != r['record_id']),
+        'gate_passed': sum(1 for r in scored if results[r['representative_id']]['gate']),
+        'unclassified': sum(1 for r in scored if results[r['representative_id']]['gate'] is False),
+        'inc_called': sum(
+            1
+            for r in scored
+            if results[r['representative_id']]['gate']
+            and any(results[r['representative_id']]['labels'])
+        ),
+        'inc_no_call': sum(
+            1
+            for r in scored
+            if results[r['representative_id']]['gate']
+            and not any(results[r['representative_id']]['labels'])
+        ),
+        'fragment_failures': sum(
+            len(results[r['representative_id']].get('failed', [])) for r in scored
+        ),
+    }
     aggregation = {
-        'schema': 2, 'method': METHOD, 'length_mode': 'weighted',
+        'schema': 2,
+        'method': METHOD,
+        'length_mode': 'weighted',
         'length_range_bp': prepare['length_range_bp'],
         'input_sha256': prepare['input_sha256'],
-        'prepared': {'fragments_fasta_sha256': sha256(prepared_dir / 'fragments.fasta'),
-                     'records_tsv_sha256': sha256(prepared_dir / 'records.tsv'),
-                     'fragments_tsv_sha256': sha256(prepared_dir / 'fragments.tsv'),
-                     'prepare_sha256': sha256(prepared_dir / 'prepare.json')},
-        'fragment_run': {'run_id': run_id,
-                         'input_sha256': fragments_digest,
-                         'record_count': prediction['record_count'],
-                         'threshold_mode': prediction.get('threshold_mode'),
-                         'software_version': __version__,
-                         'model_manifest_sha256': model_manifest_sha256,
-                         'recovery_sha256': prediction.get('recovery_sha256')},
-        'threshold_mode': threshold_mode, 'stage1_threshold': STAGE1_THRESHOLD,
+        'prepared': {
+            'fragments_fasta_sha256': sha256(prepared_dir / 'fragments.fasta'),
+            'records_tsv_sha256': sha256(prepared_dir / 'records.tsv'),
+            'fragments_tsv_sha256': sha256(prepared_dir / 'fragments.tsv'),
+            'prepare_sha256': sha256(prepared_dir / 'prepare.json'),
+        },
+        'fragment_run': {
+            'run_id': run_id,
+            'input_sha256': fragments_digest,
+            'record_count': prediction['record_count'],
+            'threshold_mode': prediction.get('threshold_mode'),
+            'software_version': __version__,
+            'model_manifest_sha256': model_manifest_sha256,
+            'recovery_sha256': prediction.get('recovery_sha256'),
+        },
+        'threshold_mode': threshold_mode,
+        'stage1_threshold': STAGE1_THRESHOLD,
         'stage2_thresholds': [float(value) for value in thresholds],
-        'label_order': list(labels), 'counts': counts,
-        'rules': {'weights': 'fragment_length_over_original_length',
-                  'stage1': 'sum(weight*stage1_over_all_fragments)',
-                  'stage2': 'sum(weight*stage2_over_fragments_with_stage1>=stage1_threshold)',
-                  'gate_rejected': 'contributes zero; raw score stays NA',
-                  'unscoreable_fragment': 'any required fragment unscorable => original sequence and duplicates incomplete; scores NA',
-                  'fragment_failure': 'a locatable fragment failure => affected original sequence and duplicates incomplete; other records continue',
-                  'operator': '>=', 'rounding': 'none'},
+        'label_order': list(labels),
+        'counts': counts,
+        'rules': {
+            'weights': 'fragment_length_over_original_length',
+            'stage1': 'sum(weight*stage1_over_all_fragments)',
+            'stage2': 'sum(weight*stage2_over_fragments_with_stage1>=stage1_threshold)',
+            'gate_rejected': 'contributes zero; raw score stays NA',
+            'unscoreable_fragment': 'any required fragment unscorable => original sequence and duplicates incomplete; scores NA',
+            'fragment_failure': 'a locatable fragment failure => affected original sequence and duplicates incomplete; other records continue',
+            'operator': '>=',
+            'rounding': 'none',
+        },
         'sequence_results_fields': sequence_fields,
         'fragment_scores_fields': fragment_fields,
-        'outputs': {SEQUENCE_RESULTS: sha256(output / SEQUENCE_RESULTS),
-                    FRAGMENT_SCORES: sha256(output / FRAGMENT_SCORES)},
+        'outputs': {
+            SEQUENCE_RESULTS: sha256(output / SEQUENCE_RESULTS),
+            FRAGMENT_SCORES: sha256(output / FRAGMENT_SCORES),
+        },
     }
     write_json(output / AGGREGATION, aggregation)
     return aggregation
@@ -352,9 +559,19 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
     prediction, stage1, stage2 = load_fragment_run(run_dir)
     labels = aggregation['label_order']
     thresholds = aggregation['stage2_thresholds']
-    validate(prepare, records, fragments, prediction, stage1, stage2,
-             prepared_dir / 'fragments.fasta', labels, thresholds, aggregation['threshold_mode'],
-             fragment_input_sha256=aggregation['fragment_run'].get('input_sha256'))
+    validate(
+        prepare,
+        records,
+        fragments,
+        prediction,
+        stage1,
+        stage2,
+        prepared_dir / 'fragments.fasta',
+        labels,
+        thresholds,
+        aggregation['threshold_mode'],
+        fragment_input_sha256=aggregation['fragment_run'].get('input_sha256'),
+    )
     results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
     mismatches = []
     expected = {}
@@ -368,15 +585,21 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
             continue
         if record['status'] == STATUS_SKIPPED:
             if row['final_status'] != 'NA':
-                mismatches.append({'record_id': record['record_id'], 'reason': 'skipped row has a result'})
+                mismatches.append(
+                    {'record_id': record['record_id'], 'reason': 'skipped row has a result'}
+                )
             continue
         result = results[record['representative_id']]
         if result['scores'] is None:
             if row['final_status'] != 'NA':
-                mismatches.append({'record_id': record['record_id'], 'reason': 'incomplete row has a result'})
+                mismatches.append(
+                    {'record_id': record['record_id'], 'reason': 'incomplete row has a result'}
+                )
             continue
         if row['final_status'] == 'NA':
-            mismatches.append({'record_id': record['record_id'], 'reason': 'predicted row is incomplete'})
+            mismatches.append(
+                {'record_id': record['record_id'], 'reason': 'predicted row is incomplete'}
+            )
             continue
         if abs(float(row['stage1_weighted']) - result['stage1']) > TOLERANCE:
             mismatches.append({'record_id': record['record_id'], 'reason': 'stage1 mismatch'})
@@ -386,19 +609,28 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
             continue
         stored = [_number(row[label]) for label in labels]
         for label, actual, candidate in zip(labels, stored, result['scores']):
-            if (actual is None) != (candidate is None) or (actual is not None and abs(actual - candidate) > TOLERANCE):
-                mismatches.append({'record_id': record['record_id'], 'reason': f'support mismatch: {label}'})
+            if (actual is None) != (candidate is None) or (
+                actual is not None and abs(actual - candidate) > TOLERANCE
+            ):
+                mismatches.append(
+                    {'record_id': record['record_id'], 'reason': f'support mismatch: {label}'}
+                )
                 break
         calls = ';'.join(label for label, active in zip(labels, result['labels']) if active)
         stored_calls = row['predicted_labels']
         if calls != stored_calls:
             mismatches.append({'record_id': record['record_id'], 'reason': 'label call mismatch'})
-    report = {'status': 'PASS' if not mismatches else 'FAIL',
-              'run_id': aggregation['fragment_run'].get('run_id'),
-              'method': METHOD, 'tolerance': TOLERANCE, 'record_count': len(records),
-              'mismatches': mismatches, 'aggregation_sha256': sha256(run_dir / AGGREGATION),
-              'sequence_results_sha256': sha256(run_dir / SEQUENCE_RESULTS),
-              'fragment_scores_sha256': sha256(run_dir / FRAGMENT_SCORES)}
+    report = {
+        'status': 'PASS' if not mismatches else 'FAIL',
+        'run_id': aggregation['fragment_run'].get('run_id'),
+        'method': METHOD,
+        'tolerance': TOLERANCE,
+        'record_count': len(records),
+        'mismatches': mismatches,
+        'aggregation_sha256': sha256(run_dir / AGGREGATION),
+        'sequence_results_sha256': sha256(run_dir / SEQUENCE_RESULTS),
+        'fragment_scores_sha256': sha256(run_dir / FRAGMENT_SCORES),
+    }
     if output is not None:
         Path(output).mkdir(parents=True, exist_ok=True)
         write_json(Path(output) / 'recompute.json', report)

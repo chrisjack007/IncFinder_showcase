@@ -1,6 +1,6 @@
 # IncFinder
 
-[简体中文](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6)
 
 IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.6`, engine `0.5.0rc2.post7`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 

@@ -124,6 +124,22 @@ class WeightedAggregateTests(unittest.TestCase):
         self.assertEqual(row['predicted_labels'], self.labels[1])
         self.assertEqual(row['final_status'], 'Inc_classified')
 
+    def test_gate_rejected_requires_all_21_na(self):
+        predicted = [{'fragment_id': 'f'}]
+        positions = {'f': 0}
+        all_na = np.full((1, 21), np.nan)
+        partial = np.full((1, 21), np.nan)
+        partial[0, 0] = 0.1
+        infinite = np.full((1, 21), np.nan)
+        infinite[0, 3] = np.inf
+        for row in (partial, infinite):
+            with self.assertRaises(ValueError):
+                wa._fragment_states(predicted, {}, np.asarray([0.4]), row, positions)
+            with self.assertRaises(ValueError):
+                wa._fragment_states(predicted, {'fragment_status': {'f': 'gate_rejected'}},
+                                    np.asarray([0.4]), row, positions)
+        self.assertEqual(wa._fragment_states(predicted, {}, np.asarray([0.4]), all_na, positions), {'f': 'gate_rejected'})
+
     def test_gate_rejected_record_keeps_scores_na(self):
         plan, _ = self._plan()
         self._aggregate(plan)
