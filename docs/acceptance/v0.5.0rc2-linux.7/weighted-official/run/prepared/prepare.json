@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "method": "full_length_weighted_v1",
+  "input_sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+  "input_format": "fasta",
+  "length_range_bp": [
+    200,
+    10000
+  ],
+  "record_count": 2,
+  "fragment_count": 2,
+  "representative_fragment_count": 2,
+  "counts": {
+    "below_minimum": 0,
+    "in_range": 2,
+    "above_maximum": 0,
+    "unique_eligible_sequences": 2,
+    "duplicate_eligible_records": 0,
+    "incomplete_eligible_records": 0
+  },
+  "rules": {
+    "split": "contiguous_non_overlapping_from_start",
+    "tail_merge": "merge_short_tail_into_last_full_fragment_then_split_evenly",
+    "dedup": "exact_same_strand_uppercase_sequence",
+    "weights": "fragment_length_over_original_length"
+  },
+  "outputs": {
+    "fragments.fasta": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+    "records.tsv": "7828511efdbbecf8b1e28a76e4a2affe13f28dd0d87197257dd064f17595fc75",
+    "fragments.tsv": "fafad18040850487bead85930c39da48d282e3f31c05da588f8ebe40d8c2d7e1"
+  }
+}

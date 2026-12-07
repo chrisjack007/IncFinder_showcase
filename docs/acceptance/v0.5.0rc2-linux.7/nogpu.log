@@ -1,0 +1,2 @@
+ERROR: CUDA unavailable: the encoder process has no usable CUDA device. To rerun on CPU, explicitly pass --device cpu.
+Run ID 0adde46e-c7f3-440d-b0b1-341deb7d8e88 (record: /data/s001/.local/state/incfinder/runs/0adde46e-c7f3-440d-b0b1-341deb7d8e88/run.json)
