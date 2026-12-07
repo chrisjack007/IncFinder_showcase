@@ -216,6 +216,55 @@ class WeightedScriptTests(unittest.TestCase):
                             "--output", str(self.root / "conflict")])
         self.assertEqual(code, 2)
 
+    def test_counts_uses_original_records_not_representatives(self):
+        records = [
+            {"record_id": "a", "representative_id": "a", "status": "predicted"},
+            {"record_id": "b", "representative_id": "b", "status": "predicted"},
+            {"record_id": "a-copy", "representative_id": "a", "status": "predicted"},
+        ]
+        result = {"scores": [0.0] * 21, "gate": True, "labels": [0] * 21, "failed": []}
+        counts = agg.counts(records, {"a": result, "b": dict(result)})
+        self.assertEqual(counts["record_count"], 3)
+        self.assertEqual(counts["predicted_records"], 3)
+        self.assertEqual(counts["unique_predicted_records"], 2)
+        self.assertEqual(counts["duplicates"], 1)
+
+    def test_cli_rejects_threshold_boundary_and_nonfinite_fields(self):
+        run = self.run
+        published = self.root / "boundary-published"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(published)]), 0)
+        table = published / "sequence_results.csv"
+        with table.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream)); fields = list(rows[0])
+        boundary = self.root / "boundary"
+        shutil.copytree(published, boundary)
+        with (boundary / "sequence_results.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+            rows[0][self.labels[0]] = "0.49999995"
+            writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+            writer.writeheader(); writer.writerows(rows)
+        output = self.root / "boundary-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(output), "--compare", str(boundary)]), 1)
+        self.assertFalse(output.exists())
+        for field in ("stage1_weighted", "scored_length_ratio"):
+            with self.subTest(field=field):
+                bad = self.root / f"bad-{field}"
+                shutil.copytree(published, bad)
+                with (bad / "sequence_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+                    bad_rows = list(csv.DictReader(stream)); bad_fields = list(bad_rows[0])
+                bad_rows[0][field] = "nan"
+                with (bad / "sequence_results.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=bad_fields, lineterminator="\n")
+                    writer.writeheader(); writer.writerows(bad_rows)
+                output = self.root / f"bad-{field}-out"
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                              "--output", str(output), "--compare", str(bad)]), 1)
+                self.assertFalse(output.exists())
+
     def test_cli_rejects_bad_published_fields_and_missing_compare(self):
         published = self.root / "published"
         with contextlib.redirect_stdout(io.StringIO()):
