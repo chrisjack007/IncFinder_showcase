@@ -1,0 +1,10 @@
+base: exit=0 output_exists=True detail=}
+short-finite: exit=1 output_exists=False detail=mismatch record=short reason=unscoreable row has Inc18
+swap: exit=2 output_exists=False detail=ERROR: Published sequence_results.csv row order differs from the original records
+duplicate: exit=2 output_exists=False detail=ERROR: Published sequence_results.csv has 4 rows; expected 3
+gate-reverse: exit=1 output_exists=False detail=mismatch record=long1 reason=gate_pass mismatch
+bad-result: exit=1 output_exists=False detail=mismatch record=long1 reason=result mismatch
+bad-final: exit=1 output_exists=False detail=mismatch record=long1 reason=final_status mismatch
+bad-internal: exit=1 output_exists=False detail=mismatch record=long1 reason=internal_status mismatch
+missing-compare: exit=2 output_exists=False detail=ERROR: Published sequence_results.csv not found: /data/s001/build/incfinder-linux11/b2-log/missing-b9b7cp0w/absent/sequence_results.csv
+DONE
