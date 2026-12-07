@@ -166,6 +166,7 @@ def conda_archive(dist):
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
               'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
+             'config/contract.json', 'config/thresholds.tsv',
               'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
     for path in sorted((ROOT / 'examples').rglob('*')):

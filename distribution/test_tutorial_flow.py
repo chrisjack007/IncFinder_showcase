@@ -73,10 +73,12 @@ class TutorialDownloadTests(unittest.TestCase):
                 script = tutorial_steps(guide(lang), TAG)["conda-example"][2]
                 self.assertIn('run / "inc_label_predictions.csv"', script)
                 self.assertIn('run / "inc_results.csv"', script)
-                self.assertIn("len(rows) == len(results) == 2", script)
+                self.assertIn("len(rows) != len(results) or len(rows) != len(identifiers)", script)
                 self.assertIn("inc_label_predictions.csv row IDs differ", script)
                 self.assertIn("inc_results.csv row IDs differ", script)
                 self.assertIn("row {index} calls differ", script)
+                self.assertIn("from ntv3_tsrf.common import ROOT, read_json", script)
+                self.assertNotIn("assert ", script)
 
     def test_versioned_guides_switch_language_in_the_same_directory(self):
         for tag in (TAG, "v0.5.0rc2-linux.6"):

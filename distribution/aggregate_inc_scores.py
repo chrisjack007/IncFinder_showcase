@@ -11,6 +11,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -93,10 +94,12 @@ def _run_input_sha256(directory, prediction):
             fragment_run.get("input_sha256"),
             (aggregation.get("prepared") or {}).get("fragments_fasta_sha256"),
         ])
-    for value in candidates:
-        if value:
-            return str(value)
-    raise ValueError("Fragment Run has no trusted fragment input SHA-256; cannot bind the prepared fragments")
+    values = {str(value) for value in candidates if value}
+    if len(values) > 1:
+        raise ValueError("Fragment Run declares conflicting fragment input SHA-256 values")
+    if not values:
+        raise ValueError("Fragment Run has no trusted fragment input SHA-256; cannot bind the prepared fragments")
+    return values.pop()
 
 
 def _run_rows(directory, prediction):
@@ -133,9 +136,82 @@ def read_tsv_csv(path):
         return list(csv.DictReader(stream))
 
 
-def load_fragment_run(directory):
+def _contract_directory(argument):
+    candidates = []
+    if argument:
+        path = Path(argument)
+        candidates.append(path.parent if path.is_file() else path)
+    if os.environ.get("INCFINDER_CONTRACT"):
+        candidates.append(Path(os.environ["INCFINDER_CONTRACT"]))
+    candidates.extend([
+        Path(__file__).resolve().parents[3] / "config",
+        Path.cwd() / "config",
+        Path(__file__).resolve().parents[1] / "NT_V3_650M_TSRF_SW/config",
+    ])
+    for candidate in candidates:
+        if (candidate / "contract.json").is_file() and (candidate / "thresholds.tsv").is_file():
+            return candidate
+    raise ValueError("Frozen contract not found; pass --contract CONFIG_DIR containing contract.json and thresholds.tsv")
+
+
+def load_contract(argument):
+    directory = _contract_directory(argument)
+    contract = read_json(directory / "contract.json")
+    labels = [str(label) for label in contract["labels"]]
+    if len(labels) != LABEL_COUNT or len(set(labels)) != LABEL_COUNT:
+        raise ValueError("Frozen contract must declare 21 unique labels")
+    rows = read_tsv(directory / "thresholds.tsv")
+    if len(rows) != LABEL_COUNT:
+        raise ValueError("Frozen thresholds.tsv must declare 21 rows")
+    ordered = sorted(rows, key=lambda row: int(row["label_order"]))
+    threshold_labels = [row["label_name"] for row in ordered]
+    if threshold_labels != labels:
+        raise ValueError("Frozen threshold labels differ from contract labels")
+    ct = [float(row["threshold"]) for row in ordered]
+    return {"labels": labels, "ct": ct, "u05": [STAGE1_THRESHOLD] * LABEL_COUNT}
+
+
+def _manifest_entries(directory):
+    path = directory / "artifact_manifest.json"
+    if not path.is_file():
+        raise ValueError("Fragment Run has no artifact_manifest.json; cannot seal the probability matrix")
+    manifest = read_json(path)
+    entries = {}
+    for index, artifact in enumerate(manifest.get("artifacts") or []):
+        if not isinstance(artifact, dict) or not artifact.get("path") or not artifact.get("sha256"):
+            raise ValueError(f"artifact_manifest.json row {index} lacks path or sha256")
+        entries[str(artifact["path"]).lstrip("./")] = str(artifact["sha256"])
+    if len(entries) != len(manifest.get("artifacts") or []):
+        raise ValueError("artifact_manifest.json contains duplicate paths")
+    seal_path = directory / "artifact_manifest.sha256"
+    if seal_path.is_file():
+        fields = seal_path.read_text(encoding="ascii").split()
+        if not fields or sha256(path) != fields[0]:
+            raise ValueError("artifact_manifest.sha256 does not match artifact_manifest.json")
+    return entries
+
+
+def verify_manifest(directory, entries):
+    required = ("probabilities.npz", "prediction.json")
+    for name in required:
+        expected = entries.get(name)
+        if expected is None:
+            raise ValueError(f"artifact_manifest.json does not seal {name}")
+        if sha256(directory / name) != expected:
+            raise ValueError(f"Sealed artifact SHA-256 mismatch: {name}")
+    features = "features/features.json"
+    if (directory / features).is_file():
+        expected = entries.get(features)
+        if expected is None:
+            raise ValueError(f"artifact_manifest.json does not seal {features}")
+        if sha256(directory / features) != expected:
+            raise ValueError(f"Sealed artifact SHA-256 mismatch: {features}")
+
+
+def load_fragment_run(directory, contract_argument=None):
     directory = Path(directory)
     prediction = read_json(directory / "prediction.json")
+    verify_manifest(directory, _manifest_entries(directory))
     with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
         stage1 = np.asarray(arrays["stage1"], dtype=np.float64)
         stage2 = np.asarray(arrays["stage2"], dtype=np.float64)
@@ -149,6 +225,17 @@ def load_fragment_run(directory):
     declared_count = (prediction.get("input") or {}).get("record_count") if isinstance(prediction.get("input"), dict) else None
     if declared_count is not None and int(declared_count) != size:
         raise ValueError("Fragment Run input record_count differs from prediction.json")
+    contract = load_contract(contract_argument)
+    mode = prediction.get("threshold_mode")
+    if mode not in ("ct", "u05"):
+        raise ValueError(f"Unsupported threshold_mode: {mode!r}")
+    if list(prediction.get("label_order") or []) != contract["labels"]:
+        raise ValueError("Fragment Run label order differs from the frozen contract")
+    expected_thresholds = contract["ct"] if mode == "ct" else contract["u05"]
+    if [float(value) for value in prediction.get("stage2_thresholds") or []] != expected_thresholds:
+        raise ValueError("Fragment Run Stage 2 thresholds differ from the frozen contract")
+    if float(prediction.get("stage1_threshold", STAGE1_THRESHOLD)) != STAGE1_THRESHOLD:
+        raise ValueError("Fragment Run Stage 1 threshold differs from the frozen contract")
     return prediction, stage1, stage2, input_sha256, rows
 
 
@@ -285,7 +372,11 @@ def write_sequence_results(path, records, results, labels, scientific_status):
         writer.writerow(fields)
         for record in records:
             result = results.get(record["representative_id"])
-            if result is None:
+            if record["status"] == "skipped_below_minimum":
+                result = {"status": "skipped_below_minimum", "stage1": None, "scores": None,
+                          "labels": None, "ratio": None, "gate": None,
+                          "reason": "below_minimum_length", "failed": []}
+            elif result is None:
                 raise ValueError(f"Missing result for {record['record_id']}")
             writer.writerow(_sequence_row(record, result, labels, scientific_status))
     return fields
@@ -445,6 +536,9 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
         if row is None:
             mismatches.append({"record_id": record["record_id"], "reason": "missing result row"})
             continue
+        if record["status"] == "skipped_below_minimum":
+            _compare_row(record, None, row, labels, mismatches)
+            continue
         _compare_row(record, results[record["representative_id"]], row, labels, mismatches)
     predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
     positions = {fragment["fragment_id"]: index for index, fragment in enumerate(predicted)}
@@ -543,11 +637,12 @@ def main(argv=None):
     parser.add_argument("--fragment-run", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--contract", type=Path, help="Directory or contract.json containing the frozen contract and thresholds.tsv")
     parser.add_argument("--scientific-status", default="RESEARCH_PREVIEW")
     args = parser.parse_args(argv)
     try:
         prepare, records, fragments = load_prepared(args.prepared)
-        prediction, stage1, stage2, run_input, run_rows = load_fragment_run(args.fragment_run)
+        prediction, stage1, stage2, run_input, run_rows = load_fragment_run(args.fragment_run, args.contract)
         predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
         prepared_sha = sha256(args.prepared / "fragments.fasta")
         if run_input != prepared_sha:
