@@ -1,12 +1,12 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.8)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.9)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.8`, engine `0.5.0rc2.post9`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.9`, engine `0.5.0rc2.post10`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.8/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.8/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.9/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.9/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.8.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.9.md)
 
 ## What is in this version
 
@@ -32,9 +32,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.9
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -50,8 +50,8 @@ Extract the archive and create and activate a writable Conda environment from th
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post9" &&
+tar -xzf incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post10" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -76,34 +76,63 @@ python3 - "$run_dir/official" "examples/expected_outputs/raw_cpu.json" "$run_id"
 import csv, json, math, sys
 from pathlib import Path
 import numpy as np
+from ntv3_tsrf.common import ROOT, read_json
+
+
+def fail(message):
+    raise SystemExit("2/2 FAILED: " + message)
+
+
 run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
-assert json.loads((run / "run_summary.json").read_bytes())["run_id"] == run_id
+try:
+    summary = json.loads((run / "run_summary.json").read_bytes())
+except (OSError, ValueError) as exc:
+    fail(f"run_summary.json unreadable: {exc}")
+if summary.get("run_id") != run_id:
+    fail("run ID differs from the example output")
+contract = read_json(ROOT / "config/contract.json")
+labels = [str(label) for label in contract.get("labels") or []]
+if len(labels) != 21 or len(set(labels)) != 21:
+    fail("frozen contract does not declare 21 unique labels")
 expected = reference["platforms"]["linux"]["ct"]["arrays"]; identifiers = reference["record_ids"]
+if len(identifiers) != 2:
+    fail("frozen reference must contain exactly two records")
 with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
     for name in ("stage1", "stage2", "gate", "labels"):
+        if name not in arrays.files:
+            fail(f"probabilities.npz lacks {name}")
         actual = arrays[name]; target = expected[name]
         if name == "stage2":
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            assert np.array_equal(np.isnan(actual), np.isnan(target)), f"{name} missing-value mask differs"
-            assert np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6), f"{name} differs"
+            if not np.array_equal(np.isnan(actual), np.isnan(target)):
+                fail(f"{name} missing-value mask differs")
+            if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+                fail(f"{name} differs")
         else:
             target = np.asarray(target, dtype=actual.dtype)
-            assert np.array_equal(actual, target), f"{name} differs"
+            if not np.array_equal(actual, target):
+                fail(f"{name} differs")
 with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
-    reader = csv.DictReader(stream); names = list(reader.fieldnames)[5:-3]; rows = list(reader)
+    reader = csv.DictReader(stream); names = list(reader.fieldnames or [])[5:-3]; rows = list(reader)
 with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
     results = list(csv.DictReader(stream))
-assert len(identifiers) == 2, "frozen reference must contain exactly two records"
-assert len(rows) == len(results) == 2, "both result tables must contain exactly two records"
-assert [row["Header"] for row in rows] == identifiers, "inc_label_predictions.csv row IDs differ"
-assert [row["Header"] for row in results] == identifiers, "inc_results.csv row IDs differ"
+if names != labels:
+    fail("inc_label_predictions.csv class order differs from the frozen contract")
+if len(rows) != len(results) or len(rows) != len(identifiers):
+    fail("both result tables must contain exactly the reference record count")
+if [row["Header"] for row in rows] != identifiers:
+    fail("inc_label_predictions.csv row IDs differ")
+if [row["Header"] for row in results] != identifiers:
+    fail("inc_results.csv row IDs differ")
 for index, row in enumerate(rows):
-    assert row["Header"] == identifiers[index], f"row {index} ID differs"
-    assert [int(row[name]) for name in names] == [int(value) for value in expected["labels"][index]], f"row {index} labels differ"
+    if [int(row[name]) for name in names] != [int(value) for value in expected["labels"][index]]:
+        fail(f"row {index} labels differ")
 for index, row in enumerate(results):
     calls = ";".join(name for name, flag in zip(names, expected["labels"][index]) if int(flag))
-    assert row["gate_pass"] == str(int(expected["gate"][index])), f"row {index} gate differs"
-    assert row["predicted_labels"] == calls, f"row {index} calls differ"
+    if row["gate_pass"] != str(int(expected["gate"][index])):
+        fail(f"row {index} gate differs")
+    if row["predicted_labels"] != calls:
+        fail(f"row {index} calls differ")
 print("2/2 OK")
 PY
 ```

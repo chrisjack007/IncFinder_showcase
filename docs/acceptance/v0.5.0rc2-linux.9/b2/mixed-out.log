@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "output": "/data/s001/build/incfinder-linux9/mixed-out",
+  "record_count": 3,
+  "predicted_records": 2,
+  "incomplete": 0,
+  "mismatches": []
+}

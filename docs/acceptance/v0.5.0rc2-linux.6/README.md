@@ -159,17 +159,45 @@ as a fully verbatim fixed-link run.
 1. Check `SHA256SUMS` against the files in this directory.
 2. Read `run/artifact_manifest.sha256` and verify `run/artifact_manifest.json`;
    then verify every artifact listed in `run/artifact_manifest.json`.
-3. Map the `predicted=1` rows of `run/prepared/fragments.tsv` to the rows of
-   `run/probabilities.npz`; recompute `weight_i = fragment_length / 25000`,
-   `P = Σ weight_i * stage1_i`, and `R = Σ_{stage1_i >= 0.5} weight_i`.
-4. Confirm `P = 0.41160000562667848`, `R = 0`, `gate_pass = 0`, and all 21
-   support scores are `NA`.
-5. Compare `run/aggregation.json` with `independent/aggregation.json` for the
+3. Independent materials for the **29,477 bp** acceptance Run:
+   - prepared: `long-positive/prepared-independent/{prepare.json,records.tsv,fragments.tsv,fragments.fasta}`;
+   - Run: `long-positive/run/{prediction.json,probabilities.npz,features/features.json,artifact_manifest.json,artifact_manifest.sha256}`;
+   - fragment input digest: `prepare.json` and `long-positive/run/aggregation.json.fragment_run.input_sha256`;
+   - matrix seal: the `probabilities.npz` entry in `artifact_manifest.json`;
+   - ordered row identity: `features/features.json.records`.
+4. Map `predicted=1` fragments to the probability rows; use the original
+   length **29,477** as denominator: `weight_i = fragment_length / 29477`,
+   `P = Σ weight_i * stage1_i`, `R = Σ_{stage1_i >= 0.5} weight_i`.
+   Confirm `P = 0.90231082554640318`, `R = 1`, and all 21 support scores finite.
+   `long-positive/independent/verification.tsv` has 21 rows; the maximum
+   independent absolute difference is `2.78e-17`, calls/order match.
+5. The synthetic **25,000 bp** branch uses denominator `25000`:
+   `P = 0.41160000562667848`, `R = 0`, `gate_pass = 0`, 21 `NA`. It is branch
+   evidence, not the acceptance Run.
+6. Reproduce the 29,477 bp result with the fixed independent tool:
+```bash
+aggregate_inc_scores.py \
+  --prepared docs/acceptance/v0.5.0rc2-linux.6/long-positive/prepared-independent \
+  --fragment-run docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
+  --output /tmp/long-positive-independent \
+  --compare docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
+  --contract <prefix>/lib/python3.12/site-packages/ntv3_tsrf/_resources/config
+```
+   The tool verifies the matrix seal, all declared input digests, the feature
+   row order and the frozen 21-label/threshold contract before writing output.
+7. Compare `run/aggregation.json` with `independent/aggregation.json` for the
    numerical fields. The `.6` package's `rules.stage2` text is the known stale
    text; the independent tool writes the corrected text. Numbers and calls are
    unchanged.
+
 
 The long-sequence biological accuracy still requires independent labelled data;
 this receipt covers computation, segmentation, sealing and reproducibility only.
 See the [linux.6 errata](../../errata/v0.5.0rc2-linux.6.md) for the package-level
 known issues and the next-candidate fixes.
+
+**A2 status (review 4):** the `.6/post7` tutorial was not re-run continuously in
+this round. The `.6` page remains historical: “`.6` 未连续复验，`.8` 已通过”.
+The accepted A2 evidence is the Chinese/English `.8/post9` receipt at
+`docs/acceptance/v0.5.0rc2-linux.8/a2-zh` and `a2-en`; no `.6` A2 receipt is
+claimed.
