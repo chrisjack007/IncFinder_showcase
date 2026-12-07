@@ -35,7 +35,8 @@ Both have three fragments and different input digests.
 | missing `artifact_manifest.json` | 2 |
 
 Source tests additionally cover a removed Run digest, swapped feature row order,
-and a correctly shaped matrix without a seal. Logs under `b4/`. The tool
+and a correctly shaped matrix without a seal. The negative cases above were run
+against the `.9` installer tool, not only the source tree. Logs under `b4/`. The tool
 verifies the `artifact_manifest.json` SHA-256 for `probabilities.npz`,
 `prediction.json` and `features/features.json`, all declared fragment input
 digests, the feature row order and the 21-label/threshold contract **before**
@@ -57,8 +58,9 @@ normal-only run. With `--compare`, exit 0 and `mismatches: []`. Logs `b2/`.
 ## A1 — official example self-check
 
 Real `.9` official run: `2/2 OK`, exit 0. Deleting the last row of either table
-exits 1, including under `python3 -O`; the code reads the frozen contract labels
-and uses explicit `SystemExit` instead of `assert`. Logs `a1/`.
+exits 1, including under `python3 -O`; swapping two class headers exits 1 with
+`class order differs from the frozen contract`. The code reads the frozen
+contract labels and uses explicit `SystemExit` instead of `assert`. Logs `a1/`.
 
 ## A2 — status
 
