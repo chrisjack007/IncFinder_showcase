@@ -44,7 +44,9 @@ def inspect_runtime(archive, owned_files, private_prefixes=()):
                 "share/incfinder-launcher/example-reference.json",
                 "share/incfinder-launcher/licenses/IncFinder-LICENSE",
                 "share/incfinder-launcher/licenses/conda-packages.json",
-                "share/incfinder-launcher/README.md", "share/incfinder-launcher/README.zh-CN.md"}
+                "share/incfinder-launcher/README.md", "share/incfinder-launcher/README.zh-CN.md",
+                "share/incfinder-launcher/tools/prepare_inc_fragments.py",
+                "share/incfinder-launcher/tools/aggregate_inc_scores.py"}
     guide_prefix = f"share/incfinder-launcher/docs/guides/{TAG}"
     required.update(f"{guide_prefix}/{name}" for name in
                     ("README.md", "README.zh-CN.md", "research.md", "cli.md", "operating.en.md", "operating.zh-CN.md",
@@ -96,10 +98,13 @@ def inspect_runtime(archive, owned_files, private_prefixes=()):
 
 def write_resources(resources, meta, reference):
     resources.mkdir(parents=True, exist_ok=True)
+    (resources / "tools").mkdir(exist_ok=True)
     for name, source in [
         ("sample.fasta", ENGINE / "examples/sample.fasta"),
         ("example-reference.json", reference),
         ("verify_example.py", ROOT / "launcher/verify_example.py"),
+        ("tools/prepare_inc_fragments.py", ROOT / "distribution/prepare_inc_fragments.py"),
+        ("tools/aggregate_inc_scores.py", ROOT / "distribution/aggregate_inc_scores.py"),
     ]:
         shutil.copyfile(source, resources / name)
     (resources / "docs").mkdir(exist_ok=True)

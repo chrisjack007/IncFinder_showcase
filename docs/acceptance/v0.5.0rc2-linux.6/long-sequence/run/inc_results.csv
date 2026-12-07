@@ -1,0 +1,4 @@
+﻿row_index,Header,Result,final_status,predicted_label_count,predicted_labels,gate_pass,internal_status,Scientific_status
+0,qc_long_25000:1-10000,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+1,qc_long_25000:10001-20000,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW
+2,qc_long_25000:20001-25000,Inc Unclassified,Inc_unclassified,0,,0,Unclassified,RESEARCH_PREVIEW

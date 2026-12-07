@@ -30,17 +30,18 @@ def main():
     def api(path):
         return json.loads(gh("api", base + "/" + path))
 
-    def run(role, number):
+    def run(role, number, allow_non_main=False):
         info = api(f"actions/runs/{number}")
         workflow = "distribution.yml" if role == "engineering" else "release-linux.yml"
         permitted = ("workflow_dispatch", "push") if role == "engineering" else ("workflow_dispatch", "release")
         if (info["repository"]["full_name"] != repo or info["head_repository"]["full_name"] != repo
                 or info["path"].split("@")[0] != ".github/workflows/" + workflow
                 or info["event"] not in permitted or info["status"] != "completed"
-                or (role == "engineering" and info["head_branch"] != "main")):
+                or (role == "engineering" and info["head_branch"] != "main" and not allow_non_main)):
             raise ValueError("Run is not a completed release or main workflow in this repository")
         result = {key: info[key] for key in ("id", "run_attempt", "head_sha", "head_branch", "conclusion", "event",
                                               "html_url", "path", "updated_at")}
+        result["binding_basis"] = "main" if result["head_branch"] == "main" else "tree_match"
         result["artifacts"] = api(f"actions/runs/{number}/artifacts?per_page=100")["artifacts"]
         return result
 
@@ -83,7 +84,7 @@ def main():
         if install["event"] == "release" and install["head_sha"] != identity["commit"]:
             raise ValueError("Install run source differs from its signed tag")
         if args.engineering_run:
-            engineering = run("engineering", args.engineering_run)
+            engineering = run("engineering", args.engineering_run, allow_non_main=bool(args.tag))
         else:
             engineering = None
             for page in range(1, 6):

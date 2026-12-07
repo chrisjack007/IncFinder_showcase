@@ -26,7 +26,7 @@ from .common import (
     write_json,
 )
 from .feature_metadata import matches_feature_contract, read_feature_metadata
-from .length_mode import fragment_facts, fragment_identities, plan_input, write_plan
+from .length_mode import fragment_facts, fragment_identities, plan_input, skip_report, write_plan
 from .model_lineage import prediction_binding
 from .record_index import identity_digest, indexed_records
 from .resource_plan import (
@@ -137,6 +137,8 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     Once a record exists, both exceptions carry its run_id and record_path.
     Operational failures raise IncFinderError with run_id and record_path when available.
     If the requested XLSX fails, computed_output identifies the verified CSV/NPZ result.
+    A weighted input with no predictable fragment returns SKIPPED_NO_PREDICTABLE_FRAGMENTS
+    with every original ID, length and reason, without a Run record, output or model load.
     """
     return _predict(api_call=(args, kwargs))
 
@@ -164,6 +166,28 @@ def _parameter_snapshot(values, supplied):
     return parameters
 
 
+def _weighted_skip_report(api_call, options, path_base):
+    """Return the shared all-short report before a Run, output or model is created."""
+    try:
+        positional_args, explicit_kwargs = api_call if api_call is not None else ((), options)
+        values = _prediction_parameters(*positional_args, **explicit_kwargs)
+    except TypeError:
+        return None
+    if values['length_mode'] != 'weighted':
+        return None
+    try:
+        source = artifact_path(values['input'], path_base)
+        plan = plan_input(source)
+    except (OSError, ValueError):
+        return None
+    if plan.fragments:
+        return None
+    report = skip_report(plan)
+    report['length_mode'] = 'weighted'
+    report['input_sha256'] = plan.input_sha256
+    return report
+
+
 def _predict(
     *,
     path_base=None,
@@ -176,6 +200,9 @@ def _predict(
     **options,
 ):
     """Record the request before binding arguments so a failed public API call has a run ID."""
+    early = _weighted_skip_report(api_call, options, path_base)
+    if early is not None:
+        return early
     try:
         run = RunRecord(entry_point)
     except (OSError, ValueError, RuntimeError) as exc:
@@ -281,6 +308,36 @@ def worker(executable, module, arguments, log, device='cpu'):
             stream.seek(max(0, end - 3500))
             tail = stream.read().decode('utf-8', errors='replace')
             raise RuntimeError(f'{module} failed, exit code {returncode}. See {log.name}\n{tail}')
+
+
+def _classify_with_recovery(
+    args, fragment_source, features, temporary, model_dir, index_options, preview, weighted
+):
+    """Run the normal classifier; recover failed weighted fragments one at a time."""
+    arguments = [
+        fragment_source,
+        features,
+        temporary,
+        '--threshold-mode',
+        args.threshold_mode,
+        '--jobs',
+        args.jobs,
+        '--scientific-status',
+        'RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE',
+        '--model-dir',
+        model_dir,
+        *index_options,
+    ]
+    try:
+        worker(args.rf_python, 'ntv3_tsrf.classify', arguments, temporary / 'logs/rf.log')
+    except RuntimeError as exc:
+        if not weighted:
+            raise
+        args.progress('Classification failed; retrying one fragment at a time...')
+        try:
+            worker(args.rf_python, 'ntv3_tsrf.recover', arguments, temporary / 'logs/recover.log')
+        except RuntimeError as recovery:
+            raise RuntimeError(f'{exc}\nRecovery also failed: {recovery}') from exc
 
 
 def _prepare_prediction(args, data, stage, run=None):
@@ -628,24 +685,15 @@ def _run(args, run):
             run.enter_stage('classification')
             tick = time.perf_counter()
             args.progress('Running frozen two-stage random forests...')
-            worker(
-                args.rf_python,
-                'ntv3_tsrf.classify',
-                [
-                    fragment_source,
-                    features,
-                    temporary,
-                    '--threshold-mode',
-                    args.threshold_mode,
-                    '--jobs',
-                    args.jobs,
-                    '--scientific-status',
-                    'RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE',
-                    '--model-dir',
-                    model_dir,
-                    *index_options,
-                ],
-                temporary / 'logs/rf.log',
+            _classify_with_recovery(
+                args,
+                fragment_source,
+                features,
+                temporary,
+                model_dir,
+                index_options,
+                preview,
+                weighted,
             )
             timings['rf_seconds'] = time.perf_counter() - tick
             prediction = read_json(temporary / 'prediction.json')

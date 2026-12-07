@@ -49,11 +49,15 @@ class WeightedAggregateTests(unittest.TestCase):
         prepared = lm.write_plan(plan, source, self.root / 'prepared')
         return plan, prepared
 
-    def _run(self, plan, stage1_values, stage2_values):
+    def _run(self, plan, stage1_values, stage2_values, *, fragment_status=None, failed_keys=(), prepared_dir=None):
+        prepared_dir = prepared_dir or (self.root / 'prepared')
         stage1 = np.zeros(len(plan.fragments), dtype=np.float32)
         stage2 = np.full((len(plan.fragments), 21), np.nan, dtype=np.float32)
         for position, fragment in enumerate(plan.fragments):
             key = (fragment.record_id, fragment.segment_index)
+            if key in failed_keys:
+                stage1[position] = np.nan
+                continue
             value = stage1_values[key]
             stage1[position] = value
             if value >= 0.5 and key in stage2_values:
@@ -64,11 +68,13 @@ class WeightedAggregateTests(unittest.TestCase):
             'record_count': len(plan.fragments), 'threshold_mode': 'u05',
             'stage1_threshold': 0.5, 'stage2_thresholds': self.thresholds,
             'label_order': self.labels, 'assets': {'manifest_sha256': '0' * 64},
-            'input': {'name': 'fragments.fasta', 'sha256': sha256(self.root / 'prepared' / 'fragments.fasta'),
+            'input': {'name': 'fragments.fasta', 'sha256': sha256(prepared_dir / 'fragments.fasta'),
                       'record_count': len(plan.fragments), 'format': 'fasta',
                       'length_min': min(fragment.length for fragment in plan.fragments),
                       'length_max': max(fragment.length for fragment in plan.fragments)},
         }
+        if fragment_status is not None:
+            prediction['fragment_status'] = fragment_status
         (self.root / 'prediction.json').write_text(json.dumps(prediction), encoding='utf-8')
         return prediction
 
@@ -180,6 +186,74 @@ class WeightedAggregateTests(unittest.TestCase):
         tampered = wa.recompute(self.root, verify=False)
         self.assertEqual(tampered['status'], 'FAIL')
         self.assertTrue(tampered['mismatches'])
+
+    def test_rules_describe_normalized_weights(self):
+        plan, _ = self._plan()
+        aggregation = self._aggregate(plan)
+        self.assertEqual(aggregation['schema'], 2)
+        self.assertEqual(aggregation['rules']['weights'], 'fragment_length_over_original_length')
+        self.assertNotIn('/original_length', aggregation['rules']['stage2'])
+        self.assertIn('fragment_failure', aggregation['rules'])
+
+    def test_failed_fragment_marks_only_its_records_incomplete(self):
+        plan, _ = self._plan()
+        failed_id = plan.records[1].fragments[0].fragment_id
+        scores = {
+            ('long', 3): [0.0] * 21,
+            ('short', 1): [0.0] * 21,
+            ('mixed', 1): [0.0] * 21,
+            ('mixed', 2): [0.0] * 21,
+        }
+        scores[('long', 3)][0] = 0.60
+        scores[('short', 1)][1] = 0.5
+        scores[('short', 1)][2] = 0.49
+        self._run(
+            plan,
+            {('long', 1): 0.80, ('long', 2): 0.25, ('long', 3): 0.90,
+             ('short', 1): 0.90, ('lowgate', 1): 0.40,
+             ('mixed', 1): 0.90, ('mixed', 2): 0.90},
+            scores,
+            fragment_status={failed_id: 'failed'},
+            failed_keys=(('long', 1),),
+        )
+        wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                     thresholds=self.thresholds, threshold_mode='u05',
+                     scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+        rows = self._rows()
+        for record_id in ('long', 'dup'):
+            self.assertEqual(rows[record_id]['status'], lm.STATUS_INCOMPLETE)
+            self.assertEqual(rows[record_id]['final_status'], 'NA')
+            self.assertEqual(rows[record_id]['unscoreable_reason'], 'fragment_inference_failed')
+            self.assertEqual(rows[record_id]['failed_fragment_id'], failed_id)
+        self.assertEqual(rows['short']['final_status'], 'Inc_classified')
+        fragment_rows = wa.read_tsv(self.root / wa.FRAGMENT_SCORES)
+        failed = [row for row in fragment_rows if row['fragment_id'] == failed_id]
+        self.assertEqual({row['record_id'] for row in failed}, {'long', 'dup'})
+        self.assertTrue(all(row['failure_reason'] == 'fragment_inference_failed' for row in failed))
+
+    def test_nine_fragments_with_one_failure_keep_other_records(self):
+        source = self.root / 'nine.fasta'
+        with source.open('w', encoding='ascii', newline='\n') as stream:
+            stream.write('>nine\n' + _sequence(90000, 33) + '\n')
+            stream.write('>ok\n' + _sequence(300, 34) + '\n')
+        plan = lm.plan_input(source)
+        lm.write_plan(plan, source, self.root / 'prepared-nine')
+        nine = next(record for record in plan.records if record.record_id == 'nine')
+        self.assertEqual(len(nine.fragments), 9)
+        failed = nine.fragments[4]
+        stage1 = {('nine', index): 0.9 for index in range(1, 10)}
+        stage1[('ok', 1)] = 0.9
+        stage2 = {('nine', index): [0.0] * 21 for index in range(1, 10)}
+        stage2[('ok', 1)] = [0.0] * 21
+        self._run(plan, stage1, stage2, fragment_status={failed.fragment_id: 'failed'},
+                  failed_keys={('nine', 5)}, prepared_dir=self.root / 'prepared-nine')
+        wa.aggregate(self.root / 'prepared-nine', self.root, self.root, labels=self.labels,
+                     thresholds=self.thresholds, threshold_mode='u05',
+                     scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+        rows = self._rows()
+        self.assertEqual(rows['nine']['status'], lm.STATUS_INCOMPLETE)
+        self.assertEqual(rows['ok']['status'], lm.STATUS_PREDICTED)
+        self.assertEqual(rows['nine']['failed_fragment_id'], failed.fragment_id)
 
     def test_fragment_run_mismatch_is_rejected(self):
         plan, _ = self._plan()

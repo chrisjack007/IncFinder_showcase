@@ -36,4 +36,10 @@
 | `stage2.joblib.part-021` | 1,073,741,824 | `15fbdef2e607723528a6fa6a1b287675755e3ddda8c4323c1f24914f89de3eee` |
 | `stage2.joblib.part-022` | 316,253,721 | `28f8acfa49118ce49fa0f5a6c1b050922fcc8fc7eda0b47e29f871f4b4b9692b` |
 
+## Docs and tutorials
+
+[README (en)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/rf-0.5.0rc2.1/README.md) · [README (zh-CN)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/rf-0.5.0rc2.1/README.zh-CN.md)
+
+Original release README; no separate version guide was published.
+
 [Back to the version index](../../versions.md)

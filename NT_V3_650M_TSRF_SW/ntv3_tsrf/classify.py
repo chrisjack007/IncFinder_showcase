@@ -298,6 +298,12 @@ def classify(input_path, features_dir, output, mode='ct', chunk_size=1024, jobs=
                 output.mkdir(parents=True, exist_ok=True)
                 tables, status, passed = write_block_results(output, scratch, arrays, records, contract['labels'],
                                                              thresholds, mode, scientific_status, chunk_size)
+                fragment_status = {
+                    identity['record_id']: (
+                        'scored' if float(arrays['stage1'][index]) >= 0.5 else 'gate_rejected'
+                    )
+                    for index, identity in enumerate(records.identities())
+                }
         count = len(records)
     write_json(output / 'prediction.json', {
         'status': 'PASS', 'scientific_status': scientific_status, 'record_count': count, 'threshold_mode': mode,
@@ -305,6 +311,8 @@ def classify(input_path, features_dir, output, mode='ct', chunk_size=1024, jobs=
         'stage1_threshold': 0.5, 'stage2_thresholds': thresholds, 'label_order': contract['labels'],
         'counts': {'Inc_unclassified': count - status['Inc_called'], 'Inc_classified': status['Inc_called']},
         'internal_counts': status, 'gate_counts': {'passed': passed, 'rejected': count - passed},
+        'fragment_status': fragment_status,
+        'input': {'name': Path(input_path).name, 'sha256': sha256(input_path), 'record_count': count},
         'environment': versions, 'tables': tables, 'file_descriptor_limit': descriptor_limit,
     })
 

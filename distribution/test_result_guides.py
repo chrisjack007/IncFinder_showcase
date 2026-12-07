@@ -25,14 +25,14 @@ class ResultGuideTests(unittest.TestCase):
             for versioned in (False, True):
                 with self.subTest(lang=lang, versioned=versioned):
                     home = guide(lang, versioned=versioned)
-                    result = home.split("Official example verified: 2/2", 1)[1].split('<a id="weighted">', 1)[0]
+                    result = home.split("2/2 OK", 1)[1].split('<a id="weighted">', 1)[0]
                     for token in (flag, status, equivalence, "execution_status=PASS", "run_summary.json"):
                         self.assertIn(token, result)
                     link = re.search(r"\]\(([^)]+)#outputs\)", result)
                     self.assertIsNotNone(link)
                     location = ROOT / GUIDES if versioned else ROOT
                     self.assertEqual((location / link.group(1)).resolve(), dictionary.resolve())
-            self.assertIn(f"/blob/{TAG}/docs/{dictionary.name}#outputs", guide(lang, web=True))
+            self.assertIn(f"docs/{dictionary.name}#outputs", guide(lang, web=True))
 
     def test_sidecars_and_annotations_match_the_published_output_contract(self):
         from guide_reference import sidecar_table

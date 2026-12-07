@@ -20,6 +20,6 @@
 
 ## 文档与教程
 
-[README.md](../../guides/v0.5.0rc2-linux.2/README.md) · [README.md](../../guides/v0.5.0rc2-linux.2/README.zh-CN.md)
+[README (en)](../../guides/v0.5.0rc2-linux.2/README.md) · [README (zh-CN)](../../guides/v0.5.0rc2-linux.2/README.zh-CN.md)
 
 [返回版本索引](../../versions.zh-CN.md)

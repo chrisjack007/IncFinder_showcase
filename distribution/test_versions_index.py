@@ -35,10 +35,27 @@ class VersionArchiveTests(unittest.TestCase):
         data, _ = versions.load()
         for tag in data:
             for lang in ("en", "zh-CN"):
-                for link in versions.guide_links(tag, lang):
+                for link in versions.guide_links(tag, lang, data[tag]):
                     target = link.split("](", 1)[1].rstrip(")")
-                    resolved = (ROOT / "docs" / target).resolve()
+                    if target.startswith("https://"):
+                        self.assertIn(f"/blob/archive/{tag}/", target, (tag, lang, target))
+                        continue
+                    resolved = (ROOT / "docs/archive" / tag / target).resolve()
                     self.assertTrue(resolved.is_file(), (tag, lang, target))
+
+    def test_every_release_declares_guide_provenance(self):
+        data, _ = versions.load()
+        for tag, entry in data.items():
+            guides = entry.get("guides")
+            self.assertIsInstance(guides, dict, tag)
+            self.assertIn(guides.get("status"), ("main", "archive"), tag)
+            self.assertTrue(guides.get("files"), tag)
+            if guides["status"] == "main":
+                self.assertEqual(guides["ref"], "main", tag)
+            else:
+                self.assertEqual(guides["ref"], f"archive/{tag}", tag)
+        self.assertIn("docs/guides/v0.5.0rc2-linux.5/README.zh-CN.md",
+                      data["v0.5.0rc2-linux.5"]["guides"]["files"])
 
     def test_rendered_archive_is_committed(self):
         result = subprocess.run([sys.executable, "-B", "distribution/versions.py"],

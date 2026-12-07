@@ -6,7 +6,7 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 
 [Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.6/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.6.md)
 
 ## What is in this version
 
@@ -26,14 +26,17 @@ Prepare Bash, curl, OpenSSH (with `ssh-keygen -Y`), tar and sha256sum. Create a 
 ```bash
 mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
   release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.6 &&
-  for file in allowed_signers SHA256SUMS SHA256SUMS.sig \
+  for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
       incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz; do
-    curl --fail --location --show-error --output "$file" "$release/$file"
+    curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
+      --output "$file" "$release/$file" || exit 1
   done &&
   sha256sum --check SHA256SUMS &&
   ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
     -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
 ```
+
+The manifest lists three files. `sha256sum --check` must report all three as `OK`; the signature check must exit 0.
 
 Extract the archive and create and activate a writable Conda environment from the shipped lock file. `install.sh --check` performs the read-only compatibility check, then `install.sh` installs the engine.
 
@@ -42,26 +45,55 @@ Extract the archive and create and activate a writable Conda environment from th
 ```bash
 tar -xzf incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz &&
   cd "incfinder-0.5.0rc2.post7" &&
-  conda create --yes --name incfinder-0.5.0rc2.post7 \
+  prefix="$HOME/IncFinder/envs/incfinder-0.5.0rc2.post7" &&
+  conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
-  conda activate incfinder-0.5.0rc2.post7 &&
+  conda activate "$prefix" &&
   bash install.sh --check &&
   bash install.sh &&
+  command -v incfinder &&
   incfinder version
 ```
 
+Each language run uses its own fresh prefix. A cloned environment is a substitute check, not a first-install pass. The reported `incfinder` must resolve inside this prefix.
+
 Models are not distributed in the installer. Follow the installation prompt to download the 27.36 GB weights with an authorized Hugging Face account, or point `INCFINDER_MODEL_DIR` at a complete cache.
 
-<!-- step:conda-example needs:conda-install expect:Official example verified: 2/2 -->
+<!-- step:conda-example needs:conda-install expect:2/2 OK -->
 
 ```bash
 export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
 run_dir=$(mktemp -d)
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
-  --device cpu
+  --device cpu | tee "$run_dir/example.json"
+run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
+python3 - "$run_dir/official" "examples/expected_outputs/raw_cpu.json" "$run_id" <<'PY'
+import csv, json, math, sys
+from pathlib import Path
+import numpy as np
+run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
+assert json.loads((run / "run_summary.json").read_bytes())["run_id"] == run_id
+expected = reference["platforms"]["linux"]["ct"]["arrays"]; identifiers = reference["record_ids"]
+with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
+    for name in ("stage1", "stage2", "gate", "labels"):
+        actual = arrays[name]; target = expected[name]
+        if name == "stage2":
+            target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
+            assert np.array_equal(np.isnan(actual), np.isnan(target)), f"{name} missing-value mask differs"
+            assert np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6), f"{name} differs"
+        else:
+            target = np.asarray(target, dtype=actual.dtype)
+            assert np.array_equal(actual, target), f"{name} differs"
+with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+    rows = list(csv.DictReader(stream)); names = list(rows[0].keys())[5:-3]
+for index, row in enumerate(rows):
+    assert row["Header"] == identifiers[index], f"row {index} ID differs"
+    assert [int(row[name]) for name in names] == [int(value) for value in expected["labels"][index]], f"row {index} labels differ"
+print("2/2 OK")
+PY
 ```
 
-`Official example verified: 2/2` means the official example passed the signed reference check. Raw sequences use `--allow-encoder-drift`. In the current `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples](docs/PACKAGE-TABLES.en.md#outputs).
+`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The inline comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples](docs/PACKAGE-TABLES.en.md#outputs).
 
 <a id="weighted"></a>
 
@@ -73,7 +105,7 @@ Add `--length-mode weighted` to the same entry point to route records by origina
 
 ```bash
 run_dir=$(mktemp -d)
-incfinder predict "incfinder-0.5.0rc2.post7/examples/sample.fasta" \
+incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
@@ -90,7 +122,7 @@ incfinder weighted-recompute "$run_dir/weighted" \
   --output "$run_dir/weighted-recompute"
 ```
 
-Length rules: shorter than 200 bp is skipped; 200–10,000 bp is predicted whole; longer records are split contiguously from the start and a tail below 200 bp joins the previous fragment; identical same-strand fragments are predicted once and backfilled to every record. All-N fragments do not score, and a record with no scorable fragment is `incomplete`.
+Length rules: shorter than 200 bp is skipped with a recorded reason; 200–10,000 bp (inclusive) is predicted whole; longer records are split contiguously from the start. A tail of 1–199 bp joins the previous fragment and the merged block is split evenly, with the extra base in the earlier fragment (`10,001 → 5,001 + 5,000`). Exact same-strand, normalized **whole original sequences** are predicted once and backfilled to every record; identical fragments at different coordinates keep their own weights. Any required fragment that cannot be scored makes the original record and its duplicate records `incomplete/NA`; a fragment that is scored but fails the gate is not an unscorable fragment.
 
 <a id="native-archive"></a>
 

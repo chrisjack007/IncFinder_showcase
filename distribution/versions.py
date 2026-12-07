@@ -20,13 +20,37 @@ def load():
     return data, tags
 
 
-def guide_links(tag, lang):
+def _guide_label(path):
+    name = Path(path).name
+    if name == "README.md":
+        return "README (en)"
+    if name == "README.zh-CN.md":
+        return "README (zh-CN)"
+    return name.removesuffix(".md").replace(".zh-CN", " (zh-CN)").replace(".en", " (en)")
+
+
+def guide_links(tag, lang, entry=None):
+    entry = entry if entry is not None else load()[0][tag]
+    declared = entry.get("guides")
+    if declared:
+        files = declared.get("files") or []
+        if declared.get("status") == "main":
+            return [
+                f"[{_guide_label(path)}](../../guides/{tag}/{Path(path).name})"
+                for path in files
+            ]
+        if declared.get("status") == "archive":
+            ref = declared["ref"]
+            return [
+                f"[{_guide_label(path)}](https://github.com/chrisjack007/IncFinder_showcase/blob/{ref}/{path})"
+                for path in files
+            ]
+        return []
     directory = ROOT / "docs/guides" / tag
     links = []
     for name in GUIDE_FILES:
         if (directory / name).is_file():
-            label = name.replace(".zh-CN", "").replace(".en", "")
-            links.append(f"[{label}](guides/{tag}/{name})")
+            links.append(f"[{_guide_label(name)}](guides/{tag}/{name})")
     return links
 
 
@@ -61,10 +85,13 @@ def manifest(tag, entry, lang):
         for asset in assets:
             digest = (asset.get("digest") or "").removeprefix("sha256:")
             lines.append(f"| `{asset['name']}` | {asset['size']:,} | `{digest}` |")
-    links = [link.replace("(guides/", "(../../guides/") for link in guide_links(tag, lang)]
+    links = guide_links(tag, lang, entry)
     if links:
         lines += ["", f"## {'文档与教程' if zh else 'Docs and tutorials'}", "",
                   " · ".join(links)]
+    note = (entry.get("guides") or {}).get("note")
+    if note:
+        lines += ["", note]
     lines += ["", f"[{'返回版本索引' if zh else 'Back to the version index'}](../../versions{'.zh-CN' if zh else ''}.md)", ""]
     return "\n".join(lines)
 
@@ -155,7 +182,8 @@ def main():
         return 1 if stale else 0
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        with path.open("w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
     print(f"wrote {len(files)} files")
     return 0
 

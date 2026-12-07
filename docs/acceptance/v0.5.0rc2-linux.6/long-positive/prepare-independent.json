@@ -1,0 +1,27 @@
+{
+  "status": "PREPARED",
+  "input": "qc-positive/CP178569.1.fasta",
+  "input_sha256": "6f7ac49d1e643c2871253a3285e2b3a812b3db44c9564f24d3013117e9c04a07",
+  "output": "qc-positive-run/prepared-independent",
+  "length_range_bp": [
+    200,
+    10000
+  ],
+  "record_count": 1,
+  "fragment_count": 3,
+  "representative_fragment_count": 3,
+  "counts": {
+    "below_minimum": 0,
+    "in_range": 0,
+    "above_maximum": 1,
+    "unique_eligible_sequences": 1,
+    "duplicate_eligible_records": 0,
+    "incomplete_eligible_records": 0
+  },
+  "outputs": {
+    "fragments.fasta": "0433f6aac5faf13c8513df59eeaa45665005b1fa9f8cdd53f40757bdeafc2cba",
+    "records.tsv": "59d99b82df5228923eba6cc773e0e8f00376bcee09898b420f12bbeba92d7ad1",
+    "fragments.tsv": "d744eb916f3478d40767dd3f8be5199ac2fdf33411c7120687f57a6eb6fc4aac"
+  },
+  "prepare_sha256": "438e2d2783935000c6b0f418c1e1a493748d0890bac189570b5a5dc83c659fd2"
+}
