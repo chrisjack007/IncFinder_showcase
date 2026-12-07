@@ -1,0 +1,11 @@
+base 0 True
+Traceback (most recent call last):
+  File "/data/s001/build/incfinder-linux10/test_b2_v5.py", line 34, in <module>
+    shutil.copytree(base, target)
+  File "/data/s001/build/incfinder-linux10/env-post11/lib/python3.12/shutil.py", line 600, in copytree
+    return _copytree(entries=entries, src=src, dst=dst, symlinks=symlinks,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/s001/build/incfinder-linux10/env-post11/lib/python3.12/shutil.py", line 498, in _copytree
+    os.makedirs(dst, exist_ok=dirs_exist_ok)
+  File "<frozen os>", line 225, in makedirs
+FileExistsError: [Errno 17] File exists: '/data/s001/build/incfinder-linux10/b2-v5/result'
