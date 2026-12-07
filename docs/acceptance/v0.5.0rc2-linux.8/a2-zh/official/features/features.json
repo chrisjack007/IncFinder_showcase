@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "shape": [
+    2,
+    1536
+  ],
+  "dtype": "float32",
+  "features_sha256": "94db33457c833b8b86f117d271bbb9b068f20952a1db63e07a0d7ea85764cb94",
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "assets_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa",
+  "environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "device": "cpu",
+  "platform_system": "Linux",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "torch_build": "2.11.0",
+  "cuda_runtime": "12.9",
+  "gpu_name": null,
+  "batch_size": 1,
+  "threads": 4,
+  "cuda_matmul_allow_tf32": null,
+  "cudnn_allow_tf32": null,
+  "records": [
+    {"row_index": 0, "record_id": "test_frag_000000001", "header": "test_frag_000000001", "length_bp": 889, "input_format": "fasta", "sequence_sha256": "cbe2b3a6fb02ca808d2511c3e99e40be70d4d05b682bb6874f43a9bb86406bd4"},
+    {"row_index": 1, "record_id": "test_frag_000000002", "header": "test_frag_000000002", "length_bp": 901, "input_format": "fasta", "sequence_sha256": "1fcdd59984bebe105aca8ff8d35ecc2ad21b4c91374df5968667ba3142c1c516"}
+  ]
+}
