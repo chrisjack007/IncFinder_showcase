@@ -1,4 +1,4 @@
-﻿"""Independent front-end and back-end scripts for full-length weighted results."""
+"""Independent front-end and back-end scripts for full-length weighted results."""
 import contextlib
 import csv
 import io
@@ -31,13 +31,17 @@ def _write_long(path):
     return path
 
 
-def _seal(run):
+def _seal(run, extra=()):
     entries = []
-    for name in ("probabilities.npz", "prediction.json", "features/features.json"):
+    for name in ("probabilities.npz", "prediction.json", "features/features.json", *extra):
         path = run / name
-        entries.append({"path": name, "sha256": agg.sha256(path), "size_bytes": path.stat().st_size})
+        if path.is_file():
+            entries.append({"path": name, "sha256": agg.sha256(path), "size_bytes": path.stat().st_size})
     (run / "artifact_manifest.json").write_text(
         json.dumps({"artifacts": entries}) + "\n", encoding="utf-8"
+    )
+    (run / "artifact_manifest.sha256").write_text(
+        agg.sha256(run / "artifact_manifest.json") + "  artifact_manifest.json\n", encoding="ascii"
     )
 
 
@@ -175,12 +179,12 @@ class WeightedScriptTests(unittest.TestCase):
             writer.writeheader()
             writer.writerows(rows)
         output = self.root / "tamper-check"
-        with contextlib.redirect_stdout(io.StringIO()):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
             self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
                                       "--output", str(output), "--compare", str(tampered)]), 1)
-        report = json.loads((output / "verification.json").read_bytes())
-        self.assertEqual(report["status"], "FAIL")
-        self.assertTrue(report["mismatches"])
+        self.assertFalse(output.exists())
+        self.assertIn('"status": "FAIL"', buffer.getvalue())
 
     def test_cli_rejects_missing_input_digest(self):
         prediction = json.loads((self.run / "prediction.json").read_bytes())
@@ -212,6 +216,48 @@ class WeightedScriptTests(unittest.TestCase):
                             "--output", str(self.root / "conflict")])
         self.assertEqual(code, 2)
 
+    def test_cli_rejects_bad_published_fields_and_missing_compare(self):
+        published = self.root / "published"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                      "--output", str(published)]), 0)
+        for field, value in (("result", "WRONG"), ("final_status", "Inc_classified"), ("gate_pass", "0")):
+            with self.subTest(field=field):
+                tampered = self.root / f"bad-{field}"
+                shutil.copytree(published, tampered)
+                table = tampered / "sequence_results.csv"
+                with table.open(encoding="utf-8-sig", newline="") as stream:
+                    rows = list(csv.DictReader(stream)); fields = list(rows[0])
+                rows[0][field] = value
+                with table.open("w", encoding="utf-8-sig", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+                    writer.writeheader(); writer.writerows(rows)
+                output = self.root / f"bad-{field}-out"
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                              "--output", str(output), "--compare", str(tampered)]), 1)
+                self.assertFalse(output.exists())
+        duplicate = self.root / "duplicate"
+        shutil.copytree(published, duplicate)
+        table = duplicate / "sequence_results.csv"
+        with table.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream)); fields = list(rows[0])
+        rows.append(dict(rows[0]))
+        with table.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+            writer.writeheader(); writer.writerows(rows)
+        output = self.root / "duplicate-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                      "--output", str(output), "--compare", str(duplicate)]), 2)
+        self.assertFalse(output.exists())
+        missing = self.root / "missing-compare"
+        output = self.root / "missing-compare-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                      "--output", str(output), "--compare", str(missing)]), 2)
+        self.assertFalse(output.exists())
+
     def test_cli_rejects_swapped_label_order_and_thresholds(self):
         for field, mutate in (
             ("label_order", lambda values: [values[1], values[0], *values[2:]]),
@@ -241,6 +287,53 @@ class WeightedScriptTests(unittest.TestCase):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
                             "--output", str(self.root / "replaced-out")])
         self.assertEqual(code, 2)
+
+    def test_cli_rejects_unsealed_identity_files(self):
+        run = self.root / "identity"
+        shutil.copytree(self.run, run)
+        digest = json.loads((run / "prediction.json").read_bytes())["input"]["sha256"]
+        aggregation = {"fragment_run": {"input_sha256": digest},
+                       "prepared": {"fragments_fasta_sha256": digest}}
+        (run / "aggregation.json").write_text(json.dumps(aggregation), encoding="utf-8")
+        _seal(run, extra=("aggregation.json",))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(self.root / "identity-ok")]), 0)
+        aggregation["note"] = "modified after sealing"
+        (run / "aggregation.json").write_text(json.dumps(aggregation), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(self.root / "identity-bad")]), 2)
+        self.assertFalse((self.root / "identity-bad").exists())
+
+    def test_cli_rejects_unsealed_csv_identity_and_missing_manifest_seal(self):
+        run = self.root / "csv-identity"
+        shutil.copytree(self.run, run)
+        (run / "features/features.json").unlink()
+        rows = [{"Header": row["fragment_id"], "length_bp": row["length_bp"]}
+                for row in agg._run_rows(self.run, json.loads((self.run / "prediction.json").read_bytes()))[0]]
+        with (run / "inc_results.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=["Header", "length_bp"], lineterminator="\n")
+            writer.writeheader(); writer.writerows(rows)
+        _seal(run, extra=("inc_results.csv",))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(self.root / "csv-ok")]), 0)
+        with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+            written = list(csv.DictReader(stream))
+        written[0]["length_bp"] = str(int(written[0]["length_bp"]) + 1)
+        with (run / "inc_results.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=["Header", "length_bp"], lineterminator="\n")
+            writer.writeheader(); writer.writerows(written)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(self.root / "csv-bad")]), 2)
+        (run / "artifact_manifest.sha256").unlink()
+        _seal(run)
+        (run / "artifact_manifest.sha256").unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(self.root / "no-seal")]), 2)
 
     def test_cli_rejects_missing_artifact_manifest(self):
         run = self.root / "no-manifest"
@@ -327,6 +420,26 @@ class WeightedScriptTests(unittest.TestCase):
         report = json.loads((compared / "verification.json").read_bytes())
         self.assertEqual(report["status"], "PASS")
         self.assertEqual(report["mismatches"], [])
+        for name, mutate in (
+            ("swap", lambda rows: rows.reverse()),
+            ("duplicate", lambda rows: rows.append(dict(rows[0]))),
+            ("curated-short", lambda rows: rows[2].update({self.labels[0]: "0.5"})),
+        ):
+            with self.subTest(name=name):
+                tampered = self.root / f"mixed-{name}"
+                shutil.copytree(first, tampered)
+                table = tampered / "sequence_results.csv"
+                with table.open(encoding="utf-8-sig", newline="") as stream:
+                    tampered_rows = list(csv.DictReader(stream)); fields = list(tampered_rows[0])
+                mutate(tampered_rows)
+                with table.open("w", encoding="utf-8-sig", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+                    writer.writeheader(); writer.writerows(tampered_rows)
+                output = self.root / f"mixed-{name}-out"
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertNotEqual(agg.main(["--prepared", str(mixed_prepared), "--fragment-run", str(mixed_run),
+                                                 "--output", str(output), "--compare", str(tampered)]), 0)
+                self.assertFalse(output.exists())
 
     def test_cli_rejects_cross_paired_prepared_and_run(self):
         other = self.root / "other.fasta"

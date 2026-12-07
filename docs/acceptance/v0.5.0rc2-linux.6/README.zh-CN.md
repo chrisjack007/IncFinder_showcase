@@ -107,36 +107,39 @@ official/weighted Run 位于 `tutorial-zh/`、`tutorial-en/`。
 回执和静态测试覆盖。该替代检查如实记录，不冒充逐字固定链接运行。
 
 
-- `run/`：完整封存 Run（`run_summary.json`、`artifact_manifest.json`、`artifact_manifest.sha256`、`prediction.json`、`probabilities.npz`、`prepared/`、`features/`、`sequence_results.csv`、`fragment_scores.tsv`、`aggregation.json`、日志、工作簿与 sidecar）。
+- `long-positive/run/`：完整封存 Run（`run_summary.json`、`artifact_manifest.json`、`artifact_manifest.sha256`、`prediction.json`、`probabilities.npz`、`prepared/`、`features/`、`sequence_results.csv`、`fragment_scores.tsv`、`aggregation.json`、日志、工作簿与 sidecar）。
 - `prepared-independent/`：独立前处理输出。
 - `independent/`：独立后处理输出与 21 行 `verification.tsv`。
 - `recompute/`：包内复算输出。
 - `prepare-independent.json`、`recompute.json`、`independent.json`、`gpu.txt`、`input.sha256`、`version.txt`、`predict.log`：命令回执。
-- `SHA256SUMS`：本回执文件摘要。
+- `SHA256SUMS`：历史签发快照；当前 README 用 `SHA256SUMS.current` 核对。
 
 ## 核对方法
 
-1. 用 `SHA256SUMS` 核对本目录文件。
-2. 读 `run/artifact_manifest.sha256` 核对 `run/artifact_manifest.json`，再核对清单内每个产物。
+1. `SHA256SUMS` 是历史签发快照；当前 `README.md`、`README.zh-CN.md` 的摘要见 `SHA256SUMS.current`。保留 `SHA256SUMS` 用于原始证据文件。
+2. 读 `long-positive/run/artifact_manifest.sha256` 核对 `long-positive/run/artifact_manifest.json`，再核对清单内每个产物。
 3. **29,477 bp** 验收 Run 的独立材料：
    - prepared：`long-positive/prepared-independent/{prepare.json,records.tsv,fragments.tsv,fragments.fasta}`；
    - Run：`long-positive/run/{prediction.json,probabilities.npz,features/features.json,artifact_manifest.json,artifact_manifest.sha256}`；
    - 片段输入摘要：`prepare.json` 与 `long-positive/run/aggregation.json.fragment_run.input_sha256`；
    - 矩阵封存摘要：`artifact_manifest.json` 中 `probabilities.npz` 条目；
    - 有序行身份：`features/features.json.records`。
-4. 把 `predicted=1` 片段按顺序映射到概率行；用原长 **29,477** 作分母：`weight_i = 片段长度 / 29477`、`P = Σ weight_i * stage1_i`、`R = Σ_{stage1_i >= 0.5} weight_i`。确认 `P = 0.90231082554640318`、`R = 1`、21 类支持分均有限；`long-positive/independent/verification.tsv` 21 行，独立最大绝对差 `2.78e-17`，调用/顺序一致。
+4. 把 `predicted=1` 片段按顺序映射到概率行；用原长 **29,477** 作分母：`weight_i = 片段长度 / 29477`、`P = Σ weight_i * stage1_i`、`R = Σ_{stage1_i >= 0.5} weight_i`。确认 `P = 0.90231082554640318`、`R = 1`、21 类支持分均有限；`long-positive/independent/verification.tsv` 21 行，表内 `abs_diff` 全为 `0`，另一次独立核算的最大绝对差为 `2.78e-17`，调用/顺序一致。
 5. 合成 **25,000 bp** 分支用分母 `25000`：`P = 0.41160000562667848`、`R = 0`、`gate_pass = 0`、21 类 `NA`；它是分支证据，不是验收 Run。
-6. 用修复后的独立工具复现 29,477 bp：
+6. 用修复后的独立工具复现 29,477 bp。在 `v0.5.0rc2-linux.6` 回执目录执行：
 ```bash
-aggregate_inc_scores.py \
-  --prepared docs/acceptance/v0.5.0rc2-linux.6/long-positive/prepared-independent \
-  --fragment-run docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
+ROOT="$(pwd)"
+CONFIG="$CONDA_PREFIX/lib/python3.12/site-packages/ntv3_tsrf/_resources/config"
+python3 "$CONDA_PREFIX/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
+  --prepared "$ROOT/long-positive/prepared-independent" \
+  --fragment-run "$ROOT/long-positive/run" \
   --output /tmp/long-positive-independent \
-  --compare docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
-  --contract <prefix>/lib/python3.12/site-packages/ntv3_tsrf/_resources/config
+  --compare "$ROOT/long-positive/run" \
+  --contract "$CONFIG"
+python3 -c 'import csv; rows=list(csv.DictReader(open("/tmp/long-positive-independent/verification.tsv",encoding="utf-8-sig"),delimiter="\t")); print(len(rows), max(float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")))'
 ```
-   工具在写输出前核对矩阵封存、全部已声明输入摘要、features 行序及冻结的 21 类/阈值合同。
-7. 比较 `run/aggregation.json` 与 `independent/aggregation.json` 的数值字段。`.6` 包的 `rules.stage2` 是已知旧文字；独立工具写修正文字，数值与调用不变。
+   工具在写输出前核对清单自封、全部已声明输入摘要、features 行序及冻结的 21 类/阈值合同。
+7. 比较 `long-positive/run/aggregation.json` 与 `independent/aggregation.json` 的数值字段。`.6` 包的 `rules.stage2` 是已知旧文字；独立工具写修正文字，数值与调用不变。
 
 长序列生物学准确率仍需独立标注数据评价；本回执只覆盖计算、切分、封存和可复现性。包级已知问题和下一候选包修复见 [linux.6 勘误](../../errata/v0.5.0rc2-linux.6.zh-CN.md)。
 
