@@ -1,0 +1,20 @@
+{
+  "status": "SKIPPED_NO_PREDICTABLE_FRAGMENTS",
+  "reason": "no record has a predictable fragment in the validated length band",
+  "length_range_bp": [
+    200,
+    10000
+  ],
+  "record_count": 1,
+  "records": [
+    {
+      "row_index": 0,
+      "record_id": "short",
+      "length_bp": 2,
+      "status": "skipped_below_minimum",
+      "reason": "below_minimum_length"
+    }
+  ],
+  "length_mode": "weighted",
+  "input_sha256": "0791f3ae9af9551dc5fde015c7ca578810399a0a66d88205213af110a272eeac"
+}

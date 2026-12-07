@@ -27,7 +27,7 @@ Both tools were invoked with the installed `env-post8` Python; `--help` exits 0.
 | Official example, CPU | Run `e7db7d67-c9c0-4afb-a00f-a4e270120410`; inline check against packaged Linux `ct` arrays: **2/2 OK** |
 | Positive `CP178569.1`, 29,477 bp, IncR, default GPU | Run `a0703915-9d94-4b35-b762-461986f8c0ca`; Stage 1 `0.90231082554640318`, gate `1`, ratio `1`, 21 finite, IncR |
 | Positive recompute | `PASS`, `mismatches: []` |
-| Official sample weighted, CPU | Run `pending` (see `weighted-official.log` when complete) |
+| Official sample weighted, CPU | Run `15e75efb-bcef-4f43-a165-a6deb353c9bd`; `weighted-recompute`: `PASS`, `mismatches: []` |
 | No usable GPU with `--device cuda` | exit `2`, message names explicit `--device cpu` |
 | All-short weighted input | exit `0`, `SKIPPED_NO_PREDICTABLE_FRAGMENTS`, no output Run |
 
