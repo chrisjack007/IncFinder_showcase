@@ -1,4 +1,4 @@
-"""Independent front-end and back-end scripts for full-length weighted results."""
+﻿"""Independent front-end and back-end scripts for full-length weighted results."""
 import contextlib
 import csv
 import io
@@ -31,6 +31,16 @@ def _write_long(path):
     return path
 
 
+def _seal(run):
+    entries = []
+    for name in ("probabilities.npz", "prediction.json", "features/features.json"):
+        path = run / name
+        entries.append({"path": name, "sha256": agg.sha256(path), "size_bytes": path.stat().st_size})
+    (run / "artifact_manifest.json").write_text(
+        json.dumps({"artifacts": entries}) + "\n", encoding="utf-8"
+    )
+
+
 class WeightedScriptTests(unittest.TestCase):
     def test_qc_long_fixture_identity(self):
         import hashlib
@@ -54,6 +64,7 @@ class WeightedScriptTests(unittest.TestCase):
         self.prepared = self.root / "prepared"
         prepare.prepare(self.source, self.prepared)
         self.labels = _labels()
+        self.contract = agg.load_contract(None)
         self.run = self.root / "run"
         self.run.mkdir()
         stage1 = np.asarray([0.8, 0.25, 0.9], dtype=np.float32)
@@ -67,9 +78,9 @@ class WeightedScriptTests(unittest.TestCase):
             "status": "PASS",
             "scientific_status": "RESEARCH_PREVIEW",
             "record_count": 3,
-            "threshold_mode": "ct",
+            "threshold_mode": "u05",
             "stage1_threshold": 0.5,
-            "stage2_thresholds": [0.5] * 21,
+            "stage2_thresholds": self.contract["u05"],
             "label_order": self.labels,
             "version": "0.5.0rc2.post7",
             "assets": {"manifest_sha256": "0" * 64},
@@ -87,9 +98,34 @@ class WeightedScriptTests(unittest.TestCase):
                                     for fragment in predicted]}) + "\n",
             encoding="utf-8",
         )
+        _seal(self.run)
 
     def tearDown(self):
         self._temporary.cleanup()
+
+    def _run_from_prepared(self, prepared, directory):
+        directory.mkdir()
+        fragments = agg.read_tsv(prepared / "fragments.tsv")
+        predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
+        stage1 = np.full(len(predicted), 0.8, dtype=np.float32)
+        stage2 = np.zeros((len(predicted), 21), dtype=np.float32)
+        np.savez(directory / "probabilities.npz", stage1=stage1, stage2=stage2)
+        prediction = {
+            "status": "PASS", "scientific_status": "RESEARCH_PREVIEW",
+            "record_count": len(predicted), "threshold_mode": "u05",
+            "stage1_threshold": 0.5, "stage2_thresholds": self.contract["u05"],
+            "label_order": self.labels, "version": "0.5.0rc2.post10",
+            "input": {"sha256": agg.sha256(prepared / "fragments.fasta"),
+                      "record_count": len(predicted)},
+        }
+        (directory / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
+        (directory / "features").mkdir()
+        (directory / "features/features.json").write_text(
+            json.dumps({"records": [{"record_id": fragment["fragment_id"],
+                                     "length_bp": int(fragment["length_bp"])}
+                                    for fragment in predicted]}), encoding="utf-8")
+        _seal(directory)
+        return directory
 
     def test_hand_example_matches_documented_arithmetic(self):
         prepared, records, fragments = agg.load_prepared(self.prepared)
@@ -150,6 +186,7 @@ class WeightedScriptTests(unittest.TestCase):
         prediction = json.loads((self.run / "prediction.json").read_bytes())
         prediction.pop("input", None)
         (self.run / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
+        _seal(self.run)
         with contextlib.redirect_stdout(io.StringIO()):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
                             "--output", str(self.root / "bad")])
@@ -159,9 +196,59 @@ class WeightedScriptTests(unittest.TestCase):
         prediction = json.loads((self.run / "prediction.json").read_bytes())
         prediction["record_count"] = 2
         (self.run / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
+        _seal(self.run)
         with contextlib.redirect_stdout(io.StringIO()):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
                             "--output", str(self.root / "bad")])
+        self.assertEqual(code, 2)
+
+    def test_cli_rejects_conflicting_input_digests(self):
+        prediction = json.loads((self.run / "prediction.json").read_bytes())
+        prediction["input_sha256"] = "0" * 64
+        (self.run / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
+        _seal(self.run)
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                            "--output", str(self.root / "conflict")])
+        self.assertEqual(code, 2)
+
+    def test_cli_rejects_swapped_label_order_and_thresholds(self):
+        for field, mutate in (
+            ("label_order", lambda values: [values[1], values[0], *values[2:]]),
+            ("stage2_thresholds", lambda values: [values[0] + 0.01, *values[1:]]),
+        ):
+            with self.subTest(field=field):
+                run = self.root / f"bad-{field}"
+                shutil.copytree(self.run, run)
+                prediction = json.loads((run / "prediction.json").read_bytes())
+                prediction[field] = mutate(list(prediction[field]))
+                (run / "prediction.json").write_text(json.dumps(prediction), encoding="utf-8")
+                _seal(run)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                    "--output", str(self.root / f"out-{field}")])
+                self.assertEqual(code, 2)
+
+    def test_cli_rejects_replaced_probability_matrix_without_reseal(self):
+        run = self.root / "replaced-matrix"
+        shutil.copytree(self.run, run)
+        with np.load(run / "probabilities.npz") as arrays:
+            stage1 = np.array(arrays["stage1"], copy=True)
+            stage2 = np.array(arrays["stage2"], copy=True)
+        stage1[0] = 0.1
+        np.savez(run / "probabilities.npz", stage1=stage1, stage2=stage2)
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                            "--output", str(self.root / "replaced-out")])
+        self.assertEqual(code, 2)
+
+    def test_cli_rejects_missing_artifact_manifest(self):
+        run = self.root / "no-manifest"
+        shutil.copytree(self.run, run)
+        (run / "artifact_manifest.json").unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                            "--output", str(self.root / "no-manifest-out")])
         self.assertEqual(code, 2)
 
     def test_cli_rejects_swapped_run_row_order(self):
@@ -171,6 +258,7 @@ class WeightedScriptTests(unittest.TestCase):
         features = json.loads(path.read_bytes())
         features["records"] = list(reversed(features["records"]))
         path.write_text(json.dumps(features), encoding="utf-8")
+        _seal(swapped)
         with contextlib.redirect_stdout(io.StringIO()):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(swapped),
                             "--output", str(self.root / "swapped-out")])
@@ -185,10 +273,60 @@ class WeightedScriptTests(unittest.TestCase):
         stage2[1, :] = np.nan
         stage2[1, 0] = 0.1
         np.savez(partial / "probabilities.npz", stage1=stage1, stage2=stage2)
+        _seal(partial)
         with contextlib.redirect_stdout(io.StringIO()):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(partial),
                             "--output", str(self.root / "partial-out")])
         self.assertEqual(code, 2)
+
+    def test_cli_keeps_skipped_record_with_normal_records(self):
+        mixed = self.root / "mixed.fasta"
+        mixed.write_text(
+            ">long1\n" + ("ACGT" * 6250) + "\n"
+            ">long2\n" + ("TGCA" * 5000) + "\n"
+            ">short\n" + ("ACGT" * 37) + "\n",
+            encoding="ascii",
+        )
+        mixed_prepared = self.root / "mixed-prepared"
+        prepare.prepare(mixed, mixed_prepared)
+        mixed_run = self._run_from_prepared(mixed_prepared, self.root / "mixed-run")
+        first = self.root / "mixed-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(mixed_prepared), "--fragment-run", str(mixed_run),
+                                      "--output", str(first)]), 0)
+        with (first / "sequence_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual([row["record_id"] for row in rows], ["long1", "long2", "short"])
+        self.assertEqual(rows[2]["status"], "skipped_below_minimum")
+        self.assertEqual(rows[2]["final_status"], "NA")
+        self.assertEqual([rows[2][label] for label in self.labels], ["NA"] * 21)
+
+        normal = self.root / "normal.fasta"
+        normal.write_text(
+            ">long1\n" + ("ACGT" * 6250) + "\n"
+            ">long2\n" + ("TGCA" * 5000) + "\n",
+            encoding="ascii",
+        )
+        normal_prepared = self.root / "normal-prepared"
+        prepare.prepare(normal, normal_prepared)
+        normal_run = self._run_from_prepared(normal_prepared, self.root / "normal-run")
+        normal_out = self.root / "normal-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(normal_prepared), "--fragment-run", str(normal_run),
+                                      "--output", str(normal_out)]), 0)
+        with (normal_out / "sequence_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+            normal_rows = list(csv.DictReader(stream))
+        for mixed_row, normal_row in zip(rows[:2], normal_rows):
+            for field in ("status", "stage1_weighted", "scored_length_ratio", "gate_pass",
+                          "predicted_labels", "final_status", *self.labels):
+                self.assertEqual(mixed_row[field], normal_row[field], (field, mixed_row["record_id"]))
+        compared = self.root / "mixed-compare"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(mixed_prepared), "--fragment-run", str(mixed_run),
+                                      "--output", str(compared), "--compare", str(first)]), 0)
+        report = json.loads((compared / "verification.json").read_bytes())
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["mismatches"], [])
 
     def test_cli_rejects_cross_paired_prepared_and_run(self):
         other = self.root / "other.fasta"
@@ -202,3 +340,4 @@ class WeightedScriptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
