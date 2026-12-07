@@ -175,8 +175,10 @@ def conda_archive(dist):
     for subdir in ('noarch', 'linux-64'):
         channel = dist / 'channel' / subdir
         paths[f'dist/channel/{subdir}/repodata.json'] = channel / 'repodata.json'
-    paths['share/incfinder-launcher/tools/prepare_inc_fragments.py'] = repository / 'distribution/prepare_inc_fragments.py'
-    paths['share/incfinder-launcher/tools/aggregate_inc_scores.py'] = repository / 'distribution/aggregate_inc_scores.py'
+    for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py'):
+        tool = repository / 'distribution' / name
+        if tool.is_file():
+            paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
     with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
         with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
