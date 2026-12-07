@@ -1,4 +1,27 @@
 {
+  "v0.5.0rc2-linux.10": {
+    "commit": "708d59998b69edcfb8f23e802412b5d69165e98f",
+    "tree": "0a4b2a3a18dc20c85c27beded4ff76d34579f226",
+    "name": "IncFinder v0.5.0rc2-linux.10（Conda 安装包）",
+    "engine_version": "0.5.0rc2.post11",
+    "model_version": "0.5.0rc2",
+    "prerelease": false,
+    "published_at": "2026-12-07T00:00:00Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.10",
+    "assets": [],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.10/README.md",
+        "docs/guides/v0.5.0rc2-linux.10/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.10/cli.md",
+        "docs/guides/v0.5.0rc2-linux.10/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.10/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.10/research.md"
+      ]
+    }
+  },
   "v0.5.0rc2-linux.9": {
     "commit": "8204a291d26887fa9c89f7fc1d8bfdb4f325f0e6",
     "tree": "d2e46f8e41b33294e5edca98e8f4d061ed6190e4",

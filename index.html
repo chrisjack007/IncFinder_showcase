@@ -16,10 +16,10 @@
 <main id="platform-guides">
 <article lang="zh-CN" id="zh-guide">
 <h1>IncFinder</h1>
-<p><a href="README.md">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.9">本版发行附件</a></p>
-<p>IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 <strong>Conda 安装包</strong>（<code>v0.5.0rc2-linux.9</code>，引擎 <code>0.5.0rc2.post10</code>，冻结模型 <code>0.5.0rc2</code>），适用于 Linux x86-64 上已有的 Conda 环境。</p>
-<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.9/docs/MODEL_CARD.zh-CN.md">模型卡与适用范围</a> · <a href="docs/PACKAGE-TABLES.zh-CN.md">输出表说明</a> · <a href="docs/guides/v0.5.0rc2-linux.9/cli.md#cli-reference">完整 CLI 参考</a> · <a href="docs/versions.zh-CN.md">版本与归档</a></p>
-<p><a href="#conda-install">安装到 Conda 环境</a> · <a href="#weighted">长序列加权分型</a> · <a href="#native-archive">历史版本与原生启动器</a> · <a href="docs/errata/v0.5.0rc2-linux.9.zh-CN.md">已知问题与勘误</a></p>
+<p><a href="README.md">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.10">本版发行附件</a></p>
+<p>IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 <strong>Conda 安装包</strong>（<code>v0.5.0rc2-linux.10</code>，引擎 <code>0.5.0rc2.post11</code>，冻结模型 <code>0.5.0rc2</code>），适用于 Linux x86-64 上已有的 Conda 环境。</p>
+<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.10/docs/MODEL_CARD.zh-CN.md">模型卡与适用范围</a> · <a href="docs/PACKAGE-TABLES.zh-CN.md">输出表说明</a> · <a href="docs/guides/v0.5.0rc2-linux.10/cli.md#cli-reference">完整 CLI 参考</a> · <a href="docs/versions.zh-CN.md">版本与归档</a></p>
+<p><a href="#conda-install">安装到 Conda 环境</a> · <a href="#weighted">长序列加权分型</a> · <a href="#native-archive">历史版本与原生启动器</a> · <a href="docs/errata/v0.5.0rc2-linux.10.zh-CN.md">已知问题与勘误</a></p>
 <h2>本版内容</h2>
 <ul>
 <li>普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 <code>--device cpu</code> 可重跑。</li>
@@ -40,9 +40,9 @@ prefix=&quot;$work_dir/env&quot;
 run_dir=&quot;$work_dir/results&quot;
 mkdir &quot;$work_dir/downloads&quot; &quot;$run_dir&quot;
 cd &quot;$work_dir/downloads&quot;
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.9
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.10
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output &quot;$file&quot; &quot;$release/$file&quot;
 done
@@ -54,8 +54,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <p>解压后从包内锁文件创建并激活一个可写的 Conda 环境。<code>install.sh --check</code> 先做只读兼容检查，<code>install.sh</code> 再安装引擎。</p>
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
-<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz &amp;&amp;
-  cd &quot;incfinder-0.5.0rc2.post10&quot; &amp;&amp;
+<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz &amp;&amp;
+  cd &quot;incfinder-0.5.0rc2.post11&quot; &amp;&amp;
   conda create --yes --prefix &quot;$prefix&quot; \
     --file environments/linux-64.lock &amp;&amp;
   conda activate &quot;$prefix&quot; &amp;&amp;
@@ -102,14 +102,25 @@ with np.load(run / &quot;probabilities.npz&quot;, allow_pickle=False) as arrays:
         if name not in arrays.files:
             fail(f&quot;probabilities.npz lacks {name}&quot;)
         actual = arrays[name]; target = expected[name]
-        if name == &quot;stage2&quot;:
+        if name in (&quot;stage1&quot;, &quot;stage2&quot;):
+            if not np.issubdtype(actual.dtype, np.floating):
+                fail(f&quot;{name} must be floating point, got {actual.dtype}&quot;)
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            if not np.array_equal(np.isnan(actual), np.isnan(target)):
-                fail(f&quot;{name} missing-value mask differs&quot;)
-            if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+            if actual.shape != target.shape:
+                fail(f&quot;{name} shape differs&quot;)
+            if name == &quot;stage2&quot;:
+                if not np.array_equal(np.isnan(actual), np.isnan(target)):
+                    fail(f&quot;{name} missing-value mask differs&quot;)
+                if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+                    fail(f&quot;{name} differs&quot;)
+            elif not np.array_equal(actual.astype(np.float64), target):
                 fail(f&quot;{name} differs&quot;)
         else:
-            target = np.asarray(target, dtype=actual.dtype)
+            if np.issubdtype(actual.dtype, np.floating):
+                fail(f&quot;{name} must be integer or boolean, got {actual.dtype}&quot;)
+            target = np.asarray(target)
+            if actual.shape != target.shape:
+                fail(f&quot;{name} shape differs&quot;)
             if not np.array_equal(actual, target):
                 fail(f&quot;{name} differs&quot;)
 with (run / &quot;inc_label_predictions.csv&quot;).open(encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as stream:
@@ -127,12 +138,22 @@ if [row[&quot;Header&quot;] for row in results] != identifiers:
 for index, row in enumerate(rows):
     if [int(row[name]) for name in names] != [int(value) for value in expected[&quot;labels&quot;][index]]:
         fail(f&quot;row {index} labels differ&quot;)
-for index, row in enumerate(results):
-    calls = &quot;;&quot;.join(name for name, flag in zip(names, expected[&quot;labels&quot;][index]) if int(flag))
     if row[&quot;gate_pass&quot;] != str(int(expected[&quot;gate&quot;][index])):
-        fail(f&quot;row {index} gate differs&quot;)
-    if row[&quot;predicted_labels&quot;] != calls:
-        fail(f&quot;row {index} calls differ&quot;)
+        fail(f&quot;row {index} label-table gate differs&quot;)
+for index, row in enumerate(results):
+    flags = [int(value) for value in expected[&quot;labels&quot;][index]]; calls = &quot;;&quot;.join(name for name, flag in zip(names, flags) if flag)
+    gate = int(expected[&quot;gate&quot;][index]); count = sum(flags)
+    final_status = &quot;Inc_classified&quot; if calls else &quot;Inc_unclassified&quot;
+    result = calls if calls else &quot;Inc Unclassified&quot;
+    internal = (&quot;Inc_called&quot; if calls else &quot;Inc_no_call&quot;) if gate else &quot;Unclassified&quot;
+    checks = {
+        &quot;Result&quot;: result, &quot;final_status&quot;: final_status,
+        &quot;predicted_label_count&quot;: str(count), &quot;predicted_labels&quot;: calls,
+        &quot;gate_pass&quot;: str(gate), &quot;internal_status&quot;: internal,
+    }
+    for field, expected_value in checks.items():
+        if row[field] != expected_value:
+            fail(f&quot;row {index} {field} differs&quot;)
 print(&quot;2/2 OK&quot;)
 PY
 </code></pre>
@@ -180,10 +201,10 @@ PY
 </article>
 <article lang="en" id="en-guide">
 <h1>IncFinder</h1>
-<p><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.9">Release files for this tag</a></p>
-<p>IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a <strong>Conda installer</strong> (<code>v0.5.0rc2-linux.9</code>, engine <code>0.5.0rc2.post10</code>, frozen models <code>0.5.0rc2</code>) for an existing Conda environment on Linux x86-64.</p>
-<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.9/docs/MODEL_CARD.en.md">Model card and scope</a> · <a href="docs/PACKAGE-TABLES.en.md">Output tables</a> · <a href="docs/guides/v0.5.0rc2-linux.9/cli.md#cli-reference">Full CLI reference</a> · <a href="docs/versions.md">Versions and archive</a></p>
-<p><a href="#conda-install">Install into Conda</a> · <a href="#weighted">Full-length weighted mode</a> · <a href="#native-archive">Earlier versions and the native launcher</a> · <a href="docs/errata/v0.5.0rc2-linux.9.md">Known issues and errata</a></p>
+<p><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.10">Release files for this tag</a></p>
+<p>IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a <strong>Conda installer</strong> (<code>v0.5.0rc2-linux.10</code>, engine <code>0.5.0rc2.post11</code>, frozen models <code>0.5.0rc2</code>) for an existing Conda environment on Linux x86-64.</p>
+<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.10/docs/MODEL_CARD.en.md">Model card and scope</a> · <a href="docs/PACKAGE-TABLES.en.md">Output tables</a> · <a href="docs/guides/v0.5.0rc2-linux.10/cli.md#cli-reference">Full CLI reference</a> · <a href="docs/versions.md">Versions and archive</a></p>
+<p><a href="#conda-install">Install into Conda</a> · <a href="#weighted">Full-length weighted mode</a> · <a href="#native-archive">Earlier versions and the native launcher</a> · <a href="docs/errata/v0.5.0rc2-linux.10.md">Known issues and errata</a></p>
 <h2>What is in this version</h2>
 <ul>
 <li>Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit <code>--device cpu</code> retries on CPU.</li>
@@ -204,9 +225,9 @@ prefix=&quot;$work_dir/env&quot;
 run_dir=&quot;$work_dir/results&quot;
 mkdir &quot;$work_dir/downloads&quot; &quot;$run_dir&quot;
 cd &quot;$work_dir/downloads&quot;
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.9
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.10
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output &quot;$file&quot; &quot;$release/$file&quot;
 done
@@ -218,8 +239,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <p>Extract the archive and create and activate a writable Conda environment from the shipped lock file. <code>install.sh --check</code> performs the read-only compatibility check, then <code>install.sh</code> installs the engine.</p>
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
-<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz &amp;&amp;
-  cd &quot;incfinder-0.5.0rc2.post10&quot; &amp;&amp;
+<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz &amp;&amp;
+  cd &quot;incfinder-0.5.0rc2.post11&quot; &amp;&amp;
   conda create --yes --prefix &quot;$prefix&quot; \
     --file environments/linux-64.lock &amp;&amp;
   conda activate &quot;$prefix&quot; &amp;&amp;
@@ -266,14 +287,25 @@ with np.load(run / &quot;probabilities.npz&quot;, allow_pickle=False) as arrays:
         if name not in arrays.files:
             fail(f&quot;probabilities.npz lacks {name}&quot;)
         actual = arrays[name]; target = expected[name]
-        if name == &quot;stage2&quot;:
+        if name in (&quot;stage1&quot;, &quot;stage2&quot;):
+            if not np.issubdtype(actual.dtype, np.floating):
+                fail(f&quot;{name} must be floating point, got {actual.dtype}&quot;)
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            if not np.array_equal(np.isnan(actual), np.isnan(target)):
-                fail(f&quot;{name} missing-value mask differs&quot;)
-            if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+            if actual.shape != target.shape:
+                fail(f&quot;{name} shape differs&quot;)
+            if name == &quot;stage2&quot;:
+                if not np.array_equal(np.isnan(actual), np.isnan(target)):
+                    fail(f&quot;{name} missing-value mask differs&quot;)
+                if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+                    fail(f&quot;{name} differs&quot;)
+            elif not np.array_equal(actual.astype(np.float64), target):
                 fail(f&quot;{name} differs&quot;)
         else:
-            target = np.asarray(target, dtype=actual.dtype)
+            if np.issubdtype(actual.dtype, np.floating):
+                fail(f&quot;{name} must be integer or boolean, got {actual.dtype}&quot;)
+            target = np.asarray(target)
+            if actual.shape != target.shape:
+                fail(f&quot;{name} shape differs&quot;)
             if not np.array_equal(actual, target):
                 fail(f&quot;{name} differs&quot;)
 with (run / &quot;inc_label_predictions.csv&quot;).open(encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as stream:
@@ -291,12 +323,22 @@ if [row[&quot;Header&quot;] for row in results] != identifiers:
 for index, row in enumerate(rows):
     if [int(row[name]) for name in names] != [int(value) for value in expected[&quot;labels&quot;][index]]:
         fail(f&quot;row {index} labels differ&quot;)
-for index, row in enumerate(results):
-    calls = &quot;;&quot;.join(name for name, flag in zip(names, expected[&quot;labels&quot;][index]) if int(flag))
     if row[&quot;gate_pass&quot;] != str(int(expected[&quot;gate&quot;][index])):
-        fail(f&quot;row {index} gate differs&quot;)
-    if row[&quot;predicted_labels&quot;] != calls:
-        fail(f&quot;row {index} calls differ&quot;)
+        fail(f&quot;row {index} label-table gate differs&quot;)
+for index, row in enumerate(results):
+    flags = [int(value) for value in expected[&quot;labels&quot;][index]]; calls = &quot;;&quot;.join(name for name, flag in zip(names, flags) if flag)
+    gate = int(expected[&quot;gate&quot;][index]); count = sum(flags)
+    final_status = &quot;Inc_classified&quot; if calls else &quot;Inc_unclassified&quot;
+    result = calls if calls else &quot;Inc Unclassified&quot;
+    internal = (&quot;Inc_called&quot; if calls else &quot;Inc_no_call&quot;) if gate else &quot;Unclassified&quot;
+    checks = {
+        &quot;Result&quot;: result, &quot;final_status&quot;: final_status,
+        &quot;predicted_label_count&quot;: str(count), &quot;predicted_labels&quot;: calls,
+        &quot;gate_pass&quot;: str(gate), &quot;internal_status&quot;: internal,
+    }
+    for field, expected_value in checks.items():
+        if row[field] != expected_value:
+            fail(f&quot;row {index} {field} differs&quot;)
 print(&quot;2/2 OK&quot;)
 PY
 </code></pre>
@@ -342,7 +384,7 @@ PY
 <li><a id="en-release-history" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--release-history"></a><a id="en-rc2-architecture" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--rc2-architecture"></a><a id="en-rc2-workflow" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--rc2-workflow"></a><a id="en-linux" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--linux"></a><a id="en-first-install" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--first-install"></a><a id="en-sample-results" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--sample-results"></a><a id="en-single-file" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--single-file"></a><a id="en-conda-install" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--conda-install"></a><a id="en-other-platforms" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--other-platforms"></a><a id="en-windows" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--windows"></a><a id="en-docker" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--docker"></a><a id="en-quick-start" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--quick-start"></a><a id="en-first-run" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--first-run"></a><a id="en-manual-installation-and-use" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--manual-installation-and-use"></a><a id="en-before-installing" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--before-installing"></a><a id="en-from-download-to-results" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--from-download-to-results"></a><a href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home">dist.1 · Overview</a></li>
 </ul>
 </article>
-<noscript><a href="docs/guides/v0.5.0rc2-linux.9/README.md">English guide on this site</a></noscript>
+<noscript><a href="docs/guides/v0.5.0rc2-linux.10/README.md">English guide on this site</a></noscript>
 </main>
 <script>
 const query = new URLSearchParams(location.search);

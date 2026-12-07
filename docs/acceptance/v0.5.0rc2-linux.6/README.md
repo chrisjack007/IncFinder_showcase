@@ -152,13 +152,16 @@ as a fully verbatim fixed-link run.
 - `recompute/`: built-in recompute output.
 - `prepare-independent.json`, `recompute.json`, `independent.json`, `gpu.txt`,
   `input.sha256`, `version.txt`, `predict.log`: command receipts.
-- `SHA256SUMS`: digests of this receipt's files.
+- `SHA256SUMS`: historical signing snapshot; current docs are in `SHA256SUMS.current`.
 
 ## How to verify
 
-1. Check `SHA256SUMS` against the files in this directory.
-2. Read `run/artifact_manifest.sha256` and verify `run/artifact_manifest.json`;
-   then verify every artifact listed in `run/artifact_manifest.json`.
+1. `SHA256SUMS` is the historical signing snapshot. The current `README.md` and
+   `README.zh-CN.md` are listed in `SHA256SUMS.current`; verify the current docs
+   with that file, and keep `SHA256SUMS` for the original evidence files.
+2. Read `long-positive/run/artifact_manifest.sha256` and verify
+   `long-positive/run/artifact_manifest.json`; then verify every artifact listed
+   in it.
 3. Independent materials for the **29,477 bp** acceptance Run:
    - prepared: `long-positive/prepared-independent/{prepare.json,records.tsv,fragments.tsv,fragments.fasta}`;
    - Run: `long-positive/run/{prediction.json,probabilities.npz,features/features.json,artifact_manifest.json,artifact_manifest.sha256}`;
@@ -169,26 +172,31 @@ as a fully verbatim fixed-link run.
    length **29,477** as denominator: `weight_i = fragment_length / 29477`,
    `P = Σ weight_i * stage1_i`, `R = Σ_{stage1_i >= 0.5} weight_i`.
    Confirm `P = 0.90231082554640318`, `R = 1`, and all 21 support scores finite.
-   `long-positive/independent/verification.tsv` has 21 rows; the maximum
-   independent absolute difference is `2.78e-17`, calls/order match.
+   `long-positive/independent/verification.tsv` has 21 rows and all displayed
+   `abs_diff` values are `0`; a separate independent recomputation had a maximum
+   absolute difference of `2.78e-17`. Calls and order match.
 5. The synthetic **25,000 bp** branch uses denominator `25000`:
    `P = 0.41160000562667848`, `R = 0`, `gate_pass = 0`, 21 `NA`. It is branch
    evidence, not the acceptance Run.
-6. Reproduce the 29,477 bp result with the fixed independent tool:
+6. Reproduce the 29,477 bp result with the fixed independent tool. Run this from
+   the `v0.5.0rc2-linux.6` receipt directory:
 ```bash
-aggregate_inc_scores.py \
-  --prepared docs/acceptance/v0.5.0rc2-linux.6/long-positive/prepared-independent \
-  --fragment-run docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
+ROOT="$(pwd)"
+CONFIG="$CONDA_PREFIX/lib/python3.12/site-packages/ntv3_tsrf/_resources/config"
+python3 "$CONDA_PREFIX/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
+  --prepared "$ROOT/long-positive/prepared-independent" \
+  --fragment-run "$ROOT/long-positive/run" \
   --output /tmp/long-positive-independent \
-  --compare docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
-  --contract <prefix>/lib/python3.12/site-packages/ntv3_tsrf/_resources/config
+  --compare "$ROOT/long-positive/run" \
+  --contract "$CONFIG"
+python3 -c 'import csv; rows=list(csv.DictReader(open("/tmp/long-positive-independent/verification.tsv",encoding="utf-8-sig"),delimiter="\t")); print(len(rows), max(float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")))'
 ```
-   The tool verifies the matrix seal, all declared input digests, the feature
+   The tool verifies the manifest seal, all declared input digests, the feature
    row order and the frozen 21-label/threshold contract before writing output.
-7. Compare `run/aggregation.json` with `independent/aggregation.json` for the
-   numerical fields. The `.6` package's `rules.stage2` text is the known stale
-   text; the independent tool writes the corrected text. Numbers and calls are
-   unchanged.
+7. Compare `long-positive/run/aggregation.json` with
+   `independent/aggregation.json` for the numerical fields. The `.6` package's
+   `rules.stage2` text is the known stale text; the independent tool writes the
+   corrected text. Numbers and calls are unchanged.
 
 
 The long-sequence biological accuracy still requires independent labelled data;

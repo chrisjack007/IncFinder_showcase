@@ -1,4 +1,4 @@
-"""Independently aggregate full-length weighted IncFinder results.
+﻿"""Independently aggregate full-length weighted IncFinder results.
 
 This is the independent back-end named in the linux.6 rectification plan.  It
 recomputes the three weighted result tables from a prepared fragment directory
@@ -86,26 +86,32 @@ def _run_input_sha256(directory, prediction):
         (prediction.get("input") or {}).get("sha256") if isinstance(prediction.get("input"), dict) else None,
         prediction.get("input_sha256"),
     ]
+    source = "prediction.json"
     aggregation_path = directory / AGGREGATION
     if aggregation_path.is_file():
         aggregation = read_json(aggregation_path)
         fragment_run = aggregation.get("fragment_run") or {}
-        candidates.extend([
+        aggregation_candidates = [
             fragment_run.get("input_sha256"),
             (aggregation.get("prepared") or {}).get("fragments_fasta_sha256"),
-        ])
+        ]
+        if any(aggregation_candidates):
+            source = AGGREGATION
+        candidates.extend(aggregation_candidates)
     values = {str(value) for value in candidates if value}
     if len(values) > 1:
         raise ValueError("Fragment Run declares conflicting fragment input SHA-256 values")
     if not values:
         raise ValueError("Fragment Run has no trusted fragment input SHA-256; cannot bind the prepared fragments")
-    return values.pop()
+    return values.pop(), source
 
 
 def _run_rows(directory, prediction):
     features_path = directory / "features/features.json"
     rows = []
+    source = None
     if features_path.is_file():
+        source = "features/features.json"
         records = read_json(features_path).get("records")
         if not isinstance(records, list):
             raise ValueError("features.json does not declare an ordered records list")
@@ -121,6 +127,7 @@ def _run_rows(directory, prediction):
         for name in ("inc_results.csv", "inc_label_predictions.csv"):
             path = directory / name
             if path.is_file():
+                source = name
                 rows = [{"fragment_id": row["Header"], "length_bp": row.get("length_bp")}
                         for row in read_tsv_csv(path)]
                 break
@@ -128,7 +135,7 @@ def _run_rows(directory, prediction):
         raise ValueError("Fragment Run has no ordered row identity (features.json or a result table)")
     if len({row["fragment_id"] for row in rows}) != len(rows):
         raise ValueError("Fragment Run row identifiers are not unique")
-    return rows
+    return rows, source
 
 
 def read_tsv_csv(path):
@@ -184,42 +191,39 @@ def _manifest_entries(directory):
     if len(entries) != len(manifest.get("artifacts") or []):
         raise ValueError("artifact_manifest.json contains duplicate paths")
     seal_path = directory / "artifact_manifest.sha256"
-    if seal_path.is_file():
-        fields = seal_path.read_text(encoding="ascii").split()
-        if not fields or sha256(path) != fields[0]:
-            raise ValueError("artifact_manifest.sha256 does not match artifact_manifest.json")
+    if not seal_path.is_file():
+        raise ValueError("Fragment Run has no artifact_manifest.sha256; cannot verify the sealed manifest")
+    fields = seal_path.read_text(encoding="ascii").split()
+    if not fields or sha256(path) != fields[0]:
+        raise ValueError("artifact_manifest.sha256 does not match artifact_manifest.json")
     return entries
 
 
-def verify_manifest(directory, entries):
-    required = ("probabilities.npz", "prediction.json")
-    for name in required:
+def verify_manifest(directory, entries, required):
+    for name in dict.fromkeys(required):
         expected = entries.get(name)
         if expected is None:
             raise ValueError(f"artifact_manifest.json does not seal {name}")
         if sha256(directory / name) != expected:
             raise ValueError(f"Sealed artifact SHA-256 mismatch: {name}")
-    features = "features/features.json"
-    if (directory / features).is_file():
-        expected = entries.get(features)
-        if expected is None:
-            raise ValueError(f"artifact_manifest.json does not seal {features}")
-        if sha256(directory / features) != expected:
-            raise ValueError(f"Sealed artifact SHA-256 mismatch: {features}")
 
 
 def load_fragment_run(directory, contract_argument=None):
     directory = Path(directory)
     prediction = read_json(directory / "prediction.json")
-    verify_manifest(directory, _manifest_entries(directory))
+    entries = _manifest_entries(directory)
     with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
         stage1 = np.asarray(arrays["stage1"], dtype=np.float64)
         stage2 = np.asarray(arrays["stage2"], dtype=np.float64)
     size = int(prediction["record_count"])
     if stage1.shape != (size,) or stage2.shape != (size, LABEL_COUNT):
         raise ValueError("Fragment probability arrays do not match prediction.json")
-    input_sha256 = _run_input_sha256(directory, prediction)
-    rows = _run_rows(directory, prediction)
+    input_sha256, input_source = _run_input_sha256(directory, prediction)
+    rows, row_source = _run_rows(directory, prediction)
+    required = ["probabilities.npz", "prediction.json", input_source, row_source]
+    if (directory / "features/features.json").is_file():
+        required.append("features/features.json")
+    verify_manifest(directory, entries, required)
     if len(rows) != size:
         raise ValueError("Fragment Run row identity count differs from prediction.json")
     declared_count = (prediction.get("input") or {}).get("record_count") if isinstance(prediction.get("input"), dict) else None
@@ -493,43 +497,92 @@ def write_aggregation(path, prepared_dir, prepare, records, prediction, results,
     return aggregation
 
 
+def load_published_results(directory, records, labels):
+    directory = Path(directory)
+    sequence_path = directory / SEQUENCE_RESULTS
+    if not sequence_path.is_file():
+        raise ValueError(f"Published sequence_results.csv not found: {sequence_path}")
+    with sequence_path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields = list(reader.fieldnames or [])
+        rows = list(reader)
+    required = {"record_id", "header", "status", "result", "final_status", "predicted_label_count",
+                "predicted_labels", "gate_pass", "internal_status", "stage1_weighted", "scored_length_ratio"}
+    required.update(labels)
+    missing = sorted(required - set(fields))
+    if missing:
+        raise ValueError(f"Published sequence_results.csv lacks columns: {', '.join(missing)}")
+    expected_ids = [record["record_id"] for record in records]
+    actual_ids = [row.get("record_id") for row in rows]
+    if len(rows) != len(records):
+        raise ValueError(f"Published sequence_results.csv has {len(rows)} rows; expected {len(records)}")
+    if len(set(actual_ids)) != len(actual_ids):
+        raise ValueError("Published sequence_results.csv has duplicate record IDs")
+    if actual_ids != expected_ids:
+        raise ValueError("Published sequence_results.csv row order differs from the original records")
+    for record, row in zip(records, rows):
+        if row.get("header") != record["header"]:
+            raise ValueError(f"Published {record['record_id']}: Header differs from the original record")
+    fragment_rows = None
+    fragment_path = directory / FRAGMENT_SCORES
+    if fragment_path.is_file():
+        fragment_rows = read_tsv(fragment_path)
+        keys = [(row.get("record_id"), row.get("fragment_id")) for row in fragment_rows]
+        if len(set(keys)) != len(keys):
+            raise ValueError("Published fragment_scores.tsv has duplicate record/fragment rows")
+    return rows, fragment_rows
+
+
+def _expected_public(record, result, labels):
+    status = "incomplete" if (result is not None and result.get("reason") == "fragment_inference_failed") else record["status"]
+    scores_none = result is None or result.get("scores") is None
+    calls = "" if scores_none else ";".join(label for label, active in zip(labels, result["labels"]) if active)
+    return {
+        "status": status,
+        "header": record["header"],
+        "gate_pass": "NA" if scores_none or result.get("gate") is None else str(int(bool(result["gate"]))),
+        "result": "NA" if scores_none else (calls if calls else "Inc Unclassified"),
+        "final_status": "NA" if scores_none else ("Inc_classified" if calls else "Inc_unclassified"),
+        "internal_status": "NA" if scores_none else result["status"],
+        "predicted_label_count": int(sum(result["labels"] or [0] * len(labels))) if result is not None else 0,
+        "predicted_labels": calls,
+        "scores": [None] * len(labels) if scores_none else result["scores"],
+    }
+
+
 def _compare_row(record, result, published, labels, mismatches, tolerance=TOLERANCE):
-    if record["status"] == "skipped_below_minimum":
-        if published.get("final_status") != "NA":
-            mismatches.append({"record_id": record["record_id"], "reason": "skipped row has a result"})
+    expected = _expected_public(record, result, labels)
+    for field in ("status", "header", "gate_pass", "result", "final_status", "internal_status"):
+        if published.get(field) != expected[field]:
+            mismatches.append({"record_id": record["record_id"], "reason": f"{field} mismatch"})
+    if str(published.get("predicted_label_count", "")) != str(expected["predicted_label_count"]):
+        mismatches.append({"record_id": record["record_id"], "reason": "predicted_label_count mismatch"})
+    if published.get("predicted_labels", "") != expected["predicted_labels"]:
+        mismatches.append({"record_id": record["record_id"], "reason": "label call mismatch"})
+    if result is None or result.get("scores") is None:
+        for label in labels:
+            if published.get(label) not in (None, "", "NA"):
+                mismatches.append({"record_id": record["record_id"], "reason": f"unscoreable row has {label}"})
+                break
         return
-    if result["scores"] is None:
-        if published.get("final_status") != "NA":
-            mismatches.append({"record_id": record["record_id"], "reason": "incomplete row has a result"})
-        return
-    if published.get("final_status") == "NA":
-        mismatches.append({"record_id": record["record_id"], "reason": "predicted row is incomplete"})
-        return
-    if published.get("status") != record["status"]:
-        mismatches.append({"record_id": record["record_id"], "reason": "record status mismatch"})
     if abs(float(published["stage1_weighted"]) - result["stage1"]) > tolerance:
         mismatches.append({"record_id": record["record_id"], "reason": "stage1 mismatch"})
     if abs(float(published["scored_length_ratio"]) - result["ratio"]) > tolerance:
         mismatches.append({"record_id": record["record_id"], "reason": "coverage mismatch"})
-    for label, candidate in zip(labels, result["scores"]):
+    for label, candidate in zip(labels, expected["scores"]):
         stored = None if published.get(label) in (None, "", "NA") else float(published[label])
         if (stored is None) != (candidate is None) or (
                 stored is not None and abs(stored - candidate) > tolerance):
             mismatches.append({"record_id": record["record_id"], "reason": f"support mismatch: {label}"})
             break
-    calls = ";".join(label for label, active in zip(labels, result["labels"]) if active)
-    if calls != published.get("predicted_labels", ""):
-        mismatches.append({"record_id": record["record_id"], "reason": "label call mismatch"})
 
 
 def verify(records, results, labels, thresholds, published_run, prepared_dir, fragments, stage1, stage2,
            prediction):
-    published_run = Path(published_run)
-    sequence_path = published_run / SEQUENCE_RESULTS
-    if not sequence_path.is_file():
-        raise ValueError(f"Published sequence_results.csv not found: {sequence_path}")
-    with sequence_path.open(encoding="utf-8-sig", newline="") as stream:
-        published = {row["record_id"]: row for row in csv.DictReader(stream)}
+    published_rows, fragment_rows = load_published_results(published_run, records, labels)
+    published = {row["record_id"]: row for row in published_rows}
+    if fragment_rows is None:
+        raise ValueError(f"Published {FRAGMENT_SCORES} not found: {Path(published_run) / FRAGMENT_SCORES}")
     mismatches = []
     for record in records:
         row = published.get(record["record_id"])
@@ -544,10 +597,8 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
     positions = {fragment["fragment_id"]: index for index, fragment in enumerate(predicted)}
     grouped = _record_fragments(fragments)
     published_fragments = {}
-    fragment_path = published_run / FRAGMENT_SCORES
-    if fragment_path.is_file():
-        for row in read_tsv(fragment_path):
-            published_fragments[(row["record_id"], row["fragment_id"])] = row
+    for row in fragment_rows:
+        published_fragments[(row["record_id"], row["fragment_id"])] = row
     for record in records:
         if record["status"] == "skipped_below_minimum":
             continue
@@ -670,23 +721,28 @@ def main(argv=None):
         thresholds = [float(value) for value in prediction["stage2_thresholds"]]
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
             raise ValueError("The fragment Run must declare 21 labels and thresholds")
-        args.output.mkdir(parents=True, exist_ok=False)
         results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
-        write_sequence_results(args.output / SEQUENCE_RESULTS, records, results, labels, args.scientific_status)
-        write_fragment_scores(args.output / FRAGMENT_SCORES, records, fragments, stage1, stage2,
-                              labels, args.scientific_status, prediction)
-        aggregation = write_aggregation(
-            args.output / AGGREGATION, args.prepared, prepare, records, prediction, results,
-            labels, thresholds, args.scientific_status,
-        )
         report = {"status": "PASS", "output": str(args.output),
-                  "record_count": aggregation["counts"]["record_count"],
-                  "predicted_records": aggregation["counts"]["predicted_records"],
-                  "incomplete": aggregation["counts"]["incomplete"],
+                  "record_count": len(records),
+                  "predicted_records": sum(1 for result in results.values() if result["scores"] is not None),
+                  "incomplete": sum(1 for result in results.values() if result["scores"] is None),
                   "mismatches": []}
         if args.compare is not None:
             report = verify(records, results, labels, thresholds, args.compare, args.prepared,
                             fragments, stage1, stage2, prediction)
+            if report["status"] != "PASS":
+                report["output"] = None
+                print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+                return 1
+        args.output.mkdir(parents=True, exist_ok=False)
+        write_sequence_results(args.output / SEQUENCE_RESULTS, records, results, labels, args.scientific_status)
+        write_fragment_scores(args.output / FRAGMENT_SCORES, records, fragments, stage1, stage2,
+                              labels, args.scientific_status, prediction)
+        write_aggregation(
+            args.output / AGGREGATION, args.prepared, prepare, records, prediction, results,
+            labels, thresholds, args.scientific_status,
+        )
+        if args.compare is not None:
             report["output"] = str(args.output)
             verification_path = args.output / "verification.tsv"
             with verification_path.open("w", encoding="utf-8-sig", newline="") as stream:
@@ -705,3 +761,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
