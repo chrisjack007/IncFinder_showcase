@@ -1,4 +1,4 @@
-﻿"""Render or check the version archive index and per-tag manifests."""
+"""Render or check the version archive index and per-tag manifests."""
 import argparse
 import json
 from pathlib import Path

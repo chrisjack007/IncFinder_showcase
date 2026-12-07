@@ -1,4 +1,4 @@
-﻿"""Validate the per-tag archive index and manifests against the committed snapshot."""
+"""Validate the per-tag archive index and manifests against the committed snapshot."""
 import json
 from pathlib import Path
 import subprocess
