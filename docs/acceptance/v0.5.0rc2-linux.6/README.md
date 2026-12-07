@@ -1,4 +1,4 @@
-# v0.5.0rc2-linux.6 acceptance receipt
+﻿# v0.5.0rc2-linux.6 acceptance receipt
 
 This receipt binds the GX2-117 run to the signed `.6` Conda package. All files
 under this directory are copied from the GX2 run; the sealed `run/` directory is
@@ -184,7 +184,8 @@ as a fully verbatim fixed-link run.
 ```bash
 ROOT="$(pwd)"
 BUNDLE_ROOT="/path/to/incfinder-0.5.0rc2.post11"
-OUT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT_ROOT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT="$OUT_ROOT/result"
 python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --prepared "$ROOT/long-positive/prepared-independent" \
   --fragment-run "$ROOT/long-positive/run" \
@@ -211,3 +212,4 @@ this round. The `.6` page remains historical: “`.6` 未连续复验，`.8` 已
 The accepted A2 evidence is the Chinese/English `.8/post9` receipt at
 `docs/acceptance/v0.5.0rc2-linux.8/a2-zh` and `a2-en`; no `.6` A2 receipt is
 claimed.
+

@@ -1,4 +1,4 @@
-# v0.5.0rc2-linux.6 验收回执
+﻿# v0.5.0rc2-linux.6 验收回执
 
 本回执把 GX2-117 的运行绑定到签名的 `.6` Conda 包。本目录文件均从 GX2 复制；`run/` 是计算原件。质控输入是软件质量检查序列，不用于生物学准确率评价。
 
@@ -130,7 +130,8 @@ official/weighted Run 位于 `tutorial-zh/`、`tutorial-en/`。
 ```bash
 ROOT="$(pwd)"
 BUNDLE_ROOT="/path/to/incfinder-0.5.0rc2.post11"
-OUT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT_ROOT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT="$OUT_ROOT/result"
 python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --prepared "$ROOT/long-positive/prepared-independent" \
   --fragment-run "$ROOT/long-positive/run" \
@@ -147,3 +148,4 @@ python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="
 **A2 状态（返修意见 4）**：本轮未对 `.6/post7` 教程做连续复验；`.6` 页面登记为历史状态：
 “`.6` 未连续复验，`.8` 已通过”。A2 的通过证据是 `.8/post9` 的中英文回执
 `docs/acceptance/v0.5.0rc2-linux.8/a2-zh` 与 `a2-en`；不声称 `.6` A2 回执。
+
