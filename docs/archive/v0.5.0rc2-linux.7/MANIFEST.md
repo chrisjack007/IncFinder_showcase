@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.7 (current)
+# v0.5.0rc2-linux.7 (archived)
 
-- Status: Current
+- Status: Archived
 - Commit: `2106f17cf4d5abc2ca5b51587f1e8df82f47221e`
 - Tree: `48b5b038e928e97592f973b9bbc47b0babb29f9c`
 - Release: [v0.5.0rc2-linux.7](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.7) (release, 2026-12-07)
-- Code: [v0.5.0rc2-linux.7](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.7)
+- Archive branch: [archive/v0.5.0rc2-linux.7](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.7)
 
 ## Assets
 
