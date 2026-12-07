@@ -128,9 +128,12 @@ official/weighted Run 位于 `tutorial-zh/`、`tutorial-en/`。
 5. 合成 **25,000 bp** 分支用分母 `25000`：`P = 0.41160000562667848`、`R = 0`、`gate_pass = 0`、21 类 `NA`；它是分支证据，不是验收 Run。
 6. 用修复后的独立工具复现 29,477 bp。在 `v0.5.0rc2-linux.6` 回执目录执行；`BUNDLE_ROOT` 是发行 tarball 的解压根，不是 `$CONDA_PREFIX`：
 ```bash
+# 1) In the extracted post12 installer directory:
+export BUNDLE_ROOT="$PWD"
+# 2) Enter the receipt directory:
+cd /path/to/IncFinder_showcase/docs/acceptance/v0.5.0rc2-linux.6
 ROOT="$(pwd)"
-BUNDLE_ROOT="/path/to/incfinder-0.5.0rc2.post11"
-OUT_ROOT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT_ROOT="$(mktemp -d /tmp/incfinder-rehearsal.XXXXXX)"
 OUT="$OUT_ROOT/result"
 python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --prepared "$ROOT/long-positive/prepared-independent" \

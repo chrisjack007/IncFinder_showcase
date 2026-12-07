@@ -1,0 +1,5 @@
+base 0 True
+boundary 1 False 
+nan-stage1 1 False 
+nan-ratio 1 False 
+short-finite 1 False 

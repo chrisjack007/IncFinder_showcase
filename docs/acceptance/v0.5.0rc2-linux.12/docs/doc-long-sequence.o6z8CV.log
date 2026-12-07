@@ -1,0 +1,238 @@
+{
+  "status": "PASS",
+  "mismatches": [],
+  "verification": [
+    {
+      "record_id": "qc_long_25000",
+      "category": "Inc18",
+      "threshold": 0.39,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncC",
+      "threshold": 0.25,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncFIA",
+      "threshold": 0.31,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncFIB",
+      "threshold": 0.43,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncFIC",
+      "threshold": 0.21,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncFII",
+      "threshold": 0.33,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncHI1",
+      "threshold": 0.24,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncHI2",
+      "threshold": 0.27,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncI",
+      "threshold": 0.21,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncK",
+      "threshold": 0.2,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncL",
+      "threshold": 0.17,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncN",
+      "threshold": 0.21,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncP",
+      "threshold": 0.22,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncQ",
+      "threshold": 0.17,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncR",
+      "threshold": 0.18,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncU",
+      "threshold": 0.17,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncX1",
+      "threshold": 0.15,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncX3",
+      "threshold": 0.15,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncX_other",
+      "threshold": 0.19,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "IncY",
+      "threshold": 0.18,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    },
+    {
+      "record_id": "qc_long_25000",
+      "category": "Inc_other",
+      "threshold": 0.24,
+      "software_support": "NA",
+      "independent_support": "NA",
+      "abs_diff": "NA",
+      "software_call": "NA",
+      "independent_call": "NA",
+      "match": true
+    }
+  ],
+  "output": "/data/s001/build/incfinder-linux12/doc-long-sequence.o6z8CV/result"
+}
