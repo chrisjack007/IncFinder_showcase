@@ -119,7 +119,9 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             downloaded = home / "IncFinder" / "downloads"
             self.assertEqual({path.name for path in downloaded.iterdir()}, SIGNED_ASSETS)
-            self.assertIn("3: OK", result.stdout)
+            ok_lines = [line for line in result.stdout.splitlines() if line.endswith(": OK")]
+            self.assertEqual(len(ok_lines), 3, result.stdout)
+            self.assertIn('Good "incfinder-release" signature', result.stdout)
 
 
 if __name__ == "__main__":

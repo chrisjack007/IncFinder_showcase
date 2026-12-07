@@ -5,15 +5,18 @@ import io
 import json
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 import unittest
 
 import numpy as np
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "distribution"))
+
 import aggregate_inc_scores as agg
 import prepare_inc_fragments as prepare
 
-ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = json.loads((ROOT / "NT_V3_650M_TSRF_SW/config/contract.json").read_bytes())
 
 
