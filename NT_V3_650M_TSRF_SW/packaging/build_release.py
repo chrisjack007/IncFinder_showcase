@@ -166,9 +166,11 @@ def conda_archive(dist):
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
               'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
-             'config/contract.json', 'config/thresholds.tsv',
               'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
+    for name in ('config/contract.json', 'config/thresholds.tsv'):
+        if (ROOT / name).is_file():
+            paths[name] = ROOT / name
     for path in sorted((ROOT / 'examples').rglob('*')):
         if path.is_file() and '__pycache__' not in path.parts:
             paths[path.relative_to(ROOT).as_posix()] = path
