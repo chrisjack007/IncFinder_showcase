@@ -6,7 +6,7 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 
 [Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.en.md) · [Output tables]({{docs}}/PACKAGE-TABLES.en.md) · [Full CLI reference]({{cli_reference}}) · [Versions and archive]({{docs}}/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata]({{docs}}/errata/v0.5.0rc2-linux.6.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata]({{docs}}/errata/{{tag}}.md)
 
 ## What is in this version
 

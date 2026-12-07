@@ -1,4 +1,27 @@
 {
+  "v0.5.0rc2-linux.7": {
+    "commit": "25b143212829fd1357cfaece115b348d80c1fcaf",
+    "tree": "fead8a248012160bc83c28a3bc77f6d716ed3c49",
+    "name": "IncFinder 0.5.0rc2 · Linux 7",
+    "prerelease": false,
+    "published_at": "2026-12-07T00:00:00Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.7",
+    "assets": [],
+    "engine_version": "0.5.0rc2.post8",
+    "model_version": "0.5.0rc2",
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.7/README.md",
+        "docs/guides/v0.5.0rc2-linux.7/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.7/cli.md",
+        "docs/guides/v0.5.0rc2-linux.7/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.7/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.7/research.md"
+      ]
+    }
+  },
   "v0.5.0rc2-linux.6": {
     "commit": "436863d9e89b8450165d736de0b275a075060a24",
     "tree": "1b9ef0edfa4f95550f9a5e9e2bfd5e8953686c0a",
