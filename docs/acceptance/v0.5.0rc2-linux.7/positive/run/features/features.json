@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "shape": [
+    3,
+    1536
+  ],
+  "dtype": "float32",
+  "features_sha256": "99e3ba8d1e2078aa96c30ba722ab941f3619c756d3606c4df11bf11fd565287d",
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "assets_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa",
+  "environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "device": "cuda",
+  "platform_system": "Linux",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "torch_build": "2.11.0",
+  "cuda_runtime": "12.9",
+  "gpu_name": "Tesla V100-SXM2-16GB",
+  "batch_size": 1,
+  "threads": 4,
+  "cuda_matmul_allow_tf32": false,
+  "cudnn_allow_tf32": true,
+  "records": [
+    {"row_index": 0, "record_id": "CP178569.1:1-10000", "header": "CP178569.1:1-10000", "length_bp": 10000, "input_format": "fasta", "sequence_sha256": "523c9298eb5062bc32c317d02cc3c403f7e741d6826d7313da1de74fbce396cd"},
+    {"row_index": 1, "record_id": "CP178569.1:10001-20000", "header": "CP178569.1:10001-20000", "length_bp": 10000, "input_format": "fasta", "sequence_sha256": "6f32da32432fda82cded0abd067b90154f1996408cba66b0924506741509663e"},
+    {"row_index": 2, "record_id": "CP178569.1:20001-29477", "header": "CP178569.1:20001-29477", "length_bp": 9477, "input_format": "fasta", "sequence_sha256": "9baf8ad4c7bb2959488656ad01870ea3473f192f99a1533434af89f8e70c79fc"}
+  ]
+}

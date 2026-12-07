@@ -1,0 +1,19 @@
+usage: aggregate_inc_scores.py [-h] --prepared PREPARED --fragment-run
+                               FRAGMENT_RUN --output OUTPUT
+                               [--compare COMPARE]
+                               [--scientific-status SCIENTIFIC_STATUS]
+
+Independently aggregate full-length weighted IncFinder results. This is the
+independent back-end named in the linux.6 rectification plan. It recomputes
+the three weighted result tables from a prepared fragment directory and a
+fragment Run, without calling the package's aggregation function. It can also
+compare its output with a published Run and emit the 21-class verification
+table used by the acceptance receipt.
+
+options:
+  -h, --help            show this help message and exit
+  --prepared PREPARED
+  --fragment-run FRAGMENT_RUN
+  --output OUTPUT
+  --compare COMPARE
+  --scientific-status SCIENTIFIC_STATUS
