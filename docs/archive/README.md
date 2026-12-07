@@ -2,8 +2,8 @@
 
 This directory keeps one manifest per software version tag. Code lives on `archive/<tag>` branches, signed software stays in its original GitHub release, and documentation stays at `docs/guides/<tag>/`.
 
-- Current version: `v0.5.0rc2-linux.7`, Conda installer.
-- Archived versions: linux.2–linux.6, linux.5 (never published), dist.1, installer.1/2, portable.1, provenance.1, rf-0.5.0rc2.1 and v0.5.0rc2.
+- Current version: `v0.5.0rc2-linux.8`, Conda installer.
+- Archived versions: linux.2–linux.7, linux.5 (never published), dist.1, installer.1/2, portable.1, provenance.1, rf-0.5.0rc2.1 and v0.5.0rc2.
 - Version index: [versions.md](../versions.md).
 - Commits, trees, asset sizes and digests: [releases.json](releases.json).
 
