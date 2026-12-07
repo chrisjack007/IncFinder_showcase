@@ -1,4 +1,53 @@
 {
+  "v0.5.0rc2-linux.11": {
+    "commit": "7e7ee22dd7ce9874370b30172511c1c469870580",
+    "tree": "ef802723c145844c3183375823debdd5a3d5b232",
+    "name": "IncFinder v0.5.0rc2-linux.11（Conda 安装包）",
+    "engine_version": "0.5.0rc2.post12",
+    "model_version": "0.5.0rc2",
+    "prerelease": false,
+    "published_at": "2026-12-07T09:48:54Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.11",
+    "assets": [
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post12-conda-linux-64.tar.gz",
+        "size": 311017,
+        "digest": "sha256:33c65a82f7b3ba802f9234668bd1d6ab4a8a2eac233eb97320a6345f6240019d"
+      },
+      {
+        "name": "release.json",
+        "size": 12829,
+        "digest": "sha256:e86e1d28c3ca6f9d578875133843c0185290cadbb906f32bb1f5dde3d80c6c37"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 275,
+        "digest": "sha256:396b90d6a1b9e518db691a9ce610603f211e7dee56a79f309c5c559a3839e7a2"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:f5f831dabd5092b3fb3247a305f2d8023e1c2356caba718dd17b60715a06c12f"
+      }
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.11/README.md",
+        "docs/guides/v0.5.0rc2-linux.11/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.11/cli.md",
+        "docs/guides/v0.5.0rc2-linux.11/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.11/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.11/research.md"
+      ]
+    }
+  },
   "v0.5.0rc2-linux.10": {
     "commit": "52173e32d02e62a66efb7f1e24e5bd4f708923c5",
     "tree": "1d8bd4e78a29e712953dcc1d5eb9dfe6e6f8283b",

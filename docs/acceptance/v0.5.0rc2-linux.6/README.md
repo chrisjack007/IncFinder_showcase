@@ -1,4 +1,4 @@
-# v0.5.0rc2-linux.6 acceptance receipt
+﻿# v0.5.0rc2-linux.6 acceptance receipt
 
 This receipt binds the GX2-117 run to the signed `.6` Conda package. All files
 under this directory are copied from the GX2 run; the sealed `run/` directory is
@@ -179,24 +179,27 @@ as a fully verbatim fixed-link run.
    `P = 0.41160000562667848`, `R = 0`, `gate_pass = 0`, 21 `NA`. It is branch
    evidence, not the acceptance Run.
 6. Reproduce the 29,477 bp result with the fixed independent tool. Run this from
-   the `v0.5.0rc2-linux.6` receipt directory:
+   the `v0.5.0rc2-linux.6` receipt directory. `BUNDLE_ROOT` is the extracted
+   installer tarball directory (not `$CONDA_PREFIX`):
 ```bash
 ROOT="$(pwd)"
-CONFIG="$CONDA_PREFIX/lib/python3.12/site-packages/ntv3_tsrf/_resources/config"
-python3 "$CONDA_PREFIX/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
+BUNDLE_ROOT="/path/to/incfinder-0.5.0rc2.post11"
+OUT_ROOT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT="$OUT_ROOT/result"
+python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --prepared "$ROOT/long-positive/prepared-independent" \
   --fragment-run "$ROOT/long-positive/run" \
-  --output /tmp/long-positive-independent \
+  --output "$OUT" \
   --compare "$ROOT/long-positive/run" \
-  --contract "$CONFIG"
-python3 -c 'import csv; rows=list(csv.DictReader(open("/tmp/long-positive-independent/verification.tsv",encoding="utf-8-sig"),delimiter="\t")); print(len(rows), max(float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")))'
+  --contract "$BUNDLE_ROOT/config"
+python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="utf-8-sig"),delimiter="\t")); print(len(rows), max(float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")))' "$OUT/verification.tsv"
 ```
    The tool verifies the manifest seal, all declared input digests, the feature
    row order and the frozen 21-label/threshold contract before writing output.
-7. Compare `long-positive/run/aggregation.json` with
-   `independent/aggregation.json` for the numerical fields. The `.6` package's
-   `rules.stage2` text is the known stale text; the independent tool writes the
-   corrected text. Numbers and calls are unchanged.
+7. Compare `"$OUT/aggregation.json"` with
+   `long-positive/independent/aggregation.json` for the numerical fields. The `.6`
+   package's `rules.stage2` text is the known stale text; the independent tool
+   writes the corrected text. Numbers and calls are unchanged.
 
 
 The long-sequence biological accuracy still requires independent labelled data;
@@ -209,3 +212,4 @@ this round. The `.6` page remains historical: “`.6` 未连续复验，`.8` 已
 The accepted A2 evidence is the Chinese/English `.8/post9` receipt at
 `docs/acceptance/v0.5.0rc2-linux.8/a2-zh` and `a2-en`; no `.6` A2 receipt is
 claimed.
+

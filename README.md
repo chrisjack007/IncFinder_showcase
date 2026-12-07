@@ -1,12 +1,12 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.10)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.11)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.10`, engine `0.5.0rc2.post11`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.11`, engine `0.5.0rc2.post12`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.10/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.10/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.11/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.11/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.10.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.11.md)
 
 ## What is in this version
 
@@ -32,9 +32,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.10
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.11
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post12-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -50,8 +50,8 @@ Extract the archive and create and activate a writable Conda environment from th
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post11" &&
+tar -xzf incfinder-0.5.0rc2.post12-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post12" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -103,7 +103,7 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
             fail(f"probabilities.npz lacks {name}")
         actual = arrays[name]; target = expected[name]
         if name in ("stage1", "stage2"):
-            if not np.issubdtype(actual.dtype, np.floating):
+            if actual.dtype.kind != "f":
                 fail(f"{name} must be floating point, got {actual.dtype}")
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
             if actual.shape != target.shape:
@@ -116,8 +116,8 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
             elif not np.array_equal(actual.astype(np.float64), target):
                 fail(f"{name} differs")
         else:
-            if np.issubdtype(actual.dtype, np.floating):
-                fail(f"{name} must be integer or boolean, got {actual.dtype}")
+            if actual.dtype.kind not in ("b", "i", "u"):
+                fail(f"{name} must be boolean or integer, got {actual.dtype}")
             target = np.asarray(target)
             if actual.shape != target.shape:
                 fail(f"{name} shape differs")
