@@ -1,12 +1,12 @@
 # IncFinder
 
-[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.9)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.10)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.9`，引擎 `0.5.0rc2.post10`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.10`，引擎 `0.5.0rc2.post11`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.9/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.9/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.10/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.10/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.9.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.10.zh-CN.md)
 
 ## 本版内容
 
@@ -32,9 +32,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.9
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.10
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -50,8 +50,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post10-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post10" &&
+tar -xzf incfinder-0.5.0rc2.post11-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post11" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -102,14 +102,25 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
         if name not in arrays.files:
             fail(f"probabilities.npz lacks {name}")
         actual = arrays[name]; target = expected[name]
-        if name == "stage2":
+        if name in ("stage1", "stage2"):
+            if not np.issubdtype(actual.dtype, np.floating):
+                fail(f"{name} must be floating point, got {actual.dtype}")
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            if not np.array_equal(np.isnan(actual), np.isnan(target)):
-                fail(f"{name} missing-value mask differs")
-            if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+            if actual.shape != target.shape:
+                fail(f"{name} shape differs")
+            if name == "stage2":
+                if not np.array_equal(np.isnan(actual), np.isnan(target)):
+                    fail(f"{name} missing-value mask differs")
+                if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+                    fail(f"{name} differs")
+            elif not np.array_equal(actual.astype(np.float64), target):
                 fail(f"{name} differs")
         else:
-            target = np.asarray(target, dtype=actual.dtype)
+            if np.issubdtype(actual.dtype, np.floating):
+                fail(f"{name} must be integer or boolean, got {actual.dtype}")
+            target = np.asarray(target)
+            if actual.shape != target.shape:
+                fail(f"{name} shape differs")
             if not np.array_equal(actual, target):
                 fail(f"{name} differs")
 with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
@@ -127,12 +138,22 @@ if [row["Header"] for row in results] != identifiers:
 for index, row in enumerate(rows):
     if [int(row[name]) for name in names] != [int(value) for value in expected["labels"][index]]:
         fail(f"row {index} labels differ")
-for index, row in enumerate(results):
-    calls = ";".join(name for name, flag in zip(names, expected["labels"][index]) if int(flag))
     if row["gate_pass"] != str(int(expected["gate"][index])):
-        fail(f"row {index} gate differs")
-    if row["predicted_labels"] != calls:
-        fail(f"row {index} calls differ")
+        fail(f"row {index} label-table gate differs")
+for index, row in enumerate(results):
+    flags = [int(value) for value in expected["labels"][index]]; calls = ";".join(name for name, flag in zip(names, flags) if flag)
+    gate = int(expected["gate"][index]); count = sum(flags)
+    final_status = "Inc_classified" if calls else "Inc_unclassified"
+    result = calls if calls else "Inc Unclassified"
+    internal = ("Inc_called" if calls else "Inc_no_call") if gate else "Unclassified"
+    checks = {
+        "Result": result, "final_status": final_status,
+        "predicted_label_count": str(count), "predicted_labels": calls,
+        "gate_pass": str(gate), "internal_status": internal,
+    }
+    for field, expected_value in checks.items():
+        if row[field] != expected_value:
+            fail(f"row {index} {field} differs")
 print("2/2 OK")
 PY
 ```

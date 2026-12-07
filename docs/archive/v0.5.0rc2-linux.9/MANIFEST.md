@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.9 (current)
+# v0.5.0rc2-linux.9 (archived)
 
-- Status: Current
+- Status: Archived
 - Commit: `8204a291d26887fa9c89f7fc1d8bfdb4f325f0e6`
 - Tree: `d2e46f8e41b33294e5edca98e8f4d061ed6190e4`
 - Release: [v0.5.0rc2-linux.9](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.9) (release, 2026-12-07)
-- Code: [v0.5.0rc2-linux.9](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.9)
+- Archive branch: [archive/v0.5.0rc2-linux.9](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.9)
 
 ## Assets
 

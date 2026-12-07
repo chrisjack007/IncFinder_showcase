@@ -1,0 +1,6 @@
+real (0, '2/2 OK')
+swap-Result (1, '2/2 FAILED: row 0 Result differs')
+swap-final_status (1, '2/2 FAILED: row 0 final_status differs')
+int-stage1 (1, '2/2 FAILED: stage1 must be floating point, got int32')
+delete-optimized (1, '2/2 FAILED: both result tables must contain exactly the reference record count')
+swap-class (1, '2/2 FAILED: inc_label_predictions.csv class order differs from the frozen contract')

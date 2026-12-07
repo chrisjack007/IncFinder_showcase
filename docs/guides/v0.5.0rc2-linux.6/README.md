@@ -96,14 +96,25 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
         if name not in arrays.files:
             fail(f"probabilities.npz lacks {name}")
         actual = arrays[name]; target = expected[name]
-        if name == "stage2":
+        if name in ("stage1", "stage2"):
+            if not np.issubdtype(actual.dtype, np.floating):
+                fail(f"{name} must be floating point, got {actual.dtype}")
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            if not np.array_equal(np.isnan(actual), np.isnan(target)):
-                fail(f"{name} missing-value mask differs")
-            if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+            if actual.shape != target.shape:
+                fail(f"{name} shape differs")
+            if name == "stage2":
+                if not np.array_equal(np.isnan(actual), np.isnan(target)):
+                    fail(f"{name} missing-value mask differs")
+                if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
+                    fail(f"{name} differs")
+            elif not np.array_equal(actual.astype(np.float64), target):
                 fail(f"{name} differs")
         else:
-            target = np.asarray(target, dtype=actual.dtype)
+            if np.issubdtype(actual.dtype, np.floating):
+                fail(f"{name} must be integer or boolean, got {actual.dtype}")
+            target = np.asarray(target)
+            if actual.shape != target.shape:
+                fail(f"{name} shape differs")
             if not np.array_equal(actual, target):
                 fail(f"{name} differs")
 with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
@@ -121,12 +132,22 @@ if [row["Header"] for row in results] != identifiers:
 for index, row in enumerate(rows):
     if [int(row[name]) for name in names] != [int(value) for value in expected["labels"][index]]:
         fail(f"row {index} labels differ")
-for index, row in enumerate(results):
-    calls = ";".join(name for name, flag in zip(names, expected["labels"][index]) if int(flag))
     if row["gate_pass"] != str(int(expected["gate"][index])):
-        fail(f"row {index} gate differs")
-    if row["predicted_labels"] != calls:
-        fail(f"row {index} calls differ")
+        fail(f"row {index} label-table gate differs")
+for index, row in enumerate(results):
+    flags = [int(value) for value in expected["labels"][index]]; calls = ";".join(name for name, flag in zip(names, flags) if flag)
+    gate = int(expected["gate"][index]); count = sum(flags)
+    final_status = "Inc_classified" if calls else "Inc_unclassified"
+    result = calls if calls else "Inc Unclassified"
+    internal = ("Inc_called" if calls else "Inc_no_call") if gate else "Unclassified"
+    checks = {
+        "Result": result, "final_status": final_status,
+        "predicted_label_count": str(count), "predicted_labels": calls,
+        "gate_pass": str(gate), "internal_status": internal,
+    }
+    for field, expected_value in checks.items():
+        if row[field] != expected_value:
+            fail(f"row {index} {field} differs")
 print("2/2 OK")
 PY
 ```
