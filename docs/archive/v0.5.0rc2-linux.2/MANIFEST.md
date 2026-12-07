@@ -20,6 +20,6 @@
 
 ## Docs and tutorials
 
-[README.md](../../guides/v0.5.0rc2-linux.2/README.md) · [README.md](../../guides/v0.5.0rc2-linux.2/README.zh-CN.md)
+[README (en)](../../guides/v0.5.0rc2-linux.2/README.md) · [README (zh-CN)](../../guides/v0.5.0rc2-linux.2/README.zh-CN.md)
 
 [Back to the version index](../../versions.md)

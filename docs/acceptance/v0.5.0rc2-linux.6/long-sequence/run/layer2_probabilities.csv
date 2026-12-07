@@ -1,0 +1,4 @@
+﻿row_index,Header,gate_pass,probability__Inc18,probability__IncC,probability__IncFIA,probability__IncFIB,probability__IncFIC,probability__IncFII,probability__IncHI1,probability__IncHI2,probability__IncI,probability__IncK,probability__IncL,probability__IncN,probability__IncP,probability__IncQ,probability__IncR,probability__IncU,probability__IncX1,probability__IncX3,probability__IncX_other,probability__IncY,probability__Inc_other,Scientific_status
+0,qc_long_25000:1-10000,0,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,RESEARCH_PREVIEW
+1,qc_long_25000:10001-20000,0,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,RESEARCH_PREVIEW
+2,qc_long_25000:20001-25000,0,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,RESEARCH_PREVIEW

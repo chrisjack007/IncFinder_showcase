@@ -1,0 +1,15 @@
+usage: prepare_inc_fragments.py [-h] --output OUTPUT [--limits LOWER UPPER]
+                                input
+
+Prepare full-length weighted fragments without loading a model. This is the
+independent front-end named in the linux.6 rectification plan. It uses the
+engine's deterministic planning primitives but does not start a Run, verify
+model assets or import the aggregation code.
+
+positional arguments:
+  input
+
+options:
+  -h, --help            show this help message and exit
+  --output OUTPUT
+  --limits LOWER UPPER

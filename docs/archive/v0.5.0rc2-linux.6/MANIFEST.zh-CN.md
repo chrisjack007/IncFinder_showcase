@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.6（当前版本）
+# v0.5.0rc2-linux.6（归档）
 
-- 状态: 当前版本
+- 状态: 归档
 - 提交: `436863d9e89b8450165d736de0b275a075060a24`
 - 树: `1b9ef0edfa4f95550f9a5e9e2bfd5e8953686c0a`
 - 发行: [v0.5.0rc2-linux.6](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6) (release, 2026-12-06)
-- 代码: [v0.5.0rc2-linux.6](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.6)
+- 归档分支: [archive/v0.5.0rc2-linux.6](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.6)
 
 ## 附件
 
@@ -18,6 +18,6 @@
 
 ## 文档与教程
 
-[README.md](../../guides/v0.5.0rc2-linux.6/README.md) · [README.md](../../guides/v0.5.0rc2-linux.6/README.zh-CN.md) · [cli.md](../../guides/v0.5.0rc2-linux.6/cli.md) · [operating.md](../../guides/v0.5.0rc2-linux.6/operating.en.md) · [operating.md](../../guides/v0.5.0rc2-linux.6/operating.zh-CN.md) · [research.md](../../guides/v0.5.0rc2-linux.6/research.md)
+[README (en)](../../guides/v0.5.0rc2-linux.6/README.md) · [README (zh-CN)](../../guides/v0.5.0rc2-linux.6/README.zh-CN.md) · [cli](../../guides/v0.5.0rc2-linux.6/cli.md) · [operating (en)](../../guides/v0.5.0rc2-linux.6/operating.en.md) · [operating (zh-CN)](../../guides/v0.5.0rc2-linux.6/operating.zh-CN.md) · [research](../../guides/v0.5.0rc2-linux.6/research.md)
 
 [返回版本索引](../../versions.zh-CN.md)

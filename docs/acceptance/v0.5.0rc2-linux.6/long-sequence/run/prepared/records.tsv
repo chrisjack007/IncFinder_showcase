@@ -1,0 +1,2 @@
+row_index	record_id	header	length_bp	sequence_sha256	status	representative_id	fragment_count	unscoreable_reason
+0	qc_long_25000	qc_long_25000	25000	0c786a99ce6b3e59504b597d299f5c0ce8ab57f82cf8658515ef3005758c4f2e	predicted	qc_long_25000	3	

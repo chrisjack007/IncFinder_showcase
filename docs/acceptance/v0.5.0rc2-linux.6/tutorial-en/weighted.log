@@ -1,0 +1,456 @@
+Verifying frozen model files (SHA-256)...
+Encoding forward and reverse-complement sequences in FP32...
+Running frozen two-stage random forests...
+Aggregating fragments over each original sequence...
+Writing and reading back the XLSX workbook...
+{
+  "software": "NT_V3_650M_TSRF_SW",
+  "version": "0.5.0rc2.post7",
+  "run_id": "cffcf336-21ad-4bf1-896e-57fed85c4794",
+  "status": "RESEARCH_PREVIEW",
+  "execution_status": "PASS",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "started_utc": "2026-12-07T01:38:51.460911+00:00",
+  "completed_utc": "2026-12-07T01:41:12.958588+00:00",
+  "input": {
+    "name": "sample.fasta",
+    "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "record_count": 2,
+    "format": "fasta",
+    "length_min": 889,
+    "length_max": 901
+  },
+  "length_mode": "weighted",
+  "input_unit": "original_sequence",
+  "fastq_quality_used_for_inference": false,
+  "out_of_domain_rows": [],
+  "assets": {
+    "status": "PASS",
+    "files": 14,
+    "bytes": 27355546961,
+    "manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa"
+  },
+  "model_location": {
+    "path": "/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models",
+    "source": "argument"
+  },
+  "timings": {
+    "asset_verification_seconds": 86.64255500771105,
+    "encoding_seconds": 14.137811804190278,
+    "rf_seconds": 38.776326920837164,
+    "aggregation_seconds": 0.004983469843864441,
+    "report_seconds": 0.7179869506508112
+  },
+  "package": {
+    "status": "PASS",
+    "kind": "installed",
+    "manifested_files": 65
+  },
+  "resource_plan": {
+    "status": "PASS",
+    "input": {
+      "sha256": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+      "stored_bytes": 1846,
+      "format": "fasta",
+      "gzip": false,
+      "record_count": 2,
+      "total_bases": 1790,
+      "header_utf8_bytes": 50,
+      "record_id_utf8_bytes": 50,
+      "length_min": 889,
+      "length_max": 901,
+      "outside_count": 0,
+      "length_buckets_by_upper_bp": {
+        "128": 0,
+        "512": 0,
+        "2048": 2,
+        "8192": 0,
+        "10000": 0,
+        "above_10000": 0
+      }
+    },
+    "records_sha256": "69cafac93f2a6bce5bc6e8f723e27690ac0b5ee0c050633bb3c32d7b8fd9626c",
+    "external_features": false,
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "external_feature_files_bytes": null,
+    "device": "cpu",
+    "threads": 4,
+    "jobs": 1,
+    "required_model_files": [
+      {
+        "path": "models/rf/stage1.joblib",
+        "bytes": 1883287385
+      },
+      {
+        "path": "models/rf/stage2.joblib",
+        "bytes": 22864832025
+      },
+      {
+        "path": "models/ntv3/config.json",
+        "bytes": 1755
+      },
+      {
+        "path": "models/ntv3/model.safetensors",
+        "bytes": 2607356620
+      },
+      {
+        "path": "models/ntv3/tokenizer_config.json",
+        "bytes": 1479
+      },
+      {
+        "path": "models/ntv3/special_tokens_map.json",
+        "bytes": 149
+      },
+      {
+        "path": "models/ntv3/vocab.json",
+        "bytes": 138
+      },
+      {
+        "path": "models/ntv3/MODEL-LICENSE.md",
+        "bytes": 9003
+      },
+      {
+        "path": "models/ntv3/README.md",
+        "bytes": 6749
+      }
+    ],
+    "required_model_store_bytes": 27355495303,
+    "retained_feature_data_bytes": 12288,
+    "stored_result_array_data_bytes": 320,
+    "volumes": [
+      {
+        "path": "/tmp/tmp.XXiz0NYtg1",
+        "roles": [
+          "output",
+          "temporary"
+        ],
+        "available_bytes": 24743829504,
+        "phases": {
+          "input index": {
+            "required_bytes": 1890,
+            "estimated_bytes": 135492
+          },
+          "prediction outputs": {
+            "required_bytes": 14818,
+            "estimated_bytes": 152226
+          },
+          "encoding": {
+            "required_bytes": 14178,
+            "estimated_bytes": 148214
+          },
+          "XLSX report": {
+            "required_bytes": 14498,
+            "estimated_bytes": 168766
+          }
+        }
+      },
+      {
+        "path": "/data/s001/.local/state/incfinder/runs/cffcf336-21ad-4bf1-896e-57fed85c4794",
+        "roles": [
+          "checkpoints"
+        ],
+        "available_bytes": 12885323698176,
+        "phases": {
+          "prediction outputs": {
+            "required_bytes": 12288,
+            "estimated_bytes": 13056
+          },
+          "encoding": {
+            "required_bytes": 12288,
+            "estimated_bytes": 13056
+          },
+          "XLSX report": {
+            "required_bytes": 12288,
+            "estimated_bytes": 13056
+          }
+        }
+      }
+    ],
+    "memory": {
+      "available_bytes": 549849358336,
+      "kind": "system snapshot",
+      "minimum_memory_required_bytes": null,
+      "max_padded_bases_per_record": 1024,
+      "encoding_batch_size": 1,
+      "checkpoint_row_coverage_bytes": 2,
+      "feature_validation_window_data_bytes": 12288,
+      "dynamic_model_memory": "depends on platform, device and active batch; measure with the locked environment"
+    },
+    "warnings": []
+  },
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "runtime_policy_sha256": "1becec96d5ef3f82ba3d951b62db02d4f91476911b2deb0d24b8fca936a41b6a",
+  "output_schema_version": 2,
+  "classification_policy_id": "external_unclassified_final21zero_v1",
+  "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+  "launcher_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.4",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "report_environment": {
+    "python": "3.12.15",
+    "openpyxl": "3.1.5",
+    "packaging": "26.3"
+  },
+  "features_sha256": "94db33457c833b8b86f117d271bbb9b068f20952a1db63e07a0d7ea85764cb94",
+  "embedding_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "embedding_device": "cpu",
+  "prediction": {
+    "status": "PASS",
+    "scientific_status": "RESEARCH_PREVIEW",
+    "record_count": 2,
+    "threshold_mode": "ct",
+    "output_schema_version": 2,
+    "classification_policy_id": "external_unclassified_final21zero_v1",
+    "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+    "stage1_threshold": 0.5,
+    "stage2_thresholds": [
+      0.39,
+      0.25,
+      0.31,
+      0.43,
+      0.21,
+      0.33,
+      0.24,
+      0.27,
+      0.21,
+      0.2,
+      0.17,
+      0.21,
+      0.22,
+      0.17,
+      0.18,
+      0.17,
+      0.15,
+      0.15,
+      0.19,
+      0.18,
+      0.24
+    ],
+    "label_order": [
+      "Inc18",
+      "IncC",
+      "IncFIA",
+      "IncFIB",
+      "IncFIC",
+      "IncFII",
+      "IncHI1",
+      "IncHI2",
+      "IncI",
+      "IncK",
+      "IncL",
+      "IncN",
+      "IncP",
+      "IncQ",
+      "IncR",
+      "IncU",
+      "IncX1",
+      "IncX3",
+      "IncX_other",
+      "IncY",
+      "Inc_other"
+    ],
+    "counts": {
+      "Inc_unclassified": 1,
+      "Inc_classified": 1
+    },
+    "internal_counts": {
+      "Unclassified": 1,
+      "Inc_no_call": 0,
+      "Inc_called": 1
+    },
+    "gate_counts": {
+      "passed": 1,
+      "rejected": 1
+    },
+    "environment": {
+      "python": "3.12.15",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "packaging": "26.3"
+    },
+    "tables": {
+      "layer1_decisions.csv": [
+        "row_index",
+        "Header",
+        "Length_bp",
+        "Stage1_Probability",
+        "Stage1_threshold",
+        "Stage1_pred",
+        "Scientific_status"
+      ],
+      "layer2_probabilities.csv": [
+        "row_index",
+        "Header",
+        "gate_pass",
+        "probability__Inc18",
+        "probability__IncC",
+        "probability__IncFIA",
+        "probability__IncFIB",
+        "probability__IncFIC",
+        "probability__IncFII",
+        "probability__IncHI1",
+        "probability__IncHI2",
+        "probability__IncI",
+        "probability__IncK",
+        "probability__IncL",
+        "probability__IncN",
+        "probability__IncP",
+        "probability__IncQ",
+        "probability__IncR",
+        "probability__IncU",
+        "probability__IncX1",
+        "probability__IncX3",
+        "probability__IncX_other",
+        "probability__IncY",
+        "probability__Inc_other",
+        "Scientific_status"
+      ],
+      "inc_label_predictions.csv": [
+        "row_index",
+        "Header",
+        "Inc_unclassified",
+        "Inc_classified",
+        "threshold_mode",
+        "Inc18",
+        "IncC",
+        "IncFIA",
+        "IncFIB",
+        "IncFIC",
+        "IncFII",
+        "IncHI1",
+        "IncHI2",
+        "IncI",
+        "IncK",
+        "IncL",
+        "IncN",
+        "IncP",
+        "IncQ",
+        "IncR",
+        "IncU",
+        "IncX1",
+        "IncX3",
+        "IncX_other",
+        "IncY",
+        "Inc_other",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ],
+      "inc_results.csv": [
+        "row_index",
+        "Header",
+        "Result",
+        "final_status",
+        "predicted_label_count",
+        "predicted_labels",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ]
+    },
+    "file_descriptor_limit": {
+      "soft_before": 65536,
+      "soft_effective": 65536,
+      "hard_unchanged": 65536,
+      "requested_soft": 32768,
+      "scope": "RF worker only"
+    }
+  },
+  "outputs": {
+    "layer1_decisions.csv.metadata.json": "226522c0b7f7491bb3e1c6449736e85f217834efbacaadbccc14376e215455cc",
+    "probabilities.npz.metadata.json": "ae5f66f57f362c88af2bbaf83386c6443906d18b7de452d26e49b75f455d0769",
+    "aggregation.json": "fe951ce34d32c3f603e5fa0e4b5f6edf16803ff939cf17d7bbe8fc7e3f64362c",
+    "sequence_results.csv": "893dc3b97f0008da890750e162d85aab1106654005b00c3b45d8f52c9bba24da",
+    "inc_label_predictions.csv.metadata.json": "cd7473b8c0560b03258c269d085b18f5a9e98935dc844cec18f15a65e8279da1",
+    "fragment_scores.tsv": "3ffa453b860993493c37508f11bd2e4021b026b99ec9ffa7061a21af73ca145e",
+    "prediction.json": "d56c9c19fcba582d94f19e10693f9a51dd7f20088bf54d59279735b4fb18422c",
+    "inc_results.csv": "27cd63012b41391a072533cb6446fa241e7750f7fe1466569420c0ea5d589f0c",
+    "inc_results.csv.metadata.json": "b5bd5f94c1947983b9d614bebb05c314dd184def4290ed1b2f18e9a383a4f43e",
+    "layer1_decisions.csv": "6cf23bea5114840fb574ebe7c16a622dabe708aa552039e686782ef51e079814",
+    "layer2_probabilities.csv.metadata.json": "eb3f3e1b6c6c40f48b0e1fceff25e376ea0b9da2988479eee26066ba8221ecf1",
+    "input_annotations.tsv": "00e58f99c076f48aed4862eff261daf3f3a2705c743a9bae6c8a24707195e004",
+    "probabilities.npz": "e56822948ec14b72795f3fb0b240dc43d021a02edf0c569290f4d1fc6a114366",
+    "inc_label_predictions.csv": "7c44bd5b7b7a38c069fe4f8070074d5cf639ec3a27934cf8efaff154ddea506f",
+    "layer2_probabilities.csv": "340aa1fd772dd5c29539bc05b4812a82780f59e2f2dd36cf000ecbd0cc8fb4b5",
+    "inc_predictions.xlsx": "dadc086891aa30e054944b7214bf7ca5510a686d764175499f4276ca0b13448f",
+    "inc_predictions.xlsx.metadata.json": "f2c8396cc6dab5f9aa8194086c9c7765eaf8ebb100a97fc4ec7892930fe849f6",
+    "report_environment.json": "9af655d4f4c0cdfda4e637d03be5a58ea6335e211ae5e5d5927f80f9c61d0029"
+  },
+  "fragment_count": 2,
+  "weighted": {
+    "method": "full_length_weighted_v1",
+    "aggregation_sha256": "fe951ce34d32c3f603e5fa0e4b5f6edf16803ff939cf17d7bbe8fc7e3f64362c",
+    "sequence_table": "sequence_results.csv",
+    "fragment_table": "fragment_scores.tsv",
+    "prepared": {
+      "fragments_fasta_sha256": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+      "records_tsv_sha256": "7828511efdbbecf8b1e28a76e4a2affe13f28dd0d87197257dd064f17595fc75",
+      "fragments_tsv_sha256": "fafad18040850487bead85930c39da48d282e3f31c05da588f8ebe40d8c2d7e1",
+      "prepare_sha256": "b8a9a41852eaa78aa2d2b5628d0e26b65281ebb6458fd75c51e3a97af3cae8a4"
+    },
+    "counts": {
+      "record_count": 2,
+      "skipped_below_minimum": 0,
+      "predicted_records": 2,
+      "incomplete": 0,
+      "duplicates": 0,
+      "gate_passed": 1,
+      "unclassified": 1,
+      "inc_called": 1,
+      "inc_no_call": 0
+    }
+  },
+  "model_lineage": {
+    "schema": 1,
+    "candidate_id": "incfinder-0-5-0rc2",
+    "index_sha256": "642827ef2acc9b272ab97cfcc0545112b5d4c7dfc1ea85b46a0814f9e0eaa47c",
+    "pointer_sha256": "0e917a03fc2bd1b6458940084feb0c1b0916a80215a88f89abfb6c0df1238132",
+    "run_id": "cffcf336-21ad-4bf1-896e-57fed85c4794",
+    "input_sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "software_manifest_sha256": "47148f86038048179a190979ff261227d0351cde227c1717fbb61930222da980",
+    "installation": {
+      "kind": "conda",
+      "filename": "incfinder-0.5.0rc2.post7-py_0.conda",
+      "sha256": "4b1b7840df0c3ad6cfc7b43cbf3a6522d93780fbee4d79bb019156dbfad14858"
+    }
+  },
+  "delivery": {
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "produced_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "report_status": "succeeded",
+    "computation_sha256": "dbdbfd191be05a41769e7bd8e7b84bd4a56a79a0ade42e66cb64d88a423d522a"
+  }
+}

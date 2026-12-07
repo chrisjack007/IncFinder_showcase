@@ -16,4 +16,10 @@
 | `incfinder-0.5.0rc2-installer.1-linux-64.tar.gz` | 811,543 | `ca2f93ae1174be9f62ce38645f3b127702b51d6bd0249986ffb1c5cdde7e17be` |
 | `installer-patch.json` | 1,494 | `d96dd0766d74192bc3980366786738954af8ecb282d2093a8c9a15277bac45cc` |
 
+## 文档与教程
+
+[README (en)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/v0.5.0rc2-installer.1/README.md) · [README (zh-CN)](https://github.com/chrisjack007/IncFinder_showcase/blob/archive/v0.5.0rc2-installer.1/README.zh-CN.md)
+
+Original release README; no separate version guide was published.
+
 [返回版本索引](../../versions.zh-CN.md)

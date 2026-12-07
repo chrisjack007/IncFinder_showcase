@@ -1,0 +1,471 @@
+{
+  "software": "NT_V3_650M_TSRF_SW",
+  "version": "0.5.0rc2.post8",
+  "run_id": "a0703915-9d94-4b35-b762-461986f8c0ca",
+  "status": "RESEARCH_PREVIEW",
+  "execution_status": "PASS",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "started_utc": "2026-12-07T02:56:12.623097+00:00",
+  "completed_utc": "2026-12-07T02:58:58.081274+00:00",
+  "input": {
+    "name": "CP178569.1.fasta",
+    "sha256": "6f7ac49d1e643c2871253a3285e2b3a812b3db44c9564f24d3013117e9c04a07",
+    "record_count": 1,
+    "format": "fasta",
+    "length_min": 29477,
+    "length_max": 29477
+  },
+  "length_mode": "weighted",
+  "input_unit": "original_sequence",
+  "fastq_quality_used_for_inference": false,
+  "out_of_domain_rows": [],
+  "assets": {
+    "status": "PASS",
+    "files": 14,
+    "bytes": 27355546961,
+    "manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa"
+  },
+  "model_location": {
+    "path": "/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models",
+    "source": "argument"
+  },
+  "timings": {
+    "asset_verification_seconds": 87.09686296246946,
+    "encoding_seconds": 16.803166707977653,
+    "rf_seconds": 49.243766255676746,
+    "aggregation_seconds": 0.10138888284564018,
+    "report_seconds": 0.9941685348749161
+  },
+  "package": {
+    "status": "PASS",
+    "kind": "installed",
+    "manifested_files": 66
+  },
+  "resource_plan": {
+    "status": "PASS",
+    "input": {
+      "sha256": "0433f6aac5faf13c8513df59eeaa45665005b1fa9f8cdd53f40757bdeafc2cba",
+      "stored_bytes": 29548,
+      "format": "fasta",
+      "gzip": false,
+      "record_count": 3,
+      "total_bases": 29477,
+      "header_utf8_bytes": 62,
+      "record_id_utf8_bytes": 62,
+      "length_min": 9477,
+      "length_max": 10000,
+      "outside_count": 0,
+      "length_buckets_by_upper_bp": {
+        "128": 0,
+        "512": 0,
+        "2048": 0,
+        "8192": 0,
+        "10000": 3,
+        "above_10000": 0
+      }
+    },
+    "records_sha256": "2b38a557dfade635259ed2952e19603dbfa94932b7878c8556fb43c949cccb03",
+    "external_features": false,
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "external_feature_files_bytes": null,
+    "device": "cuda",
+    "threads": 4,
+    "jobs": 1,
+    "required_model_files": [
+      {
+        "path": "models/rf/stage1.joblib",
+        "bytes": 1883287385
+      },
+      {
+        "path": "models/rf/stage2.joblib",
+        "bytes": 22864832025
+      },
+      {
+        "path": "models/ntv3/config.json",
+        "bytes": 1755
+      },
+      {
+        "path": "models/ntv3/model.safetensors",
+        "bytes": 2607356620
+      },
+      {
+        "path": "models/ntv3/tokenizer_config.json",
+        "bytes": 1479
+      },
+      {
+        "path": "models/ntv3/special_tokens_map.json",
+        "bytes": 149
+      },
+      {
+        "path": "models/ntv3/vocab.json",
+        "bytes": 138
+      },
+      {
+        "path": "models/ntv3/MODEL-LICENSE.md",
+        "bytes": 9003
+      },
+      {
+        "path": "models/ntv3/README.md",
+        "bytes": 6749
+      }
+    ],
+    "required_model_store_bytes": 27355495303,
+    "retained_feature_data_bytes": 18432,
+    "stored_result_array_data_bytes": 480,
+    "volumes": [
+      {
+        "path": "/data/s001/build/incfinder-linux7/accept7",
+        "roles": [
+          "output",
+          "checkpoints"
+        ],
+        "available_bytes": 12882854248448,
+        "phases": {
+          "prediction outputs": {
+            "required_bytes": 37824,
+            "estimated_bytes": 44594
+          },
+          "encoding": {
+            "required_bytes": 36864,
+            "estimated_bytes": 38654
+          },
+          "XLSX report": {
+            "required_bytes": 37344,
+            "estimated_bytes": 49094
+          }
+        }
+      },
+      {
+        "path": "/tmp",
+        "roles": [
+          "temporary"
+        ],
+        "available_bytes": 24733847552,
+        "phases": {
+          "input index": {
+            "required_bytes": 29601,
+            "estimated_bytes": 191234
+          },
+          "prediction outputs": {
+            "required_bytes": 29601,
+            "estimated_bytes": 191234
+          },
+          "encoding": {
+            "required_bytes": 29601,
+            "estimated_bytes": 191234
+          },
+          "XLSX report": {
+            "required_bytes": 29601,
+            "estimated_bytes": 211154
+          }
+        }
+      }
+    ],
+    "memory": {
+      "available_bytes": 567431688192,
+      "kind": "system snapshot",
+      "minimum_memory_required_bytes": null,
+      "max_padded_bases_per_record": 10112,
+      "encoding_batch_size": 1,
+      "checkpoint_row_coverage_bytes": 3,
+      "feature_validation_window_data_bytes": 18432,
+      "dynamic_model_memory": "depends on platform, device and active batch; measure with the locked environment"
+    },
+    "warnings": []
+  },
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "runtime_policy_sha256": "1becec96d5ef3f82ba3d951b62db02d4f91476911b2deb0d24b8fca936a41b6a",
+  "output_schema_version": 2,
+  "classification_policy_id": "external_unclassified_final21zero_v1",
+  "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+  "launcher_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.4",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "report_environment": {
+    "python": "3.12.15",
+    "openpyxl": "3.1.5",
+    "packaging": "26.3"
+  },
+  "features_sha256": "99e3ba8d1e2078aa96c30ba722ab941f3619c756d3606c4df11bf11fd565287d",
+  "embedding_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "embedding_device": "cuda",
+  "encoder_hardware": {
+    "model_device": "cuda:0",
+    "input_device": "cuda:0",
+    "output_device": "cuda:0",
+    "gpu": "Tesla V100-SXM2-16GB",
+    "torch_build": "2.11.0",
+    "cuda_runtime": "12.9",
+    "peak_allocated_bytes": 3161296896
+  },
+  "prediction": {
+    "status": "PASS",
+    "scientific_status": "RESEARCH_PREVIEW",
+    "record_count": 3,
+    "threshold_mode": "ct",
+    "output_schema_version": 2,
+    "classification_policy_id": "external_unclassified_final21zero_v1",
+    "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+    "stage1_threshold": 0.5,
+    "stage2_thresholds": [
+      0.39,
+      0.25,
+      0.31,
+      0.43,
+      0.21,
+      0.33,
+      0.24,
+      0.27,
+      0.21,
+      0.2,
+      0.17,
+      0.21,
+      0.22,
+      0.17,
+      0.18,
+      0.17,
+      0.15,
+      0.15,
+      0.19,
+      0.18,
+      0.24
+    ],
+    "label_order": [
+      "Inc18",
+      "IncC",
+      "IncFIA",
+      "IncFIB",
+      "IncFIC",
+      "IncFII",
+      "IncHI1",
+      "IncHI2",
+      "IncI",
+      "IncK",
+      "IncL",
+      "IncN",
+      "IncP",
+      "IncQ",
+      "IncR",
+      "IncU",
+      "IncX1",
+      "IncX3",
+      "IncX_other",
+      "IncY",
+      "Inc_other"
+    ],
+    "counts": {
+      "Inc_unclassified": 1,
+      "Inc_classified": 2
+    },
+    "internal_counts": {
+      "Unclassified": 0,
+      "Inc_no_call": 1,
+      "Inc_called": 2
+    },
+    "gate_counts": {
+      "passed": 3,
+      "rejected": 0
+    },
+    "fragment_status": {
+      "CP178569.1:1-10000": "scored",
+      "CP178569.1:10001-20000": "scored",
+      "CP178569.1:20001-29477": "scored"
+    },
+    "input": {
+      "name": "fragments.fasta",
+      "sha256": "0433f6aac5faf13c8513df59eeaa45665005b1fa9f8cdd53f40757bdeafc2cba",
+      "record_count": 3
+    },
+    "environment": {
+      "python": "3.12.15",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "packaging": "26.3"
+    },
+    "tables": {
+      "layer1_decisions.csv": [
+        "row_index",
+        "Header",
+        "Length_bp",
+        "Stage1_Probability",
+        "Stage1_threshold",
+        "Stage1_pred",
+        "Scientific_status"
+      ],
+      "layer2_probabilities.csv": [
+        "row_index",
+        "Header",
+        "gate_pass",
+        "probability__Inc18",
+        "probability__IncC",
+        "probability__IncFIA",
+        "probability__IncFIB",
+        "probability__IncFIC",
+        "probability__IncFII",
+        "probability__IncHI1",
+        "probability__IncHI2",
+        "probability__IncI",
+        "probability__IncK",
+        "probability__IncL",
+        "probability__IncN",
+        "probability__IncP",
+        "probability__IncQ",
+        "probability__IncR",
+        "probability__IncU",
+        "probability__IncX1",
+        "probability__IncX3",
+        "probability__IncX_other",
+        "probability__IncY",
+        "probability__Inc_other",
+        "Scientific_status"
+      ],
+      "inc_label_predictions.csv": [
+        "row_index",
+        "Header",
+        "Inc_unclassified",
+        "Inc_classified",
+        "threshold_mode",
+        "Inc18",
+        "IncC",
+        "IncFIA",
+        "IncFIB",
+        "IncFIC",
+        "IncFII",
+        "IncHI1",
+        "IncHI2",
+        "IncI",
+        "IncK",
+        "IncL",
+        "IncN",
+        "IncP",
+        "IncQ",
+        "IncR",
+        "IncU",
+        "IncX1",
+        "IncX3",
+        "IncX_other",
+        "IncY",
+        "Inc_other",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ],
+      "inc_results.csv": [
+        "row_index",
+        "Header",
+        "Result",
+        "final_status",
+        "predicted_label_count",
+        "predicted_labels",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ]
+    },
+    "file_descriptor_limit": {
+      "soft_before": 65536,
+      "soft_effective": 65536,
+      "hard_unchanged": 65536,
+      "requested_soft": 32768,
+      "scope": "RF worker only"
+    }
+  },
+  "outputs": {
+    "layer1_decisions.csv": "cbffdf31a96f9759783c9c75ebf664b0c22843695b8355bf1d63d19401985dcd",
+    "layer2_probabilities.csv": "b4d1ec6a26a84cfc867a1114f84892cb5cf7895ba486271f78bc6028397d1c98",
+    "inc_label_predictions.csv": "917ac9ab95719b0ce75947ce532a83d62f58d87c9b02424efc5e6719bd7143a7",
+    "inc_results.csv": "f08997474cb2c1f88054b2e30f73bec35b0e491b127377bea8e2858175976974",
+    "probabilities.npz": "4359296873b29764876b55b762a830d73de35528b4d93e56963dbe1ebe1dc5ef",
+    "prediction.json": "3f7fc3354e930f78849b90572b6afdb27fe4800e915ab9f58e5857fc091a0957",
+    "sequence_results.csv": "d358a36bffbfffb7bdb6be985e68656d51479062cf32cd66459ccc80b6d56111",
+    "fragment_scores.tsv": "5c8baf3af5488a429df048fd7656cf10e6664161ac88e1a5fcd3ad20f0341da8",
+    "aggregation.json": "790674b21ecdd7d66183210e57303694d9980eb57348b3cc68af417f5875db59",
+    "input_annotations.tsv": "703ae18ab31ac467fb64006edd6e67c688f3984a6147b77ed2dfa4988d8a7c14",
+    "layer1_decisions.csv.metadata.json": "ad7959ceb5e82596d76c9297cfa4e442fb291f266601542d3a992f973699eea4",
+    "layer2_probabilities.csv.metadata.json": "ef1c8eac0eb719e63c2aef6300a670151298c1749af4f0c1cbf84d151557f232",
+    "inc_label_predictions.csv.metadata.json": "15c867e50268ba16ae7e9194b1d34b58090d424b8bb65f2ef293c837a07d0bf1",
+    "inc_results.csv.metadata.json": "40df9eea69f2f9b13985ce021f144b0679c46024902525402ebbf0d5f5653930",
+    "probabilities.npz.metadata.json": "9ba60fa393c45f3e9762538c63fcb2e20a46107b3e00450f0e439b9b02d88946",
+    "inc_predictions.xlsx": "816205546328bc68c6f7b50f178769944b58bea019994294edaa6c29e3755aff",
+    "inc_predictions.xlsx.metadata.json": "de2475ab4d8b7762f0076df0d9b06e4bff456a5196892d9143086b3d02bcc11a",
+    "report_environment.json": "9af655d4f4c0cdfda4e637d03be5a58ea6335e211ae5e5d5927f80f9c61d0029"
+  },
+  "fragment_count": 3,
+  "weighted": {
+    "method": "full_length_weighted_v1",
+    "aggregation_sha256": "790674b21ecdd7d66183210e57303694d9980eb57348b3cc68af417f5875db59",
+    "sequence_table": "sequence_results.csv",
+    "fragment_table": "fragment_scores.tsv",
+    "prepared": {
+      "fragments_fasta_sha256": "0433f6aac5faf13c8513df59eeaa45665005b1fa9f8cdd53f40757bdeafc2cba",
+      "records_tsv_sha256": "59d99b82df5228923eba6cc773e0e8f00376bcee09898b420f12bbeba92d7ad1",
+      "fragments_tsv_sha256": "d744eb916f3478d40767dd3f8be5199ac2fdf33411c7120687f57a6eb6fc4aac",
+      "prepare_sha256": "438e2d2783935000c6b0f418c1e1a493748d0890bac189570b5a5dc83c659fd2"
+    },
+    "counts": {
+      "record_count": 1,
+      "skipped_below_minimum": 0,
+      "predicted_records": 1,
+      "incomplete": 0,
+      "duplicates": 0,
+      "gate_passed": 1,
+      "unclassified": 0,
+      "inc_called": 1,
+      "inc_no_call": 0,
+      "fragment_failures": 0
+    }
+  },
+  "model_lineage": {
+    "schema": 1,
+    "candidate_id": "incfinder-0-5-0rc2",
+    "index_sha256": "642827ef2acc9b272ab97cfcc0545112b5d4c7dfc1ea85b46a0814f9e0eaa47c",
+    "pointer_sha256": "0e917a03fc2bd1b6458940084feb0c1b0916a80215a88f89abfb6c0df1238132",
+    "run_id": "a0703915-9d94-4b35-b762-461986f8c0ca",
+    "input_sha256": "6f7ac49d1e643c2871253a3285e2b3a812b3db44c9564f24d3013117e9c04a07",
+    "software_manifest_sha256": "4c036fedfc386bf24ac5c9b5923ec39656e7be0b18fc85be31ad8295a3fe9ad3",
+    "installation": {
+      "kind": "conda",
+      "filename": "incfinder-0.5.0rc2.post8-py_0.conda",
+      "sha256": "0760b5ddee93cd43452404a78a858239cb6bfa68953109a1562d528e3f2478c8"
+    }
+  },
+  "delivery": {
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "produced_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "report_status": "succeeded",
+    "computation_sha256": "f0d99ab96789cc0b2d66540ed355cb28b17a71142ead27d338767a6d2b3b70d8"
+  }
+}

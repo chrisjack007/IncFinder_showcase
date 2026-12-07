@@ -1,0 +1,27 @@
+{
+  "status": "PREPARED",
+  "input": "tools/qc_long_25000.fasta",
+  "input_sha256": "f436f388130739b92dade565641f582bedf114b10b253bfd668ff009f7d0f1cc",
+  "output": "qc-run/prepared-independent",
+  "length_range_bp": [
+    200,
+    10000
+  ],
+  "record_count": 1,
+  "fragment_count": 3,
+  "representative_fragment_count": 3,
+  "counts": {
+    "below_minimum": 0,
+    "in_range": 0,
+    "above_maximum": 1,
+    "unique_eligible_sequences": 1,
+    "duplicate_eligible_records": 0,
+    "incomplete_eligible_records": 0
+  },
+  "outputs": {
+    "fragments.fasta": "b69f67c1325aaa4d2a53ec04e9d3d9c3100009cbbc6c9c30a544b281d026bd12",
+    "records.tsv": "919e5d53a2be7f97f4762990da1a99bc5516ee6d0dca6c339bf66b648757c577",
+    "fragments.tsv": "60a317211dc566c123bcaefdc5ef8c76ab3cfaa3812d5147e9b27bb02894cd7f"
+  },
+  "prepare_sha256": "ce0097be180052943088803ae580d7759b9fa0b6dcef1274a108dedde157f8e3"
+}

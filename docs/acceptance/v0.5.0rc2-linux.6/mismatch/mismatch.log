@@ -1,0 +1,12 @@
+baseline .6 PASS
+baseline new EXIT 0: }
+input-digest .6 REJECT ValueError: Prepared fragments FASTA differs from the fragment Run input
+input-digest new EXIT 2: ERROR: Fragment Run input SHA-256 differs from the prepared fragments FASTA
+label-order .6 REJECT ValueError: Fragment Run label order differs from the model contract
+label-order new EXIT 2: ERROR: Label order differs from the published aggregation
+missing-probabilities .6 REJECT FileNotFoundError: [Errno 2] No such file or directory: '/data/s001/build/incfinder-linux6-repair-20261207/mismatch/missing-probabilities/probabilities.npz'
+missing-probabilities new EXIT 2: ERROR: [Errno 2] No such file or directory: '/data/s001/build/incfinder-linux6-repair-20261207/mismatch/missing-probabilities/probabilities.npz'
+fragment-order .6 PASS
+fragment-order new EXIT 2: ERROR: fragments.fasta order differs from predicted fragments.tsv rows
+cross-pair .6 REJECT ValueError: Prepared fragments FASTA differs from the fragment Run input
+cross-pair new EXIT 2: ERROR: Fragment Run input SHA-256 differs from the prepared fragments FASTA

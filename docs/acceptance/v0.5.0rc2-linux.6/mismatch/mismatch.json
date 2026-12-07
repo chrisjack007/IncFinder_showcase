@@ -1,0 +1,62 @@
+[
+  {
+    "case": "baseline",
+    "entry": ".6",
+    "result": "PASS"
+  },
+  {
+    "case": "baseline",
+    "entry": "new",
+    "result": "EXIT 0: }"
+  },
+  {
+    "case": "input-digest",
+    "entry": ".6",
+    "result": "REJECT ValueError: Prepared fragments FASTA differs from the fragment Run input"
+  },
+  {
+    "case": "input-digest",
+    "entry": "new",
+    "result": "EXIT 2: ERROR: Fragment Run input SHA-256 differs from the prepared fragments FASTA"
+  },
+  {
+    "case": "label-order",
+    "entry": ".6",
+    "result": "REJECT ValueError: Fragment Run label order differs from the model contract"
+  },
+  {
+    "case": "label-order",
+    "entry": "new",
+    "result": "EXIT 2: ERROR: Label order differs from the published aggregation"
+  },
+  {
+    "case": "missing-probabilities",
+    "entry": ".6",
+    "result": "REJECT FileNotFoundError: [Errno 2] No such file or directory: '/data/s001/build/incfinder-linux6-repair-20261207/mismatch/missing-probabilities/probabilities.npz'"
+  },
+  {
+    "case": "missing-probabilities",
+    "entry": "new",
+    "result": "EXIT 2: ERROR: [Errno 2] No such file or directory: '/data/s001/build/incfinder-linux6-repair-20261207/mismatch/missing-probabilities/probabilities.npz'"
+  },
+  {
+    "case": "fragment-order",
+    "entry": ".6",
+    "result": "PASS"
+  },
+  {
+    "case": "fragment-order",
+    "entry": "new",
+    "result": "EXIT 2: ERROR: fragments.fasta order differs from predicted fragments.tsv rows"
+  },
+  {
+    "case": "cross-pair",
+    "entry": ".6",
+    "result": "REJECT ValueError: Prepared fragments FASTA differs from the fragment Run input"
+  },
+  {
+    "case": "cross-pair",
+    "entry": "new",
+    "result": "EXIT 2: ERROR: Fragment Run input SHA-256 differs from the prepared fragments FASTA"
+  }
+]

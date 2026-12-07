@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "run_id": "e5bfec1e-9326-41b1-a523-3c9d2cd92d98",
+  "method": "full_length_weighted_v1",
+  "tolerance": 1e-07,
+  "record_count": 2,
+  "mismatches": [],
+  "aggregation_sha256": "d30fc11c53c1b91897a221933438023d2d0b8bf36bfe4b74c578f3bfef7fa5e7",
+  "sequence_results_sha256": "893dc3b97f0008da890750e162d85aab1106654005b00c3b45d8f52c9bba24da",
+  "fragment_scores_sha256": "3ffa453b860993493c37508f11bd2e4021b026b99ec9ffa7061a21af73ca145e"
+}
