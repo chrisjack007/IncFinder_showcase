@@ -67,6 +67,26 @@ class TutorialDownloadTests(unittest.TestCase):
                 self.assertEqual(match.group(1), "examples/sample.fasta")
                 self.assertTrue((ROOT / "NT_V3_650M_TSRF_SW" / match.group(1)).is_file())
 
+    def test_example_check_requires_two_rows_and_both_tables(self):
+        for lang in ("en", "zh-CN"):
+            with self.subTest(lang=lang):
+                script = tutorial_steps(guide(lang), TAG)["conda-example"][2]
+                self.assertIn('run / "inc_label_predictions.csv"', script)
+                self.assertIn('run / "inc_results.csv"', script)
+                self.assertIn("len(rows) == len(results) == 2", script)
+                self.assertIn("inc_label_predictions.csv row IDs differ", script)
+                self.assertIn("inc_results.csv row IDs differ", script)
+                self.assertIn("row {index} calls differ", script)
+
+    def test_versioned_guides_switch_language_in_the_same_directory(self):
+        for tag in (TAG, "v0.5.0rc2-linux.6"):
+            english = (ROOT / "docs/guides" / tag / "README.md").read_text(encoding="utf-8")
+            chinese = (ROOT / "docs/guides" / tag / "README.zh-CN.md").read_text(encoding="utf-8")
+            self.assertIn("[简体中文](README.zh-CN.md)", english, tag)
+            self.assertIn("[English](README.md)", chinese, tag)
+            self.assertNotIn(f"blob/{tag}/README", english, tag)
+            self.assertNotIn(f"blob/{tag}/README", chinese, tag)
+
     def test_install_step_changes_directory_once(self):
         for lang in ("en", "zh-CN"):
             with self.subTest(lang=lang):
@@ -113,11 +133,15 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
                 "https://github.com/chrisjack007/IncFinder_showcase/releases/download/" + TAG,
                 "file://" + release.as_posix(),
             )
-            env = dict(os.environ, HOME=str(home))
+            temporary_root = root / "tmp"
+            temporary_root.mkdir()
+            env = dict(os.environ, HOME=str(home), TMPDIR=str(temporary_root))
             result = subprocess.run(["bash", "-c", script], cwd=root, env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            downloaded = home / "IncFinder" / "downloads"
+            work_dirs = list(temporary_root.glob("incfinder-en.*"))
+            self.assertEqual(len(work_dirs), 1, result.stdout + result.stderr)
+            downloaded = work_dirs[0] / "downloads"
             self.assertEqual({path.name for path in downloaded.iterdir()}, SIGNED_ASSETS)
             ok_lines = [line for line in result.stdout.splitlines() if line.endswith(": OK")]
             self.assertEqual(len(ok_lines), 3, result.stdout)

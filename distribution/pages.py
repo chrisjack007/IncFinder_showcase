@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from collections import defaultdict
 from html import escape
 from pathlib import Path
@@ -57,6 +58,11 @@ def release_text(text):
     for field in ("tag", "launcher_tag", "engine_version", "launcher_engine_version", "model_version", "allowed_signers_sha256", "practice_fastq_sha256"):
         text = text.replace("{{" + field + "}}", RELEASE[field])
     return text
+
+
+def comparable_steps(steps):
+    return {key: (needs, expect, re.sub(r"(?m)^tutorial_lang=.*$", "tutorial_lang=<lang>", script))
+            for key, (needs, expect, script) in steps.items()}
 
 
 def guide(lang, *, web=False, versioned=False):
@@ -118,7 +124,7 @@ def render(check=False):
         operating = operating.replace("{{length_table}}", length_table(lang))
         operating = operating.replace("{{platform_table}}", platform_matrix.guide_table(platforms, lang))
         operating = operating.replace("{{resource_table}}", resource_table(resources, lang))
-        steps = tutorial_steps(operating, TAG)
+        steps = comparable_steps(tutorial_steps(operating, TAG))
         if operating_steps is not None and operating_steps != steps:
             raise ValueError("Bilingual operating guide prerequisites, commands or expected results differ")
         operating_steps = steps
@@ -139,7 +145,7 @@ def render(check=False):
     home_steps = None
     for lang, filename in LANGUAGES.items():
         home = guide(lang)
-        steps = tutorial_steps(home, TAG)
+        steps = comparable_steps(tutorial_steps(home, TAG))
         if home_steps is not None and steps != home_steps:
             raise ValueError("Bilingual guide steps, prerequisites, commands or expected results differ")
         home_steps = steps

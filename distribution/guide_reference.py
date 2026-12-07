@@ -140,7 +140,7 @@ def tutorial_steps(text, tag):
             raise ValueError(f"{step}: repeated step or unknown prerequisite {needs}")
         if not expect.strip():
             raise ValueError(f"{step}: missing expected result")
-        steps[step] = (needs, expect, re.sub(r"(?m)^tutorial_lang=.*$", "tutorial_lang=<lang>", script))
+        steps[step] = (needs, expect, script)
         for line in script.replace("\\\n", " ").splitlines():
             if line.strip().startswith("incfinder "):
                 words = shlex.split(line)

@@ -15,7 +15,7 @@ from unittest.mock import patch
 from guide_reference import ENGINE, LENGTH_EXAMPLES, cli_reference, length_table, tutorial_steps
 from ntv3_tsrf.api import predict
 from ntv3_tsrf.resource_plan import check_input_range
-from pages import GUIDES, LANGUAGES, ROOT, TAG, guide
+from pages import GUIDES, LANGUAGES, ROOT, TAG, comparable_steps, guide
 
 
 class WorkflowGuideTests(unittest.TestCase):
@@ -60,8 +60,8 @@ class WorkflowGuideTests(unittest.TestCase):
         self.assertEqual(*shared_steps)
 
     def test_bilingual_steps_and_expected_results_match(self):
-        english = tutorial_steps(guide("en"), TAG)
-        chinese = tutorial_steps(guide("zh-CN"), TAG)
+        english = comparable_steps(tutorial_steps(guide("en"), TAG))
+        chinese = comparable_steps(tutorial_steps(guide("zh-CN"), TAG))
         self.assertEqual(english, chinese)
         self.assertIn("2/2 OK", english["conda-example"][1])
         self.assertIn("--allow-encoder-drift", english["weighted-run"][2])
