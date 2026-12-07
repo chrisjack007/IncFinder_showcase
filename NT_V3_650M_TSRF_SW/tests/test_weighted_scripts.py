@@ -327,6 +327,24 @@ class WeightedScriptTests(unittest.TestCase):
             self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
                                       "--output", str(output), "--compare", str(duplicate)]), 2)
         self.assertFalse(output.exists())
+        no_aggregation = self.root / "no-aggregation"
+        shutil.copytree(published, no_aggregation)
+        (no_aggregation / "aggregation.json").unlink()
+        output = self.root / "no-aggregation-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                      "--output", str(output), "--compare", str(no_aggregation)]), 2)
+        self.assertFalse(output.exists())
+        bad_counts = self.root / "bad-counts"
+        shutil.copytree(published, bad_counts)
+        data = json.loads((bad_counts / "aggregation.json").read_bytes())
+        data["counts"]["predicted_records"] += 1
+        (bad_counts / "aggregation.json").write_text(json.dumps(data), encoding="utf-8")
+        output = self.root / "bad-counts-out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                      "--output", str(output), "--compare", str(bad_counts)]), 2)
+        self.assertFalse(output.exists())
         missing = self.root / "missing-compare"
         output = self.root / "missing-compare-out"
         with contextlib.redirect_stdout(io.StringIO()):

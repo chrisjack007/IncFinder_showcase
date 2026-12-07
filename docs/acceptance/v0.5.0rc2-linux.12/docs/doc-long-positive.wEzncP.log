@@ -1,0 +1,238 @@
+{
+  "status": "PASS",
+  "mismatches": [],
+  "verification": [
+    {
+      "record_id": "CP178569.1",
+      "category": "Inc18",
+      "threshold": 0.39,
+      "software_support": "0",
+      "independent_support": "0",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncC",
+      "threshold": 0.25,
+      "software_support": "0.060154762864820584",
+      "independent_support": "0.060154762864820584",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncFIA",
+      "threshold": 0.31,
+      "software_support": "0.16378708781035212",
+      "independent_support": "0.16378708781035212",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncFIB",
+      "threshold": 0.43,
+      "software_support": "0.24403976522085039",
+      "independent_support": "0.24403976522085039",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncFIC",
+      "threshold": 0.21,
+      "software_support": "0.048039759104882424",
+      "independent_support": "0.048039759104882424",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncFII",
+      "threshold": 0.33,
+      "software_support": "0.21813339157150111",
+      "independent_support": "0.21813339157150111",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncHI1",
+      "threshold": 0.24,
+      "software_support": "0.052221460277822221",
+      "independent_support": "0.052221460277822221",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncHI2",
+      "threshold": 0.27,
+      "software_support": "0.037471994873542344",
+      "independent_support": "0.037471994873542344",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncI",
+      "threshold": 0.21,
+      "software_support": "0.0033569903551943139",
+      "independent_support": "0.0033569903551943139",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncK",
+      "threshold": 0.2,
+      "software_support": "0.0025720393391819646",
+      "independent_support": "0.0025720393391819646",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncL",
+      "threshold": 0.17,
+      "software_support": "0.0046075246504938567",
+      "independent_support": "0.0046075246504938567",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncN",
+      "threshold": 0.21,
+      "software_support": "0.047361263895795494",
+      "independent_support": "0.047361263895795494",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncP",
+      "threshold": 0.22,
+      "software_support": "0.037294567573603145",
+      "independent_support": "0.037294567573603145",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncQ",
+      "threshold": 0.17,
+      "software_support": "0.041254808909706522",
+      "independent_support": "0.041254808909706522",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncR",
+      "threshold": 0.18,
+      "software_support": "0.46453357923496741",
+      "independent_support": "0.46453357923496741",
+      "abs_diff": "0",
+      "software_call": 1,
+      "independent_call": 1,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncU",
+      "threshold": 0.17,
+      "software_support": "0.055822574033659374",
+      "independent_support": "0.055822574033659374",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncX1",
+      "threshold": 0.15,
+      "software_support": "0.068039762383137886",
+      "independent_support": "0.068039762383137886",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncX3",
+      "threshold": 0.15,
+      "software_support": "0.0066075243629457291",
+      "independent_support": "0.0066075243629457291",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncX_other",
+      "threshold": 0.19,
+      "software_support": "0.00064300983479549114",
+      "independent_support": "0.00064300983479549114",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "IncY",
+      "threshold": 0.18,
+      "software_support": "0.013822573810031248",
+      "independent_support": "0.013822573810031248",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    },
+    {
+      "record_id": "CP178569.1",
+      "category": "Inc_other",
+      "threshold": 0.24,
+      "software_support": "0.0025720393391819646",
+      "independent_support": "0.0025720393391819646",
+      "abs_diff": "0",
+      "software_call": 0,
+      "independent_call": 0,
+      "match": true
+    }
+  ],
+  "output": "/data/s001/build/incfinder-linux12/doc-long-positive.wEzncP/result"
+}
