@@ -1,0 +1,1405 @@
++ set -euo pipefail
++ C=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools
++ source /data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/etc/profile.d/conda.sh
+++ export CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ export _CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ _CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ export _CE_M=
+++ _CE_M=
+++ export _CE_CONDA=
+++ _CE_CONDA=
+++ export CONDA_PYTHON_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/python
+++ CONDA_PYTHON_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/python
+++ export _CONDA_ROOT=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools
+++ _CONDA_ROOT=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools
+++ '[' -z '' ']'
+++ export CONDA_SHLVL=0
+++ CONDA_SHLVL=0
+++ '[' -n '' ']'
+++++ dirname /data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
++++ dirname /data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin
+++ PATH=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+++ export PATH
+++ '[' -z '' ']'
+++ PS1=
++ export INCFINDER_MODEL_DIR=/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models
++ INCFINDER_MODEL_DIR=/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models
++ export HOME=/data/s001/build/incfinder-linux7/a2-home-en
++ HOME=/data/s001/build/incfinder-linux7/a2-home-en
++ mkdir -p /data/s001/build/incfinder-linux7/a2-home-en
++ set -e
++ set -o pipefail
++ tutorial_lang=en
+++ mktemp -d /data/s001/build/incfinder-linux8/tmp/incfinder-en.XXXXXXXX
++ work_dir=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR
++ prefix=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++ run_dir=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results
++ mkdir /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/downloads /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results
++ cd /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/downloads
++ release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8
++ for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
++ curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 --output allowed_signers https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8/allowed_signers
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:03 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:04 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:05 --:--:--     0100   130  100   130    0     0     25      0  0:00:05  0:00:05 --:--:--    45
++ for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
++ curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 --output SHA256SUMS https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8/SHA256SUMS
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0100   274  100   274    0     0    113      0  0:00:02  0:00:02 --:--:--   460
++ for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
++ curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 --output SHA256SUMS.sig https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8/SHA256SUMS.sig
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0100   314  100   314    0     0    101      0  0:00:03  0:00:03 --:--:--   380
++ for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
++ curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 --output release.json https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8/release.json
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0100 12823  100 12823    0     0   5174      0  0:00:02  0:00:02 --:--:-- 11248
++ for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
++ curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 --output incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.8/incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0  1  299k    1  4257    0     0   1491      0  0:03:25  0:00:02  0:03:23  4016 53  299k   53  159k    0     0  42547      0  0:00:07  0:00:03  0:00:04 79830100  299k  100  299k    0     0  72810      0  0:00:04  0:00:04 --:--:--  123k
++ sha256sum --check SHA256SUMS
+allowed_signers: OK
+incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz: OK
+release.json: OK
++ ssh-keygen -Y verify -f allowed_signers -I incfinder-release -n incfinder-release -s SHA256SUMS.sig
+Good "incfinder-release" signature for incfinder-release with ED25519 key SHA256:MoIhr1BXeQBxbBFtycnWNica1CWnm/uguMkVGUnJGXY
++ tar -xzf incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz
++ cd incfinder-0.5.0rc2.post9
++ conda create --yes --prefix /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env --file environments/linux-64.lock
++ local cmd=create
++ case "$cmd" in
++ __conda_exe create --yes --prefix /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env --file environments/linux-64.lock
++ '[' -n '' ']'
++ /data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda create --yes --prefix /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env --file environments/linux-64.lock
+Retrieving notices: - done
+
+Downloading and Extracting Packages: ...working... done
+
+## Package Plan ##
+
+  environment location: /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+
+  added / updated specs:
+    - conda-forge/linux-64::_openmp_mutex==4.5=8_kmp_llvm
+    - conda-forge/linux-64::backports.zstd==1.8.0=py312h3f22e6b_0
+    - conda-forge/linux-64::brotli-python==1.2.0=py312he9c40d5_4
+    - conda-forge/linux-64::bzip2==1.0.8=hda65f42_10
+    - conda-forge/linux-64::charset-normalizer==3.5.2=h1114479_0
+    - conda-forge/linux-64::cuda-crt-tools==12.9.86=ha770c72_2
+    - conda-forge/linux-64::cuda-cudart==12.9.79=h5888daf_0
+    - conda-forge/linux-64::cuda-cuobjdump==12.9.82=hffce074_1
+    - conda-forge/linux-64::cuda-cupti==12.9.79=h676940d_2
+    - conda-forge/linux-64::cuda-nvcc-tools==12.9.86=he02047a_2
+    - conda-forge/linux-64::cuda-nvdisasm==12.9.88=hffce074_1
+    - conda-forge/linux-64::cuda-nvrtc==12.9.86=hecca717_1
+    - conda-forge/linux-64::cuda-nvtx==12.9.79=hecca717_1
+    - conda-forge/linux-64::cuda-nvvm-tools==12.9.86=h4bc722e_2
+    - conda-forge/linux-64::fmt==12.1.0=h76c4fd7_1
+    - conda-forge/linux-64::gmp==6.3.0=hfd2156b_3
+    - conda-forge/linux-64::gmpy2==2.3.2=py312h04c1168_0
+    - conda-forge/linux-64::hf-xet==1.7.0=py311h30674b1_0
+    - conda-forge/linux-64::ld_impl_linux-64==2.46.1=default_hbd61a6d_103
+    - conda-forge/linux-64::libabseil==20260526.0=cxx17_h0dc7533_3
+    - conda-forge/linux-64::libblas==3.11.0=11_h5875eb1_mkl
+    - conda-forge/linux-64::libcap==2.78=h084b8d7_1
+    - conda-forge/linux-64::libcblas==3.11.0=11_hfef963f_mkl
+    - conda-forge/linux-64::libcublas==12.9.2.10=h676940d_0
+    - conda-forge/linux-64::libcudnn==9.10.2.21=hf7e9902_0
+    - conda-forge/linux-64::libcudss==0.7.1.4=h58dd1b1_1
+    - conda-forge/linux-64::libcufft==11.4.1.4=hecca717_1
+    - conda-forge/linux-64::libcufile==1.14.1.1=hbc026e6_1
+    - conda-forge/linux-64::libcurand==10.3.10.19=h676940d_1
+    - conda-forge/linux-64::libcusolver==11.7.5.82=h676940d_2
+    - conda-forge/linux-64::libcusparse==12.5.10.65=hecca717_2
+    - conda-forge/linux-64::libexpat==2.8.5=hd2095e1_0
+    - conda-forge/linux-64::libffi==3.7.0=h81df57d_1
+    - conda-forge/linux-64::libgcc==16.2.0=ha9f2e26_7
+    - conda-forge/linux-64::libgfortran5==16.2.0=h6b99dfc_7
+    - conda-forge/linux-64::libgfortran==16.2.0=h69a702a_7
+    - conda-forge/linux-64::libhwloc==2.15.0=default_hd7c4d0c_1001
+    - conda-forge/linux-64::libiconv==1.18=h0cb94f2_3
+    - conda-forge/linux-64::liblapack==3.11.0=11_h5e43f62_mkl
+    - conda-forge/linux-64::liblzma==5.8.3=hb03c661_1
+    - conda-forge/linux-64::libmagma==2.10.0=ha7672b3_0
+    - conda-forge/linux-64::libnl==3.11.0=hb03c661_1
+    - conda-forge/linux-64::libnsl==2.0.1=hb9d3cd8_1
+    - conda-forge/linux-64::libnvjitlink==12.9.86=hecca717_2
+    - conda-forge/linux-64::libprotobuf==7.35.1=h622638d_3
+    - conda-forge/linux-64::libpython==3.12.15=ha57cdbe_2_cpython
+    - conda-forge/linux-64::libsqlite==3.54.0=h0737f62_101
+    - conda-forge/linux-64::libstdcxx==16.2.0=h934c35e_7
+    - conda-forge/linux-64::libsystemd0==262.2=h26e0ef7_2
+    - conda-forge/linux-64::libtorch==2.11.0=cuda129_mkl_h6b8258c_302
+    - conda-forge/linux-64::libudev1==262.2=h26e0ef7_2
+    - conda-forge/linux-64::libuuid==2.42.4=hcfc3c73_0
+    - conda-forge/linux-64::libuv==1.52.1=h280c20c_1
+    - conda-forge/linux-64::libxcrypt==4.4.38=h280c20c_0
+    - conda-forge/linux-64::libxml2-16==2.15.4=hbdfff7e_1
+    - conda-forge/linux-64::libxml2==2.15.4=ha7a5771_1
+    - conda-forge/linux-64::libzlib==1.3.2=h25fd6f3_3
+    - conda-forge/linux-64::llvm-openmp==23.1.3=h7148c6a_1
+    - conda-forge/linux-64::markupsafe==3.0.4=py312h8b7ec3f_1
+    - conda-forge/linux-64::mkl==2026.1.0=hd2095e1_245
+    - conda-forge/linux-64::mpc==1.4.0=ha2cb11d_1
+    - conda-forge/linux-64::mpfr==4.2.2=ha2cb11d_1
+    - conda-forge/linux-64::nccl==2.32.7.1=h4d09622_0
+    - conda-forge/linux-64::ncurses==6.6=hdb14827_1
+    - conda-forge/linux-64::numpy==2.4.6=py312h33ff503_0
+    - conda-forge/linux-64::openpyxl==3.1.5=py312hafd94c1_4
+    - conda-forge/linux-64::openssl==3.6.5=h781a0a9_0
+    - conda-forge/linux-64::optree==0.20.0=py312ha5105d2_1
+    - conda-forge/linux-64::psutil==7.2.2=py312h1b36aeb_3
+    - conda-forge/linux-64::python==3.12.15=h5f976f7_2_cpython
+    - conda-forge/linux-64::pytorch==2.11.0=cuda129_mkl_py312_h51dba9f_302
+    - conda-forge/linux-64::pyyaml==6.0.3=py312h8a5da7c_1
+    - conda-forge/linux-64::rdma-core==66.0=h7b4f2e6_0
+    - conda-forge/linux-64::readline==8.3=hd6e31c0_1
+    - conda-forge/linux-64::regex==2026.9.29=py312h5cc1888_0
+    - conda-forge/linux-64::safetensors==0.7.0=py312h0ccc70a_0
+    - conda-forge/linux-64::scikit-learn==1.9.0=np2py312h3226591_0
+    - conda-forge/linux-64::scipy==1.17.1=py312h54fa4ab_1
+    - conda-forge/linux-64::sleef==3.9.0=ha0421bc_0
+    - conda-forge/linux-64::tbb==2023.1.0=haa8c3ee_2
+    - conda-forge/linux-64::tk==8.6.13=noxft_h1df4ec4_4
+    - conda-forge/linux-64::tokenizers==0.22.2=py312hf875000_0
+    - conda-forge/linux-64::triton==3.6.0=cuda129py312h811769c_2
+    - conda-forge/linux-64::yaml==0.2.5=hebe6cf0_3
+    - conda-forge/linux-64::zstd==1.5.7=hb78ec9c_7
+    - conda-forge/noarch::_python_abi3_support==1.0=hd8ed1ab_3
+    - conda-forge/noarch::ca-certificates==2026.7.22=hbd8a1cb_0
+    - conda-forge/noarch::certifi==2026.7.22=pyhd8ed1ab_0
+    - conda-forge/noarch::cpython==3.12.15=py312hd8ed1ab_2
+    - conda-forge/noarch::cuda-cudart_linux-64==12.9.79=h3f2d84a_0
+    - conda-forge/noarch::cuda-version==12.9=h4f385c5_3
+    - conda-forge/noarch::et_xmlfile==2.0.0=pyhd8ed1ab_1
+    - conda-forge/noarch::filelock==4.2.0=pyhd8ed1ab_0
+    - conda-forge/noarch::fsspec==2026.9.0=pyhd8ed1ab_0
+    - conda-forge/noarch::h2==4.4.1=pyhcf101f3_0
+    - conda-forge/noarch::hpack==4.2.0=pyhd8ed1ab_0
+    - conda-forge/noarch::huggingface_hub==0.36.0=pyhd8ed1ab_0
+    - conda-forge/noarch::hyperframe==6.1.0=pyhd8ed1ab_0
+    - conda-forge/noarch::idna==3.20=pyh5ded981_0
+    - conda-forge/noarch::jinja2==3.1.6=pyhcf101f3_1
+    - conda-forge/noarch::joblib==1.5.3=pyhd8ed1ab_0
+    - conda-forge/noarch::mpmath==1.4.1=pyhd8ed1ab_0
+    - conda-forge/noarch::narwhals==2.27.1=pyh5ded981_0
+    - conda-forge/noarch::networkx==3.7=pyhc364b38_0
+    - conda-forge/noarch::packaging==26.3=pyhc364b38_0
+    - conda-forge/noarch::pip==26.2.1=pyh8b19718_0
+    - conda-forge/noarch::pybind11-abi==11=hc364b38_1
+    - conda-forge/noarch::pybind11-global==3.0.1=pyhc7ab6ef_0
+    - conda-forge/noarch::pybind11==3.0.1=pyh7a1b43c_0
+    - conda-forge/noarch::pysocks==1.7.1=pyha55dd90_7
+    - conda-forge/noarch::python-gil==3.12.15=hd8ed1ab_2
+    - conda-forge/noarch::python_abi==3.12=9_cp312
+    - conda-forge/noarch::requests==2.34.2=pyhcf101f3_0
+    - conda-forge/noarch::setuptools==81.0.0=pyh332efcf_0
+    - conda-forge/noarch::sympy==1.14.0=pyh2585a3b_106
+    - conda-forge/noarch::threadpoolctl==3.7.0=pyhc455866_0
+    - conda-forge/noarch::tqdm==4.70.1=pyhfa0c392_0
+    - conda-forge/noarch::transformers==4.57.6=pyhd8ed1ab_1
+    - conda-forge/noarch::typing-extensions==4.16.0=h69aa097_0
+    - conda-forge/noarch::typing_extensions==4.16.0=pyhcf101f3_0
+    - conda-forge/noarch::tzdata==2026c=h151e31d_0
+    - conda-forge/noarch::urllib3==2.8.0=pyhd8ed1ab_0
+    - conda-forge/noarch::wheel==0.48.0=pyhd8ed1ab_0
+
+
+The following NEW packages will be INSTALLED:
+
+  _openmp_mutex      conda-forge/linux-64::_openmp_mutex-4.5-8_kmp_llvm 
+  _python_abi3_supp~ conda-forge/noarch::_python_abi3_support-1.0-hd8ed1ab_3 
+  backports.zstd     conda-forge/linux-64::backports.zstd-1.8.0-py312h3f22e6b_0 
+  brotli-python      conda-forge/linux-64::brotli-python-1.2.0-py312he9c40d5_4 
+  bzip2              conda-forge/linux-64::bzip2-1.0.8-hda65f42_10 
+  ca-certificates    conda-forge/noarch::ca-certificates-2026.7.22-hbd8a1cb_0 
+  certifi            conda-forge/noarch::certifi-2026.7.22-pyhd8ed1ab_0 
+  charset-normalizer conda-forge/linux-64::charset-normalizer-3.5.2-h1114479_0 
+  cpython            conda-forge/noarch::cpython-3.12.15-py312hd8ed1ab_2 
+  cuda-crt-tools     conda-forge/linux-64::cuda-crt-tools-12.9.86-ha770c72_2 
+  cuda-cudart        conda-forge/linux-64::cuda-cudart-12.9.79-h5888daf_0 
+  cuda-cudart_linux~ conda-forge/noarch::cuda-cudart_linux-64-12.9.79-h3f2d84a_0 
+  cuda-cuobjdump     conda-forge/linux-64::cuda-cuobjdump-12.9.82-hffce074_1 
+  cuda-cupti         conda-forge/linux-64::cuda-cupti-12.9.79-h676940d_2 
+  cuda-nvcc-tools    conda-forge/linux-64::cuda-nvcc-tools-12.9.86-he02047a_2 
+  cuda-nvdisasm      conda-forge/linux-64::cuda-nvdisasm-12.9.88-hffce074_1 
+  cuda-nvrtc         conda-forge/linux-64::cuda-nvrtc-12.9.86-hecca717_1 
+  cuda-nvtx          conda-forge/linux-64::cuda-nvtx-12.9.79-hecca717_1 
+  cuda-nvvm-tools    conda-forge/linux-64::cuda-nvvm-tools-12.9.86-h4bc722e_2 
+  cuda-version       conda-forge/noarch::cuda-version-12.9-h4f385c5_3 
+  et_xmlfile         conda-forge/noarch::et_xmlfile-2.0.0-pyhd8ed1ab_1 
+  filelock           conda-forge/noarch::filelock-4.2.0-pyhd8ed1ab_0 
+  fmt                conda-forge/linux-64::fmt-12.1.0-h76c4fd7_1 
+  fsspec             conda-forge/noarch::fsspec-2026.9.0-pyhd8ed1ab_0 
+  gmp                conda-forge/linux-64::gmp-6.3.0-hfd2156b_3 
+  gmpy2              conda-forge/linux-64::gmpy2-2.3.2-py312h04c1168_0 
+  h2                 conda-forge/noarch::h2-4.4.1-pyhcf101f3_0 
+  hf-xet             conda-forge/linux-64::hf-xet-1.7.0-py311h30674b1_0 
+  hpack              conda-forge/noarch::hpack-4.2.0-pyhd8ed1ab_0 
+  huggingface_hub    conda-forge/noarch::huggingface_hub-0.36.0-pyhd8ed1ab_0 
+  hyperframe         conda-forge/noarch::hyperframe-6.1.0-pyhd8ed1ab_0 
+  idna               conda-forge/noarch::idna-3.20-pyh5ded981_0 
+  jinja2             conda-forge/noarch::jinja2-3.1.6-pyhcf101f3_1 
+  joblib             conda-forge/noarch::joblib-1.5.3-pyhd8ed1ab_0 
+  ld_impl_linux-64   conda-forge/linux-64::ld_impl_linux-64-2.46.1-default_hbd61a6d_103 
+  libabseil          conda-forge/linux-64::libabseil-20260526.0-cxx17_h0dc7533_3 
+  libblas            conda-forge/linux-64::libblas-3.11.0-11_h5875eb1_mkl 
+  libcap             conda-forge/linux-64::libcap-2.78-h084b8d7_1 
+  libcblas           conda-forge/linux-64::libcblas-3.11.0-11_hfef963f_mkl 
+  libcublas          conda-forge/linux-64::libcublas-12.9.2.10-h676940d_0 
+  libcudnn           conda-forge/linux-64::libcudnn-9.10.2.21-hf7e9902_0 
+  libcudss           conda-forge/linux-64::libcudss-0.7.1.4-h58dd1b1_1 
+  libcufft           conda-forge/linux-64::libcufft-11.4.1.4-hecca717_1 
+  libcufile          conda-forge/linux-64::libcufile-1.14.1.1-hbc026e6_1 
+  libcurand          conda-forge/linux-64::libcurand-10.3.10.19-h676940d_1 
+  libcusolver        conda-forge/linux-64::libcusolver-11.7.5.82-h676940d_2 
+  libcusparse        conda-forge/linux-64::libcusparse-12.5.10.65-hecca717_2 
+  libexpat           conda-forge/linux-64::libexpat-2.8.5-hd2095e1_0 
+  libffi             conda-forge/linux-64::libffi-3.7.0-h81df57d_1 
+  libgcc             conda-forge/linux-64::libgcc-16.2.0-ha9f2e26_7 
+  libgfortran        conda-forge/linux-64::libgfortran-16.2.0-h69a702a_7 
+  libgfortran5       conda-forge/linux-64::libgfortran5-16.2.0-h6b99dfc_7 
+  libhwloc           conda-forge/linux-64::libhwloc-2.15.0-default_hd7c4d0c_1001 
+  libiconv           conda-forge/linux-64::libiconv-1.18-h0cb94f2_3 
+  liblapack          conda-forge/linux-64::liblapack-3.11.0-11_h5e43f62_mkl 
+  liblzma            conda-forge/linux-64::liblzma-5.8.3-hb03c661_1 
+  libmagma           conda-forge/linux-64::libmagma-2.10.0-ha7672b3_0 
+  libnl              conda-forge/linux-64::libnl-3.11.0-hb03c661_1 
+  libnsl             conda-forge/linux-64::libnsl-2.0.1-hb9d3cd8_1 
+  libnvjitlink       conda-forge/linux-64::libnvjitlink-12.9.86-hecca717_2 
+  libprotobuf        conda-forge/linux-64::libprotobuf-7.35.1-h622638d_3 
+  libpython          conda-forge/linux-64::libpython-3.12.15-ha57cdbe_2_cpython 
+  libsqlite          conda-forge/linux-64::libsqlite-3.54.0-h0737f62_101 
+  libstdcxx          conda-forge/linux-64::libstdcxx-16.2.0-h934c35e_7 
+  libsystemd0        conda-forge/linux-64::libsystemd0-262.2-h26e0ef7_2 
+  libtorch           conda-forge/linux-64::libtorch-2.11.0-cuda129_mkl_h6b8258c_302 
+  libudev1           conda-forge/linux-64::libudev1-262.2-h26e0ef7_2 
+  libuuid            conda-forge/linux-64::libuuid-2.42.4-hcfc3c73_0 
+  libuv              conda-forge/linux-64::libuv-1.52.1-h280c20c_1 
+  libxcrypt          conda-forge/linux-64::libxcrypt-4.4.38-h280c20c_0 
+  libxml2            conda-forge/linux-64::libxml2-2.15.4-ha7a5771_1 
+  libxml2-16         conda-forge/linux-64::libxml2-16-2.15.4-hbdfff7e_1 
+  libzlib            conda-forge/linux-64::libzlib-1.3.2-h25fd6f3_3 
+  llvm-openmp        conda-forge/linux-64::llvm-openmp-23.1.3-h7148c6a_1 
+  markupsafe         conda-forge/linux-64::markupsafe-3.0.4-py312h8b7ec3f_1 
+  mkl                conda-forge/linux-64::mkl-2026.1.0-hd2095e1_245 
+  mpc                conda-forge/linux-64::mpc-1.4.0-ha2cb11d_1 
+  mpfr               conda-forge/linux-64::mpfr-4.2.2-ha2cb11d_1 
+  mpmath             conda-forge/noarch::mpmath-1.4.1-pyhd8ed1ab_0 
+  narwhals           conda-forge/noarch::narwhals-2.27.1-pyh5ded981_0 
+  nccl               conda-forge/linux-64::nccl-2.32.7.1-h4d09622_0 
+  ncurses            conda-forge/linux-64::ncurses-6.6-hdb14827_1 
+  networkx           conda-forge/noarch::networkx-3.7-pyhc364b38_0 
+  numpy              conda-forge/linux-64::numpy-2.4.6-py312h33ff503_0 
+  openpyxl           conda-forge/linux-64::openpyxl-3.1.5-py312hafd94c1_4 
+  openssl            conda-forge/linux-64::openssl-3.6.5-h781a0a9_0 
+  optree             conda-forge/linux-64::optree-0.20.0-py312ha5105d2_1 
+  packaging          conda-forge/noarch::packaging-26.3-pyhc364b38_0 
+  pip                conda-forge/noarch::pip-26.2.1-pyh8b19718_0 
+  psutil             conda-forge/linux-64::psutil-7.2.2-py312h1b36aeb_3 
+  pybind11           conda-forge/noarch::pybind11-3.0.1-pyh7a1b43c_0 
+  pybind11-abi       conda-forge/noarch::pybind11-abi-11-hc364b38_1 
+  pybind11-global    conda-forge/noarch::pybind11-global-3.0.1-pyhc7ab6ef_0 
+  pysocks            conda-forge/noarch::pysocks-1.7.1-pyha55dd90_7 
+  python             conda-forge/linux-64::python-3.12.15-h5f976f7_2_cpython 
+  python-gil         conda-forge/noarch::python-gil-3.12.15-hd8ed1ab_2 
+  python_abi         conda-forge/noarch::python_abi-3.12-9_cp312 
+  pytorch            conda-forge/linux-64::pytorch-2.11.0-cuda129_mkl_py312_h51dba9f_302 
+  pyyaml             conda-forge/linux-64::pyyaml-6.0.3-py312h8a5da7c_1 
+  rdma-core          conda-forge/linux-64::rdma-core-66.0-h7b4f2e6_0 
+  readline           conda-forge/linux-64::readline-8.3-hd6e31c0_1 
+  regex              conda-forge/linux-64::regex-2026.9.29-py312h5cc1888_0 
+  requests           conda-forge/noarch::requests-2.34.2-pyhcf101f3_0 
+  safetensors        conda-forge/linux-64::safetensors-0.7.0-py312h0ccc70a_0 
+  scikit-learn       conda-forge/linux-64::scikit-learn-1.9.0-np2py312h3226591_0 
+  scipy              conda-forge/linux-64::scipy-1.17.1-py312h54fa4ab_1 
+  setuptools         conda-forge/noarch::setuptools-81.0.0-pyh332efcf_0 
+  sleef              conda-forge/linux-64::sleef-3.9.0-ha0421bc_0 
+  sympy              conda-forge/noarch::sympy-1.14.0-pyh2585a3b_106 
+  tbb                conda-forge/linux-64::tbb-2023.1.0-haa8c3ee_2 
+  threadpoolctl      conda-forge/noarch::threadpoolctl-3.7.0-pyhc455866_0 
+  tk                 conda-forge/linux-64::tk-8.6.13-noxft_h1df4ec4_4 
+  tokenizers         conda-forge/linux-64::tokenizers-0.22.2-py312hf875000_0 
+  tqdm               conda-forge/noarch::tqdm-4.70.1-pyhfa0c392_0 
+  transformers       conda-forge/noarch::transformers-4.57.6-pyhd8ed1ab_1 
+  triton             conda-forge/linux-64::triton-3.6.0-cuda129py312h811769c_2 
+  typing-extensions  conda-forge/noarch::typing-extensions-4.16.0-h69aa097_0 
+  typing_extensions  conda-forge/noarch::typing_extensions-4.16.0-pyhcf101f3_0 
+  tzdata             conda-forge/noarch::tzdata-2026c-h151e31d_0 
+  urllib3            conda-forge/noarch::urllib3-2.8.0-pyhd8ed1ab_0 
+  wheel              conda-forge/noarch::wheel-0.48.0-pyhd8ed1ab_0 
+  yaml               conda-forge/linux-64::yaml-0.2.5-hebe6cf0_3 
+  zstd               conda-forge/linux-64::zstd-1.5.7-hb78ec9c_7 
+
+
+
+Downloading and Extracting Packages: ...working... done
+Preparing transaction: | / - \ | / - \ | / - \ | / - \ | / - \ done
+Verifying transaction: / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / done
+Executing transaction: \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ done
+#
+# To activate this environment, use
+#
+#     $ conda activate /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+#
+# To deactivate an active environment, use
+#
+#     $ conda deactivate
+
++ conda activate /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++ local cmd=activate
++ case "$cmd" in
++ __conda_activate activate /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++ '[' -n '' ']'
++ local ask_conda
+++ PS1=
+++ __conda_exe shell.posix activate /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+++ '[' -n '' ']'
+++ /data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda shell.posix activate /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++ ask_conda='export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+PS1='\''(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '\''
+export PATH='\''/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/bin:/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin'\''
+export CONDA_PREFIX='\''/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env'\''
+export CONDA_SHLVL='\''1'\''
+export CONDA_DEFAULT_ENV='\''/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env'\''
+export CONDA_PROMPT_MODIFIER='\''(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '\''
+export CONDA_EXE='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda'\''
+export _CONDA_EXE='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda'\''
+export CONDA_PYTHON_EXE='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/python'\''
+export _CONDA_ROOT='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools'\''
+. "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libblas_mkl_activate.sh"
+. "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libtorch_activate.sh"
+. "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libxml2-split_activate.sh"'
++ eval 'export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+PS1='\''(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '\''
+export PATH='\''/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/bin:/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin'\''
+export CONDA_PREFIX='\''/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env'\''
+export CONDA_SHLVL='\''1'\''
+export CONDA_DEFAULT_ENV='\''/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env'\''
+export CONDA_PROMPT_MODIFIER='\''(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '\''
+export CONDA_EXE='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda'\''
+export _CONDA_EXE='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda'\''
+export CONDA_PYTHON_EXE='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/python'\''
+export _CONDA_ROOT='\''/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools'\''
+. "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libblas_mkl_activate.sh"
+. "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libtorch_activate.sh"
+. "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libxml2-split_activate.sh"'
+++ export _CE_M=
+++ _CE_M=
+++ export _CE_CONDA=
+++ _CE_CONDA=
+++ PS1='(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '
+++ export PATH=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/bin:/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+++ PATH=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/bin:/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+++ export CONDA_PREFIX=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+++ CONDA_PREFIX=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+++ export CONDA_SHLVL=1
+++ CONDA_SHLVL=1
+++ export CONDA_DEFAULT_ENV=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+++ CONDA_DEFAULT_ENV=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+++ export 'CONDA_PROMPT_MODIFIER=(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '
+++ CONDA_PROMPT_MODIFIER='(/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env) '
+++ export CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ export _CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ _CONDA_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/conda
+++ export CONDA_PYTHON_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/python
+++ CONDA_PYTHON_EXE=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools/bin/python
+++ export _CONDA_ROOT=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools
+++ _CONDA_ROOT=/data/s001/tmp/incfinder-linux1-engine-ReXUp9u6/build-tools
+++ . /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libblas_mkl_activate.sh
++++ export CONDA_MKL_INTERFACE_LAYER_BACKUP=
++++ CONDA_MKL_INTERFACE_LAYER_BACKUP=
++++ export MKL_INTERFACE_LAYER=LP64,GNU
++++ MKL_INTERFACE_LAYER=LP64,GNU
+++ . /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libtorch_activate.sh
++++ [[ ! -v CF_TORCH_CUDA_ARCH_LIST ]]
++++ export 'CF_TORCH_CUDA_ARCH_LIST=5.0;6.0;7.0;7.5;8.0;8.6;9.0;10.0;12.0+PTX'
++++ CF_TORCH_CUDA_ARCH_LIST='5.0;6.0;7.0;7.5;8.0;8.6;9.0;10.0;12.0+PTX'
++++ export CF_TORCH_CUDA_ARCH_LIST_BACKUP=NOT_SET
++++ CF_TORCH_CUDA_ARCH_LIST_BACKUP=NOT_SET
+++ . /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/conda/activate.d/libxml2-split_activate.sh
++++ test -n ''
++++ xml_catalog_files_libxml2=
++++ XML_CATALOG_FILES=
++++ conda_catalog_files=
++++ ifs_libxml2=' 	
+'
++++ IFS=' '
++++ rem=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++++ for pre in ${rem}
++++ test '' = /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++++ conda_catalog_files=/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
++++ rem=
++++ IFS=' 	
+'
++++ conda_catalog_files='file:///data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/xml/catalog file:///etc/xml/catalog'
++++ export 'XML_CATALOG_FILES=file:///data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/xml/catalog file:///etc/xml/catalog'
++++ XML_CATALOG_FILES='file:///data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/etc/xml/catalog file:///etc/xml/catalog'
++++ unset conda_catalog_files ifs_libxml2 rem
++ __conda_hashr
++ '[' -n '' ']'
++ '[' -n '' ']'
++ hash -r
++ bash install.sh --check
+Collecting package metadata (repodata.json): - \ | / - \ | / - \ | / - \ done
+Solving environment: / - \ | / - \ | / - \ | / - \ | / - \ | done
+
+DryRunExit: Dry run. Exiting.
+
+
+## Package Plan ##
+
+  environment location: /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+
+  added / updated specs:
+    - incfinder==0.5.0rc2.post9=py_0
+
+
+The following packages will be downloaded:
+
+    package                    |            build
+    ---------------------------|-----------------
+    incfinder-0.5.0rc2.post9   |             py_0         190 KB  file:///data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/downloads/incfinder-0.5.0rc2.post9/dist/channel
+    ------------------------------------------------------------
+                                           Total:         190 KB
+
+The following NEW packages will be INSTALLED:
+
+  incfinder          channel/noarch::incfinder-0.5.0rc2.post9-py_0 
+
+
+Conda compatibility check passed.
++ printf 'y\n'
++ bash install.sh
+Collecting package metadata (repodata.json): - \ | / - \ | / - \ | / - \ done
+Solving environment: / - \ | / - \ | / - \ | / - \ | / - \ done
+
+## Package Plan ##
+
+  environment location: /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env
+
+  added / updated specs:
+    - incfinder==0.5.0rc2.post9=py_0
+
+
+The following packages will be downloaded:
+
+    package                    |            build
+    ---------------------------|-----------------
+    incfinder-0.5.0rc2.post9   |             py_0         190 KB  file:///data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/downloads/incfinder-0.5.0rc2.post9/dist/channel
+    ------------------------------------------------------------
+                                           Total:         190 KB
+
+The following NEW packages will be INSTALLED:
+
+  incfinder          channel/noarch::incfinder-0.5.0rc2.post9-py_0 
+
+
+Proceed ([y]/n)? 
+
+Downloading and Extracting Packages: ...working...incfinder-0.5.0rc2.p | 190 KB    |            |   0% incfinder-0.5.0rc2.p | 190 KB    | ########## | 100% incfinder-0.5.0rc2.p | 190 KB    | ########## | 100%                                                       done
+Preparing transaction: / done
+Verifying transaction: \ done
+Executing transaction: / - \ | / - \ | / - \ | / - \ | / - \ | done
+incfinder 0.5.0rc2.post9
++ command -v incfinder
+/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/env/bin/incfinder
++ incfinder version
+incfinder 0.5.0rc2.post9
++ export INCFINDER_MODEL_DIR=/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models
++ INCFINDER_MODEL_DIR=/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models
++ incfinder example --model-dir /data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models --output /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/official --device cpu
++ tee /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/example.json
+Verifying frozen model files (SHA-256)...
+Encoding forward and reverse-complement sequences in FP32...
+Running frozen two-stage random forests...
+Writing and reading back the XLSX workbook...
+{
+  "software": "NT_V3_650M_TSRF_SW",
+  "version": "0.5.0rc2.post9",
+  "run_id": "a2e774eb-0c41-4586-b28f-553ef5431de3",
+  "status": "RESEARCH_PREVIEW",
+  "execution_status": "PASS",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "started_utc": "2026-12-07T06:08:32.144006+00:00",
+  "completed_utc": "2026-12-07T06:10:56.320836+00:00",
+  "input": {
+    "name": "sample.fasta",
+    "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "record_count": 2,
+    "format": "fasta",
+    "length_min": 889,
+    "length_max": 901
+  },
+  "length_mode": "direct",
+  "input_unit": "one_sequence_record",
+  "fastq_quality_used_for_inference": false,
+  "out_of_domain_rows": [],
+  "assets": {
+    "status": "PASS",
+    "files": 14,
+    "bytes": 27355546961,
+    "manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa"
+  },
+  "model_location": {
+    "path": "/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models",
+    "source": "argument"
+  },
+  "timings": {
+    "asset_verification_seconds": 87.02176362834871,
+    "encoding_seconds": 16.05960767902434,
+    "rf_seconds": 36.688659923151135,
+    "report_seconds": 0.7624869458377361
+  },
+  "package": {
+    "status": "PASS",
+    "kind": "installed",
+    "manifested_files": 66
+  },
+  "resource_plan": {
+    "status": "PASS",
+    "input": {
+      "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+      "stored_bytes": 1838,
+      "format": "fasta",
+      "gzip": false,
+      "record_count": 2,
+      "total_bases": 1790,
+      "header_utf8_bytes": 38,
+      "record_id_utf8_bytes": 38,
+      "length_min": 889,
+      "length_max": 901,
+      "outside_count": 0,
+      "length_buckets_by_upper_bp": {
+        "128": 0,
+        "512": 0,
+        "2048": 2,
+        "8192": 0,
+        "10000": 0,
+        "above_10000": 0
+      }
+    },
+    "records_sha256": "a65c537bc3dc482f5661b482c4936b55eef1ffa47c76ff8f41a03c154b941889",
+    "external_features": false,
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "external_feature_files_bytes": null,
+    "device": "cpu",
+    "threads": 4,
+    "jobs": 1,
+    "required_model_files": [
+      {
+        "path": "models/rf/stage1.joblib",
+        "bytes": 1883287385
+      },
+      {
+        "path": "models/rf/stage2.joblib",
+        "bytes": 22864832025
+      },
+      {
+        "path": "models/ntv3/config.json",
+        "bytes": 1755
+      },
+      {
+        "path": "models/ntv3/model.safetensors",
+        "bytes": 2607356620
+      },
+      {
+        "path": "models/ntv3/tokenizer_config.json",
+        "bytes": 1479
+      },
+      {
+        "path": "models/ntv3/special_tokens_map.json",
+        "bytes": 149
+      },
+      {
+        "path": "models/ntv3/vocab.json",
+        "bytes": 138
+      },
+      {
+        "path": "models/ntv3/MODEL-LICENSE.md",
+        "bytes": 9003
+      },
+      {
+        "path": "models/ntv3/README.md",
+        "bytes": 6749
+      }
+    ],
+    "required_model_store_bytes": 27355495303,
+    "retained_feature_data_bytes": 12288,
+    "stored_result_array_data_bytes": 320,
+    "volumes": [
+      {
+        "path": "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results",
+        "roles": [
+          "output",
+          "temporary",
+          "checkpoints"
+        ],
+        "available_bytes": 12875143311360,
+        "phases": {
+          "input index": {
+            "required_bytes": 1866,
+            "estimated_bytes": 135444
+          },
+          "prediction outputs": {
+            "required_bytes": 27082,
+            "estimated_bytes": 165150
+          },
+          "encoding": {
+            "required_bytes": 26442,
+            "estimated_bytes": 161210
+          },
+          "XLSX report": {
+            "required_bytes": 26762,
+            "estimated_bytes": 181330
+          }
+        }
+      }
+    ],
+    "memory": {
+      "available_bytes": 568996810752,
+      "kind": "system snapshot",
+      "minimum_memory_required_bytes": null,
+      "max_padded_bases_per_record": 1024,
+      "encoding_batch_size": 1,
+      "checkpoint_row_coverage_bytes": 2,
+      "feature_validation_window_data_bytes": 12288,
+      "dynamic_model_memory": "depends on platform, device and active batch; measure with the locked environment"
+    },
+    "warnings": []
+  },
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "runtime_policy_sha256": "1becec96d5ef3f82ba3d951b62db02d4f91476911b2deb0d24b8fca936a41b6a",
+  "output_schema_version": 2,
+  "classification_policy_id": "external_unclassified_final21zero_v1",
+  "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+  "launcher_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "report_environment": {
+    "python": "3.12.15",
+    "openpyxl": "3.1.5",
+    "packaging": "26.3"
+  },
+  "features_sha256": "94db33457c833b8b86f117d271bbb9b068f20952a1db63e07a0d7ea85764cb94",
+  "embedding_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "embedding_device": "cpu",
+  "prediction": {
+    "status": "PASS",
+    "scientific_status": "RESEARCH_PREVIEW",
+    "record_count": 2,
+    "threshold_mode": "ct",
+    "output_schema_version": 2,
+    "classification_policy_id": "external_unclassified_final21zero_v1",
+    "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+    "stage1_threshold": 0.5,
+    "stage2_thresholds": [
+      0.39,
+      0.25,
+      0.31,
+      0.43,
+      0.21,
+      0.33,
+      0.24,
+      0.27,
+      0.21,
+      0.2,
+      0.17,
+      0.21,
+      0.22,
+      0.17,
+      0.18,
+      0.17,
+      0.15,
+      0.15,
+      0.19,
+      0.18,
+      0.24
+    ],
+    "label_order": [
+      "Inc18",
+      "IncC",
+      "IncFIA",
+      "IncFIB",
+      "IncFIC",
+      "IncFII",
+      "IncHI1",
+      "IncHI2",
+      "IncI",
+      "IncK",
+      "IncL",
+      "IncN",
+      "IncP",
+      "IncQ",
+      "IncR",
+      "IncU",
+      "IncX1",
+      "IncX3",
+      "IncX_other",
+      "IncY",
+      "Inc_other"
+    ],
+    "counts": {
+      "Inc_unclassified": 1,
+      "Inc_classified": 1
+    },
+    "internal_counts": {
+      "Unclassified": 1,
+      "Inc_no_call": 0,
+      "Inc_called": 1
+    },
+    "gate_counts": {
+      "passed": 1,
+      "rejected": 1
+    },
+    "fragment_status": {
+      "test_frag_000000001": "scored",
+      "test_frag_000000002": "gate_rejected"
+    },
+    "input": {
+      "name": "sample.fasta",
+      "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+      "record_count": 2
+    },
+    "environment": {
+      "python": "3.12.15",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "packaging": "26.3"
+    },
+    "tables": {
+      "layer1_decisions.csv": [
+        "row_index",
+        "Header",
+        "Length_bp",
+        "Stage1_Probability",
+        "Stage1_threshold",
+        "Stage1_pred",
+        "Scientific_status"
+      ],
+      "layer2_probabilities.csv": [
+        "row_index",
+        "Header",
+        "gate_pass",
+        "probability__Inc18",
+        "probability__IncC",
+        "probability__IncFIA",
+        "probability__IncFIB",
+        "probability__IncFIC",
+        "probability__IncFII",
+        "probability__IncHI1",
+        "probability__IncHI2",
+        "probability__IncI",
+        "probability__IncK",
+        "probability__IncL",
+        "probability__IncN",
+        "probability__IncP",
+        "probability__IncQ",
+        "probability__IncR",
+        "probability__IncU",
+        "probability__IncX1",
+        "probability__IncX3",
+        "probability__IncX_other",
+        "probability__IncY",
+        "probability__Inc_other",
+        "Scientific_status"
+      ],
+      "inc_label_predictions.csv": [
+        "row_index",
+        "Header",
+        "Inc_unclassified",
+        "Inc_classified",
+        "threshold_mode",
+        "Inc18",
+        "IncC",
+        "IncFIA",
+        "IncFIB",
+        "IncFIC",
+        "IncFII",
+        "IncHI1",
+        "IncHI2",
+        "IncI",
+        "IncK",
+        "IncL",
+        "IncN",
+        "IncP",
+        "IncQ",
+        "IncR",
+        "IncU",
+        "IncX1",
+        "IncX3",
+        "IncX_other",
+        "IncY",
+        "Inc_other",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ],
+      "inc_results.csv": [
+        "row_index",
+        "Header",
+        "Result",
+        "final_status",
+        "predicted_label_count",
+        "predicted_labels",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ]
+    },
+    "file_descriptor_limit": {
+      "soft_before": 65536,
+      "soft_effective": 65536,
+      "hard_unchanged": 65536,
+      "requested_soft": 32768,
+      "scope": "RF worker only"
+    }
+  },
+  "outputs": {
+    "layer1_decisions.csv": "f3580faf11de1027edddabac53fcb01693b36280566e57ce81733f4abd6b06c8",
+    "layer2_probabilities.csv": "890fc37e904239a1220d0fad2dd69170571d30c910769872e421415f33b18ee1",
+    "inc_label_predictions.csv": "bedf23c9e0a611bd09a27f4e2a18b6a7c936c2dacd318fbc455a122adb0de763",
+    "inc_results.csv": "8d5c9d609ccce14a62ba9c5ed0ce7abb6ebaea0db6eb3052f97da0615bafeec5",
+    "probabilities.npz": "6a4ddc661ea113c53fae5ac80625c66ba0f7f5b0c458e5ce8795440a5c5f7d75",
+    "prediction.json": "de624696fdbc5c47984b67655cb37b6398cde4bc8d20faeb6d8b863148144762",
+    "input_annotations.tsv": "00e58f99c076f48aed4862eff261daf3f3a2705c743a9bae6c8a24707195e004",
+    "layer1_decisions.csv.metadata.json": "86b676ba0672a654a998f769e35278b3e838dce32018f7ab5d8c22d20f651884",
+    "layer2_probabilities.csv.metadata.json": "e82736e513f5a7250a3f03a9652b421e115c09b0be03a1d3f0b9bed95d2ae37e",
+    "inc_label_predictions.csv.metadata.json": "4caf55d9a356e5426b8d0dd0177abbd9aa478b729575218f8ceb191b145cb10c",
+    "inc_results.csv.metadata.json": "39ec94f2e9f5108959a39441e5eecbef933c4140570ff6d43b6bc44f9138a6fe",
+    "probabilities.npz.metadata.json": "76e100d4fd7c0115676fb583620e0620fa430df08674fcdb174094b7d4267bba",
+    "inc_predictions.xlsx": "c36c122c8e46ae5d6381238d4df7ca55eae3a64030c1f1104d554a129c1d1ebb",
+    "inc_predictions.xlsx.metadata.json": "5742fc9962db6f60778a9b627ce5fe875f89c53f5c6ffd05f3ea5d37cce8f280",
+    "report_environment.json": "9af655d4f4c0cdfda4e637d03be5a58ea6335e211ae5e5d5927f80f9c61d0029"
+  },
+  "model_lineage": {
+    "schema": 1,
+    "candidate_id": "incfinder-0-5-0rc2",
+    "index_sha256": "642827ef2acc9b272ab97cfcc0545112b5d4c7dfc1ea85b46a0814f9e0eaa47c",
+    "pointer_sha256": "0e917a03fc2bd1b6458940084feb0c1b0916a80215a88f89abfb6c0df1238132",
+    "run_id": "a2e774eb-0c41-4586-b28f-553ef5431de3",
+    "input_sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "software_manifest_sha256": "5951388457d54d2014157a235e998c6c0f454cd65d8832d4fe6e2e620bc4df9c",
+    "installation": {
+      "kind": "conda",
+      "filename": "incfinder-0.5.0rc2.post9-py_0.conda",
+      "sha256": "5da1e77098a453d3d757b59414f4cdf6bae8f95d50ea9ac5628ec053d83e0425"
+    }
+  },
+  "delivery": {
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "produced_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "report_status": "succeeded",
+    "computation_sha256": "6cc9affd8aada13c0046b4cb29be5bda0965255432c034eeafe03182b99730fc"
+  }
+}
+++ python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/example.json
++ run_id=a2e774eb-0c41-4586-b28f-553ef5431de3
++ python3 - /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/official examples/expected_outputs/raw_cpu.json a2e774eb-0c41-4586-b28f-553ef5431de3
+2/2 OK
++ incfinder predict examples/sample.fasta --model-dir /data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models --output /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/weighted --length-mode weighted --device cpu --allow-encoder-drift
+Verifying frozen model files (SHA-256)...
+Encoding forward and reverse-complement sequences in FP32...
+Running frozen two-stage random forests...
+Aggregating fragments over each original sequence...
+Writing and reading back the XLSX workbook...
+{
+  "software": "NT_V3_650M_TSRF_SW",
+  "version": "0.5.0rc2.post9",
+  "run_id": "c606f969-70d6-45df-9119-14eb5683dbd5",
+  "status": "RESEARCH_PREVIEW",
+  "execution_status": "PASS",
+  "scientific_equivalence": "NOT_ESTABLISHED",
+  "started_utc": "2026-12-07T06:10:57.124480+00:00",
+  "completed_utc": "2026-12-07T06:13:24.231405+00:00",
+  "input": {
+    "name": "sample.fasta",
+    "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "record_count": 2,
+    "format": "fasta",
+    "length_min": 889,
+    "length_max": 901
+  },
+  "length_mode": "weighted",
+  "input_unit": "original_sequence",
+  "fastq_quality_used_for_inference": false,
+  "out_of_domain_rows": [],
+  "assets": {
+    "status": "PASS",
+    "files": 14,
+    "bytes": 27355546961,
+    "manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa"
+  },
+  "model_location": {
+    "path": "/data/s001/transfer_packages/IncFinder_public_0.5.0rc2_261123/models",
+    "source": "argument"
+  },
+  "timings": {
+    "asset_verification_seconds": 86.71871199645102,
+    "encoding_seconds": 14.266186071559787,
+    "rf_seconds": 42.39028496108949,
+    "aggregation_seconds": 0.00531834177672863,
+    "report_seconds": 0.7212256547063589
+  },
+  "package": {
+    "status": "PASS",
+    "kind": "installed",
+    "manifested_files": 66
+  },
+  "resource_plan": {
+    "status": "PASS",
+    "input": {
+      "sha256": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+      "stored_bytes": 1846,
+      "format": "fasta",
+      "gzip": false,
+      "record_count": 2,
+      "total_bases": 1790,
+      "header_utf8_bytes": 50,
+      "record_id_utf8_bytes": 50,
+      "length_min": 889,
+      "length_max": 901,
+      "outside_count": 0,
+      "length_buckets_by_upper_bp": {
+        "128": 0,
+        "512": 0,
+        "2048": 2,
+        "8192": 0,
+        "10000": 0,
+        "above_10000": 0
+      }
+    },
+    "records_sha256": "69cafac93f2a6bce5bc6e8f723e27690ac0b5ee0c050633bb3c32d7b8fd9626c",
+    "external_features": false,
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "external_feature_files_bytes": null,
+    "device": "cpu",
+    "threads": 4,
+    "jobs": 1,
+    "required_model_files": [
+      {
+        "path": "models/rf/stage1.joblib",
+        "bytes": 1883287385
+      },
+      {
+        "path": "models/rf/stage2.joblib",
+        "bytes": 22864832025
+      },
+      {
+        "path": "models/ntv3/config.json",
+        "bytes": 1755
+      },
+      {
+        "path": "models/ntv3/model.safetensors",
+        "bytes": 2607356620
+      },
+      {
+        "path": "models/ntv3/tokenizer_config.json",
+        "bytes": 1479
+      },
+      {
+        "path": "models/ntv3/special_tokens_map.json",
+        "bytes": 149
+      },
+      {
+        "path": "models/ntv3/vocab.json",
+        "bytes": 138
+      },
+      {
+        "path": "models/ntv3/MODEL-LICENSE.md",
+        "bytes": 9003
+      },
+      {
+        "path": "models/ntv3/README.md",
+        "bytes": 6749
+      }
+    ],
+    "required_model_store_bytes": 27355495303,
+    "retained_feature_data_bytes": 12288,
+    "stored_result_array_data_bytes": 320,
+    "volumes": [
+      {
+        "path": "/data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results",
+        "roles": [
+          "output",
+          "temporary",
+          "checkpoints"
+        ],
+        "available_bytes": 12875160031232,
+        "phases": {
+          "input index": {
+            "required_bytes": 1890,
+            "estimated_bytes": 135492
+          },
+          "prediction outputs": {
+            "required_bytes": 27106,
+            "estimated_bytes": 165282
+          },
+          "encoding": {
+            "required_bytes": 26466,
+            "estimated_bytes": 161270
+          },
+          "XLSX report": {
+            "required_bytes": 26786,
+            "estimated_bytes": 181822
+          }
+        }
+      }
+    ],
+    "memory": {
+      "available_bytes": 568712069120,
+      "kind": "system snapshot",
+      "minimum_memory_required_bytes": null,
+      "max_padded_bases_per_record": 1024,
+      "encoding_batch_size": 1,
+      "checkpoint_row_coverage_bytes": 2,
+      "feature_validation_window_data_bytes": 12288,
+      "dynamic_model_memory": "depends on platform, device and active batch; measure with the locked environment"
+    },
+    "warnings": []
+  },
+  "contract_sha256": "5a409f2ab9f3c573bf0b2c2e78e8e040edeb564162793e1db3cce9557459ec7d",
+  "runtime_policy_sha256": "1becec96d5ef3f82ba3d951b62db02d4f91476911b2deb0d24b8fca936a41b6a",
+  "output_schema_version": 2,
+  "classification_policy_id": "external_unclassified_final21zero_v1",
+  "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+  "launcher_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "report_environment": {
+    "python": "3.12.15",
+    "openpyxl": "3.1.5",
+    "packaging": "26.3"
+  },
+  "features_sha256": "94db33457c833b8b86f117d271bbb9b068f20952a1db63e07a0d7ea85764cb94",
+  "embedding_environment": {
+    "python": "3.12.15",
+    "numpy": "2.4.6",
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "safetensors": "0.7.0",
+    "huggingface-hub": "0.36.0",
+    "tokenizers": "0.22.2",
+    "packaging": "26.3"
+  },
+  "embedding_device": "cpu",
+  "prediction": {
+    "status": "PASS",
+    "scientific_status": "RESEARCH_PREVIEW",
+    "record_count": 2,
+    "threshold_mode": "ct",
+    "output_schema_version": 2,
+    "classification_policy_id": "external_unclassified_final21zero_v1",
+    "output_contract_sha256": "945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce",
+    "stage1_threshold": 0.5,
+    "stage2_thresholds": [
+      0.39,
+      0.25,
+      0.31,
+      0.43,
+      0.21,
+      0.33,
+      0.24,
+      0.27,
+      0.21,
+      0.2,
+      0.17,
+      0.21,
+      0.22,
+      0.17,
+      0.18,
+      0.17,
+      0.15,
+      0.15,
+      0.19,
+      0.18,
+      0.24
+    ],
+    "label_order": [
+      "Inc18",
+      "IncC",
+      "IncFIA",
+      "IncFIB",
+      "IncFIC",
+      "IncFII",
+      "IncHI1",
+      "IncHI2",
+      "IncI",
+      "IncK",
+      "IncL",
+      "IncN",
+      "IncP",
+      "IncQ",
+      "IncR",
+      "IncU",
+      "IncX1",
+      "IncX3",
+      "IncX_other",
+      "IncY",
+      "Inc_other"
+    ],
+    "counts": {
+      "Inc_unclassified": 1,
+      "Inc_classified": 1
+    },
+    "internal_counts": {
+      "Unclassified": 1,
+      "Inc_no_call": 0,
+      "Inc_called": 1
+    },
+    "gate_counts": {
+      "passed": 1,
+      "rejected": 1
+    },
+    "fragment_status": {
+      "test_frag_000000001:1-889": "scored",
+      "test_frag_000000002:1-901": "gate_rejected"
+    },
+    "input": {
+      "name": "fragments.fasta",
+      "sha256": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+      "record_count": 2
+    },
+    "environment": {
+      "python": "3.12.15",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3",
+      "packaging": "26.3"
+    },
+    "tables": {
+      "layer1_decisions.csv": [
+        "row_index",
+        "Header",
+        "Length_bp",
+        "Stage1_Probability",
+        "Stage1_threshold",
+        "Stage1_pred",
+        "Scientific_status"
+      ],
+      "layer2_probabilities.csv": [
+        "row_index",
+        "Header",
+        "gate_pass",
+        "probability__Inc18",
+        "probability__IncC",
+        "probability__IncFIA",
+        "probability__IncFIB",
+        "probability__IncFIC",
+        "probability__IncFII",
+        "probability__IncHI1",
+        "probability__IncHI2",
+        "probability__IncI",
+        "probability__IncK",
+        "probability__IncL",
+        "probability__IncN",
+        "probability__IncP",
+        "probability__IncQ",
+        "probability__IncR",
+        "probability__IncU",
+        "probability__IncX1",
+        "probability__IncX3",
+        "probability__IncX_other",
+        "probability__IncY",
+        "probability__Inc_other",
+        "Scientific_status"
+      ],
+      "inc_label_predictions.csv": [
+        "row_index",
+        "Header",
+        "Inc_unclassified",
+        "Inc_classified",
+        "threshold_mode",
+        "Inc18",
+        "IncC",
+        "IncFIA",
+        "IncFIB",
+        "IncFIC",
+        "IncFII",
+        "IncHI1",
+        "IncHI2",
+        "IncI",
+        "IncK",
+        "IncL",
+        "IncN",
+        "IncP",
+        "IncQ",
+        "IncR",
+        "IncU",
+        "IncX1",
+        "IncX3",
+        "IncX_other",
+        "IncY",
+        "Inc_other",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ],
+      "inc_results.csv": [
+        "row_index",
+        "Header",
+        "Result",
+        "final_status",
+        "predicted_label_count",
+        "predicted_labels",
+        "gate_pass",
+        "internal_status",
+        "Scientific_status"
+      ]
+    },
+    "file_descriptor_limit": {
+      "soft_before": 65536,
+      "soft_effective": 65536,
+      "hard_unchanged": 65536,
+      "requested_soft": 32768,
+      "scope": "RF worker only"
+    }
+  },
+  "outputs": {
+    "layer1_decisions.csv": "6cf23bea5114840fb574ebe7c16a622dabe708aa552039e686782ef51e079814",
+    "layer2_probabilities.csv": "340aa1fd772dd5c29539bc05b4812a82780f59e2f2dd36cf000ecbd0cc8fb4b5",
+    "inc_label_predictions.csv": "7c44bd5b7b7a38c069fe4f8070074d5cf639ec3a27934cf8efaff154ddea506f",
+    "inc_results.csv": "27cd63012b41391a072533cb6446fa241e7750f7fe1466569420c0ea5d589f0c",
+    "probabilities.npz": "6bf46bb2152f39d26a5df4ebd9d115cb7f7c5888e9a3473969bb6bac78b63f60",
+    "prediction.json": "67de7a376e1346dbd9ffaec9af4157f484f033b227407f1da938723035ef060d",
+    "sequence_results.csv": "1f69da99d4bfe88795811d684e339b52f901ceb379750e55ee44d812cdc69a46",
+    "fragment_scores.tsv": "13399374b1815b4a58a1b74138f977aa6f0b3aa1aede42aed7f106cca6d3d330",
+    "aggregation.json": "61421f61e59f909dfb73920f3e3c921dbefe63fd4d5c010b59fe3837ace602ea",
+    "input_annotations.tsv": "00e58f99c076f48aed4862eff261daf3f3a2705c743a9bae6c8a24707195e004",
+    "layer1_decisions.csv.metadata.json": "d22df6ef3821c13e8bcdd6f1a6e5e2e084bc4bb0868e0cf29e2c46ce33061a25",
+    "layer2_probabilities.csv.metadata.json": "fd42e3d1fb03c5e17b555a290d8e5564067659341403f4025d6ee5f6bd4570ed",
+    "inc_label_predictions.csv.metadata.json": "bc6e9d7d3e569f5220daf8f06d65313cf2de369571c4b937d0fa6993f32ed0b8",
+    "inc_results.csv.metadata.json": "5dea759a385eb9c81ca4702b00a213a20a05dbc4a48e6f93021b81ebaa122ab0",
+    "probabilities.npz.metadata.json": "64e0f35bbac8ad3d61d01ee89b6472d39fb27caf49e35333f1016bef8bdac664",
+    "inc_predictions.xlsx": "bf7c3e9881b8ac9d17707bc98aa28a36d12605c5565dd02dc6456ef27256058f",
+    "inc_predictions.xlsx.metadata.json": "3a641b6c84de4b881e34caee1ea833b5ebfb91c280b43aa51caa39067377a714",
+    "report_environment.json": "9af655d4f4c0cdfda4e637d03be5a58ea6335e211ae5e5d5927f80f9c61d0029"
+  },
+  "fragment_count": 2,
+  "weighted": {
+    "method": "full_length_weighted_v1",
+    "aggregation_sha256": "61421f61e59f909dfb73920f3e3c921dbefe63fd4d5c010b59fe3837ace602ea",
+    "sequence_table": "sequence_results.csv",
+    "fragment_table": "fragment_scores.tsv",
+    "prepared": {
+      "fragments_fasta_sha256": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+      "records_tsv_sha256": "7828511efdbbecf8b1e28a76e4a2affe13f28dd0d87197257dd064f17595fc75",
+      "fragments_tsv_sha256": "fafad18040850487bead85930c39da48d282e3f31c05da588f8ebe40d8c2d7e1",
+      "prepare_sha256": "b8a9a41852eaa78aa2d2b5628d0e26b65281ebb6458fd75c51e3a97af3cae8a4"
+    },
+    "counts": {
+      "record_count": 2,
+      "skipped_below_minimum": 0,
+      "predicted_records": 2,
+      "incomplete": 0,
+      "duplicates": 0,
+      "gate_passed": 1,
+      "unclassified": 1,
+      "inc_called": 1,
+      "inc_no_call": 0,
+      "fragment_failures": 0
+    }
+  },
+  "model_lineage": {
+    "schema": 1,
+    "candidate_id": "incfinder-0-5-0rc2",
+    "index_sha256": "642827ef2acc9b272ab97cfcc0545112b5d4c7dfc1ea85b46a0814f9e0eaa47c",
+    "pointer_sha256": "0e917a03fc2bd1b6458940084feb0c1b0916a80215a88f89abfb6c0df1238132",
+    "run_id": "c606f969-70d6-45df-9119-14eb5683dbd5",
+    "input_sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+    "software_manifest_sha256": "5951388457d54d2014157a235e998c6c0f454cd65d8832d4fe6e2e620bc4df9c",
+    "installation": {
+      "kind": "conda",
+      "filename": "incfinder-0.5.0rc2.post9-py_0.conda",
+      "sha256": "5da1e77098a453d3d757b59414f4cdf6bae8f95d50ea9ac5628ec053d83e0425"
+    }
+  },
+  "delivery": {
+    "requested_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "produced_formats": [
+      "csv",
+      "npz",
+      "xlsx"
+    ],
+    "report_status": "succeeded",
+    "computation_sha256": "9ac4304e187db5743057dd11bd9058c76e905827a33e327d7196b4f755c94363"
+  }
+}
++ incfinder weighted-recompute /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/weighted --output /data/s001/build/incfinder-linux8/tmp/incfinder-en.pF54yUWR/results/weighted-recompute
+{
+  "status": "PASS",
+  "run_id": "c606f969-70d6-45df-9119-14eb5683dbd5",
+  "method": "full_length_weighted_v1",
+  "tolerance": 1e-07,
+  "record_count": 2,
+  "mismatches": [],
+  "aggregation_sha256": "61421f61e59f909dfb73920f3e3c921dbefe63fd4d5c010b59fe3837ace602ea",
+  "sequence_results_sha256": "1f69da99d4bfe88795811d684e339b52f901ceb379750e55ee44d812cdc69a46",
+  "fragment_scores_sha256": "13399374b1815b4a58a1b74138f977aa6f0b3aa1aede42aed7f106cca6d3d330"
+}

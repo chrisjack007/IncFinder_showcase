@@ -1,0 +1,410 @@
+{
+  "artifacts": [
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:reference/input",
+      "parents": [],
+      "path": "/tmp/incfinder-zh-CN.xDETSyDM/downloads/incfinder-0.5.0rc2.post9/examples/sample.fasta",
+      "role": "input",
+      "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+      "size_bytes": 1838,
+      "stage": "source",
+      "storage": "reference"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/aggregation.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "aggregation.json",
+      "role": "metadata",
+      "sha256": "296fd482095c876ad2cf9d4a03a29f9754be355455990401afa40ba2284f3e47",
+      "size_bytes": 3863,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/features/features.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy"
+      ],
+      "path": "features/features.json",
+      "role": "feature_metadata",
+      "sha256": "7466ec711957693cf533863f8bd32316d3d42cdd56d05d3cb9151bee07503b46",
+      "size_bytes": 1327,
+      "stage": "embedding",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "features/features.npy",
+      "role": "features",
+      "sha256": "94db33457c833b8b86f117d271bbb9b068f20952a1db63e07a0d7ea85764cb94",
+      "size_bytes": 12416,
+      "stage": "embedding",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/fragment_scores.tsv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "fragment_scores.tsv",
+      "role": "result",
+      "sha256": "13399374b1815b4a58a1b74138f977aa6f0b3aa1aede42aed7f106cca6d3d330",
+      "size_bytes": 987,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "inc_label_predictions.csv",
+      "role": "result",
+      "sha256": "7c44bd5b7b7a38c069fe4f8070074d5cf639ec3a27934cf8efaff154ddea506f",
+      "size_bytes": 458,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv.metadata.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "inc_label_predictions.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "65a1c8887085b93cdc1f250414c13421d9352aad55b6a1972da2848814158a8c",
+      "size_bytes": 1716,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/inc_predictions.xlsx",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "inc_predictions.xlsx",
+      "role": "result",
+      "sha256": "574841c9788558f4bad58c7642224c6e65671f9a8c64f7300cb7d89a00d63eef",
+      "size_bytes": 10641,
+      "stage": "report",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/inc_predictions.xlsx.metadata.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_predictions.xlsx",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "inc_predictions.xlsx.metadata.json",
+      "role": "metadata",
+      "sha256": "54ee7e8acc47dab572f2af2f6fb16698881bd52acda844b0fd2c89e422dd7dd7",
+      "size_bytes": 1711,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "inc_results.csv",
+      "role": "result",
+      "sha256": "27cd63012b41391a072533cb6446fa241e7750f7fe1466569420c0ea5d589f0c",
+      "size_bytes": 337,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv.metadata.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "inc_results.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "f82843cb2ea15ea98dafbce64a744b0c3852a47bd7e4e6a35819d4cc7d3d3918",
+      "size_bytes": 1706,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/input_annotations.tsv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "input_annotations.tsv",
+      "role": "metadata",
+      "sha256": "00e58f99c076f48aed4862eff261daf3f3a2705c743a9bae6c8a24707195e004",
+      "size_bytes": 212,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "layer1_decisions.csv",
+      "role": "result",
+      "sha256": "6cf23bea5114840fb574ebe7c16a622dabe708aa552039e686782ef51e079814",
+      "size_bytes": 272,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv.metadata.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "layer1_decisions.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "2715621281b87e031ae235d7ed991ee0a4df35137880deeeb366b3a5459eb56e",
+      "size_bytes": 1711,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "layer2_probabilities.csv",
+      "role": "result",
+      "sha256": "340aa1fd772dd5c29539bc05b4812a82780f59e2f2dd36cf000ecbd0cc8fb4b5",
+      "size_bytes": 1003,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv.metadata.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "layer2_probabilities.csv.metadata.json",
+      "role": "metadata",
+      "sha256": "42f921f263bd7dc2c85c8045c065997e25a86ac36558a0727013f19c75e6154b",
+      "size_bytes": 1715,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/logs/embedding.log",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "logs/embedding.log",
+      "role": "log",
+      "sha256": "0422a6f70fb128da5b6a49115979f1a30656f7c2fc23f05c740731bdb7c2db07",
+      "size_bytes": 32,
+      "stage": "embedding",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/logs/report.log",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "logs/report.log",
+      "role": "log",
+      "sha256": "017dbaaced836ca3eff71f37e65a5b6e20361a659ee758417606e8b2a39690e8",
+      "size_bytes": 29,
+      "stage": "report",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/logs/rf.log",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "logs/rf.log",
+      "role": "log",
+      "sha256": "eadd5eb71c945974ad9403b0c696b4670d5cd761a7c198bc29c9a23873404f9d",
+      "size_bytes": 31,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/prediction.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "prediction.json",
+      "role": "metadata",
+      "sha256": "67de7a376e1346dbd9ffaec9af4157f484f033b227407f1da938723035ef060d",
+      "size_bytes": 3414,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/prepared/fragments.fasta",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "prepared/fragments.fasta",
+      "role": "metadata",
+      "sha256": "00791ffc6878bef4b213a18acf7c3690a0ad38ee2e0ba32c92b5a90c282a4fea",
+      "size_bytes": 1846,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/prepared/fragments.tsv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "prepared/fragments.tsv",
+      "role": "metadata",
+      "sha256": "fafad18040850487bead85930c39da48d282e3f31c05da588f8ebe40d8c2d7e1",
+      "size_bytes": 204,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/prepared/prepare.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "prepared/prepare.json",
+      "role": "metadata",
+      "sha256": "b8a9a41852eaa78aa2d2b5628d0e26b65281ebb6458fd75c51e3a97af3cae8a4",
+      "size_bytes": 1040,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/prepared/records.tsv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input"
+      ],
+      "path": "prepared/records.tsv",
+      "role": "metadata",
+      "sha256": "7828511efdbbecf8b1e28a76e4a2affe13f28dd0d87197257dd064f17595fc75",
+      "size_bytes": 400,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/probabilities.npz",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "probabilities.npz",
+      "role": "result",
+      "sha256": "46804eb0ef55e329d9c8b1d3db79d11db9a44a3e8abf489de396560a1b356fb8",
+      "size_bytes": 1980,
+      "stage": "classification",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/probabilities.npz.metadata.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/probabilities.npz",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json"
+      ],
+      "path": "probabilities.npz.metadata.json",
+      "role": "metadata",
+      "sha256": "720a27deb1e7c2082bdf71e1b5861fa2fdac39bc53c0d2dc79934ee4bad4ab80",
+      "size_bytes": 1708,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/report_environment.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_predictions.xlsx"
+      ],
+      "path": "report_environment.json",
+      "role": "metadata",
+      "sha256": "9af655d4f4c0cdfda4e637d03be5a58ea6335e211ae5e5d5927f80f9c61d0029",
+      "size_bytes": 72,
+      "stage": "report",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/run_summary.json",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/aggregation.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/fragment_scores.tsv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_label_predictions.csv.metadata.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_predictions.xlsx",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_predictions.xlsx.metadata.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/inc_results.csv.metadata.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/input_annotations.tsv",
+        "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/layer1_decisions.csv.metadata.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv",
+        "16c77384-87df-491a-a686-f24040001d27:file/layer2_probabilities.csv.metadata.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/prediction.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/probabilities.npz",
+        "16c77384-87df-491a-a686-f24040001d27:file/probabilities.npz.metadata.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/report_environment.json",
+        "16c77384-87df-491a-a686-f24040001d27:file/sequence_results.csv"
+      ],
+      "path": "run_summary.json",
+      "role": "metadata",
+      "sha256": "579c806b81aa572de7f5804495249023e838139624d3b9dc080ab92fe93def94",
+      "size_bytes": 13663,
+      "stage": "publication",
+      "storage": "retained"
+    },
+    {
+      "artifact_id": "16c77384-87df-491a-a686-f24040001d27:file/sequence_results.csv",
+      "parents": [
+        "16c77384-87df-491a-a686-f24040001d27:reference/input",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.npy",
+        "16c77384-87df-491a-a686-f24040001d27:file/features/features.json"
+      ],
+      "path": "sequence_results.csv",
+      "role": "result",
+      "sha256": "1f69da99d4bfe88795811d684e339b52f901ceb379750e55ee44d812cdc69a46",
+      "size_bytes": 1212,
+      "stage": "classification",
+      "storage": "retained"
+    }
+  ],
+  "external_mode": "reference",
+  "kind": "run",
+  "model_manifest_sha256": "e45f15f534f6a16c0dca9f2197b174e0eb872ff5026c3d6e043ba066a79e75aa",
+  "run_id": "16c77384-87df-491a-a686-f24040001d27",
+  "schema_version": 1
+}

@@ -1,0 +1,642 @@
+{
+  "tag": "v0.5.0rc2-linux.8",
+  "version": "0.5.0rc2.post9",
+  "model_version": "0.5.0rc2",
+  "platform": "linux-x86_64",
+  "commit": "2f7577d2dfd41c42f21a1317511d9f21baae606d",
+  "tree": "65cb276ecb456cef097f098223c50c9ca838b813",
+  "reference_sha256": "4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee",
+  "linux_lock_sha256": "07b11700f5cd569700170529854e8003b94722e4310de909f83c9bc56192856c",
+  "verified_runtime_dependencies": 123,
+  "installed_conda_sha256": "5da1e77098a453d3d757b59414f4cdf6bae8f95d50ea9ac5628ec053d83e0425",
+  "installed_conda_source": {
+    "asset": "incfinder-0.5.0rc2.post9-conda-linux-64.tar.gz",
+    "member": "incfinder-0.5.0rc2.post9/dist/channel/noarch/incfinder-0.5.0rc2.post9-py_0.conda"
+  },
+  "archive_review": {
+    "status": "NOT_BUILT",
+    "reason": "conda-only release"
+  },
+  "packages": [
+    {
+      "name": "_openmp_mutex",
+      "version": "4.5",
+      "build": "8_kmp_llvm"
+    },
+    {
+      "name": "_python_abi3_support",
+      "version": "1.0",
+      "build": "hd8ed1ab_3"
+    },
+    {
+      "name": "backports.zstd",
+      "version": "1.8.0",
+      "build": "py312h3f22e6b_0"
+    },
+    {
+      "name": "brotli-python",
+      "version": "1.2.0",
+      "build": "py312he9c40d5_4"
+    },
+    {
+      "name": "bzip2",
+      "version": "1.0.8",
+      "build": "hda65f42_10"
+    },
+    {
+      "name": "ca-certificates",
+      "version": "2026.7.22",
+      "build": "hbd8a1cb_0"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.7.22",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "build": "h1114479_0"
+    },
+    {
+      "name": "cpython",
+      "version": "3.12.15",
+      "build": "py312hd8ed1ab_2"
+    },
+    {
+      "name": "cuda-crt-tools",
+      "version": "12.9.86",
+      "build": "ha770c72_2"
+    },
+    {
+      "name": "cuda-cudart",
+      "version": "12.9.79",
+      "build": "h5888daf_0"
+    },
+    {
+      "name": "cuda-cudart_linux-64",
+      "version": "12.9.79",
+      "build": "h3f2d84a_0"
+    },
+    {
+      "name": "cuda-cuobjdump",
+      "version": "12.9.82",
+      "build": "hffce074_1"
+    },
+    {
+      "name": "cuda-cupti",
+      "version": "12.9.79",
+      "build": "h676940d_2"
+    },
+    {
+      "name": "cuda-nvcc-tools",
+      "version": "12.9.86",
+      "build": "he02047a_2"
+    },
+    {
+      "name": "cuda-nvdisasm",
+      "version": "12.9.88",
+      "build": "hffce074_1"
+    },
+    {
+      "name": "cuda-nvrtc",
+      "version": "12.9.86",
+      "build": "hecca717_1"
+    },
+    {
+      "name": "cuda-nvtx",
+      "version": "12.9.79",
+      "build": "hecca717_1"
+    },
+    {
+      "name": "cuda-nvvm-tools",
+      "version": "12.9.86",
+      "build": "h4bc722e_2"
+    },
+    {
+      "name": "cuda-version",
+      "version": "12.9",
+      "build": "h4f385c5_3"
+    },
+    {
+      "name": "et_xmlfile",
+      "version": "2.0.0",
+      "build": "pyhd8ed1ab_1"
+    },
+    {
+      "name": "filelock",
+      "version": "4.2.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "fmt",
+      "version": "12.1.0",
+      "build": "h76c4fd7_1"
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "gmp",
+      "version": "6.3.0",
+      "build": "hfd2156b_3"
+    },
+    {
+      "name": "gmpy2",
+      "version": "2.3.2",
+      "build": "py312h04c1168_0"
+    },
+    {
+      "name": "h2",
+      "version": "4.4.1",
+      "build": "pyhcf101f3_0"
+    },
+    {
+      "name": "hf-xet",
+      "version": "1.7.0",
+      "build": "py311h30674b1_0"
+    },
+    {
+      "name": "hpack",
+      "version": "4.2.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "huggingface_hub",
+      "version": "0.36.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "hyperframe",
+      "version": "6.1.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "build": "pyh5ded981_0"
+    },
+    {
+      "name": "incfinder",
+      "version": "0.5.0rc2.post9",
+      "build": "py_0"
+    },
+    {
+      "name": "jinja2",
+      "version": "3.1.6",
+      "build": "pyhcf101f3_1"
+    },
+    {
+      "name": "joblib",
+      "version": "1.5.3",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "ld_impl_linux-64",
+      "version": "2.46.1",
+      "build": "default_hbd61a6d_103"
+    },
+    {
+      "name": "libabseil",
+      "version": "20260526.0",
+      "build": "cxx17_h0dc7533_3"
+    },
+    {
+      "name": "libblas",
+      "version": "3.11.0",
+      "build": "11_h5875eb1_mkl"
+    },
+    {
+      "name": "libcap",
+      "version": "2.78",
+      "build": "h084b8d7_1"
+    },
+    {
+      "name": "libcblas",
+      "version": "3.11.0",
+      "build": "11_hfef963f_mkl"
+    },
+    {
+      "name": "libcublas",
+      "version": "12.9.2.10",
+      "build": "h676940d_0"
+    },
+    {
+      "name": "libcudnn",
+      "version": "9.10.2.21",
+      "build": "hf7e9902_0"
+    },
+    {
+      "name": "libcudss",
+      "version": "0.7.1.4",
+      "build": "h58dd1b1_1"
+    },
+    {
+      "name": "libcufft",
+      "version": "11.4.1.4",
+      "build": "hecca717_1"
+    },
+    {
+      "name": "libcufile",
+      "version": "1.14.1.1",
+      "build": "hbc026e6_1"
+    },
+    {
+      "name": "libcurand",
+      "version": "10.3.10.19",
+      "build": "h676940d_1"
+    },
+    {
+      "name": "libcusolver",
+      "version": "11.7.5.82",
+      "build": "h676940d_2"
+    },
+    {
+      "name": "libcusparse",
+      "version": "12.5.10.65",
+      "build": "hecca717_2"
+    },
+    {
+      "name": "libexpat",
+      "version": "2.8.5",
+      "build": "hd2095e1_0"
+    },
+    {
+      "name": "libffi",
+      "version": "3.7.0",
+      "build": "h81df57d_1"
+    },
+    {
+      "name": "libgcc",
+      "version": "16.2.0",
+      "build": "ha9f2e26_7"
+    },
+    {
+      "name": "libgfortran",
+      "version": "16.2.0",
+      "build": "h69a702a_7"
+    },
+    {
+      "name": "libgfortran5",
+      "version": "16.2.0",
+      "build": "h6b99dfc_7"
+    },
+    {
+      "name": "libhwloc",
+      "version": "2.15.0",
+      "build": "default_hd7c4d0c_1001"
+    },
+    {
+      "name": "libiconv",
+      "version": "1.18",
+      "build": "h0cb94f2_3"
+    },
+    {
+      "name": "liblapack",
+      "version": "3.11.0",
+      "build": "11_h5e43f62_mkl"
+    },
+    {
+      "name": "liblzma",
+      "version": "5.8.3",
+      "build": "hb03c661_1"
+    },
+    {
+      "name": "libmagma",
+      "version": "2.10.0",
+      "build": "ha7672b3_0"
+    },
+    {
+      "name": "libnl",
+      "version": "3.11.0",
+      "build": "hb03c661_1"
+    },
+    {
+      "name": "libnsl",
+      "version": "2.0.1",
+      "build": "hb9d3cd8_1"
+    },
+    {
+      "name": "libnvjitlink",
+      "version": "12.9.86",
+      "build": "hecca717_2"
+    },
+    {
+      "name": "libprotobuf",
+      "version": "7.35.1",
+      "build": "h622638d_3"
+    },
+    {
+      "name": "libpython",
+      "version": "3.12.15",
+      "build": "ha57cdbe_2_cpython"
+    },
+    {
+      "name": "libsqlite",
+      "version": "3.54.0",
+      "build": "h0737f62_101"
+    },
+    {
+      "name": "libstdcxx",
+      "version": "16.2.0",
+      "build": "h934c35e_7"
+    },
+    {
+      "name": "libsystemd0",
+      "version": "262.2",
+      "build": "h26e0ef7_2"
+    },
+    {
+      "name": "libtorch",
+      "version": "2.11.0",
+      "build": "cuda129_mkl_h6b8258c_302"
+    },
+    {
+      "name": "libudev1",
+      "version": "262.2",
+      "build": "h26e0ef7_2"
+    },
+    {
+      "name": "libuuid",
+      "version": "2.42.4",
+      "build": "hcfc3c73_0"
+    },
+    {
+      "name": "libuv",
+      "version": "1.52.1",
+      "build": "h280c20c_1"
+    },
+    {
+      "name": "libxcrypt",
+      "version": "4.4.38",
+      "build": "h280c20c_0"
+    },
+    {
+      "name": "libxml2",
+      "version": "2.15.4",
+      "build": "ha7a5771_1"
+    },
+    {
+      "name": "libxml2-16",
+      "version": "2.15.4",
+      "build": "hbdfff7e_1"
+    },
+    {
+      "name": "libzlib",
+      "version": "1.3.2",
+      "build": "h25fd6f3_3"
+    },
+    {
+      "name": "llvm-openmp",
+      "version": "23.1.3",
+      "build": "h7148c6a_1"
+    },
+    {
+      "name": "markupsafe",
+      "version": "3.0.4",
+      "build": "py312h8b7ec3f_1"
+    },
+    {
+      "name": "mkl",
+      "version": "2026.1.0",
+      "build": "hd2095e1_245"
+    },
+    {
+      "name": "mpc",
+      "version": "1.4.0",
+      "build": "ha2cb11d_1"
+    },
+    {
+      "name": "mpfr",
+      "version": "4.2.2",
+      "build": "ha2cb11d_1"
+    },
+    {
+      "name": "mpmath",
+      "version": "1.4.1",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "narwhals",
+      "version": "2.27.1",
+      "build": "pyh5ded981_0"
+    },
+    {
+      "name": "nccl",
+      "version": "2.32.7.1",
+      "build": "h4d09622_0"
+    },
+    {
+      "name": "ncurses",
+      "version": "6.6",
+      "build": "hdb14827_1"
+    },
+    {
+      "name": "networkx",
+      "version": "3.7",
+      "build": "pyhc364b38_0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6",
+      "build": "py312h33ff503_0"
+    },
+    {
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "build": "py312hafd94c1_4"
+    },
+    {
+      "name": "openssl",
+      "version": "3.6.5",
+      "build": "h781a0a9_0"
+    },
+    {
+      "name": "optree",
+      "version": "0.20.0",
+      "build": "py312ha5105d2_1"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "build": "pyhc364b38_0"
+    },
+    {
+      "name": "pip",
+      "version": "26.2.1",
+      "build": "pyh8b19718_0"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "build": "py312h1b36aeb_3"
+    },
+    {
+      "name": "pybind11",
+      "version": "3.0.1",
+      "build": "pyh7a1b43c_0"
+    },
+    {
+      "name": "pybind11-abi",
+      "version": "11",
+      "build": "hc364b38_1"
+    },
+    {
+      "name": "pybind11-global",
+      "version": "3.0.1",
+      "build": "pyhc7ab6ef_0"
+    },
+    {
+      "name": "pysocks",
+      "version": "1.7.1",
+      "build": "pyha55dd90_7"
+    },
+    {
+      "name": "python",
+      "version": "3.12.15",
+      "build": "h5f976f7_2_cpython"
+    },
+    {
+      "name": "python-gil",
+      "version": "3.12.15",
+      "build": "hd8ed1ab_2"
+    },
+    {
+      "name": "python_abi",
+      "version": "3.12",
+      "build": "9_cp312"
+    },
+    {
+      "name": "pytorch",
+      "version": "2.11.0",
+      "build": "cuda129_mkl_py312_h51dba9f_302"
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.3",
+      "build": "py312h8a5da7c_1"
+    },
+    {
+      "name": "rdma-core",
+      "version": "66.0",
+      "build": "h7b4f2e6_0"
+    },
+    {
+      "name": "readline",
+      "version": "8.3",
+      "build": "hd6e31c0_1"
+    },
+    {
+      "name": "regex",
+      "version": "2026.9.29",
+      "build": "py312h5cc1888_0"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "build": "pyhcf101f3_0"
+    },
+    {
+      "name": "safetensors",
+      "version": "0.7.0",
+      "build": "py312h0ccc70a_0"
+    },
+    {
+      "name": "scikit-learn",
+      "version": "1.9.0",
+      "build": "np2py312h3226591_0"
+    },
+    {
+      "name": "scipy",
+      "version": "1.17.1",
+      "build": "py312h54fa4ab_1"
+    },
+    {
+      "name": "setuptools",
+      "version": "81.0.0",
+      "build": "pyh332efcf_0"
+    },
+    {
+      "name": "sleef",
+      "version": "3.9.0",
+      "build": "ha0421bc_0"
+    },
+    {
+      "name": "sympy",
+      "version": "1.14.0",
+      "build": "pyh2585a3b_106"
+    },
+    {
+      "name": "tbb",
+      "version": "2023.1.0",
+      "build": "haa8c3ee_2"
+    },
+    {
+      "name": "threadpoolctl",
+      "version": "3.7.0",
+      "build": "pyhc455866_0"
+    },
+    {
+      "name": "tk",
+      "version": "8.6.13",
+      "build": "noxft_h1df4ec4_4"
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.22.2",
+      "build": "py312hf875000_0"
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "build": "pyhfa0c392_0"
+    },
+    {
+      "name": "transformers",
+      "version": "4.57.6",
+      "build": "pyhd8ed1ab_1"
+    },
+    {
+      "name": "triton",
+      "version": "3.6.0",
+      "build": "cuda129py312h811769c_2"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "build": "h69aa097_0"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "build": "pyhcf101f3_0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026c",
+      "build": "h151e31d_0"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "wheel",
+      "version": "0.48.0",
+      "build": "pyhd8ed1ab_0"
+    },
+    {
+      "name": "yaml",
+      "version": "0.2.5",
+      "build": "hebe6cf0_3"
+    },
+    {
+      "name": "zstd",
+      "version": "1.5.7",
+      "build": "hb78ec9c_7"
+    }
+  ]
+}
