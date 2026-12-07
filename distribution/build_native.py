@@ -259,13 +259,14 @@ def build(args):
     with tempfile.TemporaryDirectory(prefix=".incfinder-build-", dir=target.parent) as staging:
         out = Path(staging) / "release"
         out.mkdir()
-        native = out / f"incfinder-{VERSION}-linux-x86_64.tar.gz"
-        resources = Path(staging) / "reader-resources"
-        write_resources(resources, meta, reference)
-        sources = {Path(url.path).name: url for url in urls}
-        pack_runtime(args.conda_pack, prefix, native, resources, meta, sources)
-        shutil.copyfile(ROOT / "launcher/incfinder-start", out / "incfinder-start")
-        (out / "incfinder-start").chmod(0o755)
+        if not getattr(args, "conda_only", False):
+            native = out / f"incfinder-{VERSION}-linux-x86_64.tar.gz"
+            resources = Path(staging) / "reader-resources"
+            write_resources(resources, meta, reference)
+            sources = {Path(url.path).name: url for url in urls}
+            pack_runtime(args.conda_pack, prefix, native, resources, meta, sources)
+            shutil.copyfile(ROOT / "launcher/incfinder-start", out / "incfinder-start")
+            (out / "incfinder-start").chmod(0o755)
         shutil.copyfile(signer, out / "allowed_signers")
         shutil.copyfile(bundle, out / conda_name)
         manifest = {
@@ -274,7 +275,9 @@ def build(args):
             "tree": git("rev-parse", "HEAD^{tree}"), "reference_sha256": REFERENCE_SHA,
             "linux_lock_sha256": sha(lock), "verified_runtime_dependencies": len(installed),
             "installed_conda_sha256": packaged, "installed_conda_source": {"asset": conda_name, "member": shipped},
-            "archive_review": inspect_runtime(native, set(own[0]["files"]), (bytes(prefix), bytes(ROOT))),
+            "archive_review": ({"status": "NOT_BUILT", "reason": "conda-only release"}
+                               if getattr(args, "conda_only", False) else
+                               inspect_runtime(native, set(own[0]["files"]), (bytes(prefix), bytes(ROOT)))),
             "packages": sorted([{"name": d["name"], "version": d["version"], "build": d["build"]}
                                 for d in meta], key=lambda d: d["name"]),
         }
@@ -291,4 +294,6 @@ if __name__ == "__main__":
     parser.add_argument("--conda-pack", default="conda-pack")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--conda-only", action="store_true",
+                        help="Write the core Conda release identity and checksums without packing the native runtime")
     build(parser.parse_args())

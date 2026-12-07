@@ -1,12 +1,12 @@
 # IncFinder
 
-[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.6)
+[English](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.7/README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.7)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.6`，引擎 `0.5.0rc2.post7`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.7`，引擎 `0.5.0rc2.post8`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.6/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.6/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.7/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.7/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.6.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.7.zh-CN.md)
 
 ## 本版内容
 
@@ -25,9 +25,9 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 ```bash
 mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
-  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.6 &&
+  release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.7 &&
   for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-      incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz; do
+      incfinder-0.5.0rc2.post8-conda-linux-64.tar.gz; do
     curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
       --output "$file" "$release/$file" || exit 1
   done &&
@@ -43,9 +43,9 @@ mkdir -p "$HOME/IncFinder/downloads" && cd "$HOME/IncFinder/downloads" &&
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post7-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post7" &&
-  prefix="$HOME/IncFinder/envs/incfinder-0.5.0rc2.post7" &&
+tar -xzf incfinder-0.5.0rc2.post8-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post8" &&
+  prefix="$HOME/IncFinder/envs/incfinder-0.5.0rc2.post8" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&

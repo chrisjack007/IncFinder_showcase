@@ -1,6 +1,6 @@
 # Building the native Linux release
 
-The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post7`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.6`, a Conda installer. The native launcher was last published as `v0.5.0rc2-linux.4` and stays archived; linux.6 does not ship a native archive because the bundled CUDA runtime exceeds GitHub's per-asset limit.
+The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post8`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.7`, a Conda installer. The native launcher was last published as `v0.5.0rc2-linux.4` and stays archived; linux.7 does not ship a native archive, so it is built Conda-only.
 
 The repository keeps one active version and freezes every earlier software tag on an `archive/<tag>` branch, in its original GitHub release and at its original `docs/guides/<tag>/` path. `docs/versions.md` is the version index, `docs/archive/<tag>/MANIFEST.md` records each tag's commit, tree, assets and digests, and `distribution/versions.py --write` regenerates both from the committed `docs/archive/releases.json` snapshot.
 
@@ -14,8 +14,14 @@ python -B distribution/build_native.py \
   --prefix "$CONDA_PREFIX" \
   --conda-pack "$CONDA_PACK" \
   --output "$RELEASE_OUTPUT" \
-  --commit "$(git rev-parse HEAD)"
+  --commit "$(git rev-parse HEAD)" \
+  --conda-only
 ```
+
+For a Conda-only release `--conda-only` skips the native runtime, writes
+`archive_review.status=NOT_BUILT`, and produces the three-file core checksum
+manifest (`allowed_signers`, `release.json` and the Conda archive). Omit the
+flag only when a native archive is required.
 
 The builder verifies the clean commit, generated documentation, signed scientific reference, installed Conda package SHA-256 and engine version. It embeds the native runtime, model verification CLI, fixed inputs, offline documentation and dependencies' license files. It writes `release.json` and the unsigned checksum manifest to the output directory. The runtime excludes model weights. The user obtains them from their authorized sources or supplies a complete verified cache.
 

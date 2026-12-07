@@ -6,7 +6,7 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 [模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.zh-CN.md) · [输出表说明]({{docs}}/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考]({{cli_reference}}) · [版本与归档]({{docs}}/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误]({{docs}}/errata/v0.5.0rc2-linux.6.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误]({{docs}}/errata/{{tag}}.zh-CN.md)
 
 ## 本版内容
 
