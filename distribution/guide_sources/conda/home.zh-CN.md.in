@@ -103,7 +103,7 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
             fail(f"probabilities.npz lacks {name}")
         actual = arrays[name]; target = expected[name]
         if name in ("stage1", "stage2"):
-            if not np.issubdtype(actual.dtype, np.floating):
+            if actual.dtype.kind != "f":
                 fail(f"{name} must be floating point, got {actual.dtype}")
             target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
             if actual.shape != target.shape:
@@ -116,8 +116,8 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
             elif not np.array_equal(actual.astype(np.float64), target):
                 fail(f"{name} differs")
         else:
-            if np.issubdtype(actual.dtype, np.floating):
-                fail(f"{name} must be integer or boolean, got {actual.dtype}")
+            if actual.dtype.kind not in ("b", "i", "u"):
+                fail(f"{name} must be boolean or integer, got {actual.dtype}")
             target = np.asarray(target)
             if actual.shape != target.shape:
                 fail(f"{name} shape differs")

@@ -1,4 +1,4 @@
-﻿"""Independently aggregate full-length weighted IncFinder results.
+"""Independently aggregate full-length weighted IncFinder results.
 
 This is the independent back-end named in the linux.6 rectification plan.  It
 recomputes the three weighted result tables from a prepared fragment directory
@@ -11,6 +11,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -429,6 +430,8 @@ def counts(records, results):
         "record_count": len(records),
         "skipped_below_minimum": sum(1 for record in records if record["status"] == "skipped_below_minimum"),
         "predicted_records": sum(1 for record in scored if results[record["representative_id"]]["scores"] is not None),
+        "unique_predicted_records": len({record["representative_id"] for record in scored
+                                          if results[record["representative_id"]]["scores"] is not None}),
         "incomplete": sum(1 for record in scored if results[record["representative_id"]]["scores"] is None),
         "duplicates": sum(1 for record in records if record["representative_id"] != record["record_id"]),
         "gate_passed": sum(1 for record in scored if results[record["representative_id"]]["gate"]),
@@ -550,7 +553,23 @@ def _expected_public(record, result, labels):
     }
 
 
-def _compare_row(record, result, published, labels, mismatches, tolerance=TOLERANCE):
+def _published_number(published, field, record_id, mismatches):
+    value = published.get(field)
+    if value in (None, "", "NA"):
+        mismatches.append({"record_id": record_id, "reason": f"{field} is NA"})
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        mismatches.append({"record_id": record_id, "reason": f"{field} is not numeric"})
+        return None
+    if not math.isfinite(number):
+        mismatches.append({"record_id": record_id, "reason": f"{field} is not finite"})
+        return None
+    return number
+
+
+def _compare_row(record, result, published, labels, thresholds, mismatches, tolerance=TOLERANCE):
     expected = _expected_public(record, result, labels)
     for field in ("status", "header", "gate_pass", "result", "final_status", "internal_status"):
         if published.get(field) != expected[field]:
@@ -560,21 +579,45 @@ def _compare_row(record, result, published, labels, mismatches, tolerance=TOLERA
     if published.get("predicted_labels", "") != expected["predicted_labels"]:
         mismatches.append({"record_id": record["record_id"], "reason": "label call mismatch"})
     if result is None or result.get("scores") is None:
+        for field in ("stage1_weighted", "scored_length_ratio"):
+            if published.get(field) not in (None, "", "NA"):
+                mismatches.append({"record_id": record["record_id"], "reason": f"unscoreable row has {field}"})
         for label in labels:
             if published.get(label) not in (None, "", "NA"):
                 mismatches.append({"record_id": record["record_id"], "reason": f"unscoreable row has {label}"})
                 break
         return
-    if abs(float(published["stage1_weighted"]) - result["stage1"]) > tolerance:
+    stage1 = _published_number(published, "stage1_weighted", record["record_id"], mismatches)
+    ratio = _published_number(published, "scored_length_ratio", record["record_id"], mismatches)
+    if stage1 is not None and abs(stage1 - result["stage1"]) > tolerance:
         mismatches.append({"record_id": record["record_id"], "reason": "stage1 mismatch"})
-    if abs(float(published["scored_length_ratio"]) - result["ratio"]) > tolerance:
+    if ratio is not None and abs(ratio - result["ratio"]) > tolerance:
         mismatches.append({"record_id": record["record_id"], "reason": "coverage mismatch"})
-    for label, candidate in zip(labels, expected["scores"]):
-        stored = None if published.get(label) in (None, "", "NA") else float(published[label])
-        if (stored is None) != (candidate is None) or (
-                stored is not None and abs(stored - candidate) > tolerance):
+    for label, threshold, candidate in zip(labels, thresholds, expected["scores"]):
+        if published.get(label) in (None, "", "NA"):
+            stored = None
+        else:
+            try:
+                stored = float(published[label])
+            except (TypeError, ValueError):
+                mismatches.append({"record_id": record["record_id"], "reason": f"support is not numeric: {label}"})
+                continue
+            if not math.isfinite(stored):
+                mismatches.append({"record_id": record["record_id"], "reason": f"support is not finite: {label}"})
+                continue
+        if (stored is None) != (candidate is None):
             mismatches.append({"record_id": record["record_id"], "reason": f"support mismatch: {label}"})
-            break
+            continue
+        if stored is None:
+            continue
+        if abs(stored - candidate) > tolerance:
+            mismatches.append({"record_id": record["record_id"], "reason": f"support mismatch: {label}"})
+            continue
+        stored_call = int(stored >= float(threshold))
+        independent_call = int(candidate >= float(threshold))
+        if stored_call != independent_call:
+            mismatches.append({"record_id": record["record_id"],
+                               "reason": f"support call mismatch: {label}"})
 
 
 def verify(records, results, labels, thresholds, published_run, prepared_dir, fragments, stage1, stage2,
@@ -590,9 +633,9 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
             mismatches.append({"record_id": record["record_id"], "reason": "missing result row"})
             continue
         if record["status"] == "skipped_below_minimum":
-            _compare_row(record, None, row, labels, mismatches)
+            _compare_row(record, None, row, labels, thresholds, mismatches)
             continue
-        _compare_row(record, results[record["representative_id"]], row, labels, mismatches)
+        _compare_row(record, results[record["representative_id"]], row, labels, thresholds, mismatches)
     predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
     positions = {fragment["fragment_id"]: index for index, fragment in enumerate(predicted)}
     grouped = _record_fragments(fragments)
@@ -667,15 +710,26 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
             continue
         stored = published.get(record["record_id"], {})
         for index, (label, threshold, independent) in enumerate(zip(labels, thresholds, result["scores"])):
-            software = None if stored.get(label) in (None, "", "NA") else float(stored[label])
+            if stored.get(label) in (None, "", "NA"):
+                software = None
+            else:
+                try:
+                    software = float(stored[label])
+                except (TypeError, ValueError):
+                    software = None
+                if software is not None and not math.isfinite(software):
+                    software = None
             abs_diff = None if software is None else abs(software - independent)
-            match = software is not None and abs_diff <= TOLERANCE
+            software_call = int(software >= threshold) if software is not None else "NA"
+            independent_call = int(independent >= threshold)
+            match = (software is not None and abs_diff <= TOLERANCE
+                     and software_call == independent_call)
             verification_rows.append({
                 "record_id": record["record_id"], "category": label, "threshold": threshold,
                 "software_support": flat(software), "independent_support": flat(independent),
                 "abs_diff": "NA" if abs_diff is None else format(abs_diff, ".17g"),
-                "software_call": int(software >= threshold) if software is not None else "NA",
-                "independent_call": int(independent >= threshold),
+                "software_call": software_call,
+                "independent_call": independent_call,
                 "match": bool(match),
             })
     return {"status": "PASS" if not mismatches and all(row["match"] for row in verification_rows) else "FAIL",
@@ -722,10 +776,13 @@ def main(argv=None):
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
             raise ValueError("The fragment Run must declare 21 labels and thresholds")
         results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
+        record_counts = counts(records, results)
         report = {"status": "PASS", "output": str(args.output),
-                  "record_count": len(records),
-                  "predicted_records": sum(1 for result in results.values() if result["scores"] is not None),
-                  "incomplete": sum(1 for result in results.values() if result["scores"] is None),
+                  "record_count": record_counts["record_count"],
+                  "predicted_records": record_counts["predicted_records"],
+                  "unique_predicted_records": record_counts["unique_predicted_records"],
+                  "duplicates": record_counts["duplicates"],
+                  "incomplete": record_counts["incomplete"],
                   "mismatches": []}
         if args.compare is not None:
             report = verify(records, results, labels, thresholds, args.compare, args.prepared,
@@ -761,4 +818,5 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
 

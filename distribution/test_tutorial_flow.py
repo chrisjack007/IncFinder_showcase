@@ -78,7 +78,8 @@ class TutorialDownloadTests(unittest.TestCase):
                 self.assertIn("inc_results.csv row IDs differ", script)
                 self.assertIn('"Result": result', script)
                 self.assertIn('"final_status": final_status', script)
-                self.assertIn("np.issubdtype(actual.dtype, np.floating)", script)
+                self.assertIn('actual.dtype.kind != "f"', script)
+                self.assertIn('actual.dtype.kind not in ("b", "i", "u")', script)
                 self.assertIn("from ntv3_tsrf.common import ROOT, read_json", script)
                 self.assertNotIn("assert ", script)
 
