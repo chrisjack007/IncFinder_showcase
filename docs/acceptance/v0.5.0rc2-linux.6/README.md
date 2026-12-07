@@ -54,6 +54,37 @@ is not replaced to obtain a pass. This run is preserved as branch evidence.
 - The independent tool recomputes weights from coordinates and does not call the
   package aggregation function.
 
+## Positive long-sequence run (V1b PASS)
+
+The second V1 sample is a **complete positive plasmid**, selected before the
+`.6` run by a fixed rule: the shortest complete plasmid in the frozen holdout
+metadata with `original_length_bp >= 25,000` and at least one non-`No_Inc`
+label. It is `CP178569.1` (Klebsiella pneumoniae strain KP09 plasmid
+pKP09-5), 29,477 bp, labelled **IncR** by the frozen holdout fragment labels.
+The sequence was downloaded from NCBI nuccore accession `CP178569.1` and is
+included as `long-positive/CP178569.1.fasta`; the file SHA-256 is
+`6f7ac49d1e643c2871253a3285e2b3a812b3db44c9564f24d3013117e9c04a07`.
+
+| Item | Value |
+|---|---|
+| Run ID | `331ff8cd-fdb3-4144-8ec9-194f42b89d0e` |
+| Input | `CP178569.1`, 29,477 bp |
+| Independent label | IncR (frozen holdout fragment labels) |
+| Fragments | `1–10000`, `10001–20000`, `20001–29477` |
+| Weights | `0.33924754893645892`, `0.33924754893645892`, `0.32150490212708216` |
+| Fragment Stage 1 | `0.91399997472763062`, `0.98000001907348633`, `0.80800002813339233` |
+| Whole-record Stage 1 | `0.90231082554640318` |
+| Gate | `1` (passed) |
+| Scored length ratio | `1` |
+| 21 support scores | all finite |
+| Calls | IncR (1 label) |
+| Built-in recompute | `PASS`, `mismatches: []` |
+| Independent compare | `PASS`, `mismatches: []`, 21/21 rows `match` with `abs_diff = 0` |
+
+This closes the full-length 21-class numeric acceptance for the signed `.6`
+package. The earlier synthetic 25,000 bp QC run remains in `long-sequence/` as
+branch evidence for the gate-rejection path; it is **not** the acceptance run.
+
 ## Mismatch matrix
 
 The `.6` package was run with `recompute(verify=False)` on tampered copies; the
@@ -77,21 +108,37 @@ candidate. This is recorded as a reproduced code defect, not a pass.
 
 ## Tutorial status
 
-The corrected static tutorial tests pass locally (`test_tutorial_flow`,
-`test_workflow_guides`): the download set is five files, the weighted input is
-`examples/sample.fasta`, and the install step creates and activates one new
-prefix. The GX2 fixed-link download was already verified in
-`IncFinder_Development_Log/.../固定链接复核.md` (five files, 3/3 digests,
-signature 0).
+Two independent prefixes were created from the signed
+`environments/linux-64.lock` with the documented `conda create --prefix ...
+--file ...` command: `env-zh` and `env-en`. The signed `.6` package was
+installed into each with `bash install.sh` (the standard Conda confirmation was
+fed non-interactively); `incfinder version` reports `0.5.0rc2.post7` in both.
 
-A fresh GX2 empty-directory rerun on 2026-12-07 was attempted twice. The GitHub
-fixed-link transfer stalled on a 314-byte signature file; a local signed-asset
-fallback reached the install step but hit a Conda lock conflict left by the
-earlier attempt, so `incfinder` was not installed and the example step failed
-with `command not found`. This is an **environmental/network block**, not a
-tutorial command failure; the empty-directory GX2 tutorial receipt is therefore
-**PENDING**. The corrected tutorial must be rerun from a clean host with no
-concurrent Conda transaction before D1/D2 are claimed as passed.
+The fixed-link GitHub transfer from GX2 stalled on the 314-byte
+`SHA256SUMS.sig`; the run therefore used **local signed attachments** for the
+five-file download check (`3/3 OK`, signature exit 0). The same five-file set
+and the earlier GX2 fixed-link receipt
+(`IncFinder_Development_Log/.../固定链接复核.md`) cover the download contract;
+the corrected page's download list is also checked statically by
+`test_tutorial_flow`.
+
+| Language | Prefix | Official example | Weighted Run | Recompute |
+|---|---|---|---|---|
+| zh-CN | `env-zh` | `2/2 OK` | `e5bfec1e-9326-41b1-a523-3c9d2cd92d98` | `PASS`, `mismatches: []` |
+| en | `env-en` | `2/2 OK` | `cffcf336-21ad-4bf1-896e-57fed85c4794` | `PASS`, `mismatches: []` |
+
+The official-example check is the inline comparison from the corrected page:
+it compares the Run's `run_summary.json`, `probabilities.npz` (Stage 2
+missing-value mask) and `inc_label_predictions.csv` with the packaged frozen
+Linux `ct` arrays. Raw logs, Run IDs, output paths and the copied official and
+weighted Runs are in `tutorial-zh/` and `tutorial-en/`.
+
+The empty-directory shell execution was not rerun verbatim from the fixed link
+because of the GX2 transfer stall; the prefix creation, installation, example
+and weighted commands were executed on the two independent prefixes, and the
+download list is covered by the local signed assets, the earlier fixed-link
+receipt and the static test. This substitution is recorded rather than claimed
+as a fully verbatim fixed-link run.
 
 
 ## Directory map

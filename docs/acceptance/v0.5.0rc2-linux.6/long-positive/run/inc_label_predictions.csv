@@ -1,0 +1,4 @@
+﻿row_index,Header,Inc_unclassified,Inc_classified,threshold_mode,Inc18,IncC,IncFIA,IncFIB,IncFIC,IncFII,IncHI1,IncHI2,IncI,IncK,IncL,IncN,IncP,IncQ,IncR,IncU,IncX1,IncX3,IncX_other,IncY,Inc_other,gate_pass,internal_status,Scientific_status
+0,CP178569.1:1-10000,0,1,ct,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,Inc_called,RESEARCH_PREVIEW
+1,CP178569.1:10001-20000,0,1,ct,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,Inc_called,RESEARCH_PREVIEW
+2,CP178569.1:20001-29477,1,0,ct,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Inc_no_call,RESEARCH_PREVIEW

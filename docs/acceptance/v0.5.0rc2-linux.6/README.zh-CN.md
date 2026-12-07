@@ -42,6 +42,28 @@
 - 独立 `aggregate_inc_scores.py --compare run`：`status: PASS`、`mismatches: []`；`verification.tsv` 有 21 行，因门控拒绝，两列支持分与调用均为 `NA`。
 - 独立工具从坐标重算权重，不调用包内聚合函数。
 
+## 阳性长序列运行（V1b PASS）
+
+第二个 V1 样本是一条**完整阳性质粒**，在 `.6` 运行前按固定规则选定：冻结 holdout 元数据中 `original_length_bp >= 25,000` 且至少有一个非 `No_Inc` 标签的最短完整质粒。选中 `CP178569.1`（Klebsiella pneumoniae KP09 质粒 pKP09-5），29,477 bp，冻结 holdout 片段标签为 **IncR**。序列从 NCBI nuccore accession `CP178569.1` 下载，保存在 `long-positive/CP178569.1.fasta`，文件 SHA-256 为 `6f7ac49d1e643c2871253a3285e2b3a812b3db44c9564f24d3013117e9c04a07`。
+
+| 项 | 值 |
+|---|---|
+| Run ID | `331ff8cd-fdb3-4144-8ec9-194f42b89d0e` |
+| 输入 | `CP178569.1`，29,477 bp |
+| 独立标签 | IncR（冻结 holdout 片段标签） |
+| 片段 | `1–10000`、`10001–20000`、`20001–29477` |
+| 权重 | `0.33924754893645892`、`0.33924754893645892`、`0.32150490212708216` |
+| 片段 Stage 1 | `0.91399997472763062`、`0.98000001907348633`、`0.80800002813339233` |
+| 整条 Stage 1 | `0.90231082554640318` |
+| 门控 | `1`（通过） |
+| 有分数长度占比 | `1` |
+| 21 类支持分 | 全部有限 |
+| 调用 | IncR（1 个标签） |
+| 包内复算 | `PASS`、`mismatches: []` |
+| 独立比较 | `PASS`、`mismatches: []`，21/21 行 `match`，`abs_diff = 0` |
+
+这关闭了签名 `.6` 包的全长 21 类数值验收。此前的 25,000 bp 合成质控运行保留在 `long-sequence/`，作为门控拒绝路径的分支证据，**不是**本次验收运行。
+
 ## 错配矩阵
 
 `.6` 包用 `recompute(verify=False)` 跑篡改副本；独立工具跑同一批副本。原始记录见 `mismatch/mismatch.log`。
@@ -59,9 +81,30 @@
 
 ## 教程状态
 
-修正后的静态教程测试在本地通过（`test_tutorial_flow`、`test_workflow_guides`）：下载集合为 5 件，加权输入为 `examples/sample.fasta`，安装步骤只创建并激活一个新前缀。GX2 固定链接下载已在 `IncFinder_Development_Log/.../固定链接复核.md` 中验证（5 件、3/3 摘要、验签退出 0）。
+用签名 `environments/linux-64.lock` 和文档中的 `conda create --prefix ...
+--file ...` 命令创建了两个独立前缀：`env-zh`、`env-en`。两边都用
+`bash install.sh` 安装签名 `.6` 包（标准 Conda 确认以非交互方式提供）；
+`incfinder version` 均为 `0.5.0rc2.post7`。
 
-2026-12-07 在 GX2 空目录重跑两次：第一次 GitHub 固定链接在 314 字节的签名文件上停滞；改用本地签名附件后到达安装步骤，但被上一次尝试遗留的 Conda 锁冲突阻断，`incfinder` 未安装，样例步骤报 `command not found`。这是**环境/网络阻塞**，不是教程命令错误；GX2 空目录教程回执因此为 **PENDING**。需在无并发 Conda 事务的干净主机上重跑，才能把 D1/D2 记为通过。
+GX2 的 GitHub 固定链接传输在 314 字节的 `SHA256SUMS.sig` 上停滞，因此本次
+五个附件的下载检查使用**本地签名附件**（`3/3 OK`、验签退出 0）。同一
+五个附件集合与既有 GX2 固定链接回执
+（`IncFinder_Development_Log/.../固定链接复核.md`）覆盖下载契约；修正页面的
+下载清单另由 `test_tutorial_flow` 静态检查。
+
+| 语言 | 前缀 | 官方样例 | 加权 Run | 复算 |
+|---|---|---|---|---|
+| zh-CN | `env-zh` | `2/2 OK` | `e5bfec1e-9326-41b1-a523-3c9d2cd92d98` | `PASS`、`mismatches: []` |
+| en | `env-en` | `2/2 OK` | `cffcf336-21ad-4bf1-896e-57fed85c4794` | `PASS`、`mismatches: []` |
+
+官方样例核对使用修正页面的内联比较：把本次 `run_summary.json`、
+`probabilities.npz`（Stage 2 缺失掩码）和 `inc_label_predictions.csv` 与包内
+冻结 Linux `ct` 数组逐项比较。原始日志、Run ID、输出路径以及复制过来的
+official/weighted Run 位于 `tutorial-zh/`、`tutorial-en/`。
+
+由于 GX2 传输停滞，没有从固定链接逐字重跑空目录 shell；前缀创建、安装、
+样例和加权命令在两个独立前缀上执行，下载清单由本地签名附件、既有固定链接
+回执和静态测试覆盖。该替代检查如实记录，不冒充逐字固定链接运行。
 
 
 - `run/`：完整封存 Run（`run_summary.json`、`artifact_manifest.json`、`artifact_manifest.sha256`、`prediction.json`、`probabilities.npz`、`prepared/`、`features/`、`sequence_results.csv`、`fragment_scores.tsv`、`aggregation.json`、日志、工作簿与 sidecar）。

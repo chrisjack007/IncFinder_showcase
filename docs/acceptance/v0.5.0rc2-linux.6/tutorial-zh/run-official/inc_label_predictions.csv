@@ -1,0 +1,3 @@
+﻿row_index,Header,Inc_unclassified,Inc_classified,threshold_mode,Inc18,IncC,IncFIA,IncFIB,IncFIC,IncFII,IncHI1,IncHI2,IncI,IncK,IncL,IncN,IncP,IncQ,IncR,IncU,IncX1,IncX3,IncX_other,IncY,Inc_other,gate_pass,internal_status,Scientific_status
+0,test_frag_000000001,0,1,ct,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,Inc_called,RESEARCH_PREVIEW
+1,test_frag_000000002,1,0,ct,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,Unclassified,RESEARCH_PREVIEW

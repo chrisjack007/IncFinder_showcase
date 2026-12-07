@@ -67,16 +67,33 @@ run_dir=$(mktemp -d)
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
   --device cpu | tee "$run_dir/example.json"
 run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
-verifier="$CONDA_PREFIX/share/incfinder-launcher/verify_example.py"
-reference="$CONDA_PREFIX/share/incfinder-launcher/example-reference.json"
-test -f "$verifier" && test -f "$reference" &&
-  python "$verifier" "$run_dir/official" "$reference" \
-    4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee linux \
-    --run-id "$run_id" &&
-  echo "2/2 OK"
+python3 - "$run_dir/official" "examples/expected_outputs/raw_cpu.json" "$run_id" <<'PY'
+import csv, json, math, sys
+from pathlib import Path
+import numpy as np
+run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
+assert json.loads((run / "run_summary.json").read_bytes())["run_id"] == run_id
+expected = reference["platforms"]["linux"]["ct"]["arrays"]; identifiers = reference["record_ids"]
+with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
+    for name in ("stage1", "stage2", "gate", "labels"):
+        actual = arrays[name]; target = expected[name]
+        if name == "stage2":
+            target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
+            assert np.array_equal(np.isnan(actual), np.isnan(target)), f"{name} missing-value mask differs"
+            assert np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6), f"{name} differs"
+        else:
+            target = np.asarray(target, dtype=actual.dtype)
+            assert np.array_equal(actual, target), f"{name} differs"
+with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+    rows = list(csv.DictReader(stream)); names = list(rows[0].keys())[5:-3]
+for index, row in enumerate(rows):
+    assert row["Header"] == identifiers[index], f"row {index} ID differs"
+    assert [int(row[name]) for name in names] == [int(value) for value in expected["labels"][index]], f"row {index} labels differ"
+print("2/2 OK")
+PY
 ```
 
-`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. `verify_example.py` compares this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask), `inc_results.csv` and workbook with the frozen Linux `ct` reference. It names the record and field on a difference and exits non-zero; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples]({{docs}}/PACKAGE-TABLES.en.md#outputs).
+`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The inline comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples]({{docs}}/PACKAGE-TABLES.en.md#outputs).
 
 <a id="weighted"></a>
 

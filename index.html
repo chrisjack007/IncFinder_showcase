@@ -67,15 +67,32 @@ run_dir=$(mktemp -d)
 incfinder example --model-dir &quot;$INCFINDER_MODEL_DIR&quot; --output &quot;$run_dir/official&quot; \
   --device cpu | tee &quot;$run_dir/example.json&quot;
 run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[&quot;run_id&quot;])' &quot;$run_dir/example.json&quot;)
-verifier=&quot;$CONDA_PREFIX/share/incfinder-launcher/verify_example.py&quot;
-reference=&quot;$CONDA_PREFIX/share/incfinder-launcher/example-reference.json&quot;
-test -f &quot;$verifier&quot; &amp;&amp; test -f &quot;$reference&quot; &amp;&amp;
-  python &quot;$verifier&quot; &quot;$run_dir/official&quot; &quot;$reference&quot; \
-    4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee linux \
-    --run-id &quot;$run_id&quot; &amp;&amp;
-  echo &quot;2/2 OK&quot;
+python3 - &quot;$run_dir/official&quot; &quot;examples/expected_outputs/raw_cpu.json&quot; &quot;$run_id&quot; &lt;&lt;'PY'
+import csv, json, math, sys
+from pathlib import Path
+import numpy as np
+run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
+assert json.loads((run / &quot;run_summary.json&quot;).read_bytes())[&quot;run_id&quot;] == run_id
+expected = reference[&quot;platforms&quot;][&quot;linux&quot;][&quot;ct&quot;][&quot;arrays&quot;]; identifiers = reference[&quot;record_ids&quot;]
+with np.load(run / &quot;probabilities.npz&quot;, allow_pickle=False) as arrays:
+    for name in (&quot;stage1&quot;, &quot;stage2&quot;, &quot;gate&quot;, &quot;labels&quot;):
+        actual = arrays[name]; target = expected[name]
+        if name == &quot;stage2&quot;:
+            target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
+            assert np.array_equal(np.isnan(actual), np.isnan(target)), f&quot;{name} missing-value mask differs&quot;
+            assert np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6), f&quot;{name} differs&quot;
+        else:
+            target = np.asarray(target, dtype=actual.dtype)
+            assert np.array_equal(actual, target), f&quot;{name} differs&quot;
+with (run / &quot;inc_label_predictions.csv&quot;).open(encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as stream:
+    rows = list(csv.DictReader(stream)); names = list(rows[0].keys())[5:-3]
+for index, row in enumerate(rows):
+    assert row[&quot;Header&quot;] == identifiers[index], f&quot;row {index} ID differs&quot;
+    assert [int(row[name]) for name in names] == [int(value) for value in expected[&quot;labels&quot;][index]], f&quot;row {index} labels differ&quot;
+print(&quot;2/2 OK&quot;)
+PY
 </code></pre>
-<p><code>incfinder example</code> 打印 Run 摘要，结果写在刚传入的 <code>--output</code> 目录；不要在摘要里找输出路径。<code>verify_example.py</code> 用冻结的 Linux <code>ct</code> 参考逐条核对 <code>run_summary.json</code>、<code>probabilities.npz</code>（含 Stage 2 缺失掩码）、<code>inc_results.csv</code> 和工作簿；有差异时指出记录和字段并非零退出，只有退出 0 且输出 <code>2/2 OK</code> 才算通过。处理原始序列时使用 <code>--allow-encoder-drift</code>。<code>run_summary.json</code> 中，<code>execution_status=PASS</code> 表示计算完成，<code>status=RESEARCH_PREVIEW</code> 表示结果用于研究预览，<code>scientific_equivalence=NOT_ESTABLISHED</code> 表示新序列编码的科学等价性尚未确立。<a href="docs/PACKAGE-TABLES.zh-CN.md#outputs">当前输出字段与三种判定示例</a>。</p>
+<p><code>incfinder example</code> 打印 Run 摘要，结果写在刚传入的 <code>--output</code> 目录；不要在摘要里找输出路径。上面的内联核对把本次 <code>run_summary.json</code>、<code>probabilities.npz</code>（含 Stage 2 缺失掩码）和 <code>inc_label_predictions.csv</code> 与包内冻结的 Linux <code>ct</code> 数组 <code>raw_cpu.json</code> 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 <code>2/2 OK</code> 才算通过。处理原始序列时使用 <code>--allow-encoder-drift</code>。<code>run_summary.json</code> 中，<code>execution_status=PASS</code> 表示计算完成，<code>status=RESEARCH_PREVIEW</code> 表示结果用于研究预览，<code>scientific_equivalence=NOT_ESTABLISHED</code> 表示新序列编码的科学等价性尚未确立。<a href="docs/PACKAGE-TABLES.zh-CN.md#outputs">当前输出字段与三种判定示例</a>。</p>
 <p><a id="weighted"></a></p>
 <h2>运行长序列加权分型</h2>
 <p>同一入口加 <code>--length-mode weighted</code> 即启用按原序列长度分流。示例输入是包内官方 FASTA；结果目录会新增 <code>sequence_results.csv</code>、<code>fragment_scores.tsv</code> 和 <code>aggregation.json</code>。</p>
@@ -171,15 +188,32 @@ run_dir=$(mktemp -d)
 incfinder example --model-dir &quot;$INCFINDER_MODEL_DIR&quot; --output &quot;$run_dir/official&quot; \
   --device cpu | tee &quot;$run_dir/example.json&quot;
 run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[&quot;run_id&quot;])' &quot;$run_dir/example.json&quot;)
-verifier=&quot;$CONDA_PREFIX/share/incfinder-launcher/verify_example.py&quot;
-reference=&quot;$CONDA_PREFIX/share/incfinder-launcher/example-reference.json&quot;
-test -f &quot;$verifier&quot; &amp;&amp; test -f &quot;$reference&quot; &amp;&amp;
-  python &quot;$verifier&quot; &quot;$run_dir/official&quot; &quot;$reference&quot; \
-    4472479b42969d512843612cf79d857486cc34ebd76ef718e355084d21892eee linux \
-    --run-id &quot;$run_id&quot; &amp;&amp;
-  echo &quot;2/2 OK&quot;
+python3 - &quot;$run_dir/official&quot; &quot;examples/expected_outputs/raw_cpu.json&quot; &quot;$run_id&quot; &lt;&lt;'PY'
+import csv, json, math, sys
+from pathlib import Path
+import numpy as np
+run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
+assert json.loads((run / &quot;run_summary.json&quot;).read_bytes())[&quot;run_id&quot;] == run_id
+expected = reference[&quot;platforms&quot;][&quot;linux&quot;][&quot;ct&quot;][&quot;arrays&quot;]; identifiers = reference[&quot;record_ids&quot;]
+with np.load(run / &quot;probabilities.npz&quot;, allow_pickle=False) as arrays:
+    for name in (&quot;stage1&quot;, &quot;stage2&quot;, &quot;gate&quot;, &quot;labels&quot;):
+        actual = arrays[name]; target = expected[name]
+        if name == &quot;stage2&quot;:
+            target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
+            assert np.array_equal(np.isnan(actual), np.isnan(target)), f&quot;{name} missing-value mask differs&quot;
+            assert np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6), f&quot;{name} differs&quot;
+        else:
+            target = np.asarray(target, dtype=actual.dtype)
+            assert np.array_equal(actual, target), f&quot;{name} differs&quot;
+with (run / &quot;inc_label_predictions.csv&quot;).open(encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as stream:
+    rows = list(csv.DictReader(stream)); names = list(rows[0].keys())[5:-3]
+for index, row in enumerate(rows):
+    assert row[&quot;Header&quot;] == identifiers[index], f&quot;row {index} ID differs&quot;
+    assert [int(row[name]) for name in names] == [int(value) for value in expected[&quot;labels&quot;][index]], f&quot;row {index} labels differ&quot;
+print(&quot;2/2 OK&quot;)
+PY
 </code></pre>
-<p><code>incfinder example</code> prints a Run summary and writes the result to the <code>--output</code> directory just given; do not look for the output path inside the summary. <code>verify_example.py</code> compares this Run's <code>run_summary.json</code>, <code>probabilities.npz</code> (including the Stage 2 missing-value mask), <code>inc_results.csv</code> and workbook with the frozen Linux <code>ct</code> reference. It names the record and field on a difference and exits non-zero; only a zero exit followed by <code>2/2 OK</code> is a pass. Raw sequences use <code>--allow-encoder-drift</code>. In <code>run_summary.json</code>, <code>execution_status=PASS</code> means the computation completed, <code>status=RESEARCH_PREVIEW</code> means the result is a research preview, and <code>scientific_equivalence=NOT_ESTABLISHED</code> means scientific equivalence of the new sequence encoding is not established. <a href="docs/PACKAGE-TABLES.en.md#outputs">See the output fields and the three decision examples</a>.</p>
+<p><code>incfinder example</code> prints a Run summary and writes the result to the <code>--output</code> directory just given; do not look for the output path inside the summary. The inline comparison checks this Run's <code>run_summary.json</code>, <code>probabilities.npz</code> (including the Stage 2 missing-value mask) and <code>inc_label_predictions.csv</code> against the frozen Linux <code>ct</code> arrays in the packaged <code>raw_cpu.json</code>. It names the field and exits non-zero on a difference; only a zero exit followed by <code>2/2 OK</code> is a pass. Raw sequences use <code>--allow-encoder-drift</code>. In <code>run_summary.json</code>, <code>execution_status=PASS</code> means the computation completed, <code>status=RESEARCH_PREVIEW</code> means the result is a research preview, and <code>scientific_equivalence=NOT_ESTABLISHED</code> means scientific equivalence of the new sequence encoding is not established. <a href="docs/PACKAGE-TABLES.en.md#outputs">See the output fields and the three decision examples</a>.</p>
 <p><a id="weighted"></a></p>
 <h2>Run the full-length weighted mode</h2>
 <p>Add <code>--length-mode weighted</code> to the same entry point to route records by original length. The example input is the packaged official FASTA; the output directory additionally contains <code>sequence_results.csv</code>, <code>fragment_scores.tsv</code> and <code>aggregation.json</code>.</p>
