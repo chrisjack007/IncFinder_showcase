@@ -310,7 +310,9 @@ def worker(executable, module, arguments, log, device='cpu'):
             raise RuntimeError(f'{module} failed, exit code {returncode}. See {log.name}\n{tail}')
 
 
-def _classify_with_recovery(args, fragment_source, features, temporary, model_dir, index_options, preview, weighted):
+def _classify_with_recovery(
+    args, fragment_source, features, temporary, model_dir, index_options, preview, weighted
+):
     """Run the normal classifier; recover failed weighted fragments one at a time."""
     arguments = [
         fragment_source,
@@ -684,7 +686,14 @@ def _run(args, run):
             tick = time.perf_counter()
             args.progress('Running frozen two-stage random forests...')
             _classify_with_recovery(
-                args, fragment_source, features, temporary, model_dir, index_options, preview, weighted,
+                args,
+                fragment_source,
+                features,
+                temporary,
+                model_dir,
+                index_options,
+                preview,
+                weighted,
             )
             timings['rf_seconds'] = time.perf_counter() - tick
             prediction = read_json(temporary / 'prediction.json')
