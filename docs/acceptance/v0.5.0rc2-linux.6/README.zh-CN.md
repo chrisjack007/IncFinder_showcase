@@ -118,8 +118,28 @@ official/weighted Run 位于 `tutorial-zh/`、`tutorial-en/`。
 
 1. 用 `SHA256SUMS` 核对本目录文件。
 2. 读 `run/artifact_manifest.sha256` 核对 `run/artifact_manifest.json`，再核对清单内每个产物。
-3. 把 `run/prepared/fragments.tsv` 中 `predicted=1` 的行按顺序对应 `run/probabilities.npz`；重算 `weight_i = 片段长度 / 25000`、`P = Σ weight_i * stage1_i`、`R = Σ_{stage1_i >= 0.5} weight_i`。
-4. 确认 `P = 0.41160000562667848`、`R = 0`、`gate_pass = 0`、21 类支持分均为 `NA`。
-5. 比较 `run/aggregation.json` 与 `independent/aggregation.json` 的数值字段。`.6` 包的 `rules.stage2` 是已知旧文字；独立工具写修正文字，数值与调用不变。
+3. **29,477 bp** 验收 Run 的独立材料：
+   - prepared：`long-positive/prepared-independent/{prepare.json,records.tsv,fragments.tsv,fragments.fasta}`；
+   - Run：`long-positive/run/{prediction.json,probabilities.npz,features/features.json,artifact_manifest.json,artifact_manifest.sha256}`；
+   - 片段输入摘要：`prepare.json` 与 `long-positive/run/aggregation.json.fragment_run.input_sha256`；
+   - 矩阵封存摘要：`artifact_manifest.json` 中 `probabilities.npz` 条目；
+   - 有序行身份：`features/features.json.records`。
+4. 把 `predicted=1` 片段按顺序映射到概率行；用原长 **29,477** 作分母：`weight_i = 片段长度 / 29477`、`P = Σ weight_i * stage1_i`、`R = Σ_{stage1_i >= 0.5} weight_i`。确认 `P = 0.90231082554640318`、`R = 1`、21 类支持分均有限；`long-positive/independent/verification.tsv` 21 行，独立最大绝对差 `2.78e-17`，调用/顺序一致。
+5. 合成 **25,000 bp** 分支用分母 `25000`：`P = 0.41160000562667848`、`R = 0`、`gate_pass = 0`、21 类 `NA`；它是分支证据，不是验收 Run。
+6. 用修复后的独立工具复现 29,477 bp：
+```bash
+aggregate_inc_scores.py \
+  --prepared docs/acceptance/v0.5.0rc2-linux.6/long-positive/prepared-independent \
+  --fragment-run docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
+  --output /tmp/long-positive-independent \
+  --compare docs/acceptance/v0.5.0rc2-linux.6/long-positive/run \
+  --contract <prefix>/lib/python3.12/site-packages/ntv3_tsrf/_resources/config
+```
+   工具在写输出前核对矩阵封存、全部已声明输入摘要、features 行序及冻结的 21 类/阈值合同。
+7. 比较 `run/aggregation.json` 与 `independent/aggregation.json` 的数值字段。`.6` 包的 `rules.stage2` 是已知旧文字；独立工具写修正文字，数值与调用不变。
 
 长序列生物学准确率仍需独立标注数据评价；本回执只覆盖计算、切分、封存和可复现性。包级已知问题和下一候选包修复见 [linux.6 勘误](../../errata/v0.5.0rc2-linux.6.zh-CN.md)。
+
+**A2 状态（返修意见 4）**：本轮未对 `.6/post7` 教程做连续复验；`.6` 页面登记为历史状态：
+“`.6` 未连续复验，`.8` 已通过”。A2 的通过证据是 `.8/post9` 的中英文回执
+`docs/acceptance/v0.5.0rc2-linux.8/a2-zh` 与 `a2-en`；不声称 `.6` A2 回执。
