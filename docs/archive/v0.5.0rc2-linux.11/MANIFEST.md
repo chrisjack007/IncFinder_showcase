@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.11 (current)
+# v0.5.0rc2-linux.11 (archived)
 
-- Status: Current
+- Status: Archived
 - Commit: `7e7ee22dd7ce9874370b30172511c1c469870580`
 - Tree: `ef802723c145844c3183375823debdd5a3d5b232`
 - Release: [v0.5.0rc2-linux.11](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.11) (release, 2026-12-07)
-- Code: [v0.5.0rc2-linux.11](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.11)
+- Archive branch: [archive/v0.5.0rc2-linux.11](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.11)
 
 ## Assets
 

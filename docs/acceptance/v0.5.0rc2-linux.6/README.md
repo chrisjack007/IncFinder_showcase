@@ -182,9 +182,12 @@ as a fully verbatim fixed-link run.
    the `v0.5.0rc2-linux.6` receipt directory. `BUNDLE_ROOT` is the extracted
    installer tarball directory (not `$CONDA_PREFIX`):
 ```bash
+# 1) In the extracted post12 installer directory:
+export BUNDLE_ROOT="$PWD"
+# 2) Enter the receipt directory:
+cd /path/to/IncFinder_showcase/docs/acceptance/v0.5.0rc2-linux.6
 ROOT="$(pwd)"
-BUNDLE_ROOT="/path/to/incfinder-0.5.0rc2.post11"
-OUT_ROOT="$(mktemp -d /tmp/long-positive.XXXXXX)"
+OUT_ROOT="$(mktemp -d /tmp/incfinder-rehearsal.XXXXXX)"
 OUT="$OUT_ROOT/result"
 python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --prepared "$ROOT/long-positive/prepared-independent" \

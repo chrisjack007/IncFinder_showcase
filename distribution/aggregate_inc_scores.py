@@ -591,6 +591,10 @@ def _compare_row(record, result, published, labels, thresholds, mismatches, tole
     ratio = _published_number(published, "scored_length_ratio", record["record_id"], mismatches)
     if stage1 is not None and abs(stage1 - result["stage1"]) > tolerance:
         mismatches.append({"record_id": record["record_id"], "reason": "stage1 mismatch"})
+    if stage1 is not None:
+        published_gate = int(stage1 >= STAGE1_THRESHOLD)
+        if published_gate != int(bool(result["gate"])):
+            mismatches.append({"record_id": record["record_id"], "reason": "stage1 gate mismatch"})
     if ratio is not None and abs(ratio - result["ratio"]) > tolerance:
         mismatches.append({"record_id": record["record_id"], "reason": "coverage mismatch"})
     for label, threshold, candidate in zip(labels, thresholds, expected["scores"]):
@@ -642,6 +646,14 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
     published_fragments = {}
     for row in fragment_rows:
         published_fragments[(row["record_id"], row["fragment_id"])] = row
+    expected_fragment_keys = set()
+    for record in records:
+        if record["status"] == "skipped_below_minimum":
+            continue
+        for planned in grouped[record["representative_id"]]:
+            expected_fragment_keys.add((record["record_id"], planned["fragment_id"]))
+    for key in set(published_fragments) - expected_fragment_keys:
+        mismatches.append({"record_id": key[0], "reason": f"unexpected fragment row: {key[1]}"})
     for record in records:
         if record["status"] == "skipped_below_minimum":
             continue
@@ -657,12 +669,15 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
                     mismatches.append({"record_id": record["record_id"],
                                        "reason": f"fragment {planned['fragment_id']} {field} mismatch"})
             try:
-                if abs(float(stored["weight"]) - float(planned["weight"])) > TOLERANCE:
+                stored_weight = float(stored["weight"])
+                if not math.isfinite(stored_weight):
+                    raise ValueError
+                if abs(stored_weight - float(planned["weight"])) > TOLERANCE:
                     mismatches.append({"record_id": record["record_id"],
                                        "reason": f"fragment {planned['fragment_id']} weight mismatch"})
             except (KeyError, TypeError, ValueError):
                 mismatches.append({"record_id": record["record_id"],
-                                   "reason": f"fragment {planned['fragment_id']} weight is not numeric"})
+                                   "reason": f"fragment {planned['fragment_id']} weight is not finite"})
             if planned["predicted"] != "1":
                 if stored.get("stage1") != "NA" or stored.get("gate_pass") != "NA":
                     mismatches.append({"record_id": record["record_id"],
@@ -676,12 +691,15 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
                                        "reason": f"fragment {planned['fragment_id']} failed row has values"})
                 continue
             try:
-                if abs(float(stored["stage1"]) - float(stage1[position])) > TOLERANCE:
+                stored_stage1 = float(stored["stage1"])
+                if not math.isfinite(stored_stage1):
+                    raise ValueError
+                if abs(stored_stage1 - float(stage1[position])) > TOLERANCE:
                     mismatches.append({"record_id": record["record_id"],
                                        "reason": f"fragment {planned['fragment_id']} stage1 mismatch"})
             except (KeyError, TypeError, ValueError):
                 mismatches.append({"record_id": record["record_id"],
-                                   "reason": f"fragment {planned['fragment_id']} stage1 is not numeric"})
+                                   "reason": f"fragment {planned['fragment_id']} stage1 is not finite"})
             gate = int(stage1[position] >= STAGE1_THRESHOLD)
             if str(stored.get("gate_pass")) != str(gate):
                 mismatches.append({"record_id": record["record_id"],
@@ -761,22 +779,31 @@ def main(argv=None):
                 raise ValueError("Fragment Run row length differs from the prepared fragments")
         published = None
         if args.compare is not None:
-            try:
-                published = read_json(Path(args.compare) / AGGREGATION)
-            except (OSError, ValueError, KeyError):
-                published = None
-            if published is not None:
-                if list(published.get("label_order") or []) != list(prediction["label_order"]):
-                    raise ValueError("Label order differs from the published aggregation")
-                if [float(value) for value in published.get("stage2_thresholds") or []] != [
-                        float(value) for value in prediction["stage2_thresholds"]]:
-                    raise ValueError("Stage 2 thresholds differ from the published aggregation")
+            aggregation_path = Path(args.compare) / AGGREGATION
+            if not aggregation_path.is_file():
+                raise ValueError(f"Published aggregation.json not found: {aggregation_path}")
+            published = read_json(aggregation_path)
+            if list(published.get("label_order") or []) != list(prediction["label_order"]):
+                raise ValueError("Label order differs from the published aggregation")
+            if [float(value) for value in published.get("stage2_thresholds") or []] != [
+                    float(value) for value in prediction["stage2_thresholds"]]:
+                raise ValueError("Stage 2 thresholds differ from the published aggregation")
+            if published.get("input_sha256") not in (None, prepare.get("input_sha256")):
+                raise ValueError("Published aggregation input_sha256 differs from the prepared input")
         labels = list(prediction["label_order"])
         thresholds = [float(value) for value in prediction["stage2_thresholds"]]
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
             raise ValueError("The fragment Run must declare 21 labels and thresholds")
         results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
         record_counts = counts(records, results)
+        if published is not None:
+            published_counts = published.get("counts") or {}
+            for field in ("record_count", "predicted_records", "duplicates", "incomplete"):
+                if field in published_counts and int(published_counts[field]) != record_counts[field]:
+                    raise ValueError(f"Published aggregation {field} differs from the computed count")
+            if "unique_predicted_records" in published_counts and int(
+                    published_counts["unique_predicted_records"]) != record_counts["unique_predicted_records"]:
+                raise ValueError("Published aggregation unique_predicted_records differs")
         report = {"status": "PASS", "output": str(args.output),
                   "record_count": record_counts["record_count"],
                   "predicted_records": record_counts["predicted_records"],
