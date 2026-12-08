@@ -1,0 +1,6 @@
+base 0 True
+stage1-gate 1 False }
+fragment-weight 1 False }
+fragment-stage1 1 False }
+no-aggregation 2 False ERROR: Published aggregation.json not found: /data/s001/build/incfinder-linux12/b2-v7/no-aggregation/aggregation.json
+bad-counts 2 False ERROR: Published aggregation predicted_records differs from the computed count

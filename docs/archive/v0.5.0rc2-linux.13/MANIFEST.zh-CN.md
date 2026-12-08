@@ -1,10 +1,20 @@
 # v0.5.0rc2-linux.13（当前版本）
 
 - 状态: 当前版本
-- 提交: `708d59998b69edcfb8f23e802412b5d69165e98f`
-- 树: `0a4b2a3a18dc20c85c27beded4ff76d34579f226`
+- 提交: `55ec627306ef37fd0752b800fcef3862e0f6413e`
+- 树: `623e833410a01434ff18eb56e2e392fce9792880`
 - 发行: [v0.5.0rc2-linux.13](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.13) (release, 2026-12-08)
 - 代码: [v0.5.0rc2-linux.13](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.13)
+
+## 附件
+
+| 文件 | 字节 | SHA-256 |
+|---|---:|---|
+| `allowed_signers` | 130 | `25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b` |
+| `incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz` | 314,630 | `a1caa9a3a81f06354c3357d2b489d762229b9baeff8932ff2bcdfa4afeaad305` |
+| `release.json` | 12,829 | `44b97bfa05ff6b7031ee5947c7336d74c1afa5e2e65c60b88a71250b4502a870` |
+| `SHA256SUMS` | 275 | `72159e9497a4cdf74f5876b3a33886d277083f435e8ff09e0a59ea33a2743c64` |
+| `SHA256SUMS.sig` | 314 | `1b0c5bb6a48b34fed26db20272a560e79ff026cee4126b37a4295c0bc727d27d` |
 
 ## 文档与教程
 
