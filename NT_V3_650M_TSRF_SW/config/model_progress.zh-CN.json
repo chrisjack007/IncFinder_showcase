@@ -1,0 +1,15 @@
+{
+  "steps": [
+    "检查已有文件",
+    "传输 RF",
+    "传输 NTv3",
+    "组装并校验",
+    "写入并最终核验"
+  ],
+  "checklist": "任务 {completed}/5  {checks}",
+  "restart": "  重取原因={reason}",
+  "file": "{name}  文件 {current}/{size} B  总传输 {ready}/{total} B ({percent:.1f}%)  续传起点={offset}  本次下载={downloaded} B  复用={reused} B{restart}",
+  "complete_file": "{component} {name}  {action}  总传输 {ready}/{total} B  续传起点={offset}  本文件新增={new_bytes} B  本次下载={downloaded} B  复用={reused} B  SHA-256 OK {sha256}",
+  "reused_models": "已核验并复用 {count} 个模型文件（{reused} B），本轮传输清单 {total} B",
+  "verified": "最终核验 PASS  核验文件={files}  本次下载={downloaded} B  传输缓存复用={cached} B  已核验模型复用={retained} B"
+}

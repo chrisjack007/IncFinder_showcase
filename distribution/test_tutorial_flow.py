@@ -71,6 +71,8 @@ class TutorialDownloadTests(unittest.TestCase):
         for lang in ("en", "zh-CN"):
             with self.subTest(lang=lang):
                 script = tutorial_steps(guide(lang), TAG)["conda-example"][2]
+                self.assertIn("share/incfinder-launcher/tools/verify_gpu_example.py", script)
+                script = (ROOT / "distribution/verify_gpu_example.py").read_text(encoding="utf-8")
                 self.assertIn('run / "inc_label_predictions.csv"', script)
                 self.assertIn('run / "inc_results.csv"', script)
                 self.assertIn("len(rows) != len(results) or len(rows) != len(identifiers)", script)

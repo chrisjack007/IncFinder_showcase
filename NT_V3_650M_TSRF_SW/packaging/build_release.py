@@ -162,7 +162,8 @@ def conda_archive(dist):
              ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
-              f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq')}
+              f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
+              f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
               'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
@@ -178,10 +179,9 @@ def conda_archive(dist):
     for subdir in ('noarch', 'linux-64'):
         channel = dist / 'channel' / subdir
         paths[f'dist/channel/{subdir}/repodata.json'] = channel / 'repodata.json'
-    for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py'):
+    for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):
         tool = repository / 'distribution' / name
-        if tool.is_file():
-            paths[f'share/incfinder-launcher/tools/{name}'] = tool
+        paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
     with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
         with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:

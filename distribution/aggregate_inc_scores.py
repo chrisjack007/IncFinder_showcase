@@ -197,7 +197,7 @@ def _manifest_entries(directory):
     fields = seal_path.read_text(encoding="ascii").split()
     if not fields or sha256(path) != fields[0]:
         raise ValueError("artifact_manifest.sha256 does not match artifact_manifest.json")
-    return entries
+    return manifest.get("run_id"), entries
 
 
 def verify_manifest(directory, entries, required):
@@ -212,7 +212,7 @@ def verify_manifest(directory, entries, required):
 def load_fragment_run(directory, contract_argument=None):
     directory = Path(directory)
     prediction = read_json(directory / "prediction.json")
-    entries = _manifest_entries(directory)
+    sealed_id, entries = _manifest_entries(directory)
     with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
         stage1 = np.asarray(arrays["stage1"], dtype=np.float64)
         stage2 = np.asarray(arrays["stage2"], dtype=np.float64)
@@ -224,7 +224,19 @@ def load_fragment_run(directory, contract_argument=None):
     required = ["probabilities.npz", "prediction.json", input_source, row_source]
     if (directory / "features/features.json").is_file():
         required.append("features/features.json")
+    if "run_summary.json" in entries:
+        required.append("run_summary.json")
     verify_manifest(directory, entries, required)
+    # The classifier writes prediction.json before the final Run is sealed.
+    # Older producers may instead carry the Run ID in the prediction itself.
+    identities = [value for value in (sealed_id, prediction.get("run_id")) if value is not None]
+    if "run_summary.json" in entries:
+        identities.append(read_json(directory / "run_summary.json").get("run_id"))
+    if identities:
+        identity = identities[0]
+        if not isinstance(identity, str) or not identity.strip() or any(value != identity for value in identities):
+            raise ValueError("Fragment Run ID differs between its sealed records")
+        prediction["run_id"] = identity
     if len(rows) != size:
         raise ValueError("Fragment Run row identity count differs from prediction.json")
     declared_count = (prediction.get("input") or {}).get("record_count") if isinstance(prediction.get("input"), dict) else None

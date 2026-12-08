@@ -27,6 +27,11 @@ def entry(path, data):
     return {'path':path, 'size_bytes':len(data), 'sha256':sha(data)}
 
 
+def transfer_proof(name, row):
+    return {'name': name, 'size_bytes': row['size_bytes'], 'sha256': row['sha256'], 'action': 'downloaded',
+            'resumed_from_bytes': 0, 'downloaded_bytes': row['size_bytes']}
+
+
 class InstallationTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -149,9 +154,9 @@ class InstallationTests(unittest.TestCase):
 
         modules = self.upstream_code_catalog()
         calls = {}
-        def fetch(cache, source, name):
+        def fetch(cache, source, name, expected, progress):
             calls[name] = (source['repository'], source['revision'])
-            return self.donor / name
+            return self.donor / name, transfer_proof(name, expected)
 
         with patch.object(model_download, 'download_hub', side_effect=fetch):
             receipt = model_install.install_models(self.target, self.parts, download_ntv3=True)
@@ -279,7 +284,7 @@ class InstallationTests(unittest.TestCase):
 
         def fetch(receiver, cache, row):
             requests.append((row['name'], receiver.supply))
-            return donor / row['name'], {'name': row['name']}
+            return donor / row['name'], transfer_proof(row['name'], row)
 
         with patch.object(model_download.GitHubRF, 'fetch', fetch):
             self.install(download_rf=True)
@@ -416,12 +421,12 @@ class InstallationTests(unittest.TestCase):
         weight = self.donor/'model.safetensors'
         weight.unlink()
 
-        def download(cache,supply,name):
+        def download(cache,supply,name,expected,progress):
             self.assertEqual(name,'model.safetensors')
             self.assertEqual(supply,self.sources['ntv3'])
             material = self.root/'hub-response'
             material.write_bytes(self.payload['ntv3/model.safetensors'])
-            return material
+            return material, transfer_proof(name, expected)
 
         with patch.object(model_download,'download_hub',side_effect=download) as mock:
             result = self.install(download_ntv3=True)
@@ -588,17 +593,35 @@ class DownloadTests(unittest.TestCase):
                 self.receiver._json('/releases')
         self.assertNotIn(sentinel,str(caught.exception))
 
-    def test_hub_errors_hide_child_output_and_keep_secret_out_of_arguments(self):
+    def test_hub_metadata_errors_hide_authenticated_details(self):
         sentinel = secrets.token_hex()
-        supply = {'repository':'InstaDeepAI/NTv3_650M_pre','revision':'a'*40}
-        with patch.dict(os.environ,{'HF_TOKEN':sentinel}), \
-             patch.object(model_download.subprocess,'run',return_value=SimpleNamespace(returncode=1)) as child:
-            with self.assertRaisesRegex(RuntimeError,'hf auth login') as caught:
-                model_download.download_hub(self.cache,supply,'model.safetensors')
-        self.assertNotIn(sentinel,str(caught.exception))
-        self.assertNotIn(sentinel,' '.join(child.call_args.args[0]))
-        self.assertEqual(child.call_args.kwargs['stderr'],model_download.subprocess.DEVNULL)
-        self.assertEqual(child.call_args.kwargs['stdout'],model_download.subprocess.DEVNULL)
+        supply = {'repository': 'InstaDeepAI/NTv3_650M_pre', 'revision': 'a' * 40}
+        hub = model_download.HubFile(supply)
+        with (patch('huggingface_hub.get_hf_file_metadata', side_effect=OSError(sentinel)),
+              patch('huggingface_hub.utils.build_hf_headers', return_value={})):
+            with self.assertRaisesRegex(RuntimeError, 'hf auth login') as caught:
+                hub._remote_identity({'name': 'model.safetensors', 'size_bytes': 26})
+        self.assertNotIn(sentinel, str(caught.exception))
+
+
+    def test_hub_verified_range_and_restart(self):
+        supply = {'repository': 'InstaDeepAI/NTv3_650M_pre', 'revision': 'b' * 40}
+        row = {**self.row, 'name': 'model.safetensors'}
+        for final, expected_offset in [('resume', 7), ('changed-etag', 0), ('ignore', 0)]:
+            with self.subTest(final=final):
+                cache = self.cache / final
+                hub = model_download.HubFile(supply)
+                identity = {**supply, 'name': row['name'], 'object_etag': row['sha256']}
+                calls, binary = self.http(['stop', final] + (['full'] if final == 'changed-etag' else []))
+                with patch.object(hub, '_remote_identity', return_value=(row,identity)), patch.object(hub,'_binary',side_effect=binary):
+                    with self.assertRaisesRegex(RuntimeError, 'download interrupted'):
+                        hub.fetch(cache,row)
+                    path, proof = hub.fetch(cache,row)
+                    self.assertEqual(path.read_bytes(),self.content)
+                    self.assertEqual(proof['resumed_from_bytes'],expected_offset)
+                    self.assertEqual(proof['downloaded_bytes'],len(self.content)-expected_offset)
+                    self.assertEqual(proof['action'],'resumed' if expected_offset else 'restarted')
+                    self.assertEqual(calls[1],'bytes=7-')
 
 
 if __name__ == '__main__':

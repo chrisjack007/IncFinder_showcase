@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .artifact_manifest import artifact_path
@@ -87,7 +87,130 @@ def _saved_fingerprint(state, identity):
     return None
 
 
-class GitHubRF:
+class VerifiedTransfer:
+    """Append only a validated byte range and publish only a file with its pinned digest."""
+
+    progress = None
+
+    def _notify(self, name, size, offset, received, reason):
+        if self.progress:
+            self.progress(name, size, offset, received, reason)
+
+    def _validator(self, headers, identity):
+        return _etag_fingerprint(headers)
+
+    def _receive(self, row, pending, state, identity, offset, previous, restart):
+        size = row['size_bytes']
+        name = row['name']
+        try:
+            with self._binary(row, offset) as response:
+                code = response.status
+                tag = self._validator(response.headers, identity)
+                if code == 200:
+                    start = 0
+                    if offset:
+                        restart = 'server ignored Range'
+                elif (offset and code == 206 and tag is not None and tag == previous and
+                      response.headers.get('Content-Range') == f'bytes {offset}-{size - 1}/{size}'):
+                    start = offset
+                else:
+                    return None
+                length = response.headers.get('Content-Length')
+                if ((length is not None and length != str(size - start)) or
+                        response.headers.get('Content-Encoding', 'identity').lower() != 'identity'):
+                    return None
+                info = _regular(pending)
+                if start and (info is None or info.st_size != start):
+                    raise ValueError(f'Partial model asset changed before resume: {name}')
+                _regular(state)
+                with pending.open('ab' if start else 'wb') as output:
+                    write_json(state, {'identity': identity, 'etag_sha256': tag})
+                    remaining = size - start
+                    self._notify(name, size, start, 0, restart)
+                    while remaining:
+                        block = response.read(min(BUFFER_SIZE, remaining))
+                        if not block:
+                            raise RuntimeError(f'Model download interrupted: {name}. Retry the install to resume.')
+                        remaining -= len(block)
+                        output.write(block)
+                        self._notify(name, size, start, size - remaining - start, restart)
+                    if response.read(1):
+                        raise RuntimeError(f'Model download exceeded its declared size: {name}')
+                    output.flush()
+                    os.fsync(output.fileno())
+                return start, restart
+        except (URLError, HTTPException, TimeoutError, ConnectionError):
+            raise RuntimeError(f'Model download interrupted: {name}. Retry the install to resume.') from None
+
+    def fetch(self, cache, row):
+        complete, pending, state = self._cache_paths(cache, row)
+        cached = {'name': row['name'], 'bytes': 0, 'sha256': row['sha256'],
+                  'source': 'verified_cache', 'action': 'cached', 'size_bytes': row['size_bytes'],
+                  'downloaded_bytes': 0, 'resumed_from_bytes': 0}
+        if 'asset_id' in row:
+            cached['asset_id'] = row['asset_id']
+        if _regular(complete) is not None:
+            _check(complete, row, row['name'])
+            return complete, cached
+        pending.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = _regular(pending)
+        if info is not None and info.st_size == row['size_bytes']:
+            try:
+                _check(pending, row, row['name'])
+            except ValueError:
+                pass  # The completed partial did not verify. Replace it with a fresh transfer.
+            else:
+                _regular(state)
+                _publish(pending, complete)
+                state.unlink(missing_ok=True)
+                return complete, cached
+        row, identity = self._remote_identity(row)
+        prior = _saved_fingerprint(state, identity)
+        info = _regular(pending)
+        offset = info.st_size if info and prior and 0 < info.st_size < row['size_bytes'] else 0
+        restart = 'partial file identity or validator changed' if info and info.st_size and not offset else ''
+        received = self._receive(row, pending, state, identity, offset, prior, restart)
+        if received is None and offset:
+            received = self._receive(row, pending, state, identity, 0, None, 'response validator or Content-Range changed')
+        if received is None:
+            raise ValueError(f'Invalid transfer length or range for model file: {row["name"]}')
+        resumed, restart = received
+        try:
+            _check(pending, row, row['name'])
+        except ValueError:
+            # Keep an interrupted transfer, but never reuse a complete body
+            # that has already failed its published checksum.
+            pending.unlink(missing_ok=True)
+            state.unlink(missing_ok=True)
+            raise
+        _publish(pending, complete)
+        state.unlink(missing_ok=True)
+        downloaded = row['size_bytes'] - resumed
+        proof = {'name': row['name'], 'size_bytes': row['size_bytes'], 'bytes': downloaded,
+                 'downloaded_bytes': downloaded, 'sha256': row['sha256'], 'source': self.origin,
+                 'resumed_from_bytes': resumed,
+                 'action': 'resumed' if resumed else ('restarted' if restart else 'downloaded')}
+        if restart:
+            proof['restart_reason'] = restart
+        proof.update(self._receipt_identity(row))
+        return complete, proof
+
+
+class GitHubRF(VerifiedTransfer):
+    origin = 'github_release'
+    _cache_paths = staticmethod(_paths)
+
+    def _remote_identity(self, row):
+        asset_id = self._validate_asset(row)
+        row = {**row, 'asset_id': row.get('asset_id', asset_id)}
+        return row, {key: row[key] for key in ('asset_id', 'size_bytes', 'sha256')}
+
+    def _receipt_identity(self, row):
+        result = {'asset_id': row['asset_id'], 'repository': self.supply['repository'], 'tag': self.supply['tag']}
+        if self.release_id is not None:
+            result['release_id'] = self.release_id
+        return result
+
     def __init__(self, supply):
         self.supply = supply
         self.opener = build_opener(_NoRedirect())
@@ -164,6 +287,8 @@ class GitHubRF:
                 return self.opener.open(self._request(path, 'application/octet-stream', offset), timeout=40)
             except HTTPError as exc:
                 code = exc.code
+                if offset and code in (412, 416):
+                    return exc
                 location = exc.headers.get('Location', '')
                 exc.close()
                 if code not in (301, 302, 303, 307, 308):
@@ -174,123 +299,90 @@ class GitHubRF:
                 return self.opener.open(Request(_safe_storage(location), headers=headers), timeout=40)
         except HTTPError as exc:
             code = exc.code
+            if offset and code in (412, 416):
+                return exc
             exc.close()
             raise RuntimeError(f'GitHub RF asset storage rejected {name} (HTTP {code}).') from None
         except (URLError, HTTPException, OSError, ValueError):
             raise RuntimeError(f'GitHub RF asset transfer could not start: {name}.') from None
 
-    def _receive(self, row, pending, state, identity, offset, previous):
-        size = row['size_bytes']
+
+class HubFile(VerifiedTransfer):
+    origin = 'huggingface_hub'
+
+    def __init__(self, supply):
+        self.supply = supply
+        self.opener = build_opener(_NoRedirect())
+
+    def _cache_paths(self, cache, row):
+        directory = artifact_path(cache / 'ntv3')
         name = row['name']
-        try:
-            with self._binary(row, offset) as response:
-                code = response.status
-                tag = _etag_fingerprint(response.headers)
-                if code == 200:
-                    start = 0
-                elif (offset and code == 206 and tag is not None and tag == previous and
-                      response.headers.get('Content-Range') == f'bytes {offset}-{size - 1}/{size}'):
-                    start = offset
-                else:
-                    return None
-                length = response.headers.get('Content-Length')
-                if ((length is not None and length != str(size - start)) or
-                        response.headers.get('Content-Encoding', 'identity').lower() != 'identity'):
-                    return None
-                info = _regular(pending)
-                if start and (info is None or info.st_size != start):
-                    raise ValueError(f'Partial RF asset changed before resume: {name}')
-                _regular(state)
-                with pending.open('ab' if start else 'wb') as output:
-                    write_json(state, {'identity': identity, 'etag_sha256': tag})
-                    remaining = size - start
-                    while remaining:
-                        block = response.read(min(BUFFER_SIZE, remaining))
-                        if not block:
-                            raise RuntimeError(f'RF download interrupted: {name}. Retry the install to resume.')
-                        remaining -= len(block)
-                        output.write(block)
-                    if response.read(1):
-                        raise RuntimeError(f'RF download exceeded its declared size: {name}')
-                    output.flush()
-                    os.fsync(output.fileno())
-                return start
-        except (URLError, HTTPException, TimeoutError, ConnectionError):
-            raise RuntimeError(f'RF download interrupted: {name}. Retry the install to resume.') from None
+        if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', name):
+            raise ValueError('Invalid NTv3 download filename')
+        return directory / name, directory / (name + '.partial'), directory / (name + '.resume.json')
 
-    def fetch(self, cache, row):
-        complete, pending, state = _paths(cache, row)
-        cached = {'name': row['name'], 'bytes': 0, 'sha256': row['sha256'],
-                  'source': 'verified_cache', 'resumed_from_bytes': 0}
-        if 'asset_id' in row:
-            cached['asset_id'] = row['asset_id']
-        if _regular(complete) is not None:
-            _check(complete, row, row['name'])
-            return complete, cached
-        pending.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        info = _regular(pending)
-        if info is not None and info.st_size == row['size_bytes']:
+    def _receipt_identity(self, row):
+        return {'repository': self.supply['repository'], 'revision': self.supply['revision']}
+
+    def _remote_identity(self, row):
+        from huggingface_hub import get_hf_file_metadata, hf_hub_url
+        from huggingface_hub.utils import build_hf_headers
+
+        revision = self.supply['revision']
+        self.url = hf_hub_url(self.supply['repository'], row['name'], revision=revision,
+                              endpoint='https://huggingface.co')
+        try:
+            self.auth_headers = build_hf_headers(token=True)
+            meta = get_hf_file_metadata(self.url, token=True, timeout=30)
+        except Exception:
+            raise RuntimeError(f'NTv3 metadata unavailable for {row["name"]}. Check gated access and hf auth login.') from None
+        if meta.commit_hash != revision or meta.size != row['size_bytes'] or not meta.etag:
+            raise ValueError(f'NTv3 file metadata differs from the frozen revision: {row["name"]}')
+        identity = {**self._receipt_identity(row), 'name': row['name'], 'size_bytes': meta.size,
+                    'sha256': row['sha256'], 'object_etag': meta.etag}
+        return row, identity
+
+    def _validator(self, headers, identity):
+        # A pinned Hub revision and its object ETag identify the object even when
+        # the CDN omits its own ETag on both responses. A changed CDN ETag restarts.
+        body_tag = headers.get('ETag')
+        if body_tag is not None and _etag_fingerprint(headers) is None:
+            return None
+        key = json.dumps([identity['object_etag'], body_tag])
+        return hashlib.sha256(key.encode()).hexdigest()
+
+    def _binary(self, row, offset):
+        url = self.url
+        for _ in range(8):
+            target = urlsplit(url)
+            host = target.hostname or ''
+            if (target.scheme != 'https' or target.username or target.password or target.port not in (None, 443)
+                    or not (host == 'huggingface.co' or host.endswith(('.huggingface.co', '.hf.co')))):
+                raise ValueError('Invalid Hugging Face storage redirect')
+            headers = dict(self.auth_headers) if host == 'huggingface.co' else {}
+            headers['Accept-Encoding'] = 'identity'
+            if offset:
+                headers['Range'] = f'bytes={offset}-'
             try:
-                _check(pending, row, row['name'])
-            except ValueError:
-                pass  # The completed partial did not verify. Replace it with a fresh transfer.
-            else:
-                _regular(state)
-                _publish(pending, complete)
-                state.unlink(missing_ok=True)
-                return complete, cached
-        actual_id = self._validate_asset(row)
-        if 'asset_id' not in row:
-            row = dict(row, asset_id=actual_id)
-        identity = {key: row[key] for key in ('asset_id', 'size_bytes', 'sha256')}
-        prior = _saved_fingerprint(state, identity)
-        info = _regular(pending)
-        offset = info.st_size if info and prior and 0 < info.st_size < row['size_bytes'] else 0
-        resumed = self._receive(row, pending, state, identity, offset, prior)
-        if resumed is None and offset:
-            resumed = self._receive(row, pending, state, identity, 0, None)
-        if resumed is None:
-            raise ValueError(f'Invalid transfer length or range for RF volume: {row["name"]}')
-        try:
-            _check(pending, row, row['name'])
-        except ValueError:
-            # Keep an interrupted transfer, but never reuse a complete body
-            # that has already failed its published checksum.
-            pending.unlink(missing_ok=True)
-            state.unlink(missing_ok=True)
-            raise
-        _publish(pending, complete)
-        state.unlink(missing_ok=True)
-        proof = {'name': row['name'], 'asset_id': row['asset_id'], 'bytes': row['size_bytes'] - resumed,
-                 'sha256': row['sha256'], 'source': 'github_release', 'resumed_from_bytes': resumed}
-        if self.release_id is not None:
-            proof.update(repository=self.supply['repository'], tag=self.supply['tag'], release_id=self.release_id)
-        return complete, proof
+                return self.opener.open(Request(url, headers=headers), timeout=60)
+            except HTTPError as error:
+                code = error.code
+                if offset and code in (412, 416):
+                    return error
+                location = error.headers.get('Location')
+                error.close()
+                if code in (301, 302, 303, 307, 308) and location:
+                    url = urljoin(url, location)
+                    continue
+                raise RuntimeError(f'NTv3 transfer failed for {row["name"]} (HTTP {code}). Check gated access and hf auth login.') from None
+            except (URLError, HTTPException, OSError, ValueError):
+                raise RuntimeError(f'NTv3 transfer unavailable for {row["name"]}. Check the network and hf auth login.') from None
+        raise RuntimeError('Too many Hugging Face storage redirects')
 
 
-def download_hub(cache, supply, filename):
-    # The existing authenticated Hub client manages its own HTTP cache and
-    # partial-file lock. Child output can contain signed URLs, so do not relay it.
-    directory = artifact_path(cache / 'ntv3')
-    output = artifact_path(directory / filename)
-    if output.parent != directory:
-        raise ValueError('Invalid NTv3 download filename')
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    script = (
-        'import sys\n'
-        'from huggingface_hub import hf_hub_download\n'
-        'repo, name, revision, directory = sys.argv[1:]\n'
-        'hf_hub_download(repo_id=repo, filename=name, revision=revision, local_dir=directory, '
-        'token=True, endpoint="https://huggingface.co")\n'
-    )
-    environment = {**os.environ, 'HF_HUB_CACHE': str(cache / 'hub-cache'), 'HF_XET_CACHE': str(cache / 'xet-cache'),
-                   'HF_HUB_DISABLE_XET': '1', 'HF_DEBUG': '0', 'HF_HUB_DISABLE_PROGRESS_BARS': '1'}
-    try:
-        result = subprocess.run([sys.executable, '-s', '-B', '-c', script, supply['repository'], filename,
-                                 supply['revision'], str(directory)], env=environment, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    except OSError:
-        raise RuntimeError(f'Could not start the authenticated Hugging Face client for {filename}.') from None
-    if result.returncode or _regular(output) is None:
-        raise RuntimeError(f'NTv3 download failed for {filename}. Check gated access and your hf auth login.')
-    return output
+def download_hub(cache, supply, filename, expected, progress=None):
+    transport = HubFile(supply)
+    transport.progress = progress
+    path, proof = transport.fetch(cache, {'name': filename, 'sha256': expected['sha256'], 'size_bytes': expected['size_bytes']})
+    proof.update(transport._receipt_identity({'name': filename}))
+    return path, proof

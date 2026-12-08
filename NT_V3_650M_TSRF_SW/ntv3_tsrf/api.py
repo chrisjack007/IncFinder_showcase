@@ -193,6 +193,7 @@ def _predict(
     path_base=None,
     embedding_python=None,
     rf_python=None,
+    reference_gpu_fp32=False,
     progress=None,
     entry_point='api',
     api_call=None,
@@ -222,6 +223,7 @@ def _predict(
                 path_base=path_base,
                 embedding_python=embedding_python or sys.executable,
                 rf_python=rf_python or sys.executable,
+                reference_gpu_fp32=reference_gpu_fp32,
                 single_environment=embedding_python is None and rf_python is None,
                 progress=progress or (lambda message: None),
             )
@@ -677,6 +679,7 @@ def _run(args, run):
                         '--run-id',
                         run.run_id,
                         *index_options,
+                        *(['--reference-fp32'] if args.reference_gpu_fp32 else []),
                     ],
                     temporary / 'logs/embedding.log',
                     args.device,

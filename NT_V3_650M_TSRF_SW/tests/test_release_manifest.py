@@ -231,7 +231,11 @@ class SourceReleaseTests(unittest.TestCase):
             for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
                          f'{guides}/README.md', f'{guides}/README.zh-CN.md',
                          f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md',
-                         f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq'):
+                         f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq',
+                         f'{guides}/quickstart.zh-CN.md', f'{guides}/examples/batch/01_mixed.fasta',
+                         f'{guides}/examples/batch/02_all_short.fa', 'distribution/prepare_inc_fragments.py',
+                         'distribution/aggregate_inc_scores.py', 'distribution/verify_gpu_example.py',
+                         'distribution/weighted_batch.py'):
                 path = repository / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
@@ -259,8 +263,13 @@ class SourceReleaseTests(unittest.TestCase):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
                 for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
                              f'{guides}/README.md', f'{guides}/README.zh-CN.md', f'{guides}/research.md', f'{guides}/cli.md',
-                             f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py'):
+                             f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py',
+                             f'{guides}/quickstart.zh-CN.md', f'{guides}/examples/batch/01_mixed.fasta',
+                             f'{guides}/examples/batch/02_all_short.fa'):
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
+                for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):
+                    member = f'{prefix}/share/incfinder-launcher/tools/{name}'
+                    self.assertEqual(arc.extractfile(member).read(), (repository / 'distribution' / name).read_bytes())
 
     def test_conda_recipe_names_the_installer_build(self):
         recipe = (builder.ROOT / 'packaging/conda/meta.yaml').read_text()

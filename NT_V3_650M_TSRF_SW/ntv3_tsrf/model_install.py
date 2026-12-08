@@ -3,6 +3,7 @@
 from collections import defaultdict
 import hashlib
 import os
+import time
 from pathlib import Path
 import re
 import stat
@@ -312,7 +313,53 @@ def _prepared_inputs(todo, model, rf, parts_dir, ntv3_dir, download_rf, download
     return needed, local, missing_rf, remote_ntv3
 
 
+PROGRESS_CATALOG = ROOT / 'config/model_progress.zh-CN.json'
+
+
+class InstallProgress:
+    def __init__(self, emit):
+        self.emit = emit
+        self.messages = read_json(PROGRESS_CATALOG)
+        self.total = self.ready = self.downloaded = self.reused = 0
+        self.last_file = None
+        self.last_update = 0.0
+
+    def message(self, key, **fields):
+        self.emit(self.messages[key].format(**fields))
+
+    def step(self, completed):
+        checks = []
+        for index, label in enumerate(self.messages['steps']):
+            mark = '✓' if index < completed else ('>' if index == completed else '·')
+            checks.append(f'[{mark}] {label}')
+        self.message('checklist', completed=completed, checks=' | '.join(checks))
+
+    def update(self, name, size, offset, new_bytes, reason):
+        now = time.monotonic()
+        current = offset + new_bytes
+        if name == self.last_file and new_bytes and current != size and now - self.last_update < 1:
+            return
+        self.last_file, self.last_update = name, now
+        ready = self.ready + current
+        self.message('file', name=name, current=current, size=size, ready=ready, total=self.total,
+                     percent=100 * ready / self.total if self.total else 100, offset=offset,
+                     downloaded=self.downloaded + new_bytes, reused=self.reused + offset,
+                     restart=self.messages['restart'].format(reason=reason) if reason else '')
+
+    def finish_file(self, component, proof):
+        size = proof['size_bytes']
+        offset = proof['resumed_from_bytes']
+        self.ready += size
+        self.downloaded += proof['downloaded_bytes']
+        self.reused += size if proof['action'] == 'cached' else offset
+        self.message('complete_file', component=component, name=proof['name'], action=proof['action'],
+                     ready=self.ready, total=self.total, offset=offset, new_bytes=proof['downloaded_bytes'],
+                     downloaded=self.downloaded, reused=self.reused, sha256=proof['sha256'])
+
+
 def _install(target, workspace, cache, parts_dir, ntv3_dir, download_rf, download_ntv3, progress):
+    meter = InstallProgress(progress)
+    meter.step(0)
     model, rf, ntv3, source_sha = _sources()
     versioned = workspace / source_sha
     network_cache = cache / source_sha
@@ -355,6 +402,14 @@ def _install(target, workspace, cache, parts_dir, ntv3_dir, download_rf, downloa
         locations['download cache'] = network_cache
         budgets['download cache'] = (incoming, incoming)
     volumes, _ = _disk_budget(locations, {'model installation': budgets})
+    meter.total = sum(row['size_bytes'] for row in missing_rf) + sum(model[name]['size_bytes'] for name in remote_ntv3)
+    reuse_receipts = [{'name': name, 'action': action, 'size_bytes': model[name]['size_bytes'],
+                       'sha256': model[name]['sha256'], 'resumed_from_bytes': 0, 'downloaded_bytes': 0}
+                      for action, names in (('retained', retained), ('staged', reusable)) for name in names]
+    transfers = []
+    model_reused_bytes = sum(row['size_bytes'] for row in reuse_receipts)
+    meter.message('reused_models', count=len(reuse_receipts), reused=model_reused_bytes, total=meter.total)
+    meter.step(1)
     if missing_rf:
         from .model_download import GitHubRF
 
@@ -364,18 +419,25 @@ def _install(target, workspace, cache, parts_dir, ntv3_dir, download_rf, downloa
             key = (release['repository'], release['tag'], release.get('release_id'), release.get('access'))
             if key not in receivers:
                 receivers[key] = GitHubRF(release)
+                receivers[key].progress = meter.update
             path, proof = receivers[key].fetch(network_cache, row)
             local[row['name']] = path
             downloads['rf'].append(proof)
+            transfers.append({**proof, 'component': 'RF', 'repository': release['repository'], 'tag': release['tag']})
+            meter.finish_file('RF', proof)
+    meter.step(2)
     if remote_ntv3:
         from .model_download import download_hub
 
         for name in remote_ntv3:
             leaf = Path(name).name
             source = code_source(ROOT) if model[name]['path'] in CODE_PATHS else ntv3
-            local[name] = download_hub(network_cache, source, leaf)
+            local[name], proof = download_hub(network_cache, source, leaf, model[name], meter.update)
             downloads['ntv3'].append(name)
+            transfers.append({**proof, 'component': 'NTv3'})
+            meter.finish_file('NTv3', proof)
 
+    meter.step(3)
     ready = dict(reusable)
     for name in todo:
         progress(f'Verifying and staging {name}')
@@ -387,16 +449,24 @@ def _install(target, workspace, cache, parts_dir, ntv3_dir, download_rf, downloa
         ready[name] = path
     # No final model name is exposed until every missing file is complete and
     # verified. Each move is no-replace, including races with external writers.
+    meter.step(4)
     for name, destination in targets.items():
         checked_child(target, name)
         destination.parent.mkdir(parents=True, exist_ok=True)
         _publish(ready[name], destination)
 
     assets = verify_assets(model_dir=target)
+    meter.step(5)
+    meter.message('verified', files=assets['files'], downloaded=meter.downloaded,
+                  cached=meter.reused, retained=model_reused_bytes)
     return {'status': 'PASS', 'source_manifest_sha256': source_sha, 'models': assets,
             **_source_receipt(rf, include_id=True), **_code_receipt(), 'ntv3_revision': ntv3['revision'],
             'installed': list(targets), 'retained': retained, 'verified_staged_reused': list(reusable),
-            'rf_files_verified': [row['name'] for row in needed], 'downloads': downloads, 'volumes': volumes}
+            'rf_files_verified': [row['name'] for row in needed], 'downloads': downloads, 'volumes': volumes,
+            'transfer_receipts': transfers, 'model_reuse': reuse_receipts,
+            'transfer_summary': {'planned_bytes': meter.total, 'downloaded_bytes': meter.downloaded,
+                                 'reused_bytes': meter.reused, 'verified_model_reused_bytes': model_reused_bytes,
+                                 'completed_steps': 5}}
 
 
 def install_models(model_dir, parts_dir=None, ntv3_dir=None, cache_dir=None, *, download_rf=False,

@@ -187,6 +187,30 @@ class WeightedScriptTests(unittest.TestCase):
                                       "--output", str(output), "--compare", str(tampered)]), 0)
         self.assertFalse(output.exists())
 
+    def test_fresh_run_uses_sealed_id_and_rejects_conflicting_ids(self):
+        prediction_path = self.run / "prediction.json"
+        prediction = json.loads(prediction_path.read_bytes())
+        run_id = prediction.pop("run_id")
+        manifest_path = self.run / "artifact_manifest.json"
+        for explicit_id in (None, "different-run"):
+            with self.subTest(explicit_id=explicit_id):
+                if explicit_id is not None:
+                    prediction["run_id"] = explicit_id
+                prediction_path.write_text(json.dumps(prediction), encoding="utf-8")
+                _seal(self.run)
+                manifest = json.loads(manifest_path.read_bytes())
+                manifest["run_id"] = run_id
+                manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                (self.run / "artifact_manifest.sha256").write_text(
+                    agg.sha256(manifest_path) + "  artifact_manifest.json\n", encoding="ascii"
+                )
+                if explicit_id is None:
+                    loaded, *_ = agg.load_fragment_run(self.run)
+                    self.assertEqual(loaded["run_id"], run_id)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Run ID differs"):
+                        agg.load_fragment_run(self.run)
+
     def test_cli_rejects_missing_input_digest(self):
         prediction = json.loads((self.run / "prediction.json").read_bytes())
         prediction.pop("input", None)
