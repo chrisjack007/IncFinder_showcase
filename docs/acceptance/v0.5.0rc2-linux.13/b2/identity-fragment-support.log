@@ -1,0 +1,5 @@
+base 0 True
+fragment-support-nan 1 False }
+run-id 2 False ERROR: Published aggregation run_id differs from the current Run
+missing-counts 2 False ERROR: Published aggregation lacks counts: record_count, skipped_below_minimum, predicted_records, incomplete, duplicates, gate_passed, unclassified, inc_called, inc_no_call, fragment_failures
+output-hash 2 False ERROR: Published output SHA-256 mismatch: sequence_results.csv
