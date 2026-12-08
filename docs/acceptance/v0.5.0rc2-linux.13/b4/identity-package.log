@@ -1,0 +1,5 @@
+aggregation-ok 0 True 
+aggregation-bad 2 False ERROR: Sealed artifact SHA-256 mismatch: aggregation.json
+fallback-ok 0 True 
+fallback-bad 2 False ERROR: Sealed artifact SHA-256 mismatch: inc_results.csv
+no-manifest-seal 2 False ERROR: Fragment Run has no artifact_manifest.sha256; cannot verify the sealed manifest
