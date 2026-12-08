@@ -1,12 +1,12 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.12)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.13)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.12`, engine `0.5.0rc2.post13`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.13`, engine `0.5.0rc2.post14`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.12/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.12/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.13/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.13/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.12.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.13.md)
 
 ## What is in this version
 
@@ -32,9 +32,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.12
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.13
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post13-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -50,8 +50,8 @@ Extract the archive and create and activate a writable Conda environment from th
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post13-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post13" &&
+tar -xzf incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post14" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&

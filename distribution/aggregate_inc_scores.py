@@ -707,6 +707,10 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
             for label, value in zip(labels, stage2[position] if gate else [None] * len(labels)):
                 candidate = None if value is None or not np.isfinite(value) else float(value)
                 stored_value = None if stored.get(label) in (None, "", "NA") else float(stored[label])
+                if stored_value is not None and not math.isfinite(stored_value):
+                    mismatches.append({"record_id": record["record_id"],
+                                       "reason": f"fragment {planned['fragment_id']} support is not finite: {label}"})
+                    break
                 if (stored_value is None) != (candidate is None) or (
                         stored_value is not None and abs(stored_value - candidate) > TOLERANCE):
                     mismatches.append({"record_id": record["record_id"],
@@ -790,6 +794,22 @@ def main(argv=None):
                 raise ValueError("Stage 2 thresholds differ from the published aggregation")
             if published.get("input_sha256") not in (None, prepare.get("input_sha256")):
                 raise ValueError("Published aggregation input_sha256 differs from the prepared input")
+            fragment_run = published.get("fragment_run") or {}
+            if not fragment_run.get("run_id"):
+                raise ValueError("Published aggregation lacks fragment_run.run_id")
+            if fragment_run.get("run_id") != prediction.get("run_id"):
+                raise ValueError("Published aggregation run_id differs from the current Run")
+            if fragment_run.get("threshold_mode") not in (None, prediction.get("threshold_mode")):
+                raise ValueError("Published aggregation threshold_mode differs from the current Run")
+            recorded_input = fragment_run.get("input_sha256")
+            if recorded_input not in (None, run_input):
+                raise ValueError("Published aggregation fragment_run.input_sha256 differs from the current Run")
+            outputs = published.get("outputs") or {}
+            for name in (SEQUENCE_RESULTS, FRAGMENT_SCORES):
+                if not outputs.get(name):
+                    raise ValueError(f"Published aggregation lacks output SHA-256: {name}")
+                if sha256(Path(args.compare) / name) != outputs[name]:
+                    raise ValueError(f"Published output SHA-256 mismatch: {name}")
         labels = list(prediction["label_order"])
         thresholds = [float(value) for value in prediction["stage2_thresholds"]]
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
@@ -798,8 +818,14 @@ def main(argv=None):
         record_counts = counts(records, results)
         if published is not None:
             published_counts = published.get("counts") or {}
-            for field in ("record_count", "predicted_records", "duplicates", "incomplete"):
-                if field in published_counts and int(published_counts[field]) != record_counts[field]:
+            required_counts = ("record_count", "skipped_below_minimum", "predicted_records",
+                               "incomplete", "duplicates", "gate_passed", "unclassified",
+                               "inc_called", "inc_no_call", "fragment_failures")
+            missing_counts = [field for field in required_counts if field not in published_counts]
+            if missing_counts:
+                raise ValueError("Published aggregation lacks counts: " + ", ".join(missing_counts))
+            for field in required_counts:
+                if int(published_counts[field]) != record_counts[field]:
                     raise ValueError(f"Published aggregation {field} differs from the computed count")
             if "unique_predicted_records" in published_counts and int(
                     published_counts["unique_predicted_records"]) != record_counts["unique_predicted_records"]:

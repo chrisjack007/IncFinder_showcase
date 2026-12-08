@@ -182,11 +182,11 @@ as a fully verbatim fixed-link run.
    the `v0.5.0rc2-linux.6` receipt directory. `BUNDLE_ROOT` is the extracted
    installer tarball directory (not `$CONDA_PREFIX`):
 ```bash
-# 1) In the extracted post12 installer directory:
+# 1) In the extracted post14 installer directory:
 export BUNDLE_ROOT="$PWD"
-# 2) Enter the receipt directory:
-cd /path/to/IncFinder_showcase/docs/acceptance/v0.5.0rc2-linux.6
-ROOT="$(pwd)"
+# 2) In the IncFinder_showcase checkout root:
+cd "$(git rev-parse --show-toplevel)"
+ROOT="$PWD/docs/acceptance/v0.5.0rc2-linux.6"
 OUT_ROOT="$(mktemp -d /tmp/incfinder-rehearsal.XXXXXX)"
 OUT="$OUT_ROOT/result"
 python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
@@ -195,7 +195,7 @@ python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --output "$OUT" \
   --compare "$ROOT/long-positive/run" \
   --contract "$BUNDLE_ROOT/config"
-python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="utf-8-sig"),delimiter="\t")); print(len(rows), max(float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")))' "$OUT/verification.tsv"
+python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="utf-8-sig"),delimiter="\t")); vals=[float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")]; print("no finite support scores" if not vals else max(vals))' "$OUT/verification.tsv"
 ```
    The tool verifies the manifest seal, all declared input digests, the feature
    row order and the frozen 21-label/threshold contract before writing output.

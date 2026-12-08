@@ -7,7 +7,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CURRENT = "v0.5.0rc2-linux.12"
+CURRENT = "v0.5.0rc2-linux.13"
 SNAPSHOT = ROOT / "docs/archive/releases.json"
 GUIDE_FILES = ("README.md", "README.zh-CN.md", "cli.md", "operating.en.md",
                "operating.zh-CN.md", "research.md")
@@ -136,8 +136,8 @@ def archive_readme(lang):
 
 本目录以软件版本 tag 为单位保存版本清单。代码在 `archive/<tag>` 分支，签名软件在原始 GitHub Release，文档与教程保留在 `docs/guides/<tag>/`。
 
-- 当前版本：`v0.5.0rc2-linux.12`，Conda 安装包。
-- 归档版本：linux.2–linux.11、linux.5（未发布）、dist.1、installer.1/2、portable.1、provenance.1、rf-0.5.0rc2.1、v0.5.0rc2。
+- 当前版本：`v0.5.0rc2-linux.13`，Conda 安装包。
+- 归档版本：linux.2–linux.12、linux.5（未发布）、dist.1、installer.1/2、portable.1、provenance.1、rf-0.5.0rc2.1、v0.5.0rc2。
 - 版本总表：[versions.md](../versions.md)。
 - 每个版本的提交、树、附件大小和摘要：[releases.json](releases.json)。
 
@@ -147,8 +147,8 @@ def archive_readme(lang):
 
 This directory keeps one manifest per software version tag. Code lives on `archive/<tag>` branches, signed software stays in its original GitHub release, and documentation stays at `docs/guides/<tag>/`.
 
-- Current version: `v0.5.0rc2-linux.12`, Conda installer.
-- Archived versions: linux.2–linux.11, linux.5 (never published), dist.1, installer.1/2, portable.1, provenance.1, rf-0.5.0rc2.1 and v0.5.0rc2.
+- Current version: `v0.5.0rc2-linux.13`, Conda installer.
+- Archived versions: linux.2–linux.12, linux.5 (never published), dist.1, installer.1/2, portable.1, provenance.1, rf-0.5.0rc2.1 and v0.5.0rc2.
 - Version index: [versions.md](../versions.md).
 - Commits, trees, asset sizes and digests: [releases.json](releases.json).
 
@@ -190,6 +190,7 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
 
 

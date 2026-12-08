@@ -128,11 +128,11 @@ official/weighted Run 位于 `tutorial-zh/`、`tutorial-en/`。
 5. 合成 **25,000 bp** 分支用分母 `25000`：`P = 0.41160000562667848`、`R = 0`、`gate_pass = 0`、21 类 `NA`；它是分支证据，不是验收 Run。
 6. 用修复后的独立工具复现 29,477 bp。在 `v0.5.0rc2-linux.6` 回执目录执行；`BUNDLE_ROOT` 是发行 tarball 的解压根，不是 `$CONDA_PREFIX`：
 ```bash
-# 1) In the extracted post12 installer directory:
+# 1) In the extracted post14 installer directory:
 export BUNDLE_ROOT="$PWD"
-# 2) Enter the receipt directory:
-cd /path/to/IncFinder_showcase/docs/acceptance/v0.5.0rc2-linux.6
-ROOT="$(pwd)"
+# 2) In the IncFinder_showcase checkout root:
+cd "$(git rev-parse --show-toplevel)"
+ROOT="$PWD/docs/acceptance/v0.5.0rc2-linux.6"
 OUT_ROOT="$(mktemp -d /tmp/incfinder-rehearsal.XXXXXX)"
 OUT="$OUT_ROOT/result"
 python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
@@ -141,7 +141,7 @@ python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
   --output "$OUT" \
   --compare "$ROOT/long-positive/run" \
   --contract "$BUNDLE_ROOT/config"
-python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="utf-8-sig"),delimiter="\t")); print(len(rows), max(float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")))' "$OUT/verification.tsv"
+python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="utf-8-sig"),delimiter="\t")); vals=[float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")]; print("no finite support scores" if not vals else max(vals))' "$OUT/verification.tsv"
 ```
    工具在写输出前核对清单自封、全部已声明输入摘要、features 行序及冻结的 21 类/阈值合同。
 7. 比较 `"$OUT/aggregation.json"` 与 `long-positive/independent/aggregation.json` 的数值字段。`.6` 包的 `rules.stage2` 是已知旧文字；独立工具写修正文字，数值与调用不变。
