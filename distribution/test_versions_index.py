@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class VersionArchiveTests(unittest.TestCase):
-    def test_current_version_is_linux12_and_every_other_tag_has_an_archive_entry(self):
+    def test_current_version_is_linux13_and_every_other_tag_has_an_archive_entry(self):
         data, tags = versions.load()
-        self.assertEqual(versions.CURRENT, "v0.5.0rc2-linux.12")
+        self.assertEqual(versions.CURRENT, "v0.5.0rc2-linux.13")
         self.assertIn(versions.CURRENT, data)
         self.assertFalse(data[versions.CURRENT]["prerelease"])
         self.assertEqual(len(tags), len(data))
@@ -66,6 +66,7 @@ class VersionArchiveTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

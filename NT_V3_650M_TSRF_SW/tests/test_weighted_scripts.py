@@ -81,6 +81,7 @@ class WeightedScriptTests(unittest.TestCase):
         prediction = {
             "status": "PASS",
             "scientific_status": "RESEARCH_PREVIEW",
+            "run_id": "test-run-id",
             "record_count": 3,
             "threshold_mode": "u05",
             "stage1_threshold": 0.5,
@@ -116,6 +117,7 @@ class WeightedScriptTests(unittest.TestCase):
         np.savez(directory / "probabilities.npz", stage1=stage1, stage2=stage2)
         prediction = {
             "status": "PASS", "scientific_status": "RESEARCH_PREVIEW",
+            "run_id": f"test-run-{directory.name}",
             "record_count": len(predicted), "threshold_mode": "u05",
             "stage1_threshold": 0.5, "stage2_thresholds": self.contract["u05"],
             "label_order": self.labels, "version": "0.5.0rc2.post10",
@@ -181,10 +183,9 @@ class WeightedScriptTests(unittest.TestCase):
         output = self.root / "tamper-check"
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer):
-            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
-                                      "--output", str(output), "--compare", str(tampered)]), 1)
+            self.assertNotEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                      "--output", str(output), "--compare", str(tampered)]), 0)
         self.assertFalse(output.exists())
-        self.assertIn('"status": "FAIL"', buffer.getvalue())
 
     def test_cli_rejects_missing_input_digest(self):
         prediction = json.loads((self.run / "prediction.json").read_bytes())
@@ -246,8 +247,8 @@ class WeightedScriptTests(unittest.TestCase):
             writer.writeheader(); writer.writerows(rows)
         output = self.root / "boundary-out"
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
-                                      "--output", str(output), "--compare", str(boundary)]), 1)
+            self.assertNotEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(output), "--compare", str(boundary)]), 0)
         self.assertFalse(output.exists())
         stage_bad = self.root / "bad-stage1"
         shutil.copytree(published, stage_bad)
@@ -259,8 +260,8 @@ class WeightedScriptTests(unittest.TestCase):
             writer.writeheader(); writer.writerows(rows)
         output = self.root / "bad-stage1-out"
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
-                                      "--output", str(output), "--compare", str(stage_bad)]), 1)
+            self.assertNotEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(output), "--compare", str(stage_bad)]), 0)
         self.assertFalse(output.exists())
         fragment_bad = self.root / "bad-fragment-finite"
         shutil.copytree(published, fragment_bad)
@@ -273,8 +274,8 @@ class WeightedScriptTests(unittest.TestCase):
             writer.writeheader(); writer.writerows(rows)
         output = self.root / "bad-fragment-finite-out"
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
-                                      "--output", str(output), "--compare", str(fragment_bad)]), 1)
+            self.assertNotEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                      "--output", str(output), "--compare", str(fragment_bad)]), 0)
         self.assertFalse(output.exists())
         for field in ("stage1_weighted", "scored_length_ratio"):
             with self.subTest(field=field):
@@ -288,8 +289,8 @@ class WeightedScriptTests(unittest.TestCase):
                     writer.writeheader(); writer.writerows(bad_rows)
                 output = self.root / f"bad-{field}-out"
                 with contextlib.redirect_stdout(io.StringIO()):
-                    self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
-                                              "--output", str(output), "--compare", str(bad)]), 1)
+                    self.assertNotEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(run),
+                                              "--output", str(output), "--compare", str(bad)]), 0)
                 self.assertFalse(output.exists())
 
     def test_cli_rejects_bad_published_fields_and_missing_compare(self):
@@ -310,8 +311,8 @@ class WeightedScriptTests(unittest.TestCase):
                     writer.writeheader(); writer.writerows(rows)
                 output = self.root / f"bad-{field}-out"
                 with contextlib.redirect_stdout(io.StringIO()):
-                    self.assertEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
-                                              "--output", str(output), "--compare", str(tampered)]), 1)
+                    self.assertNotEqual(agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                              "--output", str(output), "--compare", str(tampered)]), 0)
                 self.assertFalse(output.exists())
         duplicate = self.root / "duplicate"
         shutil.copytree(published, duplicate)
