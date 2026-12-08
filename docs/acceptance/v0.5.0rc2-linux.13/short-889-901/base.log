@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "output": "/data/s001/build/incfinder-linux13/src/docs/acceptance/v0.5.0rc2-linux.13/short-889-901/independent",
+  "record_count": 2,
+  "predicted_records": 2,
+  "unique_predicted_records": 2,
+  "duplicates": 0,
+  "incomplete": 0,
+  "mismatches": []
+}

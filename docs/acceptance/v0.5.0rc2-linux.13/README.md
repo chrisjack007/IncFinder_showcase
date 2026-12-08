@@ -1,4 +1,4 @@
-# `v0.5.0rc2-linux.13` acceptance receipt
+﻿# `v0.5.0rc2-linux.13` acceptance receipt
 
 Tag `v0.5.0rc2-linux.13`, engine `0.5.0rc2.post14`, frozen models `0.5.0rc2`.
 
@@ -33,9 +33,10 @@ a max-error command that prints `no finite support scores` for all-NA tables.
 Short sample (889/901 bp) and long examples (29,477/25,000 bp) are listed
 separately.
 
-## Boundaries
+## Short sample 889/901\n\n`short-889-901/` records the two-record short run (889 bp, 901 bp), both language command logs (`zh/`, `en/`), exit 0, and 42/42 verification rows. The fixture is derived from the signed `.8` weighted sample; only a local `run_id` and resealed manifest were added.\n\n## Boundaries
 
 GPU path: `.7` 29,477 bp default-GPU Run `a0703915-9d94-4b35-b762-461986f8c0ca`
 and `.6` V100 record. CPU official A2: `.8/post9`. `.6` A2 remains historical.
 29,477 bp is not rerun. linux.12 immutable; no linux.13 native package; last
 native is linux.4.
+

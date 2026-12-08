@@ -144,6 +144,19 @@ python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
 python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="utf-8-sig"),delimiter="\t")); vals=[float(r["abs_diff"]) for r in rows if r["abs_diff"] not in ("NA","")]; print("no finite support scores" if not vals else max(vals))' "$OUT/verification.tsv"
 ```
    工具在写输出前核对清单自封、全部已声明输入摘要、features 行序及冻结的 21 类/阈值合同。
+**889/901 bp 短样例演练**（同一 checkout）：
+```bash
+SHORT="$ROOT/../v0.5.0rc2-linux.13/short-889-901"
+SHORT_OUT="$(mktemp -d /tmp/incfinder-short.XXXXXX)/result"
+python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
+  --prepared "$SHORT/run/prepared" \
+  --fragment-run "$SHORT/run" \
+  --output "$SHORT_OUT" \
+  --compare "$SHORT/run" \
+  --contract "$BUNDLE_ROOT/config"
+```
+退出 0，保留 2 行（889、901 bp），42/42 逐类行。
+
 7. 比较 `"$OUT/aggregation.json"` 与 `long-positive/independent/aggregation.json` 的数值字段。`.6` 包的 `rules.stage2` 是已知旧文字；独立工具写修正文字，数值与调用不变。
 
 长序列生物学准确率仍需独立标注数据评价；本回执只覆盖计算、切分、封存和可复现性。包级已知问题和下一候选包修复见 [linux.6 勘误](../../errata/v0.5.0rc2-linux.6.zh-CN.md)。
