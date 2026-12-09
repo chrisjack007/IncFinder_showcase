@@ -64,6 +64,16 @@ class ReproducibleMetadataTests(unittest.TestCase):
                 self.assertEqual([(m.name, m.mode) for m in archive], [("record", 0o644), ("script", 0o755)])
         self.assertNotEqual(component(0o644, False), component(0o664, False))
 
+    def test_conda_host_uses_the_release_lock(self):
+        recipe = (ENGINE / "packaging/conda/meta.yaml").read_text(encoding="utf-8")
+        host = recipe.split("  host:\n", 1)[1].split("  run:\n", 1)[0]
+        specs = [line.strip()[2:].split() for line in host.splitlines() if line.strip().startswith("- ")]
+        self.assertEqual({spec[0] for spec in specs}, {"python", "pip", "setuptools", "wheel"})
+        lock = (ENGINE / "environments/linux-64.lock").read_text(encoding="utf-8")
+        locked_files = {url.split("#", 1)[0].rsplit("/", 1)[-1] for url in lock.splitlines()}
+        for name, version, build in specs:
+            self.assertIn(f"{name}-{version}-{build}.conda", locked_files)
+
     def test_portable_record_retains_original_file_hash(self):
         entry = {"_path": "lib/example.pc", "sha256": "archive", "sha256_in_prefix": "installed", "size_in_bytes": 55}
         record = {"name": "incfinder", "paths_data": {"paths_version": 1, "paths": [entry]}}

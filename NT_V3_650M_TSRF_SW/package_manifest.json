@@ -569,8 +569,8 @@
     },
     {
       "path": "packaging/conda/meta.yaml",
-      "size_bytes": 959,
-      "sha256": "4a036e7c4c20a36e331765e8efebd55e3d0a368570373105ef7fa1c6d6459c71"
+      "size_bytes": 1105,
+      "sha256": "3bf89860d2d25f2320f69e4c14929d31c4eb24fa114b5d80249e7b8cf0a5aba1"
     },
     {
       "path": "packaging/lineage_run.py",

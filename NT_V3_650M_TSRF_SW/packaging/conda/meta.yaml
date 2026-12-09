@@ -12,11 +12,12 @@ build:
   entry_points:
     - incfinder = ntv3_tsrf.cli:main
 requirements:
+  # Match the release lock so both builders record the same wheel generator.
   host:
-    - python >=3.11,<3.13
-    - pip
-    - setuptools >=64
-    - wheel
+    - python 3.12.15 h5f976f7_2_cpython
+    - pip 26.2.1 pyh8b19718_0
+    - setuptools 81.0.0 pyh332efcf_0
+    - wheel 0.48.0 pyhd8ed1ab_0
   run:
     - __linux
     - python 3.12.*
