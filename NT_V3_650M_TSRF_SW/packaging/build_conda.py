@@ -25,7 +25,7 @@ def read_component(archive, name):
     return entries
 
 
-def write_component(entries):
+def write_component(entries, *, metadata=False):
     import zstandard
 
     buffer = io.BytesIO()
@@ -44,6 +44,9 @@ def write_component(entries):
                     name = member.linkname
                 for name in reversed(pending):
                     member, payload = entries[name]
+                    if metadata and (member.isfile() or member.isdir()):
+                        # Host umasks vary. Preserve executable metadata scripts and directory traversal.
+                        member.mode = 0o755 if member.isdir() or member.mode & 0o100 else 0o644
                     member.mtime = member.uid = member.gid = 0
                     member.uname = member.gname = ""
                     member.pax_headers = {key: value for key, value in sorted(member.pax_headers.items())
@@ -66,6 +69,14 @@ def normalize_metadata(payload, info, version, epoch):
             != ("incfinder", version, "py_0", "noarch") or link["type"] != "python"
             or "incfinder = ntv3_tsrf.cli:main" not in link["entry_points"]):
         raise ValueError("Package identity or noarch entry point differs")
+    if "info/about.json" in info:
+        member, data = info["info/about.json"]
+        about = json.loads(data)
+        # These fields describe the build machine. Keep the recipe's public about fields.
+        for key in ("channels", "conda_build_version", "conda_version", "env_vars", "root_pkgs"):
+            about.pop(key, None)
+        info["info/about.json"] = (member, json_bytes(about))
+
     index["timestamp"] = epoch * 1000
     info["info/index.json"] = (info["info/index.json"][0], json_bytes(index))
 
@@ -109,7 +120,7 @@ def normalize(package, version, epoch):
         destination = Path(work) / package.name
         with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_STORED) as archive:
             for name, content in (("metadata.json", metadata), (pkg_name, write_component(payload)),
-                                  (info_name, write_component(info))):
+                                  (info_name, write_component(info, metadata=True))):
                 item = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
                 item.create_system = 3
                 item.external_attr = 0o100644 << 16

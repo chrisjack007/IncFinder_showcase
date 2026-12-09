@@ -554,8 +554,8 @@
     },
     {
       "path": "packaging/build_conda.py",
-      "size_bytes": 5981,
-      "sha256": "e9c481b4dcb3c245a2840656f669a723c90d977d558c908ee32bc4254d25f34c"
+      "size_bytes": 6688,
+      "sha256": "9a39675484a2decf21e8fc8137a2ada28968eb482b770d53bc33006148f28297"
     },
     {
       "path": "packaging/build_release.py",
