@@ -118,8 +118,8 @@
     },
     {
       "path": "docs/run_events_v1.md",
-      "size_bytes": 2547,
-      "sha256": "23cccc4e52195ad177cf1b3da7b04d4a42807b8a42fc7b3a07844a702abb98b3"
+      "size_bytes": 2169,
+      "sha256": "d1e4678bb2d072dbd4d44806933dd2a8ada6f925e154e77cfc78f1dfed1ab0a5"
     },
     {
       "path": "docs/scientific_validation.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "tests/test_event_contract.py",
-      "size_bytes": 3822,
-      "sha256": "ca73d59fda8b180a977177a0ed0f9c7d252e46d8b92abe2a96bfb7567aed3d2b"
+      "size_bytes": 5219,
+      "sha256": "5ecc08e1e6c7a6f6edd4148d82095213d419484e150982720b30bc7f37a7010d"
     },
     {
       "path": "tests/test_external_evaluation.py",

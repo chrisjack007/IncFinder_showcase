@@ -65,3 +65,27 @@ class EventContractTests(unittest.TestCase):
                             event('cancelled'), event('publication_recovered')]:
                 with self.subTest(terminal=terminal, attempt=attempt), self.assertRaises(ValueError):
                     _reduce(state('complete', terminal), attempt)
+
+    def test_computation_seal_requires_two_lowercase_sha256_digests(self):
+        seals = {'summary_sha256': '0123456789abcdef' * 4, 'artifact_manifest_sha256': '1' * 64}
+        source = state('prediction_contract')
+        sealed = _reduce(source, event('computation_sealed', **seals))
+        self.assertEqual(sealed['computation'], seals)
+        for field in seals:
+            missing = dict(seals)
+            del missing[field]
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                _reduce(source, event('computation_sealed', **missing))
+            for invalid in ('a' * 63, 'a' * 65, 'F' * 64, 'g' * 64, None):
+                with self.subTest(field=field, invalid=invalid), self.assertRaises(ValueError):
+                    _reduce(source, event('computation_sealed', **{**seals, field: invalid}))
+
+    def test_computation_seal_only_once_at_prediction_contract(self):
+        seal = event('computation_sealed', summary_sha256=DIGEST, artifact_manifest_sha256=DIGEST)
+        for stage in PREFLIGHT + EXECUTION + ['publication']:
+            if stage != 'prediction_contract':
+                with self.subTest(stage=stage), self.assertRaises(ValueError):
+                    _reduce(state(stage), seal)
+        sealed = _reduce(state('prediction_contract'), seal)
+        with self.assertRaises(ValueError):
+            _reduce(sealed, seal)

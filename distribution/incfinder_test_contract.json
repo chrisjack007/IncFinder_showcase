@@ -138,6 +138,8 @@
       "test_historical_schemas.HistoricalSchemaTests.test_premature_success_cannot_create_a_successful_projection",
       "test_historical_schemas.HistoricalSchemaTests.test_historical_manifest_dependency_graph_and_unknown_version",
       "test_event_contract.EventContractTests.test_all_stage_pairs_and_first_path_exception",
+      "test_event_contract.EventContractTests.test_computation_seal_requires_two_lowercase_sha256_digests",
+      "test_event_contract.EventContractTests.test_computation_seal_only_once_at_prediction_contract",
       "test_event_contract.EventContractTests.test_publication_evidence_and_terminal_transitions"
     ]
   },
