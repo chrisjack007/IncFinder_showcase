@@ -25,3 +25,20 @@ class NativeVersionTests(unittest.TestCase):
             self.assertEqual(synchronize(root), ["launcher/incfinder-start"])
             self.assertEqual(synchronize(root, write=True), ["launcher/incfinder-start"])
             self.assertEqual(synchronize(root), [])
+
+            # A Conda-only candidate moves the engine independently of its archived launcher.
+            launcher = root / "launcher/incfinder-start"
+            before = launcher.read_bytes()
+            release["tag"] = "v0.5.0rc2-linux.999"
+            release["engine_version"] = "0.5.0rc2.post999"
+            data.write_text(json.dumps(release), encoding="utf-8")
+            expected = {
+                "NT_V3_650M_TSRF_SW/pyproject.toml", "NT_V3_650M_TSRF_SW/ntv3_tsrf/__init__.py",
+                "NT_V3_650M_TSRF_SW/packaging/conda/meta.yaml", "NT_V3_650M_TSRF_SW/install.sh",
+            }
+            self.assertEqual(set(synchronize(root, write=True)), expected)
+            self.assertEqual(launcher.read_bytes(), before)
+            for relative in expected:
+                with self.subTest(relative=relative):
+                    self.assertIn(release["engine_version"], (root / relative).read_text(encoding="utf-8"))
+            self.assertEqual(synchronize(root), [])

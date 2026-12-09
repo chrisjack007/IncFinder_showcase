@@ -59,13 +59,29 @@ class GateTests(unittest.TestCase):
                 self.receipt("engine", {"engine.one": "PASS"})
                 (self.root / "linux-evidence-distribution-2/receipt.json").unlink()
 
+    def test_required_case_must_be_discovered_and_executed_once(self):
+        for field in ("discovered_ids", "executed_ids"):
+            for count in (0, 2):
+                with self.subTest(field=field, count=count):
+                    self.receipt("engine", {"engine.one": "PASS"}, **{field: ["engine.one"] * count})
+                    report = assess(self.root, self.context, self.jobs)
+                    self.assertEqual(report["status"], "INCOMPLETE")
+                    self.assertIsNone(report["engineering_score"])
+
+    def test_conclusive_failure_with_missing_evidence_blocks_without_score(self):
+        self.receipt("engine", {"engine.one": "FAIL"})
+        (self.root / "linux-evidence-distribution-2/receipt.json").unlink()
+        report = assess(self.root, self.context, self.jobs)
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertIsNone(report["engineering_score"])
+
     def test_verification_preserves_actual_outcomes_and_model_scope(self):
         output = self.root / "assessment"
-        for case, verdict in (("PASS", "PASS"), ("FAIL", "BLOCKED"), ("SKIP", "INCOMPLETE")):
+        for case, verdict, exit_code in (("PASS", "PASS", 0), ("FAIL", "BLOCKED", 1), ("SKIP", "INCOMPLETE", 2)):
             with self.subTest(case=case):
                 self.receipt("engine", {"engine.one": case})
                 report = assess(self.root, self.context, self.jobs)
-                assess_and_display(SimpleNamespace(output=output), report)
+                self.assertEqual(assess_and_display(SimpleNamespace(output=output), report), exit_code)
                 verified = json.loads((output / "verification.json").read_bytes())
                 self.assertEqual(verified["status"], verdict)
                 self.assertEqual(verified["source_sha"], self.context["source_sha"])
