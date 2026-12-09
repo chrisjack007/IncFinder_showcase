@@ -23,9 +23,7 @@ Read `report.md` and `receipt.json` in the assessment directory. Each test suite
 
 ## Interpret the result
 
-- **PASS (0)** means all required cases ran exactly once and passed, the current suite receipts match, and both upstream jobs passed.
-- **BLOCKED (1)** means a test assertion failed. A conclusive assertion counts as evidence even when it fails.
-- **INCOMPLETE (2)** means there is no conclusive result for one or more requirements. Examples include a skipped or omitted required case, a discovery error, a missing or stale receipt, or a failed upstream job without a conclusive test failure. If a conclusive failure and missing evidence coexist, the result is BLOCKED and the score is N/A.
+For a failed assessment, inspect the per-case outcomes and receipt errors in `receipt.json`. The [gate tests](test_incfinder_gate.py) exercise verdicts, exit codes, duplicate or missing cases, and the score when evidence is incomplete.
 
 The fixed Linux contract in [incfinder_test_contract.json](incfinder_test_contract.json) lists the stable case IDs, inputs, independent expectations, and points attached to each requirement. Requirements earn points only when all their cases pass. The score is N/A with incomplete evidence. This job gates the lightweight software and frozen-output contract. The official fixed comparison for installation remains [v0.5.0rc2-linux.2](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2). Release installation, inference with authorized models, and native Ubuntu 22.04.5 LTS / x86-64 / glibc 2.35 performance are separate evidence. For a change affecting those paths, follow [the release verification procedure](RELEASE.md) for the affected installation route and exact artifact or inputs.
 

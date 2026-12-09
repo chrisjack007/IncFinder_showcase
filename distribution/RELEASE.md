@@ -1,10 +1,8 @@
 # Building the native Linux release
 
-The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post8`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.7`, a Conda installer. The native launcher was last published as `v0.5.0rc2-linux.4` and stays archived; linux.7 does not ship a native archive, so it is built Conda-only.
-
 The repository keeps one active version and freezes every earlier software tag on an `archive/<tag>` branch, in its original GitHub release and at its original `docs/guides/<tag>/` path. `docs/versions.md` is the version index, `docs/archive/<tag>/MANIFEST.md` records each tag's commit, tree, assets and digests, and `distribution/versions.py --write` regenerates both from the committed `docs/archive/releases.json` snapshot.
 
-The release identity is maintained in `distribution/native_release.json`. After changing the tag, engine, model contract or reference digest, run `python -B distribution/sync_versions.py --write` and regenerate the guides. Run `python -B distribution/sync_versions.py` to check the standalone declarations.
+Read the current tag, engine, model and archived launcher identities from [the release manifest](native_release.json). After changing these values or the reference digest, run `python -B distribution/sync_versions.py --write` and regenerate the guides. Run `python -B distribution/sync_versions.py` to check the standalone declarations.
 
 Use a clean checkout at the candidate commit and an empty external output directory. Build the Conda installer from the engine module with its documented packaging procedure. Create a disposable Linux environment from the shipped `linux-64.lock`, activate it, and run the small installer's `install.sh`. Use a Python 3.11+ build interpreter with Markdown==3.8, OpenSSH and conda-pack on the Linux build machine. The documentation check requires that exact Markdown release. Set `CONDA_INSTALLER` to the small tar archive, `CONDA_PACK` to the conda-pack executable and `RELEASE_OUTPUT` to the new release directory.
 
