@@ -1,0 +1,137 @@
+name: Linux candidate installation
+on:
+  push:
+    branches: ['candidate/linux.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CONDA_OVERRIDE_CUDA: '12.9'
+  PYTHONNOUSERSITE: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  build:
+    name: Build candidate once
+    runs-on: ubuntu-22.04
+    timeout-minutes: 70
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      archive_sha256: ${{ steps.package.outputs.archive_sha256 }}
+      conda_sha256: ${{ steps.package.outputs.conda_sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the release build tools
+        run: |
+          "$CONDA/bin/conda" env create --yes --prefix "$RUNNER_TEMP/build-env" \
+            --file NT_V3_650M_TSRF_SW/environments/ci-build.yml
+      - name: Build and checksum the Linux archive
+        id: package
+        env:
+          SOURCE_DATE_EPOCH: '315532800'
+        run: |
+          set -euo pipefail
+          version=$(jq -er .engine_version distribution/native_release.json)
+          dist="$RUNNER_TEMP/dist"
+          "$CONDA/bin/conda" run --no-capture-output --prefix "$RUNNER_TEMP/build-env" \
+            python -B NT_V3_650M_TSRF_SW/packaging/build_release.py --output-dir "$dist"
+          git diff --exit-code
+          cd "$dist"
+          archive="incfinder-$version-conda-linux-64.tar.gz"
+          package="channel/noarch/incfinder-$version-py_0.conda"
+          sha256sum "$archive" | tee CANDIDATE.SHA256
+          sha256sum "$package"
+          {
+            echo "version=$version"
+            echo "archive_sha256=$(cut -d ' ' -f1 CANDIDATE.SHA256)"
+            echo "conda_sha256=$(sha256sum "$package" | cut -d ' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: incfinder-linux-candidate
+          path: |
+            ${{ runner.temp }}/dist/*-conda-linux-64.tar.gz
+            ${{ runner.temp }}/dist/CANDIDATE.SHA256
+          if-no-files-found: error
+
+  install:
+    name: Install on Python ${{ matrix.python }}
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: incfinder-linux-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Install the downloaded archive in a fresh Conda prefix
+        env:
+          MINOR: ${{ matrix.python }}
+          VERSION: ${{ needs.build.outputs.version }}
+          ARCHIVE_SHA256: ${{ needs.build.outputs.archive_sha256 }}
+          CONDA_SHA256: ${{ needs.build.outputs.conda_sha256 }}
+          CONDA_ALWAYS_YES: 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate"
+          archive="incfinder-$VERSION-conda-linux-64.tar.gz"
+          sha256sum --check CANDIDATE.SHA256
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum --check -
+          tar -xzf "$archive"
+          cd "incfinder-$VERSION"
+          package="dist/channel/noarch/incfinder-$VERSION-py_0.conda"
+          printf '%s  %s\n' "$CONDA_SHA256" "$package" | sha256sum --check -
+          lock=environments/linux-64.lock
+          if [[ $MINOR == 3.11 ]]; then lock=environments/linux-64-py311.lock; fi
+          prefix="$RUNNER_TEMP/incfinder-env"
+          test ! -e "$prefix"
+          source "$CONDA/etc/profile.d/conda.sh"
+          conda create --yes --prefix "$prefix" --file "$lock"
+          conda activate "$prefix"
+          python -I -c 'import importlib.util; assert importlib.util.find_spec("incfinder") is None'
+          bash install.sh --check
+          bash install.sh
+          test "$(command -v incfinder)" = "$prefix/bin/incfinder"
+          cd "$RUNNER_TEMP"
+          actual_python=$(python --version)
+          actual_cli=$(incfinder version)
+          printf '%s\n%s\n' "$actual_python" "$actual_cli"
+          [[ $actual_python == "Python $MINOR."* ]]
+          [[ $actual_cli == "incfinder $VERSION" ]]
+          python -I - "$OLDPWD/$lock" "$OLDPWD/$package" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          lock, package = map(Path, sys.argv[1:])
+          records = [json.loads(p.read_bytes()) for p in (Path(sys.prefix) / "conda-meta").glob("*.json")]
+          engine, = (r for r in records if r["name"] == "incfinder")
+          assert engine["url"] == package.as_uri(), engine["url"]
+          assert engine["sha256"] == hashlib.sha256(package.read_bytes()).hexdigest()
+          expected = dict(line.rsplit("/", 1)[1].split("#") for line in lock.read_text().splitlines() if line.startswith("https://"))
+          installed = {r["fn"]: r["sha256"] for r in records if r["name"] != "incfinder"}
+          assert installed == expected, (installed.keys() ^ expected.keys(), [n for n in expected.keys() & installed.keys() if installed[n] != expected[n]])
+          print(f"locked_dependencies={len(expected)} verified")
+          PY
+          {
+            echo "$actual_python"
+            echo "$actual_cli"
+            echo "archive_sha256=$ARCHIVE_SHA256"
+            echo "conda_sha256=$CONDA_SHA256"
+            echo "software_install=PASS"
+          } | tee "$RUNNER_TEMP/receipt.txt"
+          cat "$RUNNER_TEMP/receipt.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: install-receipt-py${{ matrix.python }}
+          path: ${{ runner.temp }}/receipt.txt
+          if-no-files-found: error

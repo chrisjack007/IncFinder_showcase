@@ -134,7 +134,7 @@
     {
       "path": "docs/usage.md",
       "size_bytes": 24817,
-      "sha256": "b66b8bc5a5ebcc81bab0fdd81404dcdf940e43602bd25c755812ada1e93ed216"
+      "sha256": "cbe49b71ad194fced3c36cc12643be53255988e54fdb50122e6907e19b4cc27f"
     },
     {
       "path": "environment.yml",
@@ -155,6 +155,11 @@
       "path": "environments/embedding.yml",
       "size_bytes": 284,
       "sha256": "e1542a241b2f6d764fe6f451f376bd04034d45aa03d6304e20761115943ffead"
+    },
+    {
+      "path": "environments/linux-64-py311.lock",
+      "size_bytes": 17332,
+      "sha256": "07db051be1605c9b8cbf517ab9ad646daca2a15d6f8787df3a10b9d7085b85b7"
     },
     {
       "path": "environments/linux-64.lock",
@@ -288,8 +293,8 @@
     },
     {
       "path": "install.sh",
-      "size_bytes": 3886,
-      "sha256": "640327254dced63d9fb558b270ad36778679c874fae19714841aeee85be364fa"
+      "size_bytes": 3860,
+      "sha256": "c7ee065486f5a358cb2044aeca655fa7626dc64b91752d67cbd7199d98365dc5"
     },
     {
       "path": "models/ntv3/MODEL-LICENSE.md",
@@ -345,7 +350,7 @@
     {
       "path": "ntv3_tsrf/__init__.py",
       "size_bytes": 32,
-      "sha256": "b72f27ac426ddfb621ddd5ec65e50bb592ef5cf1ff4527a6dc8bea3067f7d7d4"
+      "sha256": "a1c342b97901e9f29ee5d151e2fe279162a2544b21b481155a840ec9d1978508"
     },
     {
       "path": "ntv3_tsrf/api.py",
@@ -559,8 +564,8 @@
     },
     {
       "path": "packaging/build_release.py",
-      "size_bytes": 13559,
-      "sha256": "8a70d3b230f7c348b61499bb5655fede83f5d59e54a3ffc474d38003ccfad057"
+      "size_bytes": 13609,
+      "sha256": "29d791c5434b9a027f97795160a48a3c10a8abe12de57c3f0434b01e9df3956d"
     },
     {
       "path": "packaging/conda/build.py",
@@ -569,8 +574,8 @@
     },
     {
       "path": "packaging/conda/meta.yaml",
-      "size_bytes": 1105,
-      "sha256": "3bf89860d2d25f2320f69e4c14929d31c4eb24fa114b5d80249e7b8cf0a5aba1"
+      "size_bytes": 1100,
+      "sha256": "acaa36b3fbe72967ed54b1e64f10d04b4117c66a5ff80133aebd12ae54989c5d"
     },
     {
       "path": "packaging/lineage_run.py",
@@ -585,7 +590,7 @@
     {
       "path": "pyproject.toml",
       "size_bytes": 1575,
-      "sha256": "f6a935cc9dc37c88bce118198d329c2d8c0b9e13fafed2a2eb685aaf83f6c094"
+      "sha256": "dcc36099d9a310b6e42880e67dbd4fc6eb6497f3817149f9425e89b7423b6325"
     },
     {
       "path": "run.py",

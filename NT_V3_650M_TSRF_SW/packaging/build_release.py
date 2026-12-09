@@ -166,7 +166,8 @@ def conda_archive(dist):
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
-              'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
+              'install.sh', 'environments/linux-64.lock', 'environments/linux-64-py311.lock',
+              'config/research_index.json', 'config/runtime.json',
               'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
     for name in ('config/contract.json', 'config/thresholds.tsv'):

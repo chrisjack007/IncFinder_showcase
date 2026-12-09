@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install into the activated Conda environment from this local release.
 set -euo pipefail
-version=0.5.0rc2.post15
+version=0.5.0rc2.post16
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 fail() {
     printf '%s\n' "ERROR: $*" >&2
@@ -9,6 +9,7 @@ fail() {
 }
 models=''
 check_only=0
+lock_help='Use environments/linux-64-py311.lock for Python 3.11 or environments/linux-64.lock for Python 3.12.'
 while (($#)); do
     case "$1" in
         --model-dir)
@@ -30,7 +31,7 @@ done
 [[ "$(uname -s)/$(uname -m)" == Linux/x86_64 ]] || fail 'This release requires Linux x86_64.'
 [[ -n "${CONDA_PREFIX:-}" ]] || fail 'Activate the target Conda environment first.'
 [[ -d $CONDA_PREFIX/conda-meta && -w $CONDA_PREFIX/conda-meta ]] || fail "A writable Conda environment is required: $CONDA_PREFIX"
-[[ -x $CONDA_PREFIX/bin/python ]] || fail 'Target environment has no Python. Create an environment from environments/linux-64.lock.'
+[[ -x $CONDA_PREFIX/bin/python ]] || fail "Target environment has no Python. $lock_help"
 if command -v conda >/dev/null 2>&1; then
     conda_command=(conda)
 elif [[ -x "${CONDA_EXE:-}" ]]; then
@@ -43,7 +44,7 @@ if [[ -n "$models" ]]; then
 fi
 [[ -f "$root/dist/channel/noarch/repodata.json" ]] || fail 'Local release channel is missing; use packaging/build_release.py to build the distribution.'
 [[ -f "$root/dist/channel/noarch/incfinder-${version}-py_0.conda" ]] || fail "Missing local IncFinder Conda package for $version."
-"$CONDA_PREFIX/bin/python" -I -B - "$root/config/runtime.json" <<'PY' || fail 'Create and activate a new environment from environments/linux-64.lock.'
+"$CONDA_PREFIX/bin/python" -I -B - "$root/config/runtime.json" <<'PY' || fail "Create and activate a fresh environment. $lock_help"
 import json
 import sys
 from importlib import metadata
@@ -74,12 +75,12 @@ install_args=(install --offline --solver classic --repodata-fn repodata.json --f
     --override-channels --channel "$root/dist/channel" --prefix "$CONDA_PREFIX"
     "incfinder=${version}=py_0")
 if ((check_only)); then
-    "${conda_command[@]}" "${install_args[@]}" --dry-run || fail 'Conda dependencies are incompatible; use environments/linux-64.lock.'
+    "${conda_command[@]}" "${install_args[@]}" --dry-run || fail "Conda dependencies are incompatible. $lock_help"
     printf '%s\n' 'Conda compatibility check passed.'
     exit 0
 fi
 # The standard Conda transaction displays changes and retains its confirmation.
-"${conda_command[@]}" "${install_args[@]}" || fail 'Conda install failed; use environments/linux-64.lock when dependency resolution fails.'
+"${conda_command[@]}" "${install_args[@]}" || fail "Conda install failed. $lock_help"
 cli="$CONDA_PREFIX/bin/incfinder"
 [[ -x "$cli" ]] || fail "Missing installed command: $cli"
 if [[ -z "$models" ]]; then

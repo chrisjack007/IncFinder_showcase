@@ -5,11 +5,16 @@ set -euo pipefail
 route=${1:?select download, native, conda-3.12 or conda-3.11}
 : "${RUNNER_TEMP:?}" "${GITHUB_REPOSITORY:?}" "${RELEASE_TAG:?}" "${CONDA:?}"
 root=$(git rev-parse --show-toplevel)
-identity="$root/distribution/native_release.json"
-tag=$(jq -er '.tag' "$identity")
-version=$(jq -er '.engine_version' "$identity")
-release_commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
-[[ $RELEASE_TAG == "$tag" && $(uname -m) == x86_64 && $(getconf GNU_LIBC_VERSION) == 'glibc 2.35' ]]
+release_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+identity=$(git show "$release_commit:distribution/native_release.json")
+tag=$(jq -er '.tag' <<<"$identity")
+version=$(jq -er '.engine_version' <<<"$identity")
+if [[ $RELEASE_TAG != "$tag" ]]; then
+    printf 'Requested tag %s differs from %s in commit %s.\n' "$RELEASE_TAG" "$tag" "$release_commit" >&2
+    exit 1
+fi
+printf 'Verifying %s at %s (incfinder %s)\n' "$tag" "$release_commit" "$version"
+[[ $(uname -m) == x86_64 && $(getconf GNU_LIBC_VERSION) == 'glibc 2.35' ]]
 . /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 22.04 ]]
 work="$RUNNER_TEMP/incfinder-release"
@@ -57,6 +62,7 @@ with Path(file).open("x", encoding="utf-8") as report:
                "gpu_present": os.environ.get("GPU_PRESENT") == "true",
                "cuda_override": os.environ.get("CUDA_OVERRIDE") == "true",
                "software_install": "PASS", "model_inference": "NOT_RUN"}, report, indent=2)
+print(f"{route}  Python {actual}  incfinder {version}  software_install=PASS")
 PY
 }
 
@@ -98,6 +104,7 @@ case "$route" in
         "$CONDA/bin/python" \
             -B \
             "$root/distribution/sign_release.py" \
+            --verify-release "$tag" "$version" \
             "$assets" 2>&1 | tee "$evidence/signature.log"
         [[ $(jq -er '.commit' "$assets/release.json") == "$release_commit" ]]
         [[ $(jq -er '.tree' "$assets/release.json") == "$(git rev-parse "$release_commit^{tree}")" ]]
@@ -157,17 +164,38 @@ case "$route" in
         fi
         export GPU_PRESENT="$gpu_present" CUDA_OVERRIDE="$cuda_override"
         prefix="$work/$route"
-        if [[ $minor == 3.12 ]]; then
+        lock="$bundle/environments/linux-64.lock"
+        if [[ $minor == 3.11 ]]; then
+            lock="$bundle/environments/linux-64-py311.lock"
+        fi
+        if [[ -f $lock ]]; then
             "$CONDA/bin/conda" create \
                 --yes \
                 --prefix "$prefix" \
-                --file "$bundle/environments/linux-64.lock"
+                --file "$lock"
         else
             python_pin=$(jq -er '."packages.conda" | to_entries[0].value.depends[]
               | select(test("^python "))' "$bundle/dist/channel/noarch/repodata.json")
             if [[ $python_pin != *3.11* ]]; then
-                printf 'Package declares %s; the Python 3.11 route is skipped.\n' "$python_pin" |
-                    tee "$evidence/conda-3.11-skipped.txt"
+                # Confirm the signed package's exclusion in a real environment of the requested minor.
+                "$CONDA/bin/conda" create --yes --override-channels --channel conda-forge \
+                    --prefix "$prefix" "python=$minor"
+                actual=$("$prefix/bin/python" --version)
+                [[ $actual == "Python $minor."* ]]
+                if "$CONDA/bin/conda" install --yes --json --override-channels --strict-channel-priority \
+                    --channel "$bundle/dist/channel" --channel conda-forge --prefix "$prefix" \
+                    "python=$minor" "incfinder=$version" >"$evidence/$route-solver.json"; then
+                    printf 'Conda installed incfinder %s despite its declared %s requirement.\n' "$version" "$python_pin" >&2
+                    exit 1
+                fi
+                jq -er 'select(.exception_name | endswith("UnsatisfiableError")) | .message
+                  | select(contains("incfinder") and contains("python"))' "$evidence/$route-solver.json" |
+                    tee "$evidence/$route-install.log"
+                printf '%s  incfinder %s  requires %s  software_install=UNSUPPORTED\n' "$actual" "$version" "$python_pin" |
+                    tee "$evidence/$route-skipped.txt"
+                if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+                    cat "$evidence/$route-skipped.txt" >>"$GITHUB_STEP_SUMMARY"
+                fi
                 exit 0
             fi
             # Install the signed package's dependencies for the other declared Python minor.

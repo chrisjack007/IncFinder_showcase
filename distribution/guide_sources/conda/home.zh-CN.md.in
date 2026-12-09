@@ -47,7 +47,7 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 
 清单列出三个文件；`sha256sum --check` 必须三项均为 `OK`，验签必须退出 0。
 
-解压后从包内锁文件创建并激活一个可写的 Conda 环境。`install.sh --check` 先做只读兼容检查，`install.sh` 再安装引擎。
+解压后按 Python 版本选择包内锁文件。下方命令用 `environments/linux-64.lock` 安装 Python 3.12。如需 Python 3.11，把同一行的文件名改为 `environments/linux-64-py311.lock`。`install.sh --check` 先做只读兼容检查，`install.sh` 再安装引擎。
 
 <!-- step:conda-install needs:conda-download expect:engine version -->
 

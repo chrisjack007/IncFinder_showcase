@@ -42,19 +42,24 @@ class NativeReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "members"):
                 verify_files(work)
 
-    def test_conda_only_manifest_is_accepted(self):
+    def test_conda_only_manifest_for_a_different_release(self):
+        tag, version = "v1.0-linux.2", "1.0.post2"
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             data = {
                 "allowed_signers": (ROOT / "launcher/trust/allowed_signers").read_bytes(),
-                "release.json": json.dumps({"tag": TAG, "version": VERSION}).encode(),
-                f"incfinder-{VERSION}-conda-linux-64.tar.gz": b"conda",
+                "release.json": json.dumps({"tag": tag, "version": version}).encode(),
+                f"incfinder-{version}-conda-linux-64.tar.gz": b"conda",
             }
             for name, payload in data.items():
                 (work / name).write_bytes(payload)
             sums = "".join(f"{hashlib.sha256(blob).hexdigest()}  {name}\n" for name, blob in data.items())
             (work / "SHA256SUMS").write_text(sums)
-            verify_files(work)
+            verify_files(work, tag, version)
+            with self.assertRaisesRegex(ValueError, "members"):
+                verify_files(work)
+            with self.assertRaisesRegex(ValueError, "identity"):
+                verify_files(work, TAG, version)
 
     def test_runtime_rejects_missing_guide_and_runtime_model_payload(self):
         with tempfile.TemporaryDirectory() as temp:

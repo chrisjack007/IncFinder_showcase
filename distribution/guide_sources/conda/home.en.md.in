@@ -45,7 +45,7 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 
 The manifest lists three files. `sha256sum --check` must report all three as `OK`; the signature check must exit 0.
 
-Extract the archive and create and activate a writable Conda environment from the shipped lock file. `install.sh --check` performs the read-only compatibility check, then `install.sh` installs the engine.
+Choose the lock for your Python version. The command below uses `environments/linux-64.lock` for Python 3.12. For Python 3.11, use `environments/linux-64-py311.lock` in the same command. Extract the archive, then create and activate the environment. `install.sh --check` performs the read-only compatibility check, then `install.sh` installs the engine.
 
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
