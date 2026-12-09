@@ -8,9 +8,9 @@ import json
 from build_native import ROOT, SIGNER_SHA, TAG, VERSION, sha
 
 
-def verify_files(directory):
-    core = {"allowed_signers", "release.json", f"incfinder-{VERSION}-conda-linux-64.tar.gz"}
-    native = {"incfinder-start", f"incfinder-{VERSION}-linux-x86_64.tar.gz"}
+def verify_files(directory, tag=TAG, version=VERSION):
+    core = {"allowed_signers", "release.json", f"incfinder-{version}-conda-linux-64.tar.gz"}
+    native = {"incfinder-start", f"incfinder-{version}-linux-x86_64.tar.gz"}
     lines = (directory / "SHA256SUMS").read_text(encoding="ascii").splitlines()
     fields = [row.split("  ", 1) for row in lines]
     names = {row[1] for row in fields if len(row) == 2}
@@ -22,17 +22,21 @@ def verify_files(directory):
         if path.is_symlink() or not path.is_file() or sha(path) != wanted:
             raise ValueError(f"Release checksum mismatch: {name}")
     manifest = json.loads((directory / "release.json").read_bytes())
-    if manifest["tag"] != TAG or manifest["version"] != VERSION or sha(directory / "allowed_signers") != SIGNER_SHA:
+    if manifest["tag"] != tag or manifest["version"] != version or sha(directory / "allowed_signers") != SIGNER_SHA:
         raise ValueError("Signed identity or release signer differs.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--key", type=Path, help="Registered signing identity or public key backed by the agent; omit to verify only")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--key", type=Path, help="Registered signing identity or public key backed by the agent; omit to verify only")
+    mode.add_argument("--verify-release", nargs=2, metavar=("TAG", "ENGINE_VERSION"),
+                      help="Verify against the identity read from the published tag's commit")
     args = parser.parse_args()
     directory = args.directory.resolve()
-    verify_files(directory)
+    tag, version = args.verify_release or (TAG, VERSION)
+    verify_files(directory, tag, version)
     sums = directory / "SHA256SUMS"
     signature = directory / "SHA256SUMS.sig"
     def verify(path):
