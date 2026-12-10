@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from collections.abc import Iterator
 import hashlib
 from itertools import repeat
 import json
@@ -12,14 +13,53 @@ from .resource_plan import _fingerprint
 from .sequence_io import DUPLICATE_ID, iter_records
 
 
-def _part_lengths(length, lower, upper):
-    """Yield lengths in input order for an eligible record."""
+def _part_lengths(
+    length: int,
+    lower: int,
+    upper: int,
+) -> Iterator[int]:
+    """Split an eligible record, appending a short tail after halving its predecessor.
+
+    Earlier full fragments retain their boundaries. For a tail shorter than
+    ``lower``, split the last ``upper``-length fragment first, then append the
+    entire tail to its second half. An odd ``upper`` gives its extra base to
+    the first half before the tail is appended.
+
+    Args:
+        length: Original record length, at least ``lower``.
+        lower: Minimum allowed fragment length, in bases.
+        upper: Maximum allowed fragment length, greater than ``lower``.
+
+    Yields:
+        Fragment lengths in original sequence order.
+
+    Raises:
+        ValueError: The record is ineligible, the limits are invalid, or the
+            requested short-tail rule cannot keep both fragments within them.
+
+    Examples:
+        >>> list(_part_lengths(10_199, 200, 10_000))
+        [5000, 5199]
+        >>> list(_part_lengths(20_199, 200, 10_000))
+        [10000, 5000, 5199]
+    """
+    if not 0 < lower < upper:
+        raise ValueError('Invalid fragment length limits')
+    if length < lower:
+        raise ValueError('Record is shorter than the minimum fragment length')
+    if length <= upper:
+        yield length
+        return
+
     full, tail = divmod(length, upper)
     if 0 < tail < lower:
+        half, extra = divmod(upper, 2)
+        first, second = half + extra, half + tail
+        if not (lower <= first <= upper and lower <= second <= upper):
+            raise ValueError('Split-before-append tail rule exceeds the fragment length limits')
         yield from repeat(upper, full - 1)
-        half, extra = divmod(upper + tail, 2)
-        yield half + extra
-        yield half
+        yield first
+        yield second
     else:
         yield from repeat(upper, full)
         if tail:

@@ -1,4 +1,5 @@
 """Replay a verified prediction into a new Run using recorded settings."""
+from collections.abc import Mapping
 from pathlib import Path
 
 from . import __version__
@@ -6,6 +7,7 @@ from .api import _dry_run, _predict
 from .artifact_lifecycle import inspect_artifacts
 from .artifact_manifest import _digest, artifact_path
 from .common import ROOT, environment, read_json, sha256, verify_assets
+from .length_mode import METHOD
 from .output_metadata import load_output_contract, parse_output_formats
 from .resources import model_location
 from .run_events import canonical_uuid
@@ -96,8 +98,33 @@ def _validate_snapshot(view, snapshot):
     return snapshot
 
 
+def _weighted_method(summary: Mapping[str, object]) -> str | None:
+    """Read the method identity from a verified weighted Run summary.
+
+    Args:
+        summary: Verified Run summary containing optional weighted metadata.
+
+    Returns:
+        The recorded method identifier, or None when it is unavailable.
+    """
+    weighted = summary.get('weighted')
+    if not isinstance(weighted, Mapping):
+        return None
+    method = weighted.get('method')
+    return method if isinstance(method, str) and method else None
+
+
 def _compatible(view, settings):
     summary = view.summary
+    if settings.get('length_mode') == 'weighted':
+        method = _weighted_method(summary)
+        if method != METHOD:
+            raise ValueError(
+                f'Source weighted method {method!r} does not match this installation '
+                f'({METHOD!r}); full reproduction would change the fragment plan. '
+                'Use weighted-recompute to replay sealed coordinates and probabilities, '
+                'or reproduce with the original software.'
+            )
     if summary.get('version') != __version__:
         raise ValueError('Source software version is unsupported for replay')
     identities = {'contract_sha256': sha256(ROOT / 'config/contract.json'),

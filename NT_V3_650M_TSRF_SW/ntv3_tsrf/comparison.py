@@ -9,7 +9,7 @@ from .common import ROOT, read_json, sha256, write_json
 from .feature_metadata import matches_feature_contract, read_feature_metadata, verify_feature_header
 from .output_metadata import CSV_RESULT_FILES, WORKBOOK, verify_result_metadata
 from .research_archive import RECEIPT, load_research_archive
-from .reproduction import _artifact
+from .reproduction import _artifact, _weighted_method
 from .run_record import output_path, publish_output, reserve_output
 
 CPU_PROFILE = 'ntv3_650m_cpu_fp32_v1'
@@ -212,10 +212,18 @@ def _comparison(views, profile):
     modes = [view.summary.get('length_mode', 'direct') for view in views]
     if modes[0] != modes[1]:
         mismatches.append('length_mode')
+    methods = [_weighted_method(view.summary) for view in views]
+    if modes == ['weighted', 'weighted']:
+        if any(method is None for method in methods):
+            mismatches.append('weighted_method_unavailable')
+        elif methods[0] != methods[1]:
+            mismatches.append('weighted_method')
     if any(item is None for item in records):
         mismatches.append('ordered_feature_metadata_unavailable')
     output = {'schema_version': 1, 'baseline': first, 'candidate': second, 'artifacts': inventory,
               'length_mode': modes, 'incomparable_reasons': mismatches}
+    if 'weighted' in modes:
+        output['weighted_method'] = methods
     if mismatches:
         return dict(output, status='not_comparable')
     count = contexts[0]['record_count']
@@ -247,6 +255,9 @@ def _summary(result):
              f"Baseline Run: {result['baseline']['run_id']}", f"Candidate Run: {result['candidate']['run_id']}",
              f"Threshold policy: {result['baseline']['threshold_mode']} / {result['candidate']['threshold_mode']}",
              f"Ordered input rows: {result['baseline']['record_count']} / {result['candidate']['record_count']}", '']
+    if 'weighted_method' in result:
+        baseline, candidate = result['weighted_method']
+        lines.append(f'Weighted method: {baseline} / {candidate}')
     if result['incomparable_reasons']:
         lines.append('Incompatible identities: ' + ', '.join(result['incomparable_reasons']))
     else:
