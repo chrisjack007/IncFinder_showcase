@@ -17,13 +17,21 @@ import numpy as np
 
 from . import __version__
 from .common import load_thresholds, read_json, sha256, write_json
-from .length_mode import METHOD, STATUS_DUPLICATE, STATUS_INCOMPLETE, STATUS_SKIPPED
+from .length_mode import STATUS_DUPLICATE, STATUS_INCOMPLETE, STATUS_SKIPPED
 
 STAGE1_THRESHOLD = 0.5
 TOLERANCE = 1e-7
 SEQUENCE_RESULTS = 'sequence_results.csv'
 FRAGMENT_SCORES = 'fragment_scores.tsv'
 AGGREGATION = 'aggregation.json'
+_TAIL_RULES = {
+    'full_length_weighted_v1': (
+        'merge_short_tail_into_last_full_fragment_then_split_evenly'
+    ),
+    'full_length_weighted_v2': (
+        'split_last_full_fragment_then_append_short_tail_to_second_half'
+    ),
+}
 
 
 def read_tsv(path):
@@ -35,9 +43,31 @@ def _number(value):
     return None if value == 'NA' else float(value)
 
 
+def prepared_method(prepare: dict[str, object]) -> str:
+    """Validate the recorded splitting method without replanning fragments.
+
+    Args:
+        prepare: Metadata loaded from the original ``prepare.json``.
+
+    Returns:
+        The supported method recorded by the original preparation.
+
+    Raises:
+        ValueError: The method is unknown or its tail rule is inconsistent.
+    """
+    method = prepare.get('method')
+    if not isinstance(method, str) or method not in _TAIL_RULES:
+        raise ValueError('Unknown prepared weighted method')
+    rules = prepare.get('rules')
+    if not isinstance(rules, dict) or rules.get('tail_merge') != _TAIL_RULES[method]:
+        raise ValueError('Prepared tail rule differs from the recorded method')
+    return method
+
+
 def load_prepared(directory):
     directory = Path(directory)
     prepare = read_json(directory / 'prepare.json')
+    prepared_method(prepare)
     records = read_tsv(directory / 'records.tsv')
     fragments = read_tsv(directory / 'fragments.tsv')
     for name, digest in prepare['outputs'].items():
@@ -501,7 +531,7 @@ def aggregate(
     }
     aggregation = {
         'schema': 2,
-        'method': METHOD,
+        'method': prepare['method'],
         'length_mode': 'weighted',
         'length_range_bp': prepare['length_range_bp'],
         'input_sha256': prepare['input_sha256'],
@@ -556,6 +586,8 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
     prepared_dir = run_dir / 'prepared'
     aggregation = read_json(run_dir / AGGREGATION)
     prepare, records, fragments = load_prepared(prepared_dir)
+    if aggregation.get('method') != prepare['method']:
+        raise ValueError('Aggregation method differs from the prepared method')
     prediction, stage1, stage2 = load_fragment_run(run_dir)
     labels = aggregation['label_order']
     thresholds = aggregation['stage2_thresholds']
@@ -623,7 +655,7 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
     report = {
         'status': 'PASS' if not mismatches else 'FAIL',
         'run_id': aggregation['fragment_run'].get('run_id'),
-        'method': METHOD,
+        'method': prepare['method'],
         'tolerance': TOLERANCE,
         'record_count': len(records),
         'mismatches': mismatches,

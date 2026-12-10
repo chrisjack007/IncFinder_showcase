@@ -24,6 +24,14 @@ LABEL_COUNT = 21
 SEQUENCE_RESULTS = "sequence_results.csv"
 FRAGMENT_SCORES = "fragment_scores.tsv"
 AGGREGATION = "aggregation.json"
+_TAIL_RULES = {
+    "full_length_weighted_v1": (
+        "merge_short_tail_into_last_full_fragment_then_split_evenly"
+    ),
+    "full_length_weighted_v2": (
+        "split_last_full_fragment_then_append_short_tail_to_second_half"
+    ),
+}
 
 
 def read_json(path):
@@ -64,9 +72,31 @@ def _fasta_ids(path):
     return identifiers
 
 
+def prepared_method(prepare: dict[str, object]) -> str:
+    """Validate the stored preparation method independently of the engine.
+
+    Args:
+        prepare: Metadata loaded from the original ``prepare.json``.
+
+    Returns:
+        The supported method that produced the stored fragment coordinates.
+
+    Raises:
+        ValueError: The method is unknown or its tail rule is inconsistent.
+    """
+    method = prepare.get("method")
+    if not isinstance(method, str) or method not in _TAIL_RULES:
+        raise ValueError("Unknown prepared weighted method")
+    rules = prepare.get("rules")
+    if not isinstance(rules, dict) or rules.get("tail_merge") != _TAIL_RULES[method]:
+        raise ValueError("Prepared tail rule differs from the recorded method")
+    return method
+
+
 def load_prepared(directory):
     directory = Path(directory)
     prepare = read_json(directory / "prepare.json")
+    prepared_method(prepare)
     records = read_tsv(directory / "records.tsv")
     fragments = read_tsv(directory / "fragments.tsv")
     for name, expected in prepare["outputs"].items():
@@ -454,7 +484,7 @@ def write_aggregation(path, prepared_dir, prepare, records, prediction, results,
                        "length_bp", "weight", "stage1", "gate_pass", *labels, "failure_reason", "scientific_status"]
     aggregation = {
         "schema": 2,
-        "method": "full_length_weighted_v1",
+        "method": prepare["method"],
         "length_mode": "weighted",
         "length_range_bp": prepare["length_range_bp"],
         "input_sha256": prepare["input_sha256"],
@@ -770,6 +800,13 @@ def main(argv=None):
     try:
         prepare, records, fragments = load_prepared(args.prepared)
         prediction, stage1, stage2, run_input, run_rows = load_fragment_run(args.fragment_run, args.contract)
+        source_aggregation = args.fragment_run / AGGREGATION
+        if source_aggregation.is_file():
+            recorded = read_json(source_aggregation)
+            if "method" in recorded and recorded["method"] != prepare["method"]:
+                raise ValueError(
+                    "Fragment Run aggregation method differs from the prepared method"
+                )
         predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
         prepared_sha = sha256(args.prepared / "fragments.fasta")
         if run_input != prepared_sha:
@@ -787,6 +824,8 @@ def main(argv=None):
             if not aggregation_path.is_file():
                 raise ValueError(f"Published aggregation.json not found: {aggregation_path}")
             published = read_json(aggregation_path)
+            if published.get("method") != prepare["method"]:
+                raise ValueError("Published aggregation method differs from the prepared method")
             if list(published.get("label_order") or []) != list(prediction["label_order"]):
                 raise ValueError("Label order differs from the published aggregation")
             if [float(value) for value in published.get("stage2_thresholds") or []] != [
@@ -831,6 +870,7 @@ def main(argv=None):
                     published_counts["unique_predicted_records"]) != record_counts["unique_predicted_records"]:
                 raise ValueError("Published aggregation unique_predicted_records differs")
         report = {"status": "PASS", "output": str(args.output),
+                   "method": prepare["method"],
                   "record_count": record_counts["record_count"],
                   "predicted_records": record_counts["predicted_records"],
                   "unique_predicted_records": record_counts["unique_predicted_records"],
@@ -840,6 +880,7 @@ def main(argv=None):
         if args.compare is not None:
             report = verify(records, results, labels, thresholds, args.compare, args.prepared,
                             fragments, stage1, stage2, prediction)
+            report["method"] = prepare["method"]
             if report["status"] != "PASS":
                 report["output"] = None
                 print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
