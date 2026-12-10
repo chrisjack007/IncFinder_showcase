@@ -1,5 +1,6 @@
 """Acceptance tests for replay, numeric comparisons and portable research crates."""
 from contextlib import redirect_stdout
+from dataclasses import replace
 from io import StringIO
 import json
 import shutil
@@ -11,11 +12,13 @@ import test_lineage as fixtures
 
 from incfinder import (compare_results, export_artifact_archive, export_research_archive, load_run_record,
                        reproduce, verify_research_archive)
-from ntv3_tsrf import __version__, cli
+from ntv3_tsrf import __version__, cli, comparison, reproduction
+from ntv3_tsrf.artifact_lifecycle import ArtifactView, inspect_artifacts
 from ntv3_tsrf.artifact_manifest import MANIFEST, verify_artifacts
 from ntv3_tsrf.classify import decide, write_tables
 from ntv3_tsrf.common import ROOT, read_json, sha256, write_json
 from ntv3_tsrf.comparison import CPU_PROFILE
+from ntv3_tsrf.length_mode import METHOD
 from ntv3_tsrf.output_metadata import delivery_details, write_output_metadata
 from ntv3_tsrf.report import export_workbook
 from ntv3_tsrf.retention import apply_retention, plan_retention
@@ -110,6 +113,50 @@ class ReproductionWorkflowTests(unittest.TestCase):
         manifest = read_json(source / MANIFEST)
         return {row['artifact_id']: row['path'] for row in manifest['artifacts'] if row['storage'] == 'reference'}
 
+    def weighted_view(self, name: str, method: str | None) -> ArtifactView:
+        """Vary method metadata at the compatibility boundary of a verified fixture.
+
+        Args:
+            name: Unique fixture directory name.
+            method: Recorded weighted method, or None for missing identity.
+
+        Returns:
+            A view retaining the fixture's version, hashes and numeric payload.
+        """
+        source = self.make(name, internal=True)
+        view = inspect_artifacts(source)
+        return replace(
+            view,
+            summary={
+                **view.summary,
+                'length_mode': 'weighted',
+                'weighted': {'method': method},
+            },
+        )
+
+    def test_AC1_weighted_replay_rejects_another_method_at_the_same_version(self) -> None:
+        """Reject changed or unavailable plans even when other identities agree."""
+        for index, method in enumerate(('full_length_weighted_v1', None)):
+            with self.subTest(method=method):
+                view = self.weighted_view(f'old-method-{index}', method)
+                self.assertEqual(view.summary['version'], __version__)
+                with self.assertRaisesRegex(ValueError, 'Source weighted method') as error:
+                    reproduction._compatible(
+                        view,
+                        {'length_mode': 'weighted', 'threshold_mode': 'u05'},
+                    )
+                self.assertIn(METHOD, str(error.exception))
+                self.assertIn('weighted-recompute', str(error.exception))
+                self.assertIn('original software', str(error.exception))
+
+    def test_AC1_weighted_replay_accepts_the_recorded_current_method(self) -> None:
+        """Keep replay available when the method and existing contracts match."""
+        view = self.weighted_view('current-method', METHOD)
+        reproduction._compatible(
+            view,
+            {'length_mode': 'weighted', 'threshold_mode': 'u05'},
+        )
+
     def test_AC1_native_replay_passes_only_recorded_options(self):
         original = self.make('local')
         run_id = self.run_id
@@ -185,6 +232,7 @@ class ReproductionWorkflowTests(unittest.TestCase):
         output = self.base / 'comparison'
         result = compare_results(first, second, destination=output)
         self.assertEqual(result['status'], 'identical')
+        self.assertNotIn('weighted_method', result)
         self.assertEqual(result['artifacts']['run_summary.json']['comparison'], 'different')
         self.assertEqual(len(result['arrays']), 7)
         self.assertTrue(result['arrays']['stage2']['nan_mask_equal'])
@@ -192,6 +240,37 @@ class ReproductionWorkflowTests(unittest.TestCase):
         self.assertEqual(result['xlsx']['status'], 'identical')
         self.assertEqual(read_json(output / 'comparison.json'), result)
         self.assertIn('Decisions equal: True', (output / 'comparison.md').read_text(encoding='utf-8'))
+
+    def test_AC2_different_weighted_methods_stop_numeric_comparison(self) -> None:
+        """Prevent equal fragment results from hiding a changed splitting method."""
+        first = self.weighted_view('weighted-v1', 'full_length_weighted_v1')
+        second = self.weighted_view('weighted-v2', METHOD)
+        with patch.object(comparison, '_embeddings') as embeddings:
+            result = comparison._comparison((first, second), None)
+        embeddings.assert_not_called()
+        self.assertEqual(result['status'], 'not_comparable')
+        self.assertIn('weighted_method', result['incomparable_reasons'])
+        self.assertEqual(result['weighted_method'], ['full_length_weighted_v1', METHOD])
+        self.assertNotIn('arrays', result)
+        report = comparison._summary(result)
+        self.assertIn('Weighted method: full_length_weighted_v1 / ' + METHOD, report)
+
+    def test_AC2_missing_weighted_methods_do_not_imply_compatibility(self) -> None:
+        """Treat two unavailable method identities as unknown, not equal."""
+        first = self.weighted_view('unknown-first', None)
+        second = self.weighted_view('unknown-second', None)
+        result = comparison._comparison((first, second), None)
+        self.assertEqual(result['status'], 'not_comparable')
+        self.assertIn('weighted_method_unavailable', result['incomparable_reasons'])
+        self.assertNotIn('arrays', result)
+
+    def test_AC2_matching_historical_methods_remain_comparable(self) -> None:
+        """Comparison requires the same recorded method, not the installed one."""
+        first = self.weighted_view('history-first', 'full_length_weighted_v1')
+        second = self.weighted_view('history-second', 'full_length_weighted_v1')
+        result = comparison._comparison((first, second), None)
+        self.assertEqual(result['incomparable_reasons'], [])
+        self.assertIn('arrays', result)
 
     def test_AC2_detects_same_length_member_change(self):
         first = self.make('first')

@@ -71,14 +71,22 @@ def run_one(args, source, task, row, labels):
                  "prepared/records.tsv", "prepared/fragments.tsv", "artifact_manifest.sha256"):
         require((result / leaf).is_file(), "missing " + leaf)
     row["matrix_sha256"] = sha256(result / "probabilities.npz")
-    row["manifest_sha256"] = sha256(result / "artifact_manifest.json")
+    # The external Run record was written at publication, before this comparison.
+    state_record = read_json(state / row["run_id"] / "run.json")
+    row["manifest_sha256"] = state_record["publication"]["artifact_manifest_sha256"]
+    require(state_record["run_id"] == row["run_id"] and state_record["status"] == "succeeded"
+            and sha256(result / "artifact_manifest.json") == row["manifest_sha256"],
+            "publication record does not identify the result manifest")
     independent = task / "independent"
     prepared = task / "independent-prepared"
     commands = [
-        ("recompute", [*incfinder, "weighted-recompute", result, "--output", task / "recompute"]),
+        ("recompute", [*incfinder, "weighted-recompute", result, "--output", task / "recompute",
+                       "--manifest-sha256", row["manifest_sha256"]]),
         ("prepare", [sys.executable, tool_dir / "prepare_inc_fragments.py", source, "--output", prepared]),
         ("compare", [sys.executable, tool_dir / "aggregate_inc_scores.py", "--prepared", prepared,
                      "--fragment-run", result, "--compare", result, "--contract", args.package_dir / "config",
+                     "--manifest-sha256", row["manifest_sha256"], "--run-id", row["run_id"],
+                     "--source-input", source, "--input-sha256", row["input_sha256"],
                      "--output", independent]),
     ]
     for name, command in commands:

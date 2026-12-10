@@ -386,7 +386,8 @@ def verify_artifacts(directory, *, expected_manifest_sha256=None, reference_path
 
 
 def verify_published_artifacts(directory, *, run_id, manifest_sha256):
-    """Verify the sealed result files during launcher reconciliation."""
+    """Verify retained files and return the Run inventory, independent of external paths."""
     manifest, _, _ = _verify(artifact_path(directory), manifest_sha256, external=False)
     if manifest['kind'] != 'run' or manifest['run_id'] != run_id:
         raise ValueError('Publication artifact identity mismatch')
+    return manifest

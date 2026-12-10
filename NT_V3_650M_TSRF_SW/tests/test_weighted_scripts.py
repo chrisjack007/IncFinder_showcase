@@ -133,6 +133,44 @@ class WeightedScriptTests(unittest.TestCase):
         _seal(directory)
         return directory
 
+    def _legacy_tail_prepared(self) -> Path:
+        """Materialize frozen v1 coordinates independently of today's planner."""
+        sequence = ("ACGT" * 2550)[:10199]
+        source = self.root / "legacy.fasta"
+        source.write_text(f">legacy\n{sequence}\n", encoding="ascii")
+        directory = self.root / "legacy-prepared"
+        prepare.prepare(source, directory)
+        rows = agg.read_tsv(directory / "fragments.tsv")
+        parts = []
+        start = 1
+        for row, size in zip(rows, (5100, 5099)):
+            stop = start + size - 1
+            identifier = f"legacy:{start}-{stop}"
+            row.update(
+                fragment_id=identifier,
+                start_bp=str(start),
+                stop_bp=str(stop),
+                length_bp=str(size),
+                weight=format(size / len(sequence), ".17g"),
+            )
+            parts.append(f">{identifier}\n{sequence[start - 1:stop]}\n")
+            start = stop + 1
+        (directory / "fragments.fasta").write_text("".join(parts), encoding="ascii")
+        with (directory / "fragments.tsv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]), delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        metadata = agg.read_json(directory / "prepare.json")
+        metadata["method"] = "full_length_weighted_v1"
+        metadata["rules"]["tail_merge"] = (
+            "merge_short_tail_into_last_full_fragment_then_split_evenly"
+        )
+        metadata["outputs"] = {
+            name: agg.sha256(directory / name) for name in metadata["outputs"]
+        }
+        (directory / "prepare.json").write_text(json.dumps(metadata), encoding="utf-8")
+        return directory
+
     def test_hand_example_matches_documented_arithmetic(self):
         prepared, records, fragments = agg.load_prepared(self.prepared)
         prediction, stage1, stage2, _run_input, _rows = agg.load_fragment_run(self.run)
@@ -155,6 +193,7 @@ class WeightedScriptTests(unittest.TestCase):
             self.assertTrue((first / name).is_file(), name)
         aggregation = json.loads((first / "aggregation.json").read_bytes())
         self.assertEqual(aggregation["schema"], 2)
+        self.assertEqual(aggregation["method"], "full_length_weighted_v2")
         self.assertEqual(aggregation["rules"]["weights"], "fragment_length_over_original_length")
         self.assertNotIn("/original_length", aggregation["rules"]["stage2"])
         second = self.root / "independent-compare"
@@ -163,6 +202,107 @@ class WeightedScriptTests(unittest.TestCase):
                                       "--output", str(second), "--compare", str(first)]), 0)
         rows = list((second / "verification.tsv").read_text(encoding="utf-8-sig").splitlines())
         self.assertEqual(len(rows), 22)
+
+    def test_legacy_tail_round_trip_preserves_v1_and_stored_coordinates(self) -> None:
+        """Independent replay retains old evidence rather than relabeling it v2."""
+        prepared = self._legacy_tail_prepared()
+        run = self._run_from_prepared(prepared, self.root / "legacy-run")
+        stage2 = np.zeros((2, 21), dtype=np.float32)
+        stage2[0, 0] = 1.0
+        np.savez(
+            run / "probabilities.npz",
+            stage1=np.full(2, 0.75, dtype=np.float32),
+            stage2=stage2,
+        )
+        _seal(run)
+        before = {path: agg.sha256(path) for path in prepared.iterdir()}
+        first = self.root / "legacy-results"
+        second = self.root / "legacy-recomputed"
+        for output, compare in ((first, []), (second, ["--compare", str(first)])):
+            with self.subTest(output=output.name), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    agg.main([
+                        "--prepared", str(prepared),
+                        "--fragment-run", str(run),
+                        "--output", str(output),
+                        *compare,
+                    ]),
+                    0,
+                )
+            aggregation = agg.read_json(output / "aggregation.json")
+            self.assertEqual(aggregation["method"], "full_length_weighted_v1")
+            rows = agg.read_tsv_csv(output / "sequence_results.csv")
+            self.assertAlmostEqual(float(rows[0][self.labels[0]]), 5100 / 10199)
+            self.assertEqual(rows[0]["predicted_labels"], self.labels[0])
+        self.assertEqual(before, {path: agg.sha256(path) for path in prepared.iterdir()})
+        self.assertEqual(
+            [int(row["length_bp"]) for row in agg.read_tsv(prepared / "fragments.tsv")],
+            [5100, 5099],
+        )
+
+    def test_cli_rejects_unknown_method_and_mismatched_tail_rule(self) -> None:
+        """A wrong method identity is rejected before writing derived results."""
+        path = self.prepared / "prepare.json"
+        baseline = agg.read_json(path)
+        for method in ("full_length_weighted_v3", "full_length_weighted_v1"):
+            with self.subTest(method=method):
+                metadata = json.loads(json.dumps(baseline))
+                metadata["method"] = method
+                path.write_text(json.dumps(metadata), encoding="utf-8")
+                output = self.root / f"bad-{method}"
+                with contextlib.redirect_stderr(io.StringIO()):
+                    code = agg.main([
+                        "--prepared", str(self.prepared),
+                        "--fragment-run", str(self.run),
+                        "--output", str(output),
+                    ])
+                self.assertEqual(code, 2)
+                self.assertFalse(output.exists())
+
+    def test_compare_rejects_mismatched_published_method(self) -> None:
+        """Even equal numeric outputs cannot validate mismatched method IDs."""
+        published = self.root / "published-method"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main([
+                "--prepared", str(self.prepared),
+                "--fragment-run", str(self.run),
+                "--output", str(published),
+            ]), 0)
+        metadata = agg.read_json(published / "aggregation.json")
+        metadata["method"] = "full_length_weighted_v1"
+        (published / "aggregation.json").write_text(
+            json.dumps(metadata), encoding="utf-8"
+        )
+        output = self.root / "wrong-method-check"
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = agg.main([
+                "--prepared", str(self.prepared),
+                "--fragment-run", str(self.run),
+                "--output", str(output),
+                "--compare", str(published),
+            ])
+        self.assertEqual(code, 2)
+        self.assertFalse(output.exists())
+
+    def test_cli_rejects_mismatched_fragment_run_method(self) -> None:
+        """A source aggregation cannot contradict the prepared method identity."""
+        metadata = {
+            "method": "full_length_weighted_v1",
+            "fragment_run": {"input_sha256": agg.sha256(self.prepared / "fragments.fasta")},
+        }
+        (self.run / "aggregation.json").write_text(
+            json.dumps(metadata), encoding="utf-8"
+        )
+        _seal(self.run, extra=("aggregation.json",))
+        output = self.root / "wrong-source-method"
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = agg.main([
+                "--prepared", str(self.prepared),
+                "--fragment-run", str(self.run),
+                "--output", str(output),
+            ])
+        self.assertEqual(code, 2)
+        self.assertFalse(output.exists())
 
     def test_cli_detects_a_tampered_support_score(self):
         published = self.root / "published"
@@ -210,6 +350,26 @@ class WeightedScriptTests(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "Run ID differs"):
                         agg.load_fragment_run(self.run)
+
+    def test_explicit_contract_and_scientific_status_must_match(self):
+        for option, value in (("--contract", str(self.root / "absent")),
+                              ("--scientific-status", "FROZEN_REFERENCE"),
+                              ("--manifest-sha256", "0" * 64)):
+            with self.subTest(option=option):
+                out = self.root / "rejected"
+                with contextlib.redirect_stderr(io.StringIO()):
+                    code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                                     "--output", str(out), option, value])
+                self.assertEqual(code, 2)
+                self.assertFalse(out.exists())
+
+    def test_method_must_agree_with_recorded_boundaries(self):
+        directory = self._legacy_tail_prepared()
+        plan, records, fragments = agg.load_prepared(directory)
+        plan["method"] = "full_length_weighted_v2"
+        plan["rules"]["tail_merge"] = "split_last_full_fragment_then_append_short_tail_to_second_half"
+        with self.assertRaisesRegex(ValueError, "coordinates"):
+            agg.verify_coordinates(plan, records, fragments)
 
     def test_cli_rejects_missing_input_digest(self):
         prediction = json.loads((self.run / "prediction.json").read_bytes())

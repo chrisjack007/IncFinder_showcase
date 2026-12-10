@@ -25,7 +25,7 @@ from .common import (
     verify_package,
     write_json,
 )
-from .feature_metadata import matches_feature_contract, read_feature_metadata
+from .feature_metadata import is_frozen_reference, matches_feature_contract, read_feature_metadata
 from .length_mode import fragment_facts, fragment_identities, plan_input, skip_report, write_plan
 from .model_lineage import prediction_binding
 from .record_index import identity_digest, indexed_records
@@ -496,14 +496,7 @@ def _prepare_prediction(args, data, stage, run=None):
             feature_info, feature_metadata, ROOT, contract_hash, sha256(ROOT / 'config/assets.json')
         ):
             raise ValueError('Features are bound to a different encoder or model contract')
-        reference_info, _, reference_sha = read_feature_metadata(
-            ROOT / 'tests/fixtures/features.json'
-        )
-        frozen_reference = (
-            feature_info.get('scientific_equivalence') == 'FROZEN_REFERENCE'
-            and feature_info.get('features_sha256') == reference_info['features_sha256']
-            and records_sha256 == reference_sha
-        )
+        frozen_reference = is_frozen_reference(feature_info, records_sha256, ROOT)
     replay = data.get('reproduction')
     if replay:
         if facts['sha256'] != replay['input_sha256']:
@@ -700,6 +693,9 @@ def _run(args, run):
             )
             timings['rf_seconds'] = time.perf_counter() - tick
             prediction = read_json(temporary / 'prediction.json')
+            scientific_status = 'RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE'
+            if prediction.get('scientific_status') != scientific_status:
+                raise ValueError('Classifier scientific status differs from the verified input evidence')
             aggregation = None
             if weighted:
                 from .weighted_aggregate import aggregate
@@ -713,7 +709,7 @@ def _run(args, run):
                     labels=prediction['label_order'],
                     thresholds=prediction['stage2_thresholds'],
                     threshold_mode=args.threshold_mode,
-                    scientific_status='RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE',
+                    scientific_status=scientific_status,
                     run_id=run.run_id,
                     fragment_input_sha256=fragment_survey.facts['sha256'],
                     model_manifest_sha256=assets['manifest_sha256'],

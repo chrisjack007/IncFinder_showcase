@@ -14,6 +14,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+USER_TOOLS = ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py')
 with (ROOT / 'pyproject.toml').open('rb') as project_file:
     VERSION = tomllib.load(project_file)['project']['version']
 EXCLUDED = {'.git', '.github', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.cache', 'dist', 'build', 'results',
@@ -180,7 +181,7 @@ def conda_archive(dist):
     for subdir in ('noarch', 'linux-64'):
         channel = dist / 'channel' / subdir
         paths[f'dist/channel/{subdir}/repodata.json'] = channel / 'repodata.json'
-    for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):
+    for name in USER_TOOLS:
         tool = repository / 'distribution' / name
         paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
@@ -202,6 +203,8 @@ def main():
         mode.add_argument('--' + flag, action='store_true')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'dist',
                         help='Build destination (default: dist/ under the engine)')
+    parser.add_argument('--build-channel', default='conda-forge',
+                        help='Conda channel for the locked builder dependencies')
     args = parser.parse_args()
     refresh_manifest()
     if args.refresh_manifest:
@@ -228,9 +231,13 @@ def main():
                 _wheel_lineage(wheel, source / 'package_manifest.json')
             if not args.wheel_only:
                 channel = dist / 'channel'
+                tools_dir = source / 'packaging/conda/tools'
+                tools_dir.mkdir()
+                for name in USER_TOOLS:
+                    shutil.copyfile(ROOT.parent / 'distribution' / name, tools_dir / name)
                 subprocess.run([sys.executable, '-m', 'conda', 'build', str(source / 'packaging/conda'),
                                 '--croot', str(temporary / 'conda-build'), '--output-folder', str(channel),
-                                '--no-anaconda-upload', '--override-channels', '-c', 'conda-forge', '--python', '3.12'],
+                                '--no-anaconda-upload', '--override-channels', '-c', args.build_channel, '--python', '3.12'],
                                check=True)
                 asset = channel / 'noarch' / f'incfinder-{VERSION}-py_0.conda'
                 epoch = os.environ.get('SOURCE_DATE_EPOCH', '315532800')

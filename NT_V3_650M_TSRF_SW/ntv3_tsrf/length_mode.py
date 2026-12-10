@@ -1,8 +1,8 @@
 """Plan and materialize full-length weighted typing for mixed-length input.
 
 The validated model band is 200-10,000 bp.  Long records are split into
-contiguous, non-overlapping fragments; a short tail is merged into the last
-full fragment instead of being predicted on its own.  Short records are
+contiguous, non-overlapping fragments; the last full fragment is halved before
+a short tail is appended to its second half.  Short records are
 skipped with a reason, and exact same-strand duplicate sequences are predicted
 once and mapped back to every original identifier.
 """
@@ -23,7 +23,7 @@ STATUS_SKIPPED = 'skipped_below_minimum'
 STATUS_PREDICTED = 'predicted'
 STATUS_DUPLICATE = 'predicted_duplicate'
 STATUS_INCOMPLETE = 'incomplete'
-METHOD = 'full_length_weighted_v1'
+METHOD = 'full_length_weighted_v2'
 _PREDICTABLE = (STATUS_PREDICTED, STATUS_INCOMPLETE)
 
 
@@ -262,7 +262,7 @@ def write_plan(plan, source, directory):
         'counts': plan.counts,
         'rules': {
             'split': 'contiguous_non_overlapping_from_start',
-            'tail_merge': 'merge_short_tail_into_last_full_fragment_then_split_evenly',
+            'tail_merge': 'split_last_full_fragment_then_append_short_tail_to_second_half',
             'dedup': 'exact_same_strand_uppercase_sequence',
             'weights': 'fragment_length_over_original_length',
         },
