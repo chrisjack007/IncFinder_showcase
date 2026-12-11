@@ -695,7 +695,9 @@ def _run(args, run):
             prediction = read_json(temporary / 'prediction.json')
             scientific_status = 'RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE'
             if prediction.get('scientific_status') != scientific_status:
-                raise ValueError('Classifier scientific status differs from the verified input evidence')
+                raise ValueError(
+                    'Classifier scientific status differs from the verified input evidence'
+                )
             aggregation = None
             if weighted:
                 from .weighted_aggregate import aggregate

@@ -148,8 +148,8 @@
     },
     {
       "path": "environments/ci-tests.yml",
-      "size_bytes": 263,
-      "sha256": "208d02e21c0e368ac519f5b5e6c1d91b57354b00401acf2b77cda695428c8968"
+      "size_bytes": 290,
+      "sha256": "0c709d4b27020216ec5a7e9eaaef3c6eb8f4de91a8ba51821e49a063abf7353e"
     },
     {
       "path": "environments/embedding.yml",
@@ -354,8 +354,8 @@
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 39685,
-      "sha256": "b6e88889c46b5666f99b99ed0c2b9411cd6e57a74492b4f4380d21887bf72f37"
+      "size_bytes": 39723,
+      "sha256": "ff0de83c5b4b896b17de9a13546f0e74bc762609f3035d4c6bb59b6c38a8a4fa"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
