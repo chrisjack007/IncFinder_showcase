@@ -8,7 +8,7 @@
 
 ### 适用版本与科学范围
 
-本页定义开发中的 `full_length_weighted_v2`，用于下一发行版的序列拆分与加权证据汇总。已发布的 `v0.5.0rc2-linux.13`、`v0.5.0rc2-linux.15` 仍使用 `full_length_weighted_v1`。各版本指南、验收快照和已有运行记录保持其原有含义。
+本页给出 `v0.5.0rc2-linux.16` 的切分与加权汇总规则 `full_length_weighted_v2`。已发布的 `v0.5.0rc2-linux.13`、`v0.5.0rc2-linux.15` 仍使用 `full_length_weighted_v1`。各版本指南、验收快照和已有运行记录保持其原有含义。
 
 该功能汇总片段模型的支持分并给出候选标签。完整质粒上的分型效力仍待研究验证；调整拆分边界不证明其准确性更高，也不把支持分变成已校准的完整质粒概率。
 
@@ -34,7 +34,7 @@
 
 ### 默认上下界的边界表
 
-| 输入长度（bp） | 开发规则 v2 的片段长度（bp） | 已发布规则 v1 的片段长度（bp） |
+| 输入长度（bp） | linux.16 规则 v2 的片段长度（bp） | 历史规则 v1 的片段长度（bp） |
 | --- | --- | --- |
 | 199 | 跳过 | 跳过 |
 | 200 | 200 | 200 |
@@ -62,7 +62,7 @@ v1 先把短尾 `r` 与前面的完整片段 `M` 合并，再分为 `ceil((M + r
 
 ### Version and scientific scope
 
-This page defines the development method `full_length_weighted_v2` for sequence splitting and weighted evidence aggregation in the next release. Published `v0.5.0rc2-linux.13` and `v0.5.0rc2-linux.15` packages retain `full_length_weighted_v1`. Versioned guides, acceptance snapshots and existing run records keep their original meaning.
+This page describes the sequence-splitting and aggregation method `full_length_weighted_v2` implemented in `v0.5.0rc2-linux.16`. Published `v0.5.0rc2-linux.13` and `v0.5.0rc2-linux.15` packages retain `full_length_weighted_v1`. Versioned guides, acceptance snapshots and existing run records keep their original meaning.
 
 The feature aggregates fragment-model support and reports candidate labels. Whole-plasmid typing performance remains under investigation; changing boundaries neither establishes improved accuracy nor makes these support scores calibrated whole-plasmid probabilities.
 
@@ -88,7 +88,7 @@ For a short tail, the final two lengths satisfy `ceil(M / 2) + floor(M / 2) + r 
 
 ### Boundary cases with the default bounds
 
-| Input length (bp) | Development v2 fragment lengths (bp) | Published v1 fragment lengths (bp) |
+| Input length (bp) | linux.16 v2 fragment lengths (bp) | Historical v1 fragment lengths (bp) |
 | --- | --- | --- |
 | 199 | Skipped | Skipped |
 | 200 | 200 | 200 |

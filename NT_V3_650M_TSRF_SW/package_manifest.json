@@ -133,8 +133,8 @@
     },
     {
       "path": "docs/usage.md",
-      "size_bytes": 24817,
-      "sha256": "cbe49b71ad194fced3c36cc12643be53255988e54fdb50122e6907e19b4cc27f"
+      "size_bytes": 24976,
+      "sha256": "bae566262a1e103e6f4e0065c1fcebcd92ee584168517ce70c5398d582cf3a6e"
     },
     {
       "path": "environment.yml",
@@ -569,8 +569,8 @@
     },
     {
       "path": "packaging/build_release.py",
-      "size_bytes": 14475,
-      "sha256": "b38547e2e649efe35997b66a178e3be8df482615965f09665749a5f5e0efa5b3"
+      "size_bytes": 14479,
+      "sha256": "41e59287ed1e0b5f1bbdbb80a7a026334a6665336c8dc6500f32b7325dda1cf5"
     },
     {
       "path": "packaging/conda/build.py",

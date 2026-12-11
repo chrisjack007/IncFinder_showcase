@@ -1,21 +1,21 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.15`, engine `0.5.0rc2.post16`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.16`, engine `0.5.0rc2.post17`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.15/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.15/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.16/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.16/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.15.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.16.md)
+
+[English GPU quickstart](docs/guides/v0.5.0rc2-linux.16/quickstart.en.md) · [中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md)
 
 ## What is in this version
 
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.
 - This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; `--device cpu` selects CPU computation on a driver-equipped host.
 - An optional full-length weighted mode: `incfinder predict --length-mode weighted`. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.
-- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` replays the package aggregation from the sealed artifacts.
-
-[Install in a new or existing environment with one Conda command](docs/guides/v0.5.0rc2-linux.15/install.en.md)
+- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` replays the package aggregation from sealed artifacts.
 
 <a id="conda-install"></a>
 
@@ -34,9 +34,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.15
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.16
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -52,8 +52,8 @@ Choose the lock for your Python version. The command below uses `environments/li
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post16" &&
+tar -xzf incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post17" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -94,11 +94,11 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cuda \
+  --device cpu \
   --allow-encoder-drift
 ```
 
-Replay the package aggregation from the read-only sealed artifacts. The separate arithmetic check is described in [Operating](docs/guides/v0.5.0rc2-linux.15/operating.en.md). The replay passes when `mismatches` is empty and `status` is `PASS`.
+Replay the package aggregation from the read-only sealed artifacts. The final section of the quickstart shows the independent class-by-class check. The check passes only when `mismatches` is empty and `status` is `PASS`.
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 
@@ -107,7 +107,7 @@ incfinder weighted-recompute "$run_dir/weighted" \
   --output "$run_dir/weighted-recompute"
 ```
 
-Length rules: shorter than 200 bp is skipped with a recorded reason; 200–10,000 bp (inclusive) is predicted whole; longer records are split contiguously from the start. A tail of 1–199 bp joins the previous fragment and the merged block is split evenly, with the extra base in the earlier fragment (`10,001 → 5,001 + 5,000`). Exact same-strand, normalized **whole original sequences** are predicted once and backfilled to every record; identical fragments at different coordinates keep their own weights. Any required fragment that cannot be scored makes the original record and its duplicate records `incomplete/NA`; a fragment that is scored but fails the gate is not an unscorable fragment.
+Length rules: shorter than 200 bp is skipped with a recorded reason; 200–10,000 bp (inclusive) is predicted whole; longer records are split contiguously from the start. For a tail of 1–199 bp, split the preceding full fragment in half, then append the entire tail to the second half. Earlier fragments keep their coordinates. For example, `10,001 → 5,000 + 5,001`. A tail of exactly 200 bp forms a separate fragment. Exact same-strand, normalized **whole original sequences** are predicted once and backfilled to every record; identical fragments at different coordinates keep their own weights. Any required fragment that cannot be scored makes the original record and its duplicate records `incomplete/NA`; a fragment that is scored but fails the gate is not an unscorable fragment.
 
 <a id="native-archive"></a>
 

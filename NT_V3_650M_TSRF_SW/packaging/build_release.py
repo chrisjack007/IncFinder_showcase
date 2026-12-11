@@ -166,12 +166,12 @@ def conda_archive(dist):
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
               f'{guide}/quickstart.en.md',
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
-    tutorial_examples = repository / guide / 'examples/tutorial'
-    for example in sorted(tutorial_examples.rglob('*')):
-        if example.is_file() and not example.is_symlink():
-            if example.suffix.lower() not in {'.fa', '.fasta', '.fq', '.fastq', '.gz'}:
-                raise ValueError(f'Unexpected tutorial input: {example.name}')
-            paths[example.relative_to(repository).as_posix()] = example
+    for example in ('01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
+                    'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
+                    'batch-demo/fastq/02 all short.fq.gz'):
+        name = f'{guide}/examples/tutorial/{example}'
+        paths[name] = repository / name
+    paths['docs/sequence-splitting.md'] = repository / 'docs/sequence-splitting.md'
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
               'install.sh', 'environments/linux-64.lock', 'environments/linux-64-py311.lock',

@@ -50,7 +50,10 @@ def cli_reference(tag):
             if action.help == argparse.SUPPRESS:
                 continue
             default = action.default
-            if name == "incfinder predict" and action.dest in defaults:
+            if name == "incfinder predict" and action.dest == "output" and not action.required:
+                # The CLI allocates a run directory before calling the lower-level API.
+                default = None if action.default == argparse.SUPPRESS else action.default
+            elif name == "incfinder predict" and action.dest in defaults:
                 default = defaults[action.dest].default
             elif action.dest == "dry_run":
                 default = False

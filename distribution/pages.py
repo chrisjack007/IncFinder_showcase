@@ -165,7 +165,7 @@ def render(check=False):
 
 def pages_files():
     fixed = [".nojekyll", "index.html", "notices.html", *LANGUAGES.values(),
-             "docs/versions.md", "docs/versions.zh-CN.md",
+             "docs/versions.md", "docs/versions.zh-CN.md", "docs/sequence-splitting.md",
              "NT_V3_650M_TSRF_SW/examples/sample.fasta", "NT_V3_650M_TSRF_SW/examples/sample.fastq"]
     for lang in LANGUAGES:
         fixed += [f"docs/MODEL_CARD.{lang}.md", f"docs/PACKAGE-TABLES.{lang}.md"]
