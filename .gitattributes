@@ -1,0 +1,4 @@
+# Keep the published package and the signed teaching inputs byte-for-byte.
+channels/v0.5.0rc2-linux.16/** -text
+docs/guides/v0.5.0rc2-linux.16/** text eol=lf
+docs/guides/v0.5.0rc2-linux.16/examples/** -text
