@@ -1,6 +1,6 @@
 # Running, devices and results
 
-[Install](README.md) · [CLI reference](cli.md) · [Research and reproduction](research.md) · [Versions and archive](../../versions.md)
+[Install](README.md) · [CLI reference](cli.md) · [Research and reproduction](research.md) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
 
 This guide covers an installed `v0.5.0rc2-linux.16` (engine `0.5.0rc2.post17`). Check the entry point first.
 

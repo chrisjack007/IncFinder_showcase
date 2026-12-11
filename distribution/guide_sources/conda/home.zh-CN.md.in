@@ -4,7 +4,7 @@
 
 IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`{{tag}}`，引擎 `{{engine_version}}`，冻结模型 `{{model_version}}`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.zh-CN.md) · [输出表说明]({{docs}}/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考]({{cli_reference}}) · [版本与归档]({{docs}}/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.zh-CN.md) · [输出表说明]({{docs}}/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考]({{cli_reference}}) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
 
 [安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误]({{docs}}/errata/{{tag}}.zh-CN.md)
 
@@ -117,10 +117,10 @@ linux.6 没有原生启动器附件。最后一个带原生启动器的版本是
 
 - [linux.4 启动器安装指南](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/docs/guides/v0.5.0rc2-linux.4/README.zh-CN.md)
 - [linux.4 发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4)
-- [全部版本索引与归档]({{docs}}/versions.zh-CN.md)
+- [全部版本索引与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
 
 <!-- legacy-bookmarks -->
 
 ## 历史版本
 
-早期的多平台发行版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档]({{docs}}/history/README.zh-CN.md)。
+早期的多平台发行版为 [`v0.5.0rc2-dist.1`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1)。[按版本查看安装说明、签发附件及旧版文档](https://chrisjack007.github.io/IncFinder_showcase/docs/history/README.zh-CN.md)。

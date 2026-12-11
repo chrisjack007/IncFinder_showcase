@@ -159,8 +159,10 @@ def conda_archive(dist):
     if release['engine_version'] != VERSION:
         raise ValueError('Engine and native release versions differ')
     guide = 'docs/guides/' + release['tag']
+    errata = 'docs/errata/' + release['tag']
     paths = {name: repository / name for name in
              ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+              f'{errata}.md', f'{errata}.zh-CN.md',
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',

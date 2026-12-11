@@ -569,8 +569,8 @@
     },
     {
       "path": "packaging/build_release.py",
-      "size_bytes": 15238,
-      "sha256": "261d23fa0a1a3246ea014698bbc2bf1fe424438d0c736548855bc93ac111c326"
+      "size_bytes": 15335,
+      "sha256": "4e40d37bee39ea3b7c9f236fe8bdb33648bde70ff7ea426c0f8a06559946f7b8"
     },
     {
       "path": "packaging/conda/build.py",
@@ -804,8 +804,8 @@
     },
     {
       "path": "tests/test_release_manifest.py",
-      "size_bytes": 16916,
-      "sha256": "91ce2cebe28f97922fd9b61fadbc4826c5c1e255c37bfd49cdcdb63de119c170"
+      "size_bytes": 17006,
+      "sha256": "3be78b0f473d21f11147189d9d65678a459046a2b2be69baadf1c72438e05a52"
     },
     {
       "path": "tests/test_report_delivery.py",

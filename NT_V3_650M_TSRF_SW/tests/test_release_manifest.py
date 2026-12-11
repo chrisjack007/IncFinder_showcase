@@ -230,6 +230,7 @@ class SourceReleaseTests(unittest.TestCase):
                 {'tag': 'v0.test-linux.1', 'engine_version': builder.VERSION}))
             guide_files = (
                 'README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+                'docs/errata/v0.test-linux.1.md', 'docs/errata/v0.test-linux.1.zh-CN.md',
                 'docs/sequence-splitting.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
                 f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md',
                 f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq',
