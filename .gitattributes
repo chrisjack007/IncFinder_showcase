@@ -17,3 +17,8 @@ docs/guides/v0.5.0rc2-dist.1/screenshots/** -text
 docs/guides/v0.5.0rc2-dist.1/examples/* -text
 *.sh text eol=lf
 launcher/incfinder-start text eol=lf
+
+# Preserve the exact bytes of the public signed package and channel files.
+channels/** -text
+docs/guides/v0.5.0rc2-linux.15/** text eol=lf
+docs/guides/v0.5.0rc2-linux.15/examples/** -text

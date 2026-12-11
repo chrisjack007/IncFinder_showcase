@@ -139,7 +139,7 @@ def render(check=False):
     if hashlib.sha256(practice).hexdigest() != RELEASE["practice_fastq_sha256"]:
         raise ValueError("Practice FASTQ differs from its release identity")
     write_checked(ROOT / GUIDES / "examples/own-reads.fastq", practice, check)
-    if RELEASE.get("homepage_tag", TAG) != TAG:
+    if MODE == "native" and RELEASE.get("homepage_tag", TAG) != TAG:
         baseline = ROOT / "docs/guides" / RELEASE["homepage_tag"] / "batch_predict.py"
         write_checked(ROOT / GUIDES / "batch_predict.py", baseline.read_text(encoding="utf-8").encode(), check)
     home_steps = None
@@ -169,8 +169,10 @@ def pages_files():
              "NT_V3_650M_TSRF_SW/examples/sample.fasta", "NT_V3_650M_TSRF_SW/examples/sample.fastq"]
     for lang in LANGUAGES:
         fixed += [f"docs/MODEL_CARD.{lang}.md", f"docs/PACKAGE-TABLES.{lang}.md"]
-    for directory in (GUIDES, Path("docs/history"), Path("docs/archive"), Path("docs/errata"),
-                      Path("docs/acceptance")):
+    public = RELEASE.get("homepage_tag", TAG)
+    directories = (GUIDES, Path("docs/guides") / public, Path("channels") / public,
+                   Path("docs/history"), Path("docs/archive"), Path("docs/errata"), Path("docs/acceptance"))
+    for directory in dict.fromkeys(directories):
         fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / directory).rglob("*")) if path.is_file())
     return fixed
 
