@@ -60,13 +60,13 @@ incfinder predict reads.fastq \
 
 ## 输出
 
-- `inc_results.csv`、`inc_predictions.xlsx`：每条原序列一行，按输入顺序。
+- `inc_results.csv`、`inc_predictions.xlsx`：普通表按实际评分单位列行。加权模式下可为代表片段。工作簿另含整条结果工作表。
 - `sequence_results.csv`：加权模式的整条结果（状态、命中标签、21 类支持分、覆盖率）。
 - `fragment_scores.tsv`、`aggregation.json`：片段明细与聚合血缘。
 - `run_summary.json`、`artifact_manifest.json`：运行身份、参数、输入与产物摘要。
 - `probabilities.npz`、`prepared/`：计算中间产物，复算只读依赖。
 
-## 独立复算
+## 内置重放和独立逐类复算
 
 <!-- step:operating-recompute needs:operating-run expect:weighted-recompute PASS -->
 
@@ -75,17 +75,19 @@ incfinder weighted-recompute "$run_dir/weighted" \
   --output "$run_dir/weighted-recompute"
 ```
 
-`status: PASS` 且 `mismatches: []` 表示封存产物可独立重放出同一聚合。任何输入、片段或权重被改写都会导致校验失败。
+`status: PASS` 且 `mismatches: []` 表示包内聚合重放一致。独立签收还要保存结果目录外的生产 Run ID 和清单摘要。
 
-如需不依赖包内聚合函数的算术核对，使用下一版包内 `share/incfinder-launcher/tools/`（源码树为 `distribution/`）的两个工具：
+独立算术核对使用已解压的签名安装包。将 BUNDLE_ROOT 设为这个解压目录的绝对路径，输入沿用刚才的文件。
 
 <!-- step:operating-independent needs:operating-recompute expect:independent verification PASS -->
 
 ```bash
-python prepare_inc_fragments.py reads.fastq --output "$run_dir/prepared-independent"
-python aggregate_inc_scores.py --prepared "$run_dir/prepared-independent" \
+tools="$BUNDLE_ROOT/share/incfinder-launcher/tools"
+python "$tools/prepare_inc_fragments.py" reads.fastq --output "$run_dir/prepared-independent"
+python "$tools/aggregate_inc_scores.py" --prepared "$run_dir/prepared-independent" \
   --fragment-run "$run_dir/weighted" --output "$run_dir/independent" \
-  --compare "$run_dir/weighted"
+  --compare "$run_dir/weighted" \
+  --contract "$BUNDLE_ROOT/config"
 ```
 
 后处理从坐标重算权重，不调用包内聚合函数，按每条预测记录输出 21 行 `verification.tsv`；任何差异超过 `1e-7` 都以非零码退出。

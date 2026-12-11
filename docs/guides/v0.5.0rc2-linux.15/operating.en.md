@@ -60,13 +60,13 @@ Drop `--length-mode weighted` for ordinary mode; its output contract matches ear
 
 ## Outputs
 
-- `inc_results.csv`, `inc_predictions.xlsx`: one row per original record, in input order.
+- `inc_results.csv` describes the units that actually reached prediction. In weighted mode these may be representative fragments. The workbook also contains the whole-record output sheet.
 - `sequence_results.csv`: whole-record results in weighted mode (status, calls, 21 support scores, coverage).
 - `fragment_scores.tsv`, `aggregation.json`: fragment detail and aggregation lineage.
 - `run_summary.json`, `artifact_manifest.json`: run identity, parameters, inputs and artifact digests.
 - `probabilities.npz`, `prepared/`: computation intermediates read by recomputation.
 
-## Independent recomputation
+## Built-in replay and independent arithmetic
 
 <!-- step:operating-recompute needs:operating-run expect:weighted-recompute PASS -->
 
@@ -75,17 +75,19 @@ incfinder weighted-recompute "$run_dir/weighted" \
   --output "$run_dir/weighted-recompute"
 ```
 
-`status: PASS` with `mismatches: []` means the sealed artifacts reproduce the same aggregation. Changing inputs, fragments or weights fails the check.
+`status: PASS` with `mismatches: []` means the sealed artifacts reproduce the same aggregation. For independent verification, retain the production Run ID and manifest digest outside the result directory.
 
-For an arithmetic check independent of the package aggregator, use the two tools shipped in the next package under `share/incfinder-launcher/tools/` (or `distribution/` in a source checkout):
+For an independent arithmetic check, set BUNDLE_ROOT to the absolute path of the extracted signed installer. The tools are inside that installer. Use the same input file as in the preceding run.
 
 <!-- step:operating-independent needs:operating-recompute expect:independent verification PASS -->
 
 ```bash
-python prepare_inc_fragments.py reads.fastq --output "$run_dir/prepared-independent"
-python aggregate_inc_scores.py --prepared "$run_dir/prepared-independent" \
+tools="$BUNDLE_ROOT/share/incfinder-launcher/tools"
+python "$tools/prepare_inc_fragments.py" reads.fastq --output "$run_dir/prepared-independent"
+python "$tools/aggregate_inc_scores.py" --prepared "$run_dir/prepared-independent" \
   --fragment-run "$run_dir/weighted" --output "$run_dir/independent" \
-  --compare "$run_dir/weighted"
+  --compare "$run_dir/weighted" \
+  --contract "$BUNDLE_ROOT/config"
 ```
 
 The second tool recomputes weights from coordinates, does not call the package aggregation function, writes `verification.tsv` with 21 rows per predicted record, and exits non-zero on any difference above `1e-7`.

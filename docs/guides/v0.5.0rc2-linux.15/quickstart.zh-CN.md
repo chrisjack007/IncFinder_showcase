@@ -1,29 +1,10 @@
 # IncFinder 中文入门教程
 
+[English](README.md)
+
 本教程对应 Linux x86_64 Conda 包 `v0.5.0rc2-linux.15`、引擎 `0.5.0rc2.post16` 和冻结模型 `0.5.0rc2`。在带兼容 NVIDIA 驱动的机器上打开 Bash。按下面的顺序在同一终端操作。
 
-### 审核 Actions 候选包时验证安装
-
-从同一次 Actions 运行下载候选产物，解开 GitHub 提供的 ZIP，在含有 `CANDIDATE.SHA256` 和程序压缩包的目录中打开 Bash。以下示例用 Python 3.11。如需验证 Python 3.12，改用 `lock=linux-64.lock` 并重新创建环境。
-
-```bash
-sha256sum --check CANDIDATE.SHA256 &&
-  tar -xzf incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz &&
-  cd incfinder-0.5.0rc2.post16
-lock=linux-64-py311.lock
-prefix=$(mktemp -d)/env
-source "$(conda info --base)/etc/profile.d/conda.sh"
-conda create --yes \
-  --prefix "$prefix" \
-  --file "environments/$lock" &&
-  conda activate "$prefix" &&
-  bash install.sh --check &&
-  bash install.sh &&
-  python --version &&
-  incfinder version
-```
-
-最后两行应显示所选的 Python 版本和 `incfinder 0.5.0rc2.post16`。安装核验无需模型。后续 GPU 示例另需驱动和冻结模型。
+如只安装引擎，可按[一条 Conda 命令安装](install.zh-CN.md)使用固定锁。下面的完整教程还需正式附件中的样例与核验工具。
 
 ## 1. 取得五个附件，确认收到的版本
 
@@ -216,3 +197,29 @@ python "$tools/aggregate_inc_scores.py" \
 ```
 
 逐类检查应保留 42 项、顺序与冻结合同一致。任一复算失败应先读该项日志和 mismatches。
+
+<details>
+<summary>维护者验证 Actions 候选安装</summary>
+
+从同一次 Actions 运行下载候选产物，解开 GitHub 提供的 ZIP，在含有 `CANDIDATE.SHA256` 和程序压缩包的目录中打开 Bash。以下示例用 Python 3.11。如需验证 Python 3.12，改用 `lock=linux-64.lock` 并重新创建环境。
+
+```bash
+sha256sum --check CANDIDATE.SHA256 &&
+  tar -xzf incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz &&
+  cd incfinder-0.5.0rc2.post16
+lock=linux-64-py311.lock
+prefix=$(mktemp -d)/env
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda create --yes \
+  --prefix "$prefix" \
+  --file "environments/$lock" &&
+  conda activate "$prefix" &&
+  bash install.sh --check &&
+  bash install.sh &&
+  python --version &&
+  incfinder version
+```
+
+最后两行应显示所选的 Python 版本和 `incfinder 0.5.0rc2.post16`。安装核验无需模型。后续 GPU 示例另需驱动和冻结模型。
+
+</details>

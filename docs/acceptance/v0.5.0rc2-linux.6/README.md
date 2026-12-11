@@ -199,6 +199,19 @@ python3 -c 'import csv,sys; rows=list(csv.DictReader(open(sys.argv[1],encoding="
 ```
    The tool verifies the manifest seal, all declared input digests, the feature
    row order and the frozen 21-label/threshold contract before writing output.
+**Short 889/901 bp rehearsal.** From the same checkout:
+```bash
+SHORT="$ROOT/../v0.5.0rc2-linux.13/short-889-901"
+SHORT_OUT="$(mktemp -d /tmp/incfinder-short.XXXXXX)/result"
+python3 "$BUNDLE_ROOT/share/incfinder-launcher/tools/aggregate_inc_scores.py" \
+  --prepared "$SHORT/run/prepared" \
+  --fragment-run "$SHORT/run" \
+  --output "$SHORT_OUT" \
+  --compare "$SHORT/run" \
+  --contract "$BUNDLE_ROOT/config"
+```
+It exits 0, keeps 2 rows (889 and 901 bp) and produces 42/42 class rows.
+
 7. Compare `"$OUT/aggregation.json"` with
    `long-positive/independent/aggregation.json` for the numerical fields. The `.6`
    package's `rules.stage2` text is the known stale text; the independent tool

@@ -15,7 +15,9 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 - 普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 `--device cpu` 可重跑。
 - 本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；`--device cpu` 用于有驱动的主机改用 CPU 计算。
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
-- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物独立复算。
+- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 从封存产物重放包内的聚合计算。
+
+[一条 Conda 命令新装或安装到已有环境](install.zh-CN.md)
 
 <a id="conda-install"></a>
 
@@ -94,11 +96,11 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
+  --device cuda \
   --allow-encoder-drift
 ```
 
-用只读的封存产物独立复算。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
+用只读封存产物重放包内的聚合计算。另行实现的逐类核对见[操作指南](../../guides/v0.5.0rc2-linux.15/operating.zh-CN.md)。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 

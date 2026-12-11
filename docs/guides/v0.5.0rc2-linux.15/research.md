@@ -4,6 +4,11 @@ Use the Bash session from the compatible Conda installation guide. Start in the 
 
 使用与当前 Conda 安装指南相同的 Bash 环境，在含已解压安装包的目录开始。确认 `incfinder` 和 `python` 都来自当前环境。本例使用包内 FASTA 和已核验的 CPU 模型。通过 `INCFINDER_PROJECT` 指定持久化项目目录，通过 `INCFINDER_MODEL_DIR` 指向模型目录。每一步成功后再继续。
 
+
+External receipts bind a Run ID to the production manifest digest. The built-in weighted replay uses the package aggregator. The standalone arithmetic tool reads the sealed coordinates, ordered matrix and contract and checks each class. A successful execution can retain scientific_equivalence=NOT_ESTABLISHED when the encoder processed raw inputs. The frozen-feature path validates its own reference identity.
+
+生产回执在结果目录外绑定 Run ID 和清单摘要。内置重放调用包内聚合实现。独立算术工具读取封存坐标、有序矩阵和评分合同，逐类核对分数与调用。现场编码的成功运行可以同时记录 execution_status=PASS 和 scientific_equivalence=NOT_ESTABLISHED。冻结特征另有参考身份校验。
+
 ## Predict and record the source / 生成结果并记录身份
 
 <!-- step:project needs:setup expect:unique study directory -->

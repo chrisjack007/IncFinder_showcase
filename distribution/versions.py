@@ -1,5 +1,9 @@
 """Render or check the version archive index and per-tag manifests."""
 import argparse
+import hashlib
+import io
+import tarfile
+import tempfile
 import json
 from pathlib import Path
 import re
@@ -7,7 +11,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CURRENT = "v0.5.0rc2-linux.13"
+CURRENT = json.loads((ROOT / "distribution/native_release.json").read_bytes())["homepage_tag"]
 SNAPSHOT = ROOT / "docs/archive/releases.json"
 GUIDE_FILES = ("README.md", "README.zh-CN.md", "cli.md", "operating.en.md",
                "operating.zh-CN.md", "research.md")
@@ -39,7 +43,7 @@ def guide_links(tag, lang, entry=None):
                 f"[{_guide_label(path)}](../../guides/{tag}/{Path(path).name})"
                 for path in files
             ]
-        if declared.get("status") == "archive":
+        if declared.get("status") in ("archive", "tag"):
             ref = declared["ref"]
             return [
                 f"[{_guide_label(path)}](https://github.com/chrisjack007/IncFinder_showcase/blob/{ref}/{path})"
@@ -56,6 +60,7 @@ def guide_links(tag, lang, entry=None):
 
 def manifest(tag, entry, lang):
     current = tag == CURRENT
+    code_ref = entry.get("code_ref", "archive/" + tag)
     zh = lang == "zh-CN"
     lines = [f"# {tag}（{'归档' if not current else '当前版本'}）" if zh else
              f"# {tag} ({'archived' if not current else 'current'})", ""]
@@ -75,8 +80,9 @@ def manifest(tag, entry, lang):
         lines.append(f"- {'代码' if zh else 'Code'}: "
                      f"[{tag}](https://github.com/chrisjack007/IncFinder_showcase/tree/{tag})")
     else:
-        lines.append(f"- {'归档分支' if zh else 'Archive branch'}: "
-                     f"[archive/{tag}](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/{tag})")
+        ref_label = ("代码快照" if zh else "Source snapshot") if "code_ref" in entry else ("归档分支" if zh else "Archive branch")
+        lines.append(f"- {ref_label}: "
+                     f"[{code_ref}](https://github.com/chrisjack007/IncFinder_showcase/tree/{code_ref})")
     assets = entry.get("assets") or []
     if assets:
         lines += ["", f"## {'附件' if zh else 'Assets'}", "",
@@ -109,18 +115,19 @@ def index(lang):
             tag=CURRENT, engine=current.get("engine_version", "0.5.0rc2.post7"),
             model="0.5.0rc2")),
         "",
-        ("每个早期软件版本保留三份材料：`archive/<tag>` 代码分支、原始 GitHub Release 的签名软件、以及原有 `docs/guides/<tag>/` 文档。旧路径保持不变，便于复现。" if zh else
-         "Every earlier software version keeps three artifacts: an `archive/<tag>` code branch, the signed software in its original GitHub release, and the original `docs/guides/<tag>/` documentation. Old paths stay stable for reproduction."),
+        ("早期软件版本的索引列出代码快照、原始 GitHub Release 的签名软件、以及原有 `docs/guides/<tag>/` 文档。旧路径保持不变，便于复现。" if zh else
+         "Earlier software versions link to their source snapshots, the signed software in its original GitHub release, and the original `docs/guides/<tag>/` documentation. Old paths stay stable for reproduction."),
         "",
         f"| {'版本' if zh else 'Version'} | {'状态' if zh else 'Status'} | {'代码' if zh else 'Code'} | {'发行' if zh else 'Release'} | {'文档' if zh else 'Docs'} |",
         "|---|---|---|---|---|",
     ]
     for tag in tags:
         entry = data[tag]
+        code_ref = entry.get("code_ref", "archive/" + tag)
         current = tag == CURRENT
         status = STATUS["current" if current else "archived"][0 if zh else 1]
         code = (f"[{tag}](https://github.com/chrisjack007/IncFinder_showcase/tree/{tag})" if current
-                else f"[archive/{tag}](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/{tag})")
+                else f"[{code_ref}](https://github.com/chrisjack007/IncFinder_showcase/tree/{code_ref})")
         release = (f"[release]({entry['html_url']})" if "html_url" in entry
                    else "—")
         docs = f"[manifest](archive/{tag}/MANIFEST.md)"
@@ -132,23 +139,23 @@ def index(lang):
 def archive_readme(lang):
     zh = lang == "zh-CN"
     if zh:
-        return """# 归档说明
+        return f"""# 归档说明
 
-本目录以软件版本 tag 为单位保存版本清单。代码在 `archive/<tag>` 分支，签名软件在原始 GitHub Release，文档与教程保留在 `docs/guides/<tag>/`。
+本目录以软件版本 tag 为单位保存版本清单。代码由索引定位到版本标签或归档分支，签名软件在原始 GitHub Release，文档与教程保留在 `docs/guides/<tag>/`。
 
-- 当前版本：`v0.5.0rc2-linux.13`，Conda 安装包。
-- 归档版本：linux.2–linux.12、linux.5（未发布）、dist.1、installer.1/2、portable.1、provenance.1、rf-0.5.0rc2.1、v0.5.0rc2。
+- 当前版本：`{CURRENT}`，Conda 安装包。
+- 归档版本：已签发的历史 Linux 版本、linux.5（未发布）、dist.1、installer.1/2、portable.1、provenance.1、rf-0.5.0rc2.1、v0.5.0rc2。
 - 版本总表：[versions.md](../versions.md)。
 - 每个版本的提交、树、附件大小和摘要：[releases.json](releases.json)。
 
 早期版本的文档不再更新；修复和新功能只进入当前版本。历史 Release 的标签与附件保持不变。
 """
-    return """# Archive policy
+    return f"""# Archive policy
 
-This directory keeps one manifest per software version tag. Code lives on `archive/<tag>` branches, signed software stays in its original GitHub release, and documentation stays at `docs/guides/<tag>/`.
+This directory keeps one manifest per software version tag. The index links to a release tag or archive branch, signed software stays in its original GitHub release, and documentation stays at `docs/guides/<tag>/`.
 
-- Current version: `v0.5.0rc2-linux.13`, Conda installer.
-- Archived versions: linux.2–linux.12, linux.5 (never published), dist.1, installer.1/2, portable.1, provenance.1, rf-0.5.0rc2.1 and v0.5.0rc2.
+- Current version: `{CURRENT}`, Conda installer.
+- Archived versions: earlier Linux releases, linux.5 (never published), dist.1, installer.1/2, portable.1, provenance.1, rf-0.5.0rc2.1 and v0.5.0rc2.
 - Version index: [versions.md](../versions.md).
 - Commits, trees, asset sizes and digests: [releases.json](releases.json).
 
@@ -168,11 +175,85 @@ def rendered():
     return files
 
 
+def stage_conda_channel(tag, bundle, destination):
+    """Extract the signed channel and pin its engine in both explicit dependency locks."""
+    entry = load()[0][tag]
+    name = "incfinder-" + entry["engine_version"]
+    archive_name = name + "-conda-linux-64.tar.gz"
+    expected = next(a for a in entry["assets"] if a["name"] == archive_name)
+    archive = bundle.read_bytes()
+    outer = hashlib.sha256(archive).hexdigest()
+    if bundle.name != archive_name or "sha256:" + outer != expected["digest"]:
+        raise ValueError("Archive differs from the registered release")
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+        members = {}
+        for member in tar.getmembers():
+            if member.name in members:
+                raise ValueError("Repeated archive entry: " + member.name)
+            members[member.name] = member
+
+        def read(relative):
+            member = members[name + "/" + relative]
+            if not member.isfile():
+                raise ValueError("Expected a regular installer file: " + relative)
+            return tar.extractfile(member).read()
+
+        files = {arch + "/repodata.json": read("dist/channel/" + arch + "/repodata.json")
+                 for arch in ("linux-64", "noarch")}
+        records = json.loads(files["noarch/repodata.json"])["packages.conda"]
+        selected = [(filename, r) for filename, r in records.items()
+                    if r["name"] == "incfinder" and r["version"] == entry["engine_version"]]
+        if len(selected) != 1:
+            raise ValueError("Expected one engine in signed repodata")
+        filename, record = selected[0]
+        if Path(filename).name != filename or filename != f"{name}-{record['build']}.conda":
+            raise ValueError("Unexpected engine filename")
+        path = "noarch/" + filename
+        payload = read("dist/channel/" + path)
+        if len(payload) != record["size"] or hashlib.sha256(payload).hexdigest() != record["sha256"]:
+            raise ValueError("Engine differs from the signed channel index")
+        files[path] = payload
+        url = "https://chrisjack007.github.io/IncFinder_showcase/channels/" + tag + "/" + path
+        for lock in ("linux-64.lock", "linux-64-py311.lock"):
+            dependencies = read("environments/" + lock)
+            if b"@EXPLICIT" not in dependencies.splitlines():
+                raise ValueError("Expected an explicit signed dependency lock")
+            files[lock] = dependencies.rstrip(b"\n") + b"\n" + (url + "#" + record["sha256"] + "\n").encode()
+    receipt = {"tag": tag, "source_archive_sha256": outer, "commit": entry["commit"],
+               "tree": entry["tree"], "engine_sha256": record["sha256"],
+               "files": {n: hashlib.sha256(b).hexdigest() for n, b in sorted(files.items())}}
+    files["channel-manifest.json"] = (json.dumps(receipt, indent=2) + "\n").encode()
+    folder = destination / "channels"
+    target = folder / tag
+    folder.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        present = {p.relative_to(target).as_posix(): p.read_bytes() for p in target.rglob("*") if p.is_file()}
+        if present != files:
+            raise ValueError("Existing channel differs: " + str(target))
+    else:
+        with tempfile.TemporaryDirectory(dir=folder) as temporary:
+            stage = Path(temporary) / tag
+            for relative, data in files.items():
+                dest = stage / relative
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+            stage.rename(target)
+    print(f"{tag}: {len(files)} channel files, engine {record['sha256']}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="update the archive files")
     parser.add_argument("--check", action="store_true", help="verify the committed files")
+    parser.add_argument('--stage-channel', type=Path, metavar='SIGNED_TARBALL')
+    parser.add_argument('--output-dir', type=Path, help='Local Pages staging directory')
+    parser.add_argument('--tag', default=CURRENT)
     options = parser.parse_args()
+    if options.stage_channel or options.output_dir:
+        if not (options.stage_channel and options.output_dir) or options.write or options.check:
+            parser.error('use --stage-channel and --output-dir together as a separate action')
+        stage_conda_channel(options.tag, options.stage_channel, options.output_dir)
+        return 0
     files = rendered()
     if not options.write:
         stale = [str(path.relative_to(ROOT)) for path, text in files.items()
@@ -190,8 +271,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-
-
-
-
-

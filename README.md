@@ -13,7 +13,9 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.
 - This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; `--device cpu` selects CPU computation on a driver-equipped host.
 - An optional full-length weighted mode: `incfinder predict --length-mode weighted`. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.
-- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` independently recomputes them from the sealed artifacts.
+- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` replays the package aggregation from the sealed artifacts.
+
+[Install in a new or existing environment with one Conda command](docs/guides/v0.5.0rc2-linux.15/install.en.md)
 
 <a id="conda-install"></a>
 
@@ -92,11 +94,11 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
+  --device cuda \
   --allow-encoder-drift
 ```
 
-Recompute independently from the read-only sealed artifacts. The check passes only when `mismatches` is empty and `status` is `PASS`.
+Replay the package aggregation from the read-only sealed artifacts. The separate arithmetic check is described in [Operating](docs/guides/v0.5.0rc2-linux.15/operating.en.md). The replay passes when `mismatches` is empty and `status` is `PASS`.
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 

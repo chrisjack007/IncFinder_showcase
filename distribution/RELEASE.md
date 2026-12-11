@@ -51,3 +51,19 @@ The signed Linux release stays immutable. The **Preserve signed Linux acceptance
 For a historical run choose **Run workflow**, enter the signed-install run ID and the main engineering run ID with the same tree. An explicit release tag binds a failed install that did not produce a signed release receipt. Independent real model runs use separate receipts with their own package digest, input, model, execution parameters and environment. The linux.3 supplemental archive is [published with its immutable acceptance assets](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/audit-v0.5.0rc2-linux3.1).
 
 The Ubuntu 24.04 distribution job checks the launcher, Conda installer and hosted-install script with ShellCheck 0.9.0-1 and shfmt 3.8.0-1 from the Ubuntu signed package index. Use `shellcheck -x` and `shfmt -d -i 4 -ci` on those three files. The native compatibility matrix in `distribution/linux_platforms.json` generates the guide rows, launcher reference cases and CI runner declarations. Recreate and check those files with `distribution/pages.py` when a platform receipt changes.
+
+## Publishing a signed Conda channel
+
+The public home and version index follow `homepage_tag` in `distribution/native_release.json`. Its `tag` and `engine_version` identify the checked-out engineering source. When these versions differ, copy the public CLI reference and examples from the signed tag.
+
+Stage or verify the versioned mirror from the signed archive.
+
+```bash
+python3 distribution/versions.py \
+  --stage-channel "$SIGNED_TARBALL" \
+  --output-dir "$PWD"
+python3 distribution/versions.py --check
+python3 distribution/pages.py --check
+```
+
+The staging command checks the registered archive digest, verifies the engine against signed repodata, and checks all bytes in an existing mirror. The two explicit locks preserve the signed dependency list and append the fixed engine URL and SHA-256. Deploy the reviewed files from the gh-pages branch and verify new and existing prefixes from the public URL.
