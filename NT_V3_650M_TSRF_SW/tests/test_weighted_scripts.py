@@ -351,6 +351,31 @@ class WeightedScriptTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "Run ID differs"):
                         agg.load_fragment_run(self.run)
 
+    def test_fragment_reader_reconciles_scientific_status_with_sealed_summary(self):
+        prediction_path = self.run / "prediction.json"
+        summary_path = self.run / "run_summary.json"
+        prediction = agg.read_json(prediction_path)
+        for status, equivalent in (("FROZEN_REFERENCE", "FROZEN_REFERENCE"),
+                                   ("RESEARCH_PREVIEW", "NOT_ESTABLISHED")):
+            with self.subTest(scientific_status=status):
+                prediction["scientific_status"] = status
+                agg.write_json(prediction_path, prediction)
+                summary = {"run_id": prediction["run_id"], "prediction": {"scientific_status": status},
+                           "scientific_equivalence": equivalent}
+                agg.write_json(summary_path, summary)
+                _seal(self.run, ("run_summary.json",))
+                loaded, *_ = agg.load_fragment_run(self.run)
+                self.assertEqual(loaded["scientific_status"], status)
+                for invalid in (dict(summary, prediction={"scientific_status": "OTHER"}),
+                                dict(summary, scientific_equivalence=None)):
+                    agg.write_json(summary_path, invalid)
+                    _seal(self.run, ("run_summary.json",))
+                    with self.assertRaisesRegex(ValueError, "scientific status"):
+                        agg.load_fragment_run(self.run)
+                _seal(self.run)
+                with self.assertRaisesRegex(ValueError, "does not seal run_summary.json"):
+                    agg.load_fragment_run(self.run)
+
     def test_explicit_contract_and_scientific_status_must_match(self):
         for option, value in (("--contract", str(self.root / "absent")),
                               ("--scientific-status", "FROZEN_REFERENCE"),

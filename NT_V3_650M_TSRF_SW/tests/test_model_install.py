@@ -584,6 +584,45 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(second.get_header('Range'),'bytes=4-')
         self.assertNotIn(token,second.full_url)
 
+    def test_github_rate_limit_waits_for_the_later_server_deadline(self):
+        reply = HTTPError('https://api.github.com/asset', 403, 'Forbidden',
+                          {'Retry-After': '2', 'X-RateLimit-Remaining': '0',
+                           'X-RateLimit-Reset': '1010'}, None)
+        with (patch.object(self.receiver.opener, 'open', side_effect=[reply, object()]) as opened,
+              patch.object(model_download.time, 'time', return_value=1000),
+              patch.object(model_download.time, 'sleep') as slept):
+            self.receiver._binary(self.row, 4)
+        slept.assert_called_once_with(11)
+        self.assertIs(opened.call_args_list[0].args[0], opened.call_args_list[1].args[0])
+        self.assertEqual(opened.call_args.args[0].get_header('Range'), 'bytes=4-')
+
+    def test_github_terminal_errors_are_not_retried(self):
+        for code, headers in ((401, {}), (403, {'X-RateLimit-Remaining': '25'}),
+                              (403, {'Retry-After': 'invalid'}), (429, {'Retry-After': '4000'})):
+            with self.subTest(code=code, headers=headers):
+                reply = HTTPError('https://api.github.com/asset', code, 'Denied', headers, None)
+                with (patch.object(self.receiver.opener, 'open', side_effect=reply) as opened,
+                      patch.object(model_download.time, 'sleep') as slept,
+                      self.assertRaisesRegex(RuntimeError, f'HTTP {code}')):
+                    self.receiver._binary(self.row, 4)
+                self.assertEqual(opened.call_count, 1)
+                slept.assert_not_called()
+
+    def test_github_rate_limit_stops_after_two_retries_and_sleep_is_interruptible(self):
+        def limited(*args, **kwargs):
+            raise HTTPError('https://api.github.com/releases', 429, 'Slow down', {}, None)
+        with (patch.object(self.receiver.opener, 'open', side_effect=limited) as opened,
+              patch.object(model_download.time, 'sleep') as slept,
+              self.assertRaisesRegex(RuntimeError, 'HTTP 429')):
+            self.receiver._json('/releases')
+        self.assertEqual(opened.call_count, 3)
+        self.assertEqual([c.args[0] for c in slept.call_args_list], [60, 120])
+        with (patch.object(self.receiver.opener, 'open', side_effect=limited) as opened,
+              patch.object(model_download.time, 'sleep', side_effect=KeyboardInterrupt),
+              self.assertRaises(KeyboardInterrupt)):
+            self.receiver._json('/releases')
+        self.assertEqual(opened.call_count, 1)
+
     def test_auth_failures_never_report_raw_response(self):
         sentinel = secrets.token_hex()
         self.receiver.token = sentinel

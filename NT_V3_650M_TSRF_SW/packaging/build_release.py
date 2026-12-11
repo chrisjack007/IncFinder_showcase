@@ -164,7 +164,14 @@ def conda_archive(dist):
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
+              f'{guide}/quickstart.en.md',
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
+    tutorial_examples = repository / guide / 'examples/tutorial'
+    for example in sorted(tutorial_examples.rglob('*')):
+        if example.is_file() and not example.is_symlink():
+            if example.suffix.lower() not in {'.fa', '.fasta', '.fq', '.fastq', '.gz'}:
+                raise ValueError(f'Unexpected tutorial input: {example.name}')
+            paths[example.relative_to(repository).as_posix()] = example
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
               'install.sh', 'environments/linux-64.lock', 'environments/linux-64-py311.lock',

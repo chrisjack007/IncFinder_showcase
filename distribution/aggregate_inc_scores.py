@@ -284,6 +284,18 @@ def verified_run(directory, expected_digest, expected_id):
     )
 
 
+def _sealed_scientific_status(prediction, summary):
+    """A producer's classification status must agree with its sealed Run summary."""
+    status = prediction.get("scientific_status")
+    equivalences = {"RESEARCH_PREVIEW": "NOT_ESTABLISHED", "FROZEN_REFERENCE": "FROZEN_REFERENCE"}
+    recorded = summary.get("prediction")
+    if (not isinstance(status, str) or status not in equivalences or not isinstance(recorded, dict)
+            or recorded.get("scientific_status") != status
+            or summary.get("scientific_equivalence") != equivalences[status]):
+        raise ValueError("Conflicting or missing scientific status in sealed producer records")
+    return status
+
+
 def verify_producer(args, manifest, summary, prepare, prediction):
     """Bind separately supplied prepared, contract and comparison files to one producer."""
     from ntv3_tsrf.resources import ROOT
@@ -340,11 +352,7 @@ def verify_producer(args, manifest, summary, prepare, prediction):
         raise ValueError("Sealed aggregation differs from the scoring contract")
     if (aggregate.get("method") != prepare["method"] or (summary.get("weighted") or {}).get("method") != prepare["method"]):
         raise ValueError("Weighted method differs between the preparation and sealed Run")
-    status = prediction.get("scientific_status")
-    equivalences = {"RESEARCH_PREVIEW": "NOT_ESTABLISHED", "FROZEN_REFERENCE": "FROZEN_REFERENCE"}
-    if (status not in equivalences or summary["prediction"].get("scientific_status") != status
-            or summary.get("scientific_equivalence") != equivalences[status]):
-        raise ValueError("Conflicting or missing scientific status in sealed producer records")
+    status = _sealed_scientific_status(prediction, summary)
     if args.feature_metadata is not None or status == "FROZEN_REFERENCE":
         registered = next(item["sha256"] for item in manifest["artifacts"] if item["role"] == "feature_metadata")
         feature_file = args.feature_metadata or (args.fragment_run / "features/features.json")
@@ -405,14 +413,17 @@ def load_fragment_run(directory, contract_argument=None):
     required = ["probabilities.npz", "prediction.json", input_source, row_source]
     if (directory / "features/features.json").is_file():
         required.append("features/features.json")
-    if "run_summary.json" in entries:
+    summary_path = directory / "run_summary.json"
+    if "run_summary.json" in entries or summary_path.is_file():
         required.append("run_summary.json")
     verify_manifest(directory, entries, required)
     # The classifier writes prediction.json before the final Run is sealed.
     # Older producers may instead carry the Run ID in the prediction itself.
     identities = [value for value in (sealed_id, prediction.get("run_id")) if value is not None]
     if "run_summary.json" in entries:
-        identities.append(read_json(directory / "run_summary.json").get("run_id"))
+        summary = read_json(summary_path)
+        _sealed_scientific_status(prediction, summary)
+        identities.append(summary.get("run_id"))
     if identities:
         identity = identities[0]
         if not isinstance(identity, str) or not identity.strip() or any(value != identity for value in identities):

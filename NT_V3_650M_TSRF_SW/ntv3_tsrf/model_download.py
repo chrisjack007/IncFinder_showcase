@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -228,9 +229,44 @@ class GitHubRF(VerifiedTransfer):
             result['Range'] = f'bytes={offset}-'
         return Request(self.repo + path, headers=result)
 
+    def _open_api(self, request, timeout):
+        """Retry the same API GET only when GitHub explicitly reports throttling."""
+        waited = 0
+        for attempt in range(3):
+            try:
+                return self.opener.open(request, timeout=timeout)
+            except HTTPError as exc:
+                if exc.code not in (403, 429):
+                    raise
+                numeric = {}
+                for name in ('Retry-After', 'X-RateLimit-Remaining', 'X-RateLimit-Reset'):
+                    value = exc.headers.get(name, '')
+                    if re.fullmatch(r'[0-9]{1,12}', value):
+                        numeric[name] = int(value)
+                waits = []
+                if 'Retry-After' in numeric:
+                    waits.append(numeric['Retry-After'])
+                if numeric.get('X-RateLimit-Remaining') == 0 and 'X-RateLimit-Reset' in numeric:
+                    waits.append(numeric['X-RateLimit-Reset'] - int(time.time()) + 1)
+                if not waits:
+                    message = exc.read(4096).lower()
+                    if exc.code == 429 or b'secondary rate limit' in message or b'api rate limit exceeded' in message:
+                        waits.append(60 * 2**attempt)
+                details = ' '.join(f'{key}={value}' for key, value in numeric.items())
+                print(f'GitHub API HTTP {exc.code} {details}'.rstrip(), file=sys.stderr, flush=True)
+                if not waits:
+                    raise
+                delay = max(1, max(waits))
+                if attempt == 2 or waited + delay > 3605:
+                    raise
+                exc.close()
+                print(f'GitHub API rate limit; retrying the same request in {delay}s', file=sys.stderr, flush=True)
+                time.sleep(delay)
+                waited += delay
+
     def _json(self, path):
         try:
-            with self.opener.open(self._request(path, 'application/vnd.github+json'), timeout=30) as response:
+            with self._open_api(self._request(path, 'application/vnd.github+json'), timeout=30) as response:
                 data = response.read(512 * 1024 + 1)
                 if len(data) > 512 * 1024:
                     raise ValueError('GitHub release metadata is too large')
@@ -284,7 +320,7 @@ class GitHubRF(VerifiedTransfer):
         name = row['name']
         try:
             try:
-                return self.opener.open(self._request(path, 'application/octet-stream', offset), timeout=40)
+                return self._open_api(self._request(path, 'application/octet-stream', offset), timeout=40)
             except HTTPError as exc:
                 code = exc.code
                 if offset and code in (412, 416):
