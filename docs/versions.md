@@ -1,12 +1,12 @@
 # Versions and archive
 
-The current version is **v0.5.0rc2-linux.15** (Conda installer), engine `0.5.0rc2.post16`, frozen models `0.5.0rc2`.
+The current version is **v0.5.0rc2-linux.16** (Conda installer), engine `0.5.0rc2.post17`, frozen models `0.5.0rc2`.
 
 Earlier software versions link to their source snapshots, the signed software in its original GitHub release, and the original `docs/guides/<tag>/` documentation. Old paths stay stable for reproduction.
 
 | Version | Status | Code | Release | Docs |
 |---|---|---|---|---|
-| `v0.5.0rc2-linux.15` | Current | [v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.15) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15) | [manifest](archive/v0.5.0rc2-linux.15/MANIFEST.md) |
+| `v0.5.0rc2-linux.16` | Current | [v0.5.0rc2-linux.16](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.16) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16) | [manifest](archive/v0.5.0rc2-linux.16/MANIFEST.md) |
 | `rf-0.5.0rc2.1` | Archived | [archive/rf-0.5.0rc2.1](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/rf-0.5.0rc2.1) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) | [manifest](archive/rf-0.5.0rc2.1/MANIFEST.md) |
 | `v0.5.0rc2` | Archived | [archive/v0.5.0rc2](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) | [manifest](archive/v0.5.0rc2/MANIFEST.md) |
 | `v0.5.0rc2-dist.1` | Archived | [archive/v0.5.0rc2-dist.1](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-dist.1) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) | [manifest](archive/v0.5.0rc2-dist.1/MANIFEST.md) |
@@ -17,6 +17,7 @@ Earlier software versions link to their source snapshots, the signed software in
 | `v0.5.0rc2-linux.12` | Archived | [archive/v0.5.0rc2-linux.12](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.12) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.12) | [manifest](archive/v0.5.0rc2-linux.12/MANIFEST.md) |
 | `v0.5.0rc2-linux.13` | Archived | [v0.5.0rc2-linux.13](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.13) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.13) | [manifest](archive/v0.5.0rc2-linux.13/MANIFEST.md) |
 | `v0.5.0rc2-linux.14` | Archived | [v0.5.0rc2-linux.14](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.14) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.14) | [manifest](archive/v0.5.0rc2-linux.14/MANIFEST.md) |
+| `v0.5.0rc2-linux.15` | Archived | [archive/v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.15) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15) | [manifest](archive/v0.5.0rc2-linux.15/MANIFEST.md) |
 | `v0.5.0rc2-linux.2` | Archived | [archive/v0.5.0rc2-linux.2](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.2) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2) | [manifest](archive/v0.5.0rc2-linux.2/MANIFEST.md) |
 | `v0.5.0rc2-linux.3` | Archived | [archive/v0.5.0rc2-linux.3](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.3) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.3) | [manifest](archive/v0.5.0rc2-linux.3/MANIFEST.md) |
 | `v0.5.0rc2-linux.4` | Archived | [archive/v0.5.0rc2-linux.4](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.4) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4) | [manifest](archive/v0.5.0rc2-linux.4/MANIFEST.md) |
