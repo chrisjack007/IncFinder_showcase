@@ -1,19 +1,23 @@
 # IncFinder
 
-[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.13)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.13`，引擎 `0.5.0rc2.post14`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.15`，引擎 `0.5.0rc2.post16`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.13/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.13/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.15/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.15/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.13.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.15.zh-CN.md)
+
+[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.15/quickstart.zh-CN.md)
 
 ## 本版内容
 
 - 普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 `--device cpu` 可重跑。
 - 本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；`--device cpu` 用于有驱动的主机改用 CPU 计算。
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
-- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物独立复算。
+- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 从封存产物重放包内的聚合计算。
+
+[一条 Conda 命令新装或安装到已有环境](docs/guides/v0.5.0rc2-linux.15/install.zh-CN.md)
 
 <a id="conda-install"></a>
 
@@ -32,9 +36,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.13
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.15
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -45,13 +49,13 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 
 清单列出三个文件；`sha256sum --check` 必须三项均为 `OK`，验签必须退出 0。
 
-解压后从包内锁文件创建并激活一个可写的 Conda 环境。`install.sh --check` 先做只读兼容检查，`install.sh` 再安装引擎。
+解压后按 Python 版本选择包内锁文件。下方命令用 `environments/linux-64.lock` 安装 Python 3.12。如需 Python 3.11，把同一行的文件名改为 `environments/linux-64-py311.lock`。`install.sh --check` 先做只读兼容检查，`install.sh` 再安装引擎。
 
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post14" &&
+tar -xzf incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post16" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -70,95 +74,14 @@ tar -xzf incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz &&
 ```bash
 export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
-  --device cpu | tee "$run_dir/example.json"
-run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
-python3 - "$run_dir/official" "examples/expected_outputs/raw_cpu.json" "$run_id" <<'PY'
-import csv, json, math, sys
-from pathlib import Path
-import numpy as np
-from ntv3_tsrf.common import ROOT, read_json
-
-
-def fail(message):
-    raise SystemExit("2/2 FAILED: " + message)
-
-
-run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
-try:
-    summary = json.loads((run / "run_summary.json").read_bytes())
-except (OSError, ValueError) as exc:
-    fail(f"run_summary.json unreadable: {exc}")
-if summary.get("run_id") != run_id:
-    fail("run ID differs from the example output")
-contract = read_json(ROOT / "config/contract.json")
-labels = [str(label) for label in contract.get("labels") or []]
-if len(labels) != 21 or len(set(labels)) != 21:
-    fail("frozen contract does not declare 21 unique labels")
-expected = reference["platforms"]["linux"]["ct"]["arrays"]; identifiers = reference["record_ids"]
-if len(identifiers) != 2:
-    fail("frozen reference must contain exactly two records")
-with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
-    for name in ("stage1", "stage2", "gate", "labels"):
-        if name not in arrays.files:
-            fail(f"probabilities.npz lacks {name}")
-        actual = arrays[name]; target = expected[name]
-        if name in ("stage1", "stage2"):
-            if actual.dtype.kind != "f":
-                fail(f"{name} must be floating point, got {actual.dtype}")
-            target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            if actual.shape != target.shape:
-                fail(f"{name} shape differs")
-            if name == "stage2":
-                if not np.array_equal(np.isnan(actual), np.isnan(target)):
-                    fail(f"{name} missing-value mask differs")
-                if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
-                    fail(f"{name} differs")
-            elif not np.array_equal(actual.astype(np.float64), target):
-                fail(f"{name} differs")
-        else:
-            if actual.dtype.kind not in ("b", "i", "u"):
-                fail(f"{name} must be boolean or integer, got {actual.dtype}")
-            target = np.asarray(target)
-            if actual.shape != target.shape:
-                fail(f"{name} shape differs")
-            if not np.array_equal(actual, target):
-                fail(f"{name} differs")
-with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
-    reader = csv.DictReader(stream); names = list(reader.fieldnames or [])[5:-3]; rows = list(reader)
-with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
-    results = list(csv.DictReader(stream))
-if names != labels:
-    fail("inc_label_predictions.csv class order differs from the frozen contract")
-if len(rows) != len(results) or len(rows) != len(identifiers):
-    fail("both result tables must contain exactly the reference record count")
-if [row["Header"] for row in rows] != identifiers:
-    fail("inc_label_predictions.csv row IDs differ")
-if [row["Header"] for row in results] != identifiers:
-    fail("inc_results.csv row IDs differ")
-for index, row in enumerate(rows):
-    if [int(row[name]) for name in names] != [int(value) for value in expected["labels"][index]]:
-        fail(f"row {index} labels differ")
-    if row["gate_pass"] != str(int(expected["gate"][index])):
-        fail(f"row {index} label-table gate differs")
-for index, row in enumerate(results):
-    flags = [int(value) for value in expected["labels"][index]]; calls = ";".join(name for name, flag in zip(names, flags) if flag)
-    gate = int(expected["gate"][index]); count = sum(flags)
-    final_status = "Inc_classified" if calls else "Inc_unclassified"
-    result = calls if calls else "Inc Unclassified"
-    internal = ("Inc_called" if calls else "Inc_no_call") if gate else "Unclassified"
-    checks = {
-        "Result": result, "final_status": final_status,
-        "predicted_label_count": str(count), "predicted_labels": calls,
-        "gate_pass": str(gate), "internal_status": internal,
-    }
-    for field, expected_value in checks.items():
-        if row[field] != expected_value:
-            fail(f"row {index} {field} differs")
-print("2/2 OK")
-PY
+  --device cuda | tee "$run_dir/example.json"
+python3 share/incfinder-launcher/tools/verify_gpu_example.py \
+  --result "$run_dir/official" \
+  --summary "$run_dir/example.json" \
+  --release-json "$work_dir/downloads/release.json"
 ```
 
-`incfinder example` 打印 Run 摘要，结果写在刚传入的 `--output` 目录；不要在摘要里找输出路径。上面的内联核对把本次 `run_summary.json`、`probabilities.npz`（含 Stage 2 缺失掩码）和 `inc_label_predictions.csv` 与包内冻结的 Linux `ct` 数组 `raw_cpu.json` 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 `2/2 OK` 才算通过。处理原始序列时使用 `--allow-encoder-drift`。`run_summary.json` 中，`execution_status=PASS` 表示计算完成，`status=RESEARCH_PREVIEW` 表示结果用于研究预览，`scientific_equivalence=NOT_ESTABLISHED` 表示新序列编码的科学等价性尚未确立。[当前输出字段与三种判定示例](docs/PACKAGE-TABLES.zh-CN.md#outputs)。
+`incfinder example` 打印 Run 摘要，结果写在刚传入的 `--output` 目录；不要在摘要里找输出路径。随包脚本把本次 `run_summary.json`、`probabilities.npz`（含 Stage 2 缺失掩码）和 `inc_label_predictions.csv` 与包内冻结的 Linux `ct` 数组 `raw_cpu.json` 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 `2/2 OK` 才算通过。处理原始序列时使用 `--allow-encoder-drift`。`run_summary.json` 中，`execution_status=PASS` 表示计算完成，`status=RESEARCH_PREVIEW` 表示结果用于研究预览，`scientific_equivalence=NOT_ESTABLISHED` 表示新序列编码的科学等价性尚未确立。[当前输出字段与三种判定示例](docs/PACKAGE-TABLES.zh-CN.md#outputs)。
 
 <a id="weighted"></a>
 
@@ -173,11 +96,11 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
+  --device cuda \
   --allow-encoder-drift
 ```
 
-用只读的封存产物独立复算。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
+用只读封存产物重放包内的聚合计算。另行实现的逐类核对见[操作指南](docs/guides/v0.5.0rc2-linux.15/operating.zh-CN.md)。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 
