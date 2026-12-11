@@ -119,7 +119,8 @@ class NativeReleaseTests(unittest.TestCase):
                 shutil.copytree(ENGINE / package, site / package, ignore=shutil.ignore_patterns("__pycache__"))
             config = site / "ntv3_tsrf/_resources/config"
             config.mkdir(parents=True)
-            shutil.copyfile(ENGINE / "config/model_delivery.json", config / "model_delivery.json")
+            for name in ("model_delivery.json", "model_progress.zh-CN.json"):
+                shutil.copyfile(ENGINE / "config" / name, config / name)
             # A deliberately absent assets.json stops the real installer immediately after catalog validation.
             (site / "huggingface_hub.py").write_text("def get_token(): return 'test'\n")
             (runtime / ".incfinder-installed").write_text(LAUNCHER_VERSION)

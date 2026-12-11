@@ -7,13 +7,18 @@ from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
 from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
 from .run_record import RunRecord
+from .prediction_inputs import MODEL_NAME, prediction_request
 
 
 def prediction_arguments(parser, legacy=False):
-    parser.add_argument('input_file', nargs='?', help='FASTA/FASTQ file, optionally gzip-compressed')
-    parser.add_argument('--input', '--i', '-i', help='Input file; choose either this option or the positional input')
-    parser.add_argument('--output', '--o', '-o', required=True, help='New output directory that does not already exist')
+    kind = 'FASTA/FASTQ file' if legacy else 'FASTA/FASTQ file or directory (non-recursive)'
+    parser.add_argument('input_file', nargs='?', help=kind + ', optionally gzip-compressed')
+    parser.add_argument('--input', '--i', '-i', help=kind + '; choose this option or the positional input')
+    parser.add_argument('--output', '--o', '-o', required=legacy, help=('New output directory' if legacy else
+                        'New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'))
     parser.add_argument('--model-dir', help='Model directory containing ntv3/ and rf/')
+    if not legacy:
+        parser.add_argument('--model', choices=[MODEL_NAME], help='Frozen NTv3 encoder and two-stage RF model')
     if legacy:
         parser.add_argument('--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export')
         parser.add_argument('--rf-python', help='Legacy interface: interpreter for RF inference')
@@ -244,13 +249,22 @@ def main(argv=None, *, legacy=False):
         options = vars(args).copy()
         options.pop('command')
         base = ROOT if legacy else None
-        if options.pop('dry_run', False):
-            summary = _dry_run(**options, path_base=base)
+        dry_run = options.pop('dry_run', False)
+
+        def run_one(arguments):
+            if dry_run:
+                return _dry_run(**arguments, path_base=base)
+            return _predict(**arguments, path_base=base, entry_point=entry_point,
+                            progress=lambda text: print(text, file=sys.stderr, flush=True))
+
+        if legacy:
+            summary, code = run_one(options), 0
         else:
-            summary = _predict(**options, path_base=base, entry_point=entry_point,
-                               progress=lambda text: print(text, file=sys.stderr, flush=True))
+            summary, code = prediction_request(options, run_one, dry_run=dry_run)
         print(json.dumps(summary, ensure_ascii=False, indent=2))
-        return 0
+        if summary.get('output_directory'):
+            print(f"Output: {summary['output_directory']}", file=sys.stderr, flush=True)
+        return code
     except KeyboardInterrupt as exc:
         run_id = getattr(exc, 'run_id', None)
         message = 'Interrupted after publication.' if getattr(exc, 'published', False) else 'Cancelled.'

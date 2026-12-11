@@ -1,7 +1,7 @@
 # Preserve signed data and the exact text embedded in native Linux packages.
 distribution/provenance.json text eol=lf
 distribution/*.py text eol=lf
-NT_V3_650M_TSRF_SW/environments/linux-64.lock text eol=lf
+NT_V3_650M_TSRF_SW/environments/linux-64*.lock text eol=lf
 distribution/guide_sources/* text eol=lf
 docs/distribution-evidence.md text eol=lf
 README*.md text eol=lf
@@ -20,5 +20,8 @@ launcher/incfinder-start text eol=lf
 
 # Preserve the exact bytes of the public signed package and channel files.
 channels/** -text
+docs/guides/v0.5.0rc2-linux.14/examples/** -text
 docs/guides/v0.5.0rc2-linux.15/** text eol=lf
 docs/guides/v0.5.0rc2-linux.15/examples/** -text
+docs/guides/v0.5.0rc2-linux.16/** text eol=lf
+docs/guides/v0.5.0rc2-linux.16/examples/** -text

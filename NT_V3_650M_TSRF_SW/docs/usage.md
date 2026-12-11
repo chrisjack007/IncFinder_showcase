@@ -10,7 +10,7 @@
 
 Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
 
-[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.13/docs/guides/v0.5.0rc2-linux.13/research.md)
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.16/docs/guides/v0.5.0rc2-linux.16/research.md)
 
 ### `incfinder`
 
@@ -26,10 +26,11 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --help` | — | — | show this help message and exit |
-| `input_file` | — | — | FASTA/FASTQ file, optionally gzip-compressed |
-| `--input, --i, -i` | — | — | Input file; choose either this option or the positional input |
-| `--output, --o, -o` | — | required | New output directory that does not already exist |
+| `input_file` | — | — | FASTA/FASTQ file or directory (non-recursive), optionally gzip-compressed |
+| `--input, --i, -i` | — | — | FASTA/FASTQ file or directory (non-recursive); choose this option or the positional input |
+| `--output, --o, -o` | — | — | New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder) |
 | `--model-dir` | — | — | Model directory containing ntv3/ and rf/ |
+| `--model` | NT_V3 | — | Frozen NTv3 encoder and two-stage RF model |
 | `--device` | cpu, cuda | cuda | NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run. |
 | `--length-mode` | direct, weighted | direct | direct: one record per prediction (default); weighted: split long records and aggregate over the full length |
 | `--batch-size` | — | 1 | Sequence records per encoder batch |

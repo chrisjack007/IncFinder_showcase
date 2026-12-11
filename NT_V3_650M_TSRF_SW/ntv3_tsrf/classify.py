@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import warnings
 from .common import ROOT, environment, load_thresholds, read_json, sha256, write_json
-from .feature_metadata import matches_feature_contract, read_feature_metadata
+from .feature_metadata import is_frozen_reference, matches_feature_contract, read_feature_metadata
 from .output_metadata import load_output_contract
 from .resources import model_root
 from .record_index import RecordIndex, identity_digest, indexed_records
@@ -32,13 +32,15 @@ def prepare_model_loading():
     return result
 
 
-def validate_features(directory, records):
+def validate_features(directory, records, *, scientific_status='UNVERIFIED'):
     import numpy as np
     metadata = directory / 'features.json'
     info, count, records_sha = read_feature_metadata(metadata)
     if not matches_feature_contract(info, metadata, ROOT, sha256(ROOT / 'config/contract.json'),
                                     sha256(ROOT / 'config/assets.json')):
         raise ValueError('Features are bound to a different encoder or model contract')
+    if scientific_status == 'FROZEN_REFERENCE' and not is_frozen_reference(info, records_sha, ROOT):
+        raise ValueError('Requested scientific status differs from the frozen feature identity')
     identities = records.identities() if isinstance(records, RecordIndex) else (
         record.identity(index) for index, record in enumerate(records)
     )
@@ -289,7 +291,7 @@ def classify(input_path, features_dir, output, mode='ct', chunk_size=1024, jobs=
     contract = read_json(ROOT / 'config/contract.json')
     thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * 21
     with indexed_records(input_path, index_path=index_path, index_sha256=index_sha256) as records:
-        features = validate_features(features_dir, records)
+        features = validate_features(features_dir, records, scientific_status=scientific_status)
         output.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix='.incfinder-rf-', dir=output.parent) as folder:
             scratch = Path(folder)

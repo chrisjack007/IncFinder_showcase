@@ -164,11 +164,15 @@ case "$route" in
         fi
         export GPU_PRESENT="$gpu_present" CUDA_OVERRIDE="$cuda_override"
         prefix="$work/$route"
-        if [[ $minor == 3.12 ]]; then
+        lock="$bundle/environments/linux-64.lock"
+        if [[ $minor == 3.11 ]]; then
+            lock="$bundle/environments/linux-64-py311.lock"
+        fi
+        if [[ -f $lock ]]; then
             "$CONDA/bin/conda" create \
                 --yes \
                 --prefix "$prefix" \
-                --file "$bundle/environments/linux-64.lock"
+                --file "$lock"
         else
             python_pin=$(jq -er '."packages.conda" | to_entries[0].value.depends[]
               | select(test("^python "))' "$bundle/dist/channel/noarch/repodata.json")

@@ -1,5 +1,7 @@
 """Full-length weighted aggregation math, multi-label calls and recomputation."""
 import csv
+from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -103,6 +105,50 @@ class WeightedAggregateTests(unittest.TestCase):
         with (self.root / wa.SEQUENCE_RESULTS).open(encoding='utf-8-sig', newline='') as stream:
             return {row['record_id']: row for row in csv.DictReader(stream)}
 
+    def _legacy_tail_plan(self) -> lm.Plan:
+        """Build a v1 fixture with frozen 5,100/5,099 bp coordinates."""
+        sequence = _sequence(10199)
+        source = self.root / 'legacy.fasta'
+        source.write_text(f'>legacy\n{sequence}\n', encoding='ascii')
+        plan = lm.plan_input(source)
+        original = plan.records[0]
+        fragments = []
+        start = 1
+        for index, size in enumerate((5100, 5099), start=1):
+            stop = start + size - 1
+            fragment = lm.FragmentPlan(
+                fragment_id=f'legacy:{start}-{stop}',
+                record_id='legacy',
+                segment_index=index,
+                start=start,
+                stop=stop,
+                length=size,
+                weight=size / len(sequence),
+                predicted=True,
+                sequence_sha256=hashlib.sha256(
+                    sequence[start - 1:stop].encode('ascii')
+                ).hexdigest(),
+            )
+            fragments.append(fragment)
+            start = stop + 1
+        frozen_fragments = tuple(fragments)
+        legacy = replace(
+            plan,
+            records=(replace(original, fragments=frozen_fragments),),
+            fragments=frozen_fragments,
+            representative_fragments=frozen_fragments,
+        )
+        lm.write_plan(legacy, source, self.root / 'prepared')
+        metadata = read_json(self.root / 'prepared/prepare.json')
+        metadata['method'] = 'full_length_weighted_v1'
+        metadata['rules']['tail_merge'] = (
+            'merge_short_tail_into_last_full_fragment_then_split_evenly'
+        )
+        (self.root / 'prepared/prepare.json').write_text(
+            json.dumps(metadata), encoding='utf-8'
+        )
+        return legacy
+
     def test_full_length_weighted_scores(self):
         plan, _ = self._plan()
         self._aggregate(plan)
@@ -202,6 +248,86 @@ class WeightedAggregateTests(unittest.TestCase):
         tampered = wa.recompute(self.root, verify=False)
         self.assertEqual(tampered['status'], 'FAIL')
         self.assertTrue(tampered['mismatches'])
+
+    def test_new_runs_and_recomputation_preserve_v2_method(self) -> None:
+        """New metadata keeps v2 through aggregation and recomputation."""
+        plan, _ = self._plan()
+        aggregation = self._aggregate(plan)
+        self.assertEqual(aggregation['method'], 'full_length_weighted_v2')
+        report = wa.recompute(self.root, verify=False)
+        self.assertEqual(report['status'], 'PASS')
+        self.assertEqual(report['method'], 'full_length_weighted_v2')
+
+    def test_legacy_tail_recomputation_keeps_coordinates_and_method(self) -> None:
+        """Recompute stored v1 evidence without applying the new tail split."""
+        plan = self._legacy_tail_plan()
+        self._run(
+            plan,
+            {('legacy', 1): 0.75, ('legacy', 2): 0.75},
+            {('legacy', 1): [1.0] + [0.0] * 20, ('legacy', 2): [0.0] * 21},
+        )
+        aggregation = wa.aggregate(
+            self.root / 'prepared',
+            self.root,
+            self.root,
+            labels=self.labels,
+            thresholds=self.thresholds,
+            threshold_mode='u05',
+            scientific_status='RESEARCH_PREVIEW',
+        )
+        self.assertEqual(aggregation['method'], 'full_length_weighted_v1')
+        before = {
+            path.relative_to(self.root): sha256(path)
+            for path in self.root.rglob('*') if path.is_file()
+        }
+        report = wa.recompute(self.root, verify=False)
+        self.assertEqual(report['status'], 'PASS')
+        self.assertEqual(report['method'], 'full_length_weighted_v1')
+        self.assertEqual(
+            [int(row['length_bp']) for row in wa.read_tsv(self.root / 'prepared/fragments.tsv')],
+            [5100, 5099],
+        )
+        row = self._rows()['legacy']
+        self.assertAlmostEqual(float(row[self.labels[0]]), 5100 / 10199)
+        self.assertEqual(row['predicted_labels'], self.labels[0])
+        self.assertEqual(
+            before,
+            {path.relative_to(self.root): sha256(path)
+             for path in self.root.rglob('*') if path.is_file()},
+        )
+
+    def test_prepared_rejects_unknown_method_or_mismatched_tail_rule(self) -> None:
+        """Unknown methods and mixed v1/v2 rule identities fail closed."""
+        self._plan()
+        path = self.root / 'prepared/prepare.json'
+        baseline = read_json(path)
+        invalid = (
+            ('full_length_weighted_v3', baseline['rules']['tail_merge']),
+            ('full_length_weighted_v1', baseline['rules']['tail_merge']),
+            ('full_length_weighted_v2',
+             'merge_short_tail_into_last_full_fragment_then_split_evenly'),
+        )
+        for method, rule in invalid:
+            with self.subTest(method=method, rule=rule):
+                metadata = json.loads(json.dumps(baseline))
+                metadata['method'] = method
+                metadata['rules']['tail_merge'] = rule
+                path.write_text(json.dumps(metadata), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    wa.load_prepared(path.parent)
+
+    def test_recompute_rejects_mismatched_aggregation_method(self) -> None:
+        """A v1 label cannot be attached to a v2 prepared Run."""
+        plan, _ = self._plan()
+        aggregation = self._aggregate(plan)
+        aggregation['method'] = 'full_length_weighted_v1'
+        (self.root / wa.AGGREGATION).write_text(
+            json.dumps(aggregation), encoding='utf-8'
+        )
+        output = self.root / 'recomputed'
+        with self.assertRaisesRegex(ValueError, 'Aggregation method differs'):
+            wa.recompute(self.root, output=output, verify=False)
+        self.assertFalse(output.exists())
 
     def test_rules_describe_normalized_weights(self):
         plan, _ = self._plan()

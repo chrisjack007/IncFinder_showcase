@@ -2,6 +2,8 @@
 import csv
 from importlib.metadata import version
 from pathlib import Path
+import os
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -10,6 +12,17 @@ import sysconfig
 def main():
     subprocess.run([sys.executable, '-m', 'pip', 'install', '.', '--no-deps',
                     '--no-build-isolation'], check=True)
+    # Source staging and direct recipe builds use the same standalone tools.
+    tools_dir = Path('packaging/conda/tools')
+    if not tools_dir.is_dir():
+        tools_dir = Path(os.environ['RECIPE_DIR']).resolve().parents[2] / 'distribution'
+    shared = Path(sys.prefix) / 'share/incfinder-launcher'
+    (shared / 'tools').mkdir(parents=True, exist_ok=True)
+    for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):
+        shutil.copyfile(tools_dir / name, shared / 'tools' / name)
+    (shared / 'config').mkdir(exist_ok=True)
+    for name in ('contract.json', 'thresholds.tsv'):
+        shutil.copyfile(Path('config') / name, shared / 'config' / name)
     dist_info = Path(sysconfig.get_path('purelib')) / (
         'incfinder_ntv3_tsrf-' + version('incfinder-ntv3-tsrf') + '.dist-info')
     if not dist_info.resolve().is_relative_to(Path(sys.prefix).resolve()):

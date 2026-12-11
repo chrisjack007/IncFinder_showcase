@@ -221,7 +221,7 @@ class OutputMetadataTests(unittest.TestCase):
         output = self.base / 'api-result'
         def worker(executable, module, arguments, log, device='cpu'):
             if module == 'ntv3_tsrf.classify':
-                write_json(arguments[2] / 'prediction.json', {'record_count': 11})
+                write_json(arguments[2] / 'prediction.json', {'record_count': 11, 'scientific_status': 'FROZEN_REFERENCE'})
             elif module == 'ntv3_tsrf.report':
                 write_json(arguments[0] / 'report_environment.json', {})
         with patch.object(api, 'environment', return_value={}), patch.object(api, 'verify_package', return_value={}), \

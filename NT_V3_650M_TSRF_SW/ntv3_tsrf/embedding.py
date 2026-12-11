@@ -1,6 +1,7 @@
 """Frozen NTv3 FP32 encoding; no remote code resolution or downloads."""
 import argparse
 from contextlib import nullcontext
+import os
 import platform
 
 from .checkpoints import FEATURE_WIDTH, encoding_runtime, managed_checkpoints, plan_index_batches
@@ -61,9 +62,9 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
     if device == 'cuda':
         torch.cuda.reset_peak_memory_stats()
         torch.backends.cuda.matmul.allow_tf32 = False
-        # Match the original encoder's torch 2.11 CUDA backend defaults.
-        # FP32 tensors do not imply that cuDNN convolution TF32 is disabled.
-        torch.backends.cudnn.allow_tf32 = True
+        # Ordinary predictions use the original cuDNN policy. The fixed example
+        # disables TF32 so newer GPUs reproduce the frozen FP32 probabilities.
+        torch.backends.cudnn.allow_tf32 = os.environ.get('NVIDIA_TF32_OVERRIDE') != '0'
         torch.backends.cudnn.benchmark = False
     model_dir = model_root(model_dir) / 'ntv3'
     checkpoint_context = nullcontext()
@@ -105,6 +106,8 @@ def _encode(input_path, output_dir, records, device, batch_size, threads, model_
                 'model_device': str(next(model.parameters()).device), **observed_devices,
                 'gpu': torch.cuda.get_device_name(0), 'torch_build': str(torch.__version__),
                 'cuda_runtime': torch.version.cuda, 'peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+                'cudnn_allow_tf32': bool(torch.backends.cudnn.allow_tf32),
+                'nvidia_tf32_override': os.environ.get('NVIDIA_TF32_OVERRIDE'),
             })
         write_feature_metadata(output_dir / 'features.json', {
             'schema': 1, 'shape': [len(records), FEATURE_WIDTH], 'dtype': 'float32',
@@ -134,6 +137,10 @@ if __name__ == '__main__':
     parser.add_argument('--run-id', help=argparse.SUPPRESS)
     parser.add_argument('--record-index', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--index-sha256', help=argparse.SUPPRESS)
+    parser.add_argument('--reference-fp32', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.reference_fp32:
+        # Set the driver override in this worker before importing PyTorch.
+        os.environ['NVIDIA_TF32_OVERRIDE'] = '0'
     encode(args.input, args.output, args.device, args.batch_size, args.threads, args.model_dir, run_id=args.run_id,
            index_path=args.record_index, index_sha256=args.index_sha256)

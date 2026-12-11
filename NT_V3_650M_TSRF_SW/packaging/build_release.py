@@ -14,6 +14,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+USER_TOOLS = ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py')
 with (ROOT / 'pyproject.toml').open('rb') as project_file:
     VERSION = tomllib.load(project_file)['project']['version']
 EXCLUDED = {'.git', '.github', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.cache', 'dist', 'build', 'results',
@@ -158,14 +159,25 @@ def conda_archive(dist):
     if release['engine_version'] != VERSION:
         raise ValueError('Engine and native release versions differ')
     guide = 'docs/guides/' + release['tag']
+    errata = 'docs/errata/' + release['tag']
     paths = {name: repository / name for name in
              ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+              f'{errata}.md', f'{errata}.zh-CN.md',
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
-              f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq')}
+              f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
+              f'{guide}/quickstart.en.md', f'{guide}/install.en.md', f'{guide}/install.zh-CN.md', f'{guide}/prepare-release.sh',
+              f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
+    for example in ('01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
+                    'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
+                    'batch-demo/fastq/02 all short.fq.gz'):
+        name = f'{guide}/examples/tutorial/{example}'
+        paths[name] = repository / name
+    paths['docs/sequence-splitting.md'] = repository / 'docs/sequence-splitting.md'
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
-              'install.sh', 'environments/linux-64.lock', 'config/research_index.json', 'config/runtime.json',
+              'install.sh', 'environments/linux-64.lock', 'environments/linux-64-py311.lock',
+              'config/research_index.json', 'config/runtime.json',
               'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
     for name in ('config/contract.json', 'config/thresholds.tsv'):
@@ -178,12 +190,22 @@ def conda_archive(dist):
     for subdir in ('noarch', 'linux-64'):
         channel = dist / 'channel' / subdir
         paths[f'dist/channel/{subdir}/repodata.json'] = channel / 'repodata.json'
-    for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py'):
+    for name in USER_TOOLS:
         tool = repository / 'distribution' / name
-        if tool.is_file():
-            paths[f'share/incfinder-launcher/tools/{name}'] = tool
+        paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
-    with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
+    with tempfile.TemporaryDirectory() as readme_dir, (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
+        if release.get('homepage_tag', release['tag']) != release['tag']:
+            # Keep the bundle's root links on its own tag while the site serves an earlier release.
+            sys.path.insert(0, str(repository / 'distribution'))
+            try:
+                from pages import LANGUAGES, guide as render_home
+            finally:
+                sys.path.remove(str(repository / 'distribution'))
+            for language, filename in LANGUAGES.items():
+                path = Path(readme_dir) / filename
+                path.write_bytes(render_home(language).encode('utf-8'))
+                paths[filename] = path
         with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode='w') as archive:
                 for name, path in sorted(paths.items()):
@@ -201,6 +223,8 @@ def main():
         mode.add_argument('--' + flag, action='store_true')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'dist',
                         help='Build destination (default: dist/ under the engine)')
+    parser.add_argument('--build-channel', default='conda-forge',
+                        help='Conda channel for the locked builder dependencies')
     args = parser.parse_args()
     refresh_manifest()
     if args.refresh_manifest:
@@ -227,9 +251,13 @@ def main():
                 _wheel_lineage(wheel, source / 'package_manifest.json')
             if not args.wheel_only:
                 channel = dist / 'channel'
+                tools_dir = source / 'packaging/conda/tools'
+                tools_dir.mkdir()
+                for name in USER_TOOLS:
+                    shutil.copyfile(ROOT.parent / 'distribution' / name, tools_dir / name)
                 subprocess.run([sys.executable, '-m', 'conda', 'build', str(source / 'packaging/conda'),
                                 '--croot', str(temporary / 'conda-build'), '--output-folder', str(channel),
-                                '--no-anaconda-upload', '--override-channels', '-c', 'conda-forge', '--python', '3.12'],
+                                '--no-anaconda-upload', '--override-channels', '-c', args.build_channel, '--python', '3.12'],
                                check=True)
                 asset = channel / 'noarch' / f'incfinder-{VERSION}-py_0.conda'
                 epoch = os.environ.get('SOURCE_DATE_EPOCH', '315532800')
