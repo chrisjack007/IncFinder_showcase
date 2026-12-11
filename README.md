@@ -1,19 +1,21 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.13)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.13`, engine `0.5.0rc2.post14`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.15`, engine `0.5.0rc2.post16`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.13/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.13/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.15/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.15/cli.md#cli-reference) · [Versions and archive](docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.13.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.15.md)
 
 ## What is in this version
 
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.
 - This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; `--device cpu` selects CPU computation on a driver-equipped host.
 - An optional full-length weighted mode: `incfinder predict --length-mode weighted`. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.
-- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` independently recomputes them from the sealed artifacts.
+- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` replays the package aggregation from the sealed artifacts.
+
+[Install in a new or existing environment with one Conda command](docs/guides/v0.5.0rc2-linux.15/install.en.md)
 
 <a id="conda-install"></a>
 
@@ -32,9 +34,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.13
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.15
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -45,13 +47,13 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 
 The manifest lists three files. `sha256sum --check` must report all three as `OK`; the signature check must exit 0.
 
-Extract the archive and create and activate a writable Conda environment from the shipped lock file. `install.sh --check` performs the read-only compatibility check, then `install.sh` installs the engine.
+Choose the lock for your Python version. The command below uses `environments/linux-64.lock` for Python 3.12. For Python 3.11, use `environments/linux-64-py311.lock` in the same command. Extract the archive, then create and activate the environment. `install.sh --check` performs the read-only compatibility check, then `install.sh` installs the engine.
 
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post14-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post14" &&
+tar -xzf incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post16" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -70,95 +72,14 @@ Models are not distributed in the installer. Follow the installation prompt to d
 ```bash
 export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
 incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
-  --device cpu | tee "$run_dir/example.json"
-run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$run_dir/example.json")
-python3 - "$run_dir/official" "examples/expected_outputs/raw_cpu.json" "$run_id" <<'PY'
-import csv, json, math, sys
-from pathlib import Path
-import numpy as np
-from ntv3_tsrf.common import ROOT, read_json
-
-
-def fail(message):
-    raise SystemExit("2/2 FAILED: " + message)
-
-
-run = Path(sys.argv[1]); reference = json.loads(Path(sys.argv[2]).read_bytes()); run_id = sys.argv[3]
-try:
-    summary = json.loads((run / "run_summary.json").read_bytes())
-except (OSError, ValueError) as exc:
-    fail(f"run_summary.json unreadable: {exc}")
-if summary.get("run_id") != run_id:
-    fail("run ID differs from the example output")
-contract = read_json(ROOT / "config/contract.json")
-labels = [str(label) for label in contract.get("labels") or []]
-if len(labels) != 21 or len(set(labels)) != 21:
-    fail("frozen contract does not declare 21 unique labels")
-expected = reference["platforms"]["linux"]["ct"]["arrays"]; identifiers = reference["record_ids"]
-if len(identifiers) != 2:
-    fail("frozen reference must contain exactly two records")
-with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
-    for name in ("stage1", "stage2", "gate", "labels"):
-        if name not in arrays.files:
-            fail(f"probabilities.npz lacks {name}")
-        actual = arrays[name]; target = expected[name]
-        if name in ("stage1", "stage2"):
-            if actual.dtype.kind != "f":
-                fail(f"{name} must be floating point, got {actual.dtype}")
-            target = np.asarray([math.nan if value is None else value for value in target], dtype=np.float64)
-            if actual.shape != target.shape:
-                fail(f"{name} shape differs")
-            if name == "stage2":
-                if not np.array_equal(np.isnan(actual), np.isnan(target)):
-                    fail(f"{name} missing-value mask differs")
-                if not np.allclose(actual[~np.isnan(actual)], target[~np.isnan(target)], atol=1e-6):
-                    fail(f"{name} differs")
-            elif not np.array_equal(actual.astype(np.float64), target):
-                fail(f"{name} differs")
-        else:
-            if actual.dtype.kind not in ("b", "i", "u"):
-                fail(f"{name} must be boolean or integer, got {actual.dtype}")
-            target = np.asarray(target)
-            if actual.shape != target.shape:
-                fail(f"{name} shape differs")
-            if not np.array_equal(actual, target):
-                fail(f"{name} differs")
-with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
-    reader = csv.DictReader(stream); names = list(reader.fieldnames or [])[5:-3]; rows = list(reader)
-with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
-    results = list(csv.DictReader(stream))
-if names != labels:
-    fail("inc_label_predictions.csv class order differs from the frozen contract")
-if len(rows) != len(results) or len(rows) != len(identifiers):
-    fail("both result tables must contain exactly the reference record count")
-if [row["Header"] for row in rows] != identifiers:
-    fail("inc_label_predictions.csv row IDs differ")
-if [row["Header"] for row in results] != identifiers:
-    fail("inc_results.csv row IDs differ")
-for index, row in enumerate(rows):
-    if [int(row[name]) for name in names] != [int(value) for value in expected["labels"][index]]:
-        fail(f"row {index} labels differ")
-    if row["gate_pass"] != str(int(expected["gate"][index])):
-        fail(f"row {index} label-table gate differs")
-for index, row in enumerate(results):
-    flags = [int(value) for value in expected["labels"][index]]; calls = ";".join(name for name, flag in zip(names, flags) if flag)
-    gate = int(expected["gate"][index]); count = sum(flags)
-    final_status = "Inc_classified" if calls else "Inc_unclassified"
-    result = calls if calls else "Inc Unclassified"
-    internal = ("Inc_called" if calls else "Inc_no_call") if gate else "Unclassified"
-    checks = {
-        "Result": result, "final_status": final_status,
-        "predicted_label_count": str(count), "predicted_labels": calls,
-        "gate_pass": str(gate), "internal_status": internal,
-    }
-    for field, expected_value in checks.items():
-        if row[field] != expected_value:
-            fail(f"row {index} {field} differs")
-print("2/2 OK")
-PY
+  --device cuda | tee "$run_dir/example.json"
+python3 share/incfinder-launcher/tools/verify_gpu_example.py \
+  --result "$run_dir/official" \
+  --summary "$run_dir/example.json" \
+  --release-json "$work_dir/downloads/release.json"
 ```
 
-`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The inline comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples](docs/PACKAGE-TABLES.en.md#outputs).
+`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The bundled comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples](docs/PACKAGE-TABLES.en.md#outputs).
 
 <a id="weighted"></a>
 
@@ -173,11 +94,11 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
+  --device cuda \
   --allow-encoder-drift
 ```
 
-Recompute independently from the read-only sealed artifacts. The check passes only when `mismatches` is empty and `status` is `PASS`.
+Replay the package aggregation from the read-only sealed artifacts. The separate arithmetic check is described in [Operating](docs/guides/v0.5.0rc2-linux.15/operating.en.md). The replay passes when `mismatches` is empty and `status` is `PASS`.
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 
