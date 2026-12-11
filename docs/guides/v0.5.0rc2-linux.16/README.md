@@ -8,7 +8,7 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 
 [Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](../../errata/v0.5.0rc2-linux.16.md)
 
-[English GPU quickstart](../../guides/v0.5.0rc2-linux.16/quickstart.en.md) · [中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md)
+[English GPU quickstart](../../guides/v0.5.0rc2-linux.16/quickstart.en.md) · [中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md) · [Install into a new or existing Conda environment](../../guides/v0.5.0rc2-linux.16/install.en.md)
 
 ## What is in this version
 

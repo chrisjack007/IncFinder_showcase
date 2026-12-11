@@ -8,7 +8,7 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 [安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](../../errata/v0.5.0rc2-linux.16.zh-CN.md)
 
-[中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md) · [English GPU quickstart](../../guides/v0.5.0rc2-linux.16/quickstart.en.md)
+[中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md) · [English GPU quickstart](../../guides/v0.5.0rc2-linux.16/quickstart.en.md) · [安装到新建或已有的 Conda 环境](../../guides/v0.5.0rc2-linux.16/install.zh-CN.md)
 
 ## 本版内容
 

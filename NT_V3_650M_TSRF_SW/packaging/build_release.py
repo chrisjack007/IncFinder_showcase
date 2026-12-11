@@ -164,7 +164,7 @@ def conda_archive(dist):
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
-              f'{guide}/quickstart.en.md',
+              f'{guide}/quickstart.en.md', f'{guide}/install.en.md', f'{guide}/install.zh-CN.md',
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
     for example in ('01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
                     'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
@@ -192,7 +192,17 @@ def conda_archive(dist):
         tool = repository / 'distribution' / name
         paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
-    with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
+    # Render the root links for this package even while the public site serves an earlier release.
+    sys.path.insert(0, str(repository / 'distribution'))
+    try:
+        from pages import LANGUAGES, guide as render_home
+    finally:
+        sys.path.remove(str(repository / 'distribution'))
+    with tempfile.TemporaryDirectory() as readme_dir, (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
+        for language, filename in LANGUAGES.items():
+            path = Path(readme_dir) / filename
+            path.write_bytes(render_home(language).encode('utf-8'))
+            paths[filename] = path
         with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode='w') as archive:
                 for name, path in sorted(paths.items()):

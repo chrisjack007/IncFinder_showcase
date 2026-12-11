@@ -1,21 +1,23 @@
 # IncFinder
 
-[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.16`，引擎 `0.5.0rc2.post17`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.15`，引擎 `0.5.0rc2.post16`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.16/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.16/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.15/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.15/cli.md#cli-reference) · [版本与归档](docs/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.16.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.15.zh-CN.md)
 
-[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md) · [English GPU quickstart](docs/guides/v0.5.0rc2-linux.16/quickstart.en.md)
+[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.15/quickstart.zh-CN.md)
 
 ## 本版内容
 
 - 普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 `--device cpu` 可重跑。
 - 本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；`--device cpu` 用于有驱动的主机改用 CPU 计算。
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
-- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物重放本包的加权计算。
+- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 从封存产物重放包内的聚合计算。
+
+[一条 Conda 命令新装或安装到已有环境](docs/guides/v0.5.0rc2-linux.15/install.zh-CN.md)
 
 <a id="conda-install"></a>
 
@@ -34,9 +36,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.16
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.15
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -52,8 +54,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post17" &&
+tar -xzf incfinder-0.5.0rc2.post16-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post16" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -94,11 +96,11 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
+  --device cuda \
   --allow-encoder-drift
 ```
 
-用只读封存产物重放本包的计算。独立逐类核验见入门教程末节。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
+用只读封存产物重放包内的聚合计算。另行实现的逐类核对见[操作指南](docs/guides/v0.5.0rc2-linux.15/operating.zh-CN.md)。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 
@@ -107,7 +109,7 @@ incfinder weighted-recompute "$run_dir/weighted" \
   --output "$run_dir/weighted-recompute"
 ```
 
-长度规则：短于 200 bp 跳过并保留原因；200–10,000 bp（含端点）整条预测；更长记录从起点连续拆分。末尾剩 1–199 bp 时，先将前一个完整片段拆成两半，再将全部余段追加到后半段。更早的片段保留原坐标。例如 `10,001 → 5,000 + 5,001`。余段恰好 200 bp 时独立成段。去重对象是同向、规范化后完全相同的**整条原序列**；不同坐标上的相同片段各自保留权重。任一必需片段不可评分，原记录及其重复记录均为 `incomplete/NA`；片段正常评分但未过门控不属于不可评分。
+长度规则：短于 200 bp 跳过并保留原因；200–10,000 bp（含端点）整条预测；更长记录从起点连续拆分。末尾剩 1–199 bp 时与前段合并后平分，奇数时前段多 1 bp（`10,001 → 5,001 + 5,000`）。去重对象是同向、规范化后完全相同的**整条原序列**；不同坐标上的相同片段各自保留权重。任一必需片段不可评分，原记录及其重复记录均为 `incomplete/NA`；片段正常评分但未过门控不属于不可评分。
 
 <a id="native-archive"></a>
 
