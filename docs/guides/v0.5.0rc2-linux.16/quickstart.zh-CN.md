@@ -6,7 +6,9 @@
 
 ## 1. 安装专用 Conda 环境
 
-从仓库外的空目录开始。默认使用 `~/IncFinder`。如该目录已存在，可先设置 `export INCFINDER_WORK_DIR="$(mktemp -d)"`。第一步从这个 tag 的固定地址取得五件附件，核对签名者、ED25519 签名和三项 SHA-256，再从已验证的发行包复制练习输入。
+从 Conda 的 base 开始，在源码仓库外选择空工作目录。默认使用 `~/IncFinder`。若已占用，可先设置 `export INCFINDER_WORK_DIR="$HOME/IncFinder-linux16"`，指向一个尚未使用的目录。只需安装程序时，见[一条 Conda 命令安装](install.zh-CN.md)。
+
+完整练习需要正式包中的示例和工具。下面先下载并核对本版助手。`bash prepare-release.sh --output ./release` 将五件附件保存到当前目录下的 `release/`，校验 ED25519 签名和三个 SHA-256 后解压。
 
 <!-- run:prepare -->
 
@@ -16,33 +18,16 @@ work="${INCFINDER_WORK_DIR:-$HOME/IncFinder}"
 mkdir -p "$work"
 cd "$work"
 test -z "$(ls -A)"
-export INCFINDER_HOME="$PWD"
-export INCFINDER_RUN_DIR="$PWD/run-records"
+export INCFINDER_HOME="$PWD" INCFINDER_RUN_DIR="$PWD/run-records"
 tag=v0.5.0rc2-linux.16
 engine=0.5.0rc2.post17
-archive="incfinder-$engine-conda-linux-64.tar.gz"
-source_url="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"
-mkdir release inputs
-for asset in allowed_signers SHA256SUMS SHA256SUMS.sig release.json "$archive"; do
-  curl --fail --location --silent --show-error --retry 3 \
-    --output "release/$asset" \
-    "$source_url/$asset"
-done
-(
-  cd release
-  printf '%s  %s\n' \
-    25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b \
-    allowed_signers | sha256sum --check -
-  ssh-keygen -Y verify \
-    -f allowed_signers \
-    -I incfinder-release \
-    -n incfinder-release \
-    -s SHA256SUMS.sig < SHA256SUMS
-  sha256sum --check SHA256SUMS
-  tar -xzf "$archive"
-)
+curl -fsSLo prepare-release.sh \
+  "https://chrisjack007.github.io/IncFinder_showcase/docs/guides/$tag/prepare-release.sh"
+printf '%s  %s\n' 7155ca38f1fd80679fdd4837c6398562f7ced4292e2976839acaaf164ab741f2 prepare-release.sh | sha256sum --check -
+bash prepare-release.sh --output ./release
 export BUNDLE_ROOT="$PWD/release/incfinder-$engine"
 guide="$BUNDLE_ROOT/docs/guides/$tag"
+mkdir inputs
 cp "$BUNDLE_ROOT/examples/sample.fasta" "$BUNDLE_ROOT/examples/sample.fastq" ./inputs/
 cp -R "$guide/examples/tutorial/." ./inputs/
 ```
@@ -61,27 +46,7 @@ conda create \
 conda activate "$env_name"
 incfinder version
 command -v python incfinder
-python - <<'PY'
-import json
-import os
-import sys
-from pathlib import Path
-from shutil import which
-
-prefix = Path(os.environ["CONDA_PREFIX"]).resolve()
-if Path(sys.executable).parent.parent.resolve() != prefix or Path(which("incfinder")).parent.parent.resolve() != prefix:
-    raise SystemExit("Python and IncFinder must both be in the newly activated environment.")
-release = json.loads(Path("release/release.json").read_bytes())
-records = [json.loads(p.read_bytes()) for p in (prefix / "conda-meta").glob("incfinder-*.json")]
-engines = [r for r in records if r.get("name") == "incfinder"]
-if len(engines) != 1:
-    raise SystemExit("Expected one installed IncFinder record.")
-engine = engines[0]
-if (release["tag"] != "v0.5.0rc2-linux.16" or release["version"] != "0.5.0rc2.post17" or
-        engine["version"] != release["version"] or engine["sha256"] != release["installed_conda_sha256"]):
-    raise SystemExit("Installed engine differs from the signed release.")
-print("Verified installed engine:", engine["version"], engine["sha256"])
-PY
+bash prepare-release.sh --output ./release --verify-env "$CONDA_PREFIX"
 ```
 
 预期版本为 `incfinder 0.5.0rc2.post17`。两个可执行文件都应位于本次前缀。最后一行打印已安装内包的版本和 SHA-256，并与签名发行记录核对。重新打开 Bash 时，激活同一命名环境并返回本次工作目录。

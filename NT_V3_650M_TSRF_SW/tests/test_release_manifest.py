@@ -228,18 +228,25 @@ class SourceReleaseTests(unittest.TestCase):
             (repository / 'distribution').mkdir()
             (repository / 'distribution/native_release.json').write_text(json.dumps(
                 {'tag': 'v0.test-linux.1', 'engine_version': builder.VERSION}))
-            for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
-                         f'{guides}/README.md', f'{guides}/README.zh-CN.md',
-                         f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md',
-                         f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq',
-                         f'{guides}/quickstart.zh-CN.md', f'{guides}/examples/batch/01_mixed.fasta',
-                         f'{guides}/examples/batch/02_all_short.fa', 'distribution/prepare_inc_fragments.py',
-                         'distribution/aggregate_inc_scores.py', 'distribution/verify_gpu_example.py',
-                         'distribution/weighted_batch.py'):
+            guide_files = (
+                'README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
+                'docs/sequence-splitting.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
+                f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md',
+                f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq',
+                f'{guides}/quickstart.zh-CN.md', f'{guides}/quickstart.en.md', f'{guides}/install.en.md',
+                f'{guides}/install.zh-CN.md', f'{guides}/prepare-release.sh', f'{guides}/examples/batch/01_mixed.fasta',
+                f'{guides}/examples/batch/02_all_short.fa',
+            ) + tuple(f'{guides}/examples/tutorial/{name}' for name in (
+                '01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
+                'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
+                'batch-demo/fastq/02 all short.fq.gz',
+            ))
+            for name in (*guide_files, *(f'distribution/{tool}' for tool in builder.USER_TOOLS)):
                 path = repository / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
             files = ('LICENSE', 'models/ntv3/MODEL-LICENSE.md', 'install.sh', 'environments/linux-64.lock',
+                     'environments/linux-64-py311.lock',
                      'config/research_index.json', 'config/runtime.json', 'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
                      'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md', 'examples/sample.fasta')
             for name in files:
@@ -261,11 +268,7 @@ class SourceReleaseTests(unittest.TestCase):
             with tarfile.open(dist / f'{prefix}-conda-linux-64.tar.gz') as arc:
                 for name in ('install.sh', f'dist/channel/noarch/{package.name}', f'{guides}/examples/own-reads.fastq'):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
-                for name in ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
-                             f'{guides}/README.md', f'{guides}/README.zh-CN.md', f'{guides}/research.md', f'{guides}/cli.md',
-                             f'{guides}/operating.en.md', f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py',
-                             f'{guides}/quickstart.zh-CN.md', f'{guides}/examples/batch/01_mixed.fasta',
-                             f'{guides}/examples/batch/02_all_short.fa'):
+                for name in guide_files:
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
                 for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):
                     member = f'{prefix}/share/incfinder-launcher/tools/{name}'
