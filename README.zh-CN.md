@@ -1,14 +1,14 @@
 # IncFinder
 
-[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.17)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.16`，引擎 `0.5.0rc2.post17`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.17`，引擎 `0.5.0rc2.post18`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.16/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.16/cli.md#cli-reference) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.17/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.17/cli.md#cli-reference) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.16.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.17.zh-CN.md)
 
-[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md) · [English GPU quickstart](docs/guides/v0.5.0rc2-linux.16/quickstart.en.md) · [安装到新建或已有的 Conda 环境](docs/guides/v0.5.0rc2-linux.16/install.zh-CN.md)
+[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.17/quickstart.zh-CN.md) · [English GPU quickstart](docs/guides/v0.5.0rc2-linux.17/quickstart.en.md) · [安装到新建或已有的 Conda 环境](docs/guides/v0.5.0rc2-linux.17/install.zh-CN.md)
 
 ## 本版内容
 
@@ -34,9 +34,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.16
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.17
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post18-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -52,8 +52,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post17" &&
+tar -xzf incfinder-0.5.0rc2.post18-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post18" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -79,7 +79,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --release-json "$work_dir/downloads/release.json"
 ```
 
-`incfinder example` 打印 Run 摘要，结果写在刚传入的 `--output` 目录；不要在摘要里找输出路径。随包脚本把本次 `run_summary.json`、`probabilities.npz`（含 Stage 2 缺失掩码）和 `inc_label_predictions.csv` 与包内冻结的 Linux `ct` 数组 `raw_cpu.json` 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 `2/2 OK` 才算通过。处理原始序列时使用 `--allow-encoder-drift`。`run_summary.json` 中，`execution_status=PASS` 表示计算完成，`status=RESEARCH_PREVIEW` 表示结果用于研究预览，`scientific_equivalence=NOT_ESTABLISHED` 表示新序列编码的科学等价性尚未确立。[当前输出字段与三种判定示例](docs/PACKAGE-TABLES.zh-CN.md#outputs)。
+`incfinder example` 打印 Run 摘要，结果写在刚传入的 `--output` 目录；不要在摘要里找输出路径。随包脚本把本次 `run_summary.json`、`probabilities.npz`（含 Stage 2 缺失掩码）和 `inc_label_predictions.csv` 与包内冻结的 Linux `ct` 数组 `raw_cpu.json` 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 `2/2 OK` 才算通过。原始序列可直接预测。单次运行的 `execution_status=PASS` 表示计算完成，`scientific_equivalence=NOT_ESTABLISHED` 表示与历史参考的等价性尚未确立。正式交付以本版的两次独立运行验收为准。预测性能需单独评估。[当前输出字段与三种判定示例](docs/PACKAGE-TABLES.zh-CN.md#outputs)。
 
 <a id="weighted"></a>
 
@@ -94,8 +94,7 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
-  --allow-encoder-drift
+  --device cpu
 ```
 
 用只读封存产物重放本包的计算。独立逐类核验见入门教程末节。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
@@ -113,7 +112,7 @@ incfinder weighted-recompute "$run_dir/weighted" \
 
 ## 历史版本与原生启动器
 
-linux.6 没有原生启动器附件。最后一个带原生启动器的版本是 [`v0.5.0rc2-linux.4`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4)：
+本版没有原生启动器附件。最后一个带原生启动器的版本是 [`v0.5.0rc2-linux.4`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4)：
 
 - [linux.4 启动器安装指南](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/docs/guides/v0.5.0rc2-linux.4/README.zh-CN.md)
 - [linux.4 发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4)
