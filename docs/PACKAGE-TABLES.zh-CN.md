@@ -17,7 +17,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `inc_label_predictions.csv` | `Inc_prediction` | `threshold_mode` 指定逐类阈值 `ct` 或统一阈值 0.5（`u05`）。21 个标签列取 0 或 1。任一标签命中时 `Inc_classified` 为 1，`Inc_unclassified` 与其互补。`gate_pass` 和 `internal_status` 保留判定过程。两层判定都包含等于阈值的情况。 |
 | `inc_results.csv` | `Inc_result` | `Result` 显示以分号分隔的标签，或显示 `Inc Unclassified`。`final_status` 为 `Inc_classified` 或 `Inc_unclassified`。`predicted_label_count` 为 0 时，`predicted_labels` 为空。结合 `gate_pass` 和 `internal_status` 可区分下面三种情况。 |
 
-四张表均保留从 0 开始的输入行号 `row_index`、输入标识 `Header` 和科学状态 `Scientific_status`。原始序列预测的科学状态为 `RESEARCH_PREVIEW`。Excel 按显示精度呈现分数。数值核对请使用保存的概率和冻结阈值。
+四张表均保留从 0 开始的输入行号 `row_index`、输入标识 `Header` 和科学状态 `Scientific_status`。原始序列预测的科学状态为 `NOT_ESTABLISHED`。Excel 按显示精度呈现分数。数值核对请使用保存的概率和冻结阈值。
 
 下列记录来自 [rc2 冻结特征示例](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json)。`Unclassified` 表示第一层拒绝，第二层没有分数。`Inc_no_call` 表示第二层已有有效分数，所有标签均低于各自阈值。`Inc_called` 表示至少一个标签达到阈值。
 
@@ -32,7 +32,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `input_annotations.tsv` | 每条输入对应一行，以制表符分列。`row_index` 从 0 开始，`sequence_sha256` 记录规范化序列的 SHA-256，`length_bp` 为长度。200 至 10,000 bp（含两端）的 `length_domain` 为 `in_domain`，超出范围为 `out_of_domain`。用同一次运行的 `row_index` 关联主表。 |
 | `probabilities.npz` | 设输入有 N 条记录。`stage1` 为 float32 (N,)，`stage2` 为 float32 (N, 21)，`gate` 为 bool (N,)，`labels` 为 uint8 (N, 21)。门控拒绝时，第二层全为 `NaN`，标签全为 0。`internal_status`（Unicode）、`external_unclassified` 和 `external_classified`（bool）均为长度 N 的数组，与 CSV 中的状态对应。 |
 | `prediction.json` | `label_order`、`stage1_threshold`、`stage2_thresholds` 和 `threshold_mode` 确定列顺序和阈值。`counts`、`internal_counts`、`gate_counts` 分别统计最终调用、内部判定和门控结果。 |
-| `run_summary.json` | `run_id` 标识本次运行。`execution_status=PASS` 表示计算完成。原始序列仍标为 `status=RESEARCH_PREVIEW` 和 `scientific_equivalence=NOT_ESTABLISHED`。通过 `delivery.produced_formats` 和 `delivery.report_status` 核对本次实际产生的格式，通过 `input.sha256` 和 `outputs` 核对输入与产物摘要。 |
+| `run_summary.json` | `run_id` 标识本次运行。`execution_status=PASS` 表示计算完成。现场编码时记录 `status=PASS` 和 `scientific_equivalence=NOT_ESTABLISHED`。通过 `delivery.produced_formats` 和 `delivery.report_status` 核对本次实际产生的格式，通过 `input.sha256` 和 `outputs` 核对输入与产物摘要。 |
 
 这些状态由[输出合同](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json)定义。单独保存结果文件时，一并保留 `<filename>.metadata.json`，可查到对应文件的 SHA-256、输出规则和标签顺序。)。
 
@@ -78,7 +78,6 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `--batch-size` | 每批送入编码器的记录数，默认 1。 |
 | `--threshold-mode` | 默认 `ct`，也可选择 `u05`。使用发行版阈值。 |
 | `--features-dir` | 已有 `features.npy` 和配套的 `features.json` 的目录。输入 ID、顺序、格式、序列摘要和模型合同均须匹配。 |
-| `--allow-encoder-drift` | 新序列研究预览需要显式接受原始序列编码的等价性尚未确立。 |
 | `--max-length` | 长度上限，默认 10000 bp，超长记录不会被静默截断。 |
 | `--allow-out-of-domain` | 显式接受超出训练长度范围的外推，该范围的效果仍待验证。 |
 | `--parent-run-id` | 可选，关联同一记录目录中已结束的运行。 |

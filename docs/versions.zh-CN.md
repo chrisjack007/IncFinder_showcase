@@ -1,12 +1,12 @@
 # 版本与归档
 
-当前版本是 **v0.5.0rc2-linux.16**（Conda 安装包），引擎 `0.5.0rc2.post17`，冻结模型 `0.5.0rc2`。
+当前版本是 **v0.5.0rc2-linux.17**（Conda 安装包），引擎 `0.5.0rc2.post18`，冻结模型 `0.5.0rc2`。
 
 早期软件版本的索引列出代码快照、原始 GitHub Release 的签名软件、以及原有 `docs/guides/<tag>/` 文档。旧路径保持不变，便于复现。
 
 | 版本 | 状态 | 代码 | 发行 | 文档 |
 |---|---|---|---|---|
-| `v0.5.0rc2-linux.16` | 当前版本 | [v0.5.0rc2-linux.16](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.16) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16) | [manifest](archive/v0.5.0rc2-linux.16/MANIFEST.md) |
+| `v0.5.0rc2-linux.17` | 当前版本 | [v0.5.0rc2-linux.17](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.17) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.17) | [manifest](archive/v0.5.0rc2-linux.17/MANIFEST.md) |
 | `rf-0.5.0rc2.1` | 归档 | [archive/rf-0.5.0rc2.1](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/rf-0.5.0rc2.1) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) | [manifest](archive/rf-0.5.0rc2.1/MANIFEST.md) |
 | `v0.5.0rc2` | 归档 | [archive/v0.5.0rc2](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) | [manifest](archive/v0.5.0rc2/MANIFEST.md) |
 | `v0.5.0rc2-dist.1` | 归档 | [archive/v0.5.0rc2-dist.1](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-dist.1) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) | [manifest](archive/v0.5.0rc2-dist.1/MANIFEST.md) |
@@ -18,6 +18,7 @@
 | `v0.5.0rc2-linux.13` | 归档 | [v0.5.0rc2-linux.13](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.13) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.13) | [manifest](archive/v0.5.0rc2-linux.13/MANIFEST.md) |
 | `v0.5.0rc2-linux.14` | 归档 | [v0.5.0rc2-linux.14](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.14) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.14) | [manifest](archive/v0.5.0rc2-linux.14/MANIFEST.md) |
 | `v0.5.0rc2-linux.15` | 归档 | [archive/v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.15) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15) | [manifest](archive/v0.5.0rc2-linux.15/MANIFEST.md) |
+| `v0.5.0rc2-linux.16` | 归档 | [archive/v0.5.0rc2-linux.16](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.16) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16) | [manifest](archive/v0.5.0rc2-linux.16/MANIFEST.md) |
 | `v0.5.0rc2-linux.2` | 归档 | [archive/v0.5.0rc2-linux.2](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.2) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2) | [manifest](archive/v0.5.0rc2-linux.2/MANIFEST.md) |
 | `v0.5.0rc2-linux.3` | 归档 | [archive/v0.5.0rc2-linux.3](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.3) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.3) | [manifest](archive/v0.5.0rc2-linux.3/MANIFEST.md) |
 | `v0.5.0rc2-linux.4` | 归档 | [archive/v0.5.0rc2-linux.4](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.4) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4) | [manifest](archive/v0.5.0rc2-linux.4/MANIFEST.md) |
