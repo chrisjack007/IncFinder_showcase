@@ -23,3 +23,4 @@ Preserve column order and exact spelling. Do not supply empty cells. Use the exp
 | [W01](w01.py) | Sample and row identity / 样本与原始行定位 |
 | [W02](w02.py) | Stage dependencies and delivery / 阶段依赖和交付边界 |
 | [W03](w03.py) | Declared reuse evidence and resources / 复用凭据与资源记录 |
+| [E01](e01.py) | Sources, permissions and inclusion / 来源、用途许可和纳入 |
