@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.17 (current)
+# v0.5.0rc2-linux.17 (archived)
 
-- Status: Current
+- Status: Archived
 - Commit: `33c0f8dc37dc2ee89357cba3b28d62496839a5d0`
 - Tree: `56aabf9b9c0286e43835aeb0b322e625af773971`
 - Release: [v0.5.0rc2-linux.17](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.17) (release, 2026-12-12)
-- Code: [v0.5.0rc2-linux.17](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.17)
+- Archive branch: [archive/v0.5.0rc2-linux.17](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.17)
 
 ## Assets
 
