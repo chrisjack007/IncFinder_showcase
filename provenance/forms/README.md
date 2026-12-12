@@ -22,3 +22,4 @@ Preserve column order and exact spelling. Do not supply empty cells. Use the exp
 | [B04](b04.py) | Denominators, paired IDs and uncertainty / 分母、配对和不确定性凭据 |
 | [W01](w01.py) | Sample and row identity / 样本与原始行定位 |
 | [W02](w02.py) | Stage dependencies and delivery / 阶段依赖和交付边界 |
+| [W03](w03.py) | Declared reuse evidence and resources / 复用凭据与资源记录 |
