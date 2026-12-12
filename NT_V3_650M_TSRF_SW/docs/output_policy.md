@@ -1,6 +1,6 @@
 # Output schema 2: final Inc calls and native states
 
-Schema 2, introduced in 0.4.0 and retained by 0.5.0rc2.post5 and 0.5.0rc2.post6, uses policy `external_unclassified_final21zero_v1`, defined in [output_contract.json](../config/output_contract.json).
+Schema 2, introduced in 0.4.0, uses policy `external_unclassified_final21zero_v1`, defined in [output_contract.json](../config/output_contract.json).
 
 External Unclassified is true exactly when all 21 final Inc calls are zero. A prediction is not ground truth: no call can reflect detection failure or an unsupported sequence and does not establish biological absence.
 
@@ -38,7 +38,7 @@ Prediction and standalone classification validate the output contract before loa
 
 <!-- sidecars:start -->
 
-Engine 0.5.0rc2.post5 and 0.5.0rc2.post6 use output schema 2.
+Engine 0.5.0rc2.post19 uses output schema 2.
 
 | Result file | Companion when exported |
 |---|---|

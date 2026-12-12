@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "incfinder-ntv3-tsrf"
-version = "0.5.0rc2.post18"
+version = "0.5.0rc2.post19"
 description = "Offline NT-v3 650M two-stage random forest Inc typing"
 readme = "README.md"
 classifiers = ["Operating System :: POSIX :: Linux"]
@@ -29,7 +29,29 @@ ntv3_tsrf = ["py.typed", "_resources/**/*"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-include = ["incfinder/__init__.py", "ntv3_tsrf/api.py", "ntv3_tsrf/cli.py", "ntv3_tsrf/resources.py", "ntv3_tsrf/event_stages.py", "tests/typing/predict_calls.py"]
+include = [
+    "incfinder/__init__.py",
+    "ntv3_tsrf/__init__.py",
+    "ntv3_tsrf/api.py",
+    "ntv3_tsrf/artifact_manifest.py",
+    "ntv3_tsrf/classify.py",
+    "ntv3_tsrf/cli.py",
+    "ntv3_tsrf/common.py",
+    "ntv3_tsrf/decision_rules.py",
+    "ntv3_tsrf/embedding.py",
+    "ntv3_tsrf/event_stages.py",
+    "ntv3_tsrf/fragment_rules.py",
+    "ntv3_tsrf/input_length_qc.py",
+    "ntv3_tsrf/length_mode.py",
+    "ntv3_tsrf/output_metadata.py",
+    "ntv3_tsrf/prediction_inputs.py",
+    "ntv3_tsrf/recover.py",
+    "ntv3_tsrf/reproduction.py",
+    "ntv3_tsrf/resources.py",
+    "ntv3_tsrf/weighted_aggregate.py",
+    "tests/typing/predict_calls.py",
+    "tests/test_candidate_contracts.py",
+]
 force-exclude = true
 extend-exclude = ["config", "models", "vendor", "environments", "examples/expected_outputs", "tests/fixtures", "ntv3_tsrf/_resources", "build", "dist"]
 
@@ -38,7 +60,7 @@ quote-style = "single"
 
 [tool.mypy]
 python_version = "3.11"
-files = ["incfinder/__init__.py", "ntv3_tsrf/api.py", "ntv3_tsrf/cli.py", "ntv3_tsrf/resources.py", "ntv3_tsrf/event_stages.py", "tests/typing/predict_calls.py"]
+files = ["ntv3_tsrf/decision_rules.py", "ntv3_tsrf/fragment_rules.py", "incfinder/__init__.py", "ntv3_tsrf/api.py", "ntv3_tsrf/cli.py", "ntv3_tsrf/resources.py", "ntv3_tsrf/event_stages.py", "tests/typing/predict_calls.py"]
 follow_imports = "silent"
 check_untyped_defs = true
 disallow_incomplete_defs = true

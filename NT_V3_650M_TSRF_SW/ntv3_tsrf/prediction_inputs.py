@@ -1,11 +1,12 @@
 """Route files and directories to the same single-input predictor."""
+
 import csv
 import json
 import os
 from pathlib import Path
 import uuid
 
-from .resources import ROOT, binding_path
+from .resources import binding_path, protect_output
 from .run_record import output_path, require_new_output
 
 MODEL_NAME = 'NT_V3'
@@ -14,15 +15,21 @@ SKIPPED = 'SKIPPED_NO_PREDICTABLE_FRAGMENTS'
 
 
 def workspace():
-    return Path(os.environ.get('INCFINDER_HOME') or Path.home() / 'IncFinder').expanduser().resolve()
+    return (
+        Path(os.environ.get('INCFINDER_HOME') or Path.home() / 'IncFinder').expanduser().resolve()
+    )
 
 
 def prediction_request(options, run_one, *, dry_run=False):
     """Keep model verification and input-dependent skipping inside the predictor."""
     options = options.copy()
     name = options.pop('model', None)
-    if (name == MODEL_NAME and 'model_dir' not in options and 'INCFINDER_MODEL_DIR' not in os.environ
-            and not binding_path().is_file()):
+    if (
+        name == MODEL_NAME
+        and 'model_dir' not in options
+        and 'INCFINDER_MODEL_DIR' not in os.environ
+        and not binding_path().is_file()
+    ):
         options['model_dir'] = str(workspace() / 'models')
     source = Path(options['input']).expanduser()
     if not options.get('output'):
@@ -36,20 +43,26 @@ def prediction_request(options, run_one, *, dry_run=False):
 
     if any(key in options for key in ('features_dir', 'resume_run_id')):
         raise ValueError('--features-dir and --resume-run-id require one input file')
-    files = sorted((p for p in source.iterdir() if p.is_file()
-                    and p.name.lower().removesuffix('.gz').endswith(SUFFIXES)),
-                   key=lambda p: os.fsencode(p.name))
+    files = sorted(
+        (
+            p
+            for p in source.iterdir()
+            if p.is_file() and p.name.lower().removesuffix('.gz').endswith(SUFFIXES)
+        ),
+        key=lambda p: os.fsencode(p.name),
+    )
     if not files:
         raise ValueError(f'No FASTA or FASTQ files in {source}')
-    if destination.is_relative_to(ROOT) and not destination.is_relative_to(ROOT / 'results'):
-        raise ValueError('Outputs within the software root must be under results/')
+    protect_output(destination, options.get('model_dir'))
 
     def arguments(index, path):
         return {**options, 'input': str(path), 'output': str(destination / f'{index:06d}')}
 
     if dry_run:
-        return {'status': 'DRY_RUN', 'files': [run_one(arguments(i, p))
-                for i, p in enumerate(files, 1)]}, 0
+        return {
+            'status': 'DRY_RUN',
+            'files': [run_one(arguments(i, p)) for i, p in enumerate(files, 1)],
+        }, 0
     require_new_output(destination)
     destination.mkdir(parents=True, exist_ok=False)
     counts = {'PASS': 0, 'SKIPPED': 0, 'FAIL': 0}
@@ -77,8 +90,12 @@ def prediction_request(options, run_one, *, dry_run=False):
             writer.writerow((index, path.name, status, run_id, output, detail))
             stream.flush()
             counts[status] += 1
-    report = {'status': 'FAIL' if counts['FAIL'] else 'PASS', 'counts': counts,
-              'output_directory': str(destination), 'index': 'runs.tsv'}
+    report = {
+        'status': 'FAIL' if counts['FAIL'] else 'PASS',
+        'counts': counts,
+        'output_directory': str(destination),
+        'index': 'runs.tsv',
+    }
     temporary = destination / 'batch_summary.json.tmp'
     temporary.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     temporary.replace(destination / 'batch_summary.json')

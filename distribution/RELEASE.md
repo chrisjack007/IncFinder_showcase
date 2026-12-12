@@ -59,7 +59,7 @@ flag only when a native archive is required.
 
 The builder verifies the clean commit, generated documentation, signed scientific reference, installed Conda package SHA-256 and engine version. It embeds the native runtime, model verification CLI, fixed inputs, offline documentation and dependencies' license files. It writes `release.json` and the unsigned checksum manifest to the output directory. The runtime excludes model weights. The user obtains them from their authorized sources or supplies a complete verified cache.
 
-The portable Conda records retain the 95 public URLs and SHA-256 digests from the Linux lock. For IncFinder itself, `release.json` identifies the installer archive, its internal package member and the installed package digest. The builder adds the guides and license notices after runtime relocation has been prepared. Verify extraction and `conda-unpack` as an ordinary user, then run the bundled Hugging Face login help with the system PATH and bundled Python.
+The portable Conda records retain the public URLs and SHA-256 digests from the Linux lock. For IncFinder itself, `release.json` identifies the installer archive, its internal package member and the installed package digest. The builder adds the guides and license notices after runtime relocation has been prepared. Verify extraction and `conda-unpack` as an ordinary user, then run the bundled Hugging Face login help with the system PATH and bundled Python.
 
 Sign the candidate through the registered release identity. Supply the public-key file when the registered SSH agent holds the identity. With an existing signature the command verifies it.
 
@@ -77,7 +77,7 @@ The `Verify signed Linux release installs` workflow runs when a Linux release is
 
 On the hosted Ubuntu 22.04 x86-64 runner (glibc 2.35), the signed launcher installs the bundled runtime into a fresh data directory and stops at the offline, empty model cache. The workflow checks the installed engine and packaged research guide. It installs the same signed Conda artifact into the explicit Python 3.12 environment and a separate Python 3.11 environment resolved from that artifact's dependency metadata. Inspect the `linux-signed-install-<run_id>-<attempt>` artifact for the signature log, release identity, per-route receipts and Conda package inventories. Real prediction requires a separate receipt from an authorized environment with verified model assets.
 
-For PRs, the existing engine suite runs once on Ubuntu 22.04 under Coverage.py. The engine artifact contains `coverage.json` with branch and line observations for the current test process. Coverage is diagnostic and excludes execution in separately launched workers. Ruff and Mypy cover the public package API, prediction binder, CLI, resource binding the Run stage contract and the typed prediction example. The formatting check also covers the Run stage contract. Tool versions are pinned in `distribution/ci-tools.txt`.
+For PRs, the existing engine suite runs once on Ubuntu 22.04 under Coverage.py. The engine artifact contains `coverage.json` with branch and line observations for the current test process. Coverage is diagnostic and excludes execution in separately launched workers. See [the shared local and CI checks](IncFinder_Test.md#where-to-start) for the Ruff and Mypy scopes. Tool versions are pinned in `distribution/ci-tools.txt`.
 
 ## Published acceptance evidence
 
@@ -102,3 +102,29 @@ python3 distribution/pages.py --check
 ```
 
 The staging command checks the registered archive digest, verifies the engine against signed repodata, and checks all bytes in an existing mirror. The two explicit locks preserve the signed dependency list and append the fixed engine URL and SHA-256. Deploy the reviewed files from the gh-pages branch and verify new and existing prefixes from the public URL.
+
+## Candidate installation evidence
+
+Use two clean prefixes and the matching bundled locks listed in [native_release.json](native_release.json). Install the exact same local archive in both. Set `SOURCE` to the checkout, `BUNDLE` to that archive, `MODELS` to the verified model directory, and `EVIDENCE` to a fresh external directory. Use absolute paths. From outside the checkout, activate each prefix in turn and run the following with user site packages disabled.
+
+```bash
+export PYTHONNOUSERSITE=1
+unset PYTHONPATH
+minor=$(python -c 'import sys; print("py%d%d" % sys.version_info[:2])')
+python -I -B "$SOURCE/NT_V3_650M_TSRF_SW/tests/test_candidate_contracts.py" -v
+python -I -B "$SOURCE/distribution/repeatability.py" \
+  --bundle "$BUNDLE" \
+  --models "$MODELS" \
+  --output "$EVIDENCE/$minor"
+```
+
+After both pairs finish, verify the four Run identities, lock files and receipts together.
+
+```bash
+python -I -B "$SOURCE/distribution/repeatability.py" \
+  --verify-environments "$EVIDENCE" \
+  --bundle "$BUNDLE" \
+  --output "$EVIDENCE/both.json"
+```
+
+Run the official GPU example and replay separately in each environment. Compare the sealed parameters and worker precision before comparing unrounded results. Record historical differences separately from within-environment reproducibility. A candidate receipt alone does not authorize publication.

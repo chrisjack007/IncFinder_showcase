@@ -10,27 +10,28 @@ of contributing zero.
 """
 
 import csv
-import json
 from pathlib import Path
 
 import numpy as np
 
 from . import __version__
-from .common import load_thresholds, read_json, sha256, write_json
-from .length_mode import STATUS_DUPLICATE, STATUS_INCOMPLETE, STATUS_SKIPPED
+from .common import read_json, sha256, write_json
+from .decision_rules import (
+    STAGE1_THRESHOLD,
+    called_status,
+    external_status,
+    label_calls,
+    passes_gate,
+)
+from .length_mode import STATUS_INCOMPLETE, STATUS_SKIPPED
 
-STAGE1_THRESHOLD = 0.5
 TOLERANCE = 1e-7
 SEQUENCE_RESULTS = 'sequence_results.csv'
 FRAGMENT_SCORES = 'fragment_scores.tsv'
 AGGREGATION = 'aggregation.json'
 _TAIL_RULES = {
-    'full_length_weighted_v1': (
-        'merge_short_tail_into_last_full_fragment_then_split_evenly'
-    ),
-    'full_length_weighted_v2': (
-        'split_last_full_fragment_then_append_short_tail_to_second_half'
-    ),
+    'full_length_weighted_v1': ('merge_short_tail_into_last_full_fragment_then_split_evenly'),
+    'full_length_weighted_v2': ('split_last_full_fragment_then_append_short_tail_to_second_half'),
 }
 
 
@@ -150,7 +151,7 @@ def _fragment_rows(fragments):
 
 def _fasta_ids(path):
     identifiers = []
-    with Path(path).open(encoding='ascii') as stream:
+    with Path(path).open(encoding='utf-8') as stream:
         for line in stream:
             if line.startswith('>'):
                 identifiers.append(line[1:].strip().split()[0])
@@ -177,24 +178,24 @@ def _fragment_states(predicted, prediction, stage1, stage2, positions):
         if status == 'failed':
             states[identifier] = 'failed'
         elif status == 'gate_rejected':
-            if not finite_first or first >= STAGE1_THRESHOLD or not np.isnan(second).all():
+            if not finite_first or passes_gate(first) or not np.isnan(second).all():
                 raise ValueError(f'{identifier}: recorded gate_rejected state is inconsistent')
             states[identifier] = 'gate_rejected'
         elif status == 'scored':
             if not finite_first:
                 raise ValueError(f'{identifier}: scored fragment has a non-finite Stage 1')
-            if first >= STAGE1_THRESHOLD and not finite_second:
+            if passes_gate(first) and not finite_second:
                 raise ValueError(
                     f'{identifier}: gate-passed scored fragment has non-finite Stage 2'
                 )
-            if first < STAGE1_THRESHOLD and not np.isnan(second).all():
+            if not passes_gate(first) and not np.isnan(second).all():
                 raise ValueError(f'{identifier}: gate-rejected scored fragment has finite Stage 2')
             states[identifier] = 'scored'
         elif status not in (None, ''):
             raise ValueError(f'{identifier}: unknown fragment status {status!r}')
         elif not finite_first:
             states[identifier] = 'failed'
-        elif first >= STAGE1_THRESHOLD:
+        elif passes_gate(first):
             if not finite_second:
                 states[identifier] = 'failed'
             else:
@@ -254,24 +255,24 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         weights = np.asarray([float(fragment['weight']) for fragment in planned], dtype=np.float64)
         first = stage1[rows]
         weighted = float(np.dot(weights, first))
-        if weighted < STAGE1_THRESHOLD:
+        if not passes_gate(weighted):
             results[representative] = {
                 'status': 'Unclassified',
                 'stage1': weighted,
                 'scores': [None] * len(labels),
                 'labels': [0] * len(labels),
-                'ratio': float(weights[first >= STAGE1_THRESHOLD].sum()),
+                'ratio': float(weights[passes_gate(first)].sum()),
                 'gate': False,
                 'reason': '',
                 'failed': [],
             }
             continue
-        passed = first >= STAGE1_THRESHOLD
+        passed = passes_gate(first)
         support = np.where(passed[:, None], stage2[rows], 0.0)
         support = (weights[:, None] * support).sum(axis=0)
-        calls = [int(value) for value in (support >= np.asarray(thresholds, dtype=np.float64))]
+        calls = [int(value) for value in label_calls(support, thresholds)]
         results[representative] = {
-            'status': 'Inc_called' if any(calls) else 'Inc_no_call',
+            'status': called_status(any(calls)),
             'stage1': weighted,
             'scores': [float(value) for value in support],
             'labels': calls,
@@ -290,11 +291,7 @@ def _flat(value, digits=17):
 def _sequence_row(row_index, record, result, labels, scientific_status):
     calls = ';'.join(name for name, active in zip(labels, result['labels'] or []) if active)
     classified = bool(calls)
-    final_status = (
-        'NA'
-        if result['scores'] is None
-        else ('Inc_classified' if classified else 'Inc_unclassified')
-    )
+    final_status = 'NA' if result['scores'] is None else external_status(classified)
     internal = 'NA' if result['scores'] is None else result['status']
     result_label = (
         'NA' if result['scores'] is None else (calls if classified else 'Inc Unclassified')
@@ -438,7 +435,7 @@ def write_fragment_scores(
                     )
                     continue
                 value = stage1[position]
-                gate = int(value >= STAGE1_THRESHOLD)
+                gate = int(passes_gate(value))
                 scores = (
                     [format(float(v), '.17g') for v in stage2[position]]
                     if gate

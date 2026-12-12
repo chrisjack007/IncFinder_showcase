@@ -95,13 +95,9 @@ jobs:
             -o "$RUNNER_TEMP/engine-evidence/coverage.json"
       - name: Check the maintained Python style and typing scope
         if: ${{ always() && steps.tools.outcome == 'success' }}
-        working-directory: NT_V3_650M_TSRF_SW
         run: |
-          tool_python="$RUNNER_TEMP/incfinder-tests/bin/python"
-          "$tool_python" -B -m ruff check --no-cache .
-          "$tool_python" -B -m ruff format --check --no-cache \
-            incfinder/__init__.py ntv3_tsrf/api.py ntv3_tsrf/event_stages.py tests/typing/predict_calls.py
-          "$tool_python" -B -m mypy --cache-dir "$RUNNER_TEMP/incfinder-mypy-cache"
+          "$RUNNER_TEMP/incfinder-tests/bin/python" -B distribution/incfinder_test.py quality \
+            --output "$RUNNER_TEMP/engine-evidence/quality"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

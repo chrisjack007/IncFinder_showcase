@@ -1,0 +1,15 @@
+target-version = "py311"
+line-length = 100
+include = [
+    "aggregate_inc_scores.py",
+    "guide_reference.py",
+    "incfinder_test.py",
+    "repeatability.py",
+    "sync_versions.py",
+    "test_repeatability.py",
+    "test_result_guides.py",
+]
+
+[lint.per-file-ignores]
+# This generator adds the checkout to sys.path before importing its modules.
+"guide_reference.py" = ["E402"]

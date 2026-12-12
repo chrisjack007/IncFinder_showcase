@@ -10,6 +10,36 @@ IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA
 
 [English GPU quickstart]({{docs}}/guides/{{tag}}/quickstart.en.md) · [中文 GPU 入门教程]({{docs}}/guides/{{tag}}/quickstart.zh-CN.md) · [Install into a new or existing Conda environment]({{docs}}/guides/{{tag}}/install.en.md)
 
+## Local installation and verification
+
+Use the **local archive** for a candidate build. Extract it and open a shell in its root. Public download and signature checks apply only to published releases.
+
+<!-- step:local-install needs:setup expect:engine version in both prefixes -->
+
+```bash
+export PYTHONNOUSERSITE=1
+unset PYTHONPATH
+conda create \
+  --name incfinder-5s-311 \
+  --file environments/linux-64-py311.lock
+conda activate incfinder-5s-311
+bash install.sh --check
+bash install.sh
+incfinder version
+
+conda create \
+  --name incfinder-5s-312 \
+  --file environments/linux-64.lock
+conda activate incfinder-5s-312
+bash install.sh --check
+bash install.sh
+incfinder version
+```
+
+Each installation must report `incfinder {{engine_version}}`. Choose an unused environment name for each run. Verify the actual package and model directory separately. Keep each environment’s output and Run records separate.
+
+Weighted recovery keeps successful rows. A failed fragment has `NA` calls and marks the affected sequence and duplicates as `incomplete`. In a partial NPZ, `failed_rows` in the sidecar indexes failed fragments from zero. Missing calls are floating-point NaN. An ordinary gate rejection remains a valid observation. Replay checks the effective CUDA precision. Older GPU results remain readable when this information is missing, but an exact replay cannot be confirmed.
+
 ## What is in this version
 
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.

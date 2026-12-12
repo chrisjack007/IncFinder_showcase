@@ -1,4 +1,5 @@
 """Render or check the version declarations needed by standalone Linux installers."""
+
 import argparse
 import json
 from pathlib import Path
@@ -24,8 +25,12 @@ def synchronize(root, *, write=False):
             (r"^model_version=.*$", "model_version=" + release["model_version"]),
         ),
         ENGINE + "pyproject.toml": ((r'^version = "[^"]+"$', f'version = "{version}"'),),
-        ENGINE + "ntv3_tsrf/__init__.py": ((r'^__version__ = "[^"]+"$', f'__version__ = "{version}"'),),
-        ENGINE + "packaging/conda/meta.yaml": ((r'^  version: "[^"]+"$', f'  version: "{version}"'),),
+        ENGINE + "ntv3_tsrf/__init__.py": (
+            (r"""^__version__ = (['"])[^'"]+\1$""", f"__version__ = '{version}'"),
+        ),
+        ENGINE + "packaging/conda/meta.yaml": (
+            (r'^  version: "[^"]+"$', f'  version: "{version}"'),
+        ),
         ENGINE + "install.sh": ((r"^version=.*$", "version=" + version),),
     }
     stale = []
@@ -36,7 +41,9 @@ def synchronize(root, *, write=False):
         for pattern, value in fields:
             result, count = re.subn(pattern, lambda _: value, result, flags=re.MULTILINE)
             if count != 1:
-                raise ValueError(f"{relative}: expected one declaration matching {pattern!r}, found {count}")
+                raise ValueError(
+                    f"{relative}: expected one declaration matching {pattern!r}, found {count}"
+                )
         if result != original:
             stale.append(relative)
             if write:
