@@ -18,3 +18,4 @@ Preserve column order and exact spelling. Do not supply empty cells. Use the exp
 | Form | Scope / 用途 |
 |---|---|
 | [B01](b01.py) | Scope, prior use, reference eligibility and reasons / 范围、历史接触、参考资格及未纳入原因 |
+| [B03](b03.py) | Raw fields, mapping and failures / 原值、映射与失败记录 |
