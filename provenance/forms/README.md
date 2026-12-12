@@ -25,3 +25,4 @@ Preserve column order and exact spelling. Do not supply empty cells. Use the exp
 | [W03](w03.py) | Declared reuse evidence and resources / 复用凭据与资源记录 |
 | [E01](e01.py) | Sources, permissions and inclusion / 来源、用途许可和纳入 |
 | [E02](e02.py) | Units and independent evidence / 计数、定量和功能证据 |
+| [E03](e03.py) | Case records and failures / 案例汇总、失败与引用 |
