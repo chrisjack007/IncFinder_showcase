@@ -600,8 +600,27 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
             "failed": [],
         }
         results[representative] = result
-        if any(fragment["predicted"] != "1" for fragment in planned):
-            result.update(status="incomplete", reason="all_n_fragment")
+        support_labels = set()
+        missing = False
+        for fragment in planned:
+            if fragment["predicted"] != "1":
+                missing = True
+                continue
+            key = fragment["fragment_id"]
+            row = positions[key]
+            state = _fragment_status(prediction, key, stage1[row], stage2[row])
+            if state == "failed":
+                result["failed"].append(key)
+            elif state == "scored":
+                for name, value, cutoff in zip(labels, stage2[row], thresholds):
+                    if float(value) >= float(cutoff):
+                        support_labels.add(name)
+        result["supported"] = [name for name in labels if name in support_labels]
+        if missing or result["failed"]:
+            reasons = ["all_n_fragment"] if missing else []
+            if result["failed"]:
+                reasons.append("fragment_inference_failed")
+            result.update(status="incomplete", reason=";".join(reasons))
             continue
         total = sum(int(fragment["length_bp"]) for fragment in planned)
         weights = np.asarray(
@@ -610,28 +629,7 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         if abs(float(weights.sum()) - 1.0) > 1e-12:
             raise ValueError(f"Fragment weights do not sum to one for {representative}")
         rows = [positions[fragment["fragment_id"]] for fragment in planned]
-        failed = []
-        for fragment, row in zip(planned, rows):
-            if (
-                _fragment_status(prediction, fragment["fragment_id"], stage1[row], stage2[row])
-                == "failed"
-            ):
-                failed.append(fragment["fragment_id"])
-        if failed:
-            result.update(status="incomplete", reason="fragment_inference_failed", failed=failed)
-            continue
         first = stage1[rows]
-        if not np.isfinite(first).all():
-            result.update(
-                status="incomplete",
-                reason="fragment_inference_failed",
-                failed=[
-                    fragment["fragment_id"]
-                    for fragment, value in zip(planned, first)
-                    if not np.isfinite(value)
-                ],
-            )
-            continue
         weighted = float(np.dot(weights, first))
         passed = first >= STAGE1_THRESHOLD
         if weighted < STAGE1_THRESHOLD:
@@ -660,6 +658,20 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
     return results
 
 
+def _fragment_columns(result, calls):
+    if result is None or result["status"] == "skipped_below_minimum":
+        return ["NA", "", "below_minimum_length"]
+    if result["status"] == "incomplete":
+        return ["NA", ";".join(result["supported"]) or "NA", "full_length_incomplete"]
+    unselected = [name for name in result["supported"] if name not in calls.split(";")]
+    reason = ""
+    if unselected:
+        reason = (
+            "below_full_length_label_threshold" if result["gate"] else "full_length_gate_rejected"
+        )
+    return [";".join(unselected), "", reason]
+
+
 def _sequence_row(record, result, labels, scientific_status):
     if record["status"] == "skipped_below_minimum":
         result = {
@@ -684,9 +696,7 @@ def _sequence_row(record, result, labels, scientific_status):
         "NA" if result["scores"] is None else (calls if classified else "Inc Unclassified")
     )
     scores = [flat(value) for value in (result["scores"] or [None] * len(labels))]
-    status = (
-        "incomplete" if result.get("reason") == "fragment_inference_failed" else record["status"]
-    )
+    status = "incomplete" if result["status"] == "incomplete" else record["status"]
     return [
         int(record["row_index"]),
         record["record_id"],
@@ -701,12 +711,13 @@ def _sequence_row(record, result, labels, scientific_status):
         result_label,
         final_status,
         internal,
-        int(sum(result["labels"] or [0] * len(labels))),
+        "NA" if result["labels"] is None else int(sum(result["labels"])),
         calls,
         *scores,
         result.get("reason", ""),
         ";".join(result.get("failed", [])),
         scientific_status,
+        *_fragment_columns(result, calls),
     ]
 
 
@@ -727,7 +738,8 @@ SEQUENCE_FIELDS = [
     "predicted_label_count",
     "predicted_labels",
 ]
-SEQUENCE_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"]
+SUPPORT_FIELDS = ["candidate_labels", "incomplete_fragment_labels", "fragment_support_reason"]
+SEQUENCE_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"] + SUPPORT_FIELDS
 
 
 def write_sequence_results(path, records, results, labels, scientific_status):
@@ -872,9 +884,7 @@ def counts(records, results):
             if results[record["representative_id"]]["gate"]
             and not any(results[record["representative_id"]]["labels"])
         ),
-        "fragment_failures": sum(
-            len(results[record["representative_id"]].get("failed", [])) for record in scored
-        ),
+        "fragment_failures": sum(len(result["failed"]) for result in results.values()),
     }
 
 
@@ -970,6 +980,7 @@ def load_published_results(directory, records, labels):
         "scored_length_ratio",
     }
     required.update(labels)
+    required.update(SEQUENCE_TAIL)
     missing = sorted(required - set(fields))
     if missing:
         raise ValueError(f"Published sequence_results.csv lacks columns: {', '.join(missing)}")
@@ -1003,7 +1014,7 @@ def load_published_results(directory, records, labels):
 def _expected_public(record, result, labels):
     status = (
         "incomplete"
-        if (result is not None and result.get("reason") == "fragment_inference_failed")
+        if result is not None and result["status"] == "incomplete"
         else record["status"]
     )
     scores_none = result is None or result.get("scores") is None
@@ -1023,9 +1034,10 @@ def _expected_public(record, result, labels):
         if scores_none
         else ("Inc_classified" if calls else "Inc_unclassified"),
         "internal_status": "NA" if scores_none else result["status"],
-        "predicted_label_count": int(sum(result["labels"] or [0] * len(labels)))
-        if result is not None
-        else 0,
+        "predicted_label_count": "NA" if scores_none else int(sum(result["labels"])),
+        "unscoreable_reason": "below_minimum_length" if result is None else result["reason"],
+        "failed_fragment_id": "" if result is None else ";".join(result["failed"]),
+        **dict(zip(SUPPORT_FIELDS, _fragment_columns(result, calls))),
         "predicted_labels": calls,
         "scores": [None] * len(labels) if scores_none else result["scores"],
     }
@@ -1049,7 +1061,17 @@ def _published_number(published, field, record_id, mismatches):
 
 def _compare_row(record, result, published, labels, thresholds, mismatches, tolerance=TOLERANCE):
     expected = _expected_public(record, result, labels)
-    for field in ("status", "header", "gate_pass", "result", "final_status", "internal_status"):
+    for field in (
+        "status",
+        "header",
+        "gate_pass",
+        "result",
+        "final_status",
+        "internal_status",
+        "unscoreable_reason",
+        "failed_fragment_id",
+        *SUPPORT_FIELDS,
+    ):
         if published.get(field) != expected[field]:
             mismatches.append({"record_id": record["record_id"], "reason": f"{field} mismatch"})
     if str(published.get("predicted_label_count", "")) != str(expected["predicted_label_count"]):

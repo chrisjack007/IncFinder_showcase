@@ -35,11 +35,24 @@ class LineageTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, INCFINDER_RUN_DIR=str(self.state)))
         self.run_id = str(uuid4())
 
-    def make_run(self, *, internal=False, journal=None, mode='u05'):
+    def make_run(self, *, internal=False, journal=None, mode='u05', weighted=False):
         self.folder.mkdir()
         self.source.write_text('><script>header\n' + 'A' * 220 + '\n>two\n' + 'C' * 221 +
                                '\n>three\n' + 'G' * 222 + '\n', encoding='ascii')
-        records = read_records(self.source)
+        if weighted:
+            from ntv3_tsrf import length_mode, weighted_aggregate
+
+            first = 'A' * 10000 + 'C' * 10000
+            self.source.write_text(
+                f'>\u7532<&>\n{first}\n>\u8df3\u8fc7\nACGT\n>\u4e0d\u5b8c\u6574\n' + 'G' * 10000
+                + 'N' * 10000 + f'\n>\u91cd\u590d\n{first}\n', encoding='utf-8'
+            )
+            plan = length_mode.plan_input(self.source)
+            prepared = self.folder / 'prepared'
+            length_mode.write_plan(plan, self.source, prepared)
+            records = read_records(prepared / 'fragments.fasta')
+        else:
+            records = read_records(self.source)
         self.meta = self.folder / 'features' if internal else self.meta
         self.internal = internal
         self.meta.mkdir()
@@ -58,6 +71,8 @@ class LineageTests(unittest.TestCase):
         p2 = np.zeros((3, 21), np.float32)
         p2[0] = np.nan
         p2[2, 0] = 1.0
+        if weighted:
+            p2[1, 1] = 0.6
         calls = decide(p1, p2, thresholds)
         tables = write_tables(records, p1, p2, calls, names, self.folder, mode, 'RESEARCH_PREVIEW')
         np.savez(self.folder / 'probabilities.npz', stage1=p1, stage2=p2, **calls)
@@ -68,7 +83,17 @@ class LineageTests(unittest.TestCase):
             'tables': tables, 'internal_counts': {'Unclassified': 1, 'Inc_no_call': 1, 'Inc_called': 1},
             'counts': {'Inc_unclassified': 2, 'Inc_classified': 1}, 'gate_counts': {'passed': 2, 'rejected': 1},
         }
+        if weighted:
+            prediction['input'] = {'sha256': sha256(prepared / 'fragments.fasta'), 'record_count': 3}
+            prediction['internal_counts'] = {'Unclassified': 1, 'Inc_no_call': 0, 'Inc_called': 2}
+            prediction['counts'] = {'Inc_unclassified': 1, 'Inc_classified': 2}
         write_json(self.folder / 'prediction.json', prediction)
+        if weighted:
+            aggregation = weighted_aggregate.aggregate(
+                prepared, self.folder, self.folder, labels=names, thresholds=thresholds,
+                threshold_mode=mode, scientific_status='RESEARCH_PREVIEW', run_id=self.run_id,
+                model_manifest_sha256=asset_sha,
+            )
         with patch('ntv3_tsrf.report.environment', return_value={'python': 'test'}):
             export_workbook(self.folder)
         write_output_metadata(self.folder, output_contract=policy)
@@ -85,6 +110,12 @@ class LineageTests(unittest.TestCase):
             'runtime_policy_sha256': sha256(ROOT / 'config/runtime.json'), 'features_sha256': feature_meta['features_sha256'],
             'assets': {'manifest_sha256': asset_sha},
         }
+        if weighted:
+            self.summary['input']['record_count'] = 4
+            self.summary.update(length_mode='weighted', fragment_count=3, weighted={
+                'method': aggregation['method'], 'counts': aggregation['counts'],
+                'aggregation_sha256': sha256(self.folder / 'aggregation.json'),
+            })
         self.seal()
         if journal:
             journal.prepare_publication(self.folder / 'run_summary.json', artifact_manifest_sha256=self.digest)
@@ -103,6 +134,42 @@ class LineageTests(unittest.TestCase):
         metadata = read_json(metadata_path)
         metadata['result_sha256'] = sha256(self.folder / name)
         write_json(metadata_path, metadata)
+
+    def test_weighted_lineage_uses_original_order_and_verified_fragment_indices(self):
+        self.make_run(weighted=True, internal=True)
+        names = self.summary['prediction']['label_order']
+        rows = [inspect_lineage(self.folder, row_index=i)['row'] for i in range(4)]
+        self.assertEqual([r['record_id'] for r in rows], ['\u7532<&>', '\u8df3\u8fc7', '\u4e0d\u5b8c\u6574', '\u91cd\u590d'])
+        self.assertEqual([[p['feature_row_index'] for p in r['fragments']] for r in rows],
+                         [[0, 1], [], [2, None], [0, 1]])
+        self.assertEqual(rows[0]['candidate_labels'], [names[1]])
+        self.assertEqual(rows[0]['predicted_label_count'], 0)
+        self.assertEqual(rows[1]['unscoreable_reason'], 'below_minimum_length')
+        self.assertIsNone(rows[1]['predicted_label_count'])
+        self.assertEqual(rows[2]['incomplete_fragment_labels'], [names[0]])
+        self.assertEqual(rows[2]['fragments'][1]['reason'], 'all_n_fragment')
+        self.assertEqual(rows[3]['representative_row_index'], 0)
+        with self.assertRaises(ValueError):
+            inspect_lineage(self.folder, row_index=4)
+        destination = self.base / 'weighted-view'
+        export_lineage(self.folder, destination)
+        page = read_json(destination / 'rows-0.json')
+        self.assertEqual([r['row'] for r in page['records']], rows)
+        html = (destination / 'rows-0.html').read_text(encoding='utf-8')
+        self.assertIn('\u7532&lt;&amp;&gt;', html)
+        self.assertIn('Fragments for row 2 (2)', html)
+        self.assertIn('full_length_gate_rejected', html)
+
+    def test_weighted_lineage_rejects_resealed_mapping_mismatch(self):
+        self.make_run(weighted=True, internal=True)
+        path = self.folder / 'prepared/records.tsv'
+        path.write_bytes(path.read_bytes().replace('\u91cd\u590d'.encode(), b'changed'))
+        metadata = read_json(path.parent / 'prepare.json')
+        metadata['outputs']['records.tsv'] = sha256(path)
+        write_json(path.parent / 'prepare.json', metadata)
+        self.seal()
+        with self.assertRaises(ValueError):
+            inspect_lineage(self.folder, row_index=3)
 
     def test_file_graph_binds_expected_digest_and_completed_event(self):
         with RunRecord('api') as run:

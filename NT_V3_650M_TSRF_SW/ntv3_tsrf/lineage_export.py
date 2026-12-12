@@ -86,6 +86,10 @@ def _overview_html(graph):
     ident, selection = graph['identity'], graph['selection']
     counts = graph['status_counts']
     items = [('Records', graph['record_count']), *((label, counts[key]) for key, label in _STATES.items())]
+    if ident.get('length_mode') == 'weighted':
+        items.extend([('Incomplete', counts['incomplete']), ('Skipped', counts['skipped_below_minimum']),
+                      ('Planned fragments', ident['planned_fragment_count']),
+                      ('Feature rows', ident['fragment_count'])])
     stats = ''.join(f'<li><strong>{number}</strong>{_text(label)}</li>' for label, number in items)
     entities = [e for e in graph['entities'] if e['kind'] == 'file']
     has_availability = any('availability' in e for e in entities)
@@ -108,14 +112,48 @@ def _overview_html(graph):
     return _html('IncFinder lineage', body)
 
 
+def _display(value):
+    if value is None:
+        return 'NA'
+    if isinstance(value, list):
+        return '; '.join(value) or 'None'
+    return value if value != '' else '—'
+
+
+def _weighted_html(index, row):
+    keys = (
+        'record_id', 'representative_id', 'representative_row_index', 'status',
+        'stage1_probability', 'gate_pass', 'result', 'predicted_label_count', 'called_labels',
+        'candidate_labels', 'incomplete_fragment_labels', 'fragment_support_reason',
+        'unscoreable_reason', 'failed_fragment_id',
+    )
+    main = _table(('Full-length result', 'Value'), [(key, _display(row[key])) for key in keys])
+    parts = row['fragments']
+    if not parts:
+        return main + '<p>No fragments planned for this record.</p>'
+    columns = (
+        'fragment_id', 'feature_row_index', 'start_bp', 'stop_bp', 'length_bp', 'weight',
+        'stage1_probability', 'gate_pass', 'status', 'called_labels', 'reason', 'failed_stage',
+    )
+    body = [[_display(part.get(key, '')) for key in columns] for part in parts]
+    return (main + f'<details><summary>Fragments for row {index} ({len(parts)})</summary>'
+            + _table(columns, body) + '</details>')
+
+
 def _record_html(graph):
     index, row = graph['row_index'], graph['row']
-    labels = ', '.join(row['called_labels']) or 'None'
+    if 'fragments' in row:
+        summary = _weighted_html(index, row)
+    else:
+        labels = ', '.join(row['called_labels']) or 'None'
+        summary = (
+            f'<p><span class="state">{_text(_STATES[row["internal_status"]])}</span> · '
+            f'Stage 1 probability {_text(row["stage1_probability"])} · Calls {_text(labels)}</p>'
+        )
     payload = _text(json.dumps(graph['entities'], ensure_ascii=True, indent=2, allow_nan=False))
     return (
         f'<article id="row-{index}" class="record"><h3>Row {index}</h3>'
-        f'<p><span class="state">{_text(_STATES[row["internal_status"]])}</span> · '
-        f'Stage 1 probability {_text(row["stage1_probability"])} · Calls {_text(labels)}</p>'
+        f'{summary}'
         f'<details><summary>Trace row {index}</summary>{_pipeline(graph)}{_relationships(graph)}'
         f'<h3>Entities</h3><pre class="payload">{payload}</pre></details></article>'
     )

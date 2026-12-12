@@ -38,7 +38,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <!-- sidecars:start -->
 
-引擎 0.5.0rc2.post19 沿用输出 schema 2。
+引擎 0.5.0rc2.post20 沿用输出 schema 2。
 
 | 结果文件 | 导出时生成的元数据文件 |
 |---|---|
@@ -55,6 +55,18 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <a id="install"></a>
 
+### 加权模式下的 42 列整条主表
+
+`sequence_results.csv` 与工作簿的 `Sequence_results` 按原始行排列。前 39 列顺序不变。全长判定完成且没有命中时，`predicted_label_count` 为 0。跳过或未完成时为 `NA`。只有通过分片一级判定且达到相应标签阈值的片段才能提供支持。以下两列标签按模型顺序去重，以分号分隔，均不增加命中数。
+
+| 追加列 | 含义 |
+|---|---|
+| `candidate_labels` | 已完成全长判定的记录中，仅获片段支持的标签。空白表示没有，`NA` 表示全长未判定。 |
+| `incomplete_fragment_labels` | 只在 `incomplete` 行报告已知支持。没有可列出的标签时写 `NA`，其他状态留空。 |
+| `fragment_support_reason` | `full_length_gate_rejected` 表示全长一级未通过，`below_full_length_label_threshold` 表示候选未达全长标签阈值，`full_length_incomplete` 表示判定未完成，`below_minimum_length` 表示跳过。 |
+
+查看 `unscoreable_reason` 和 `failed_fragment_id` 可定位缺失原因。用 `lineage --row` 查询从 0 开始的原始行，展开分片可见实际参评行号。重复记录指向代表行。
+
 ## 安装命令
 
 可[安装启动器](../README.zh-CN.md#native-archive)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#conda-install)。[原版 rc2 安装表](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.zh-CN.md)。
@@ -63,7 +75,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 ## 常用预测参数
 
-[完整 CLI 参考](guides/v0.5.0rc2-linux.18/cli.md) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[完整 CLI 参考](guides/v0.5.0rc2-linux.19/cli.md) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 每行是 `incfinder predict` 的一个输入或选项。左列保留命令行拼写，右列说明用途，有默认值时一并给出。`--threads` 数编码线程，`--jobs` 数随机森林任务，`--batch-size` 数每批记录，三者控制不同环节。
 

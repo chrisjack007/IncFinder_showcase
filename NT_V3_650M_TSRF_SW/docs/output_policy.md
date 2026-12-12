@@ -38,7 +38,7 @@ Prediction and standalone classification validate the output contract before loa
 
 <!-- sidecars:start -->
 
-Engine 0.5.0rc2.post19 uses output schema 2.
+Engine 0.5.0rc2.post20 uses output schema 2.
 
 | Result file | Companion when exported |
 |---|---|

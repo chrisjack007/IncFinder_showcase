@@ -40,7 +40,12 @@ def export_workbook(source, destination=None):
             sheet = workbook.create_sheet(title if part == 1 else f'{title}_{part}')
             sheet.freeze_panes = 'C2'
             for index, name in enumerate(fields, 1):
-                sheet.column_dimensions[get_column_letter(index)].width = 42 if name in {'Header', 'Result', 'predicted_labels'} else max(14, min(28, len(name) + 2))
+                wide = {'Header', 'Result', 'predicted_labels', 'candidate_labels',
+                        'incomplete_fragment_labels', 'fragment_support_reason',
+                        'unscoreable_reason', 'failed_fragment_id'}
+                sheet.column_dimensions[get_column_letter(index)].width = (
+                    42 if name in wide else max(14, min(28, len(name) + 2))
+                )
             cells = []
             for name in fields:
                 cell = WriteOnlyCell(sheet, name)

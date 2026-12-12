@@ -149,6 +149,71 @@ class WeightedAggregateTests(unittest.TestCase):
         )
         return legacy
 
+    def test_candidate_columns_and_recomputation(self):
+        plan, _ = self._plan()
+        cases = [
+            ((0.8, 0.1, 0.1), False, '0', 'full_length_gate_rejected'),
+            ((0.8, 0.8, 0.8), False, '0', 'below_full_length_label_threshold'),
+            ((0.8, 0.8, 0.8), True, '1', 'below_full_length_label_threshold'),
+        ]
+        for gates, full, count, reason in cases:
+            first = {(f.record_id, f.segment_index): 0.3 for f in plan.fragments}
+            second = {}
+            for number, value in enumerate(gates, 1):
+                first['long', number] = value
+                # Calls exactly at threshold, including repeated support on fragments 1 and 3.
+                second['long', number] = [float(full), 0.5 if number != 2 else 0,
+                                         0.5 if number == 1 else 0] + [0.0] * 18
+            self._run(plan, first, second)
+            wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                         thresholds=self.thresholds, threshold_mode='u05',
+                         scientific_status='RESEARCH_PREVIEW')
+            rows = self._rows()
+            for item in ('long', 'dup'):
+                row = rows[item]
+                self.assertEqual(row['candidate_labels'], ';'.join(self.labels[1:3]))
+                self.assertEqual(row['fragment_support_reason'], reason)
+                self.assertEqual(row['incomplete_fragment_labels'], '')
+                self.assertEqual(row['predicted_label_count'], count)
+                self.assertEqual(row['predicted_labels'], self.labels[0] if full else '')
+            self.assertEqual(rows['tiny']['predicted_label_count'], 'NA')
+            self.assertEqual(rows['lowgate']['predicted_label_count'], '0')
+            self.assertEqual(rows['lowgate']['candidate_labels'], '')
+            self.assertEqual(wa.recompute(self.root, verify=False)['status'], 'PASS')
+        path = self.root / wa.SEQUENCE_RESULTS
+        with path.open(encoding='utf-8-sig', newline='') as stream:
+            original = list(csv.reader(stream))
+        for key in ('candidate_labels', 'fragment_support_reason', 'predicted_label_count',
+                    'incomplete_fragment_labels', 'gate_pass', 'row_index'):
+            rows = [row.copy() for row in original]
+            rows[2][rows[0].index(key)] = 'wrong'
+            with path.open('w', encoding='utf-8-sig', newline='') as stream:
+                csv.writer(stream).writerows(rows)
+            self.assertEqual(wa.recompute(self.root, verify=False)['mismatches'],
+                             [{'record_id': 'long', 'reason': key + ' mismatch'}])
+
+    def test_combined_incomplete_reasons_keep_successful_support(self):
+        plan, _ = self._plan()
+        first = {(f.record_id, f.segment_index): 0.75 for f in plan.fragments}
+        second = {k: [0.5] + [0.0] * 20 for k in first}
+        failed = {('mixed', 2), ('long', 2)}
+        statuses = {f.fragment_id: 'failed' for f in plan.fragments
+                    if (f.record_id, f.segment_index) in failed}
+        self._run(plan, first, second, fragment_status=statuses, failed_keys=failed)
+        meta = wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                            thresholds=self.thresholds, threshold_mode='u05',
+                            scientific_status='RESEARCH_PREVIEW')
+        self.assertEqual(meta['counts']['fragment_failures'], 2)
+        self.assertEqual(meta['counts']['incomplete'], 3)
+        rows = self._rows()
+        for key in ('mixed', 'long', 'dup'):
+            self.assertEqual(rows[key]['candidate_labels'], 'NA')
+            self.assertEqual(rows[key]['incomplete_fragment_labels'], self.labels[0])
+            self.assertEqual(rows[key]['predicted_label_count'], 'NA')
+            self.assertEqual(rows[key]['fragment_support_reason'], 'full_length_incomplete')
+        self.assertEqual(rows['mixed']['unscoreable_reason'], 'all_n_fragment;fragment_inference_failed')
+        self.assertEqual(wa.recompute(self.root, verify=False)['status'], 'PASS')
+
     def test_full_length_weighted_scores(self):
         plan, _ = self._plan()
         self._aggregate(plan)
