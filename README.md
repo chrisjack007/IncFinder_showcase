@@ -1,14 +1,14 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.17)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.16`, engine `0.5.0rc2.post17`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.17`, engine `0.5.0rc2.post18`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.16/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.16/cli.md#cli-reference) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.17/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.17/cli.md#cli-reference) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.16.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.17.md)
 
-[English GPU quickstart](docs/guides/v0.5.0rc2-linux.16/quickstart.en.md) · [中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.16/quickstart.zh-CN.md) · [Install into a new or existing Conda environment](docs/guides/v0.5.0rc2-linux.16/install.en.md)
+[English GPU quickstart](docs/guides/v0.5.0rc2-linux.17/quickstart.en.md) · [中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.17/quickstart.zh-CN.md) · [Install into a new or existing Conda environment](docs/guides/v0.5.0rc2-linux.17/install.en.md)
 
 ## What is in this version
 
@@ -34,9 +34,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.16
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.17
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post18-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -52,8 +52,8 @@ Choose the lock for your Python version. The command below uses `environments/li
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post17-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post17" &&
+tar -xzf incfinder-0.5.0rc2.post18-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post18" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
@@ -79,7 +79,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --release-json "$work_dir/downloads/release.json"
 ```
 
-`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The bundled comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples](docs/PACKAGE-TABLES.en.md#outputs).
+`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The bundled comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw inputs need no opt-in. A successful run records `execution_status=PASS` and `scientific_equivalence=NOT_ESTABLISHED`. Release eligibility requires two independent runs under the declared conditions. Historical equivalence and predictive performance require separate evidence. [See the output fields and the three decision examples](docs/PACKAGE-TABLES.en.md#outputs).
 
 <a id="weighted"></a>
 
@@ -94,8 +94,7 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
-  --allow-encoder-drift
+  --device cpu
 ```
 
 Replay the package aggregation from the read-only sealed artifacts. The final section of the quickstart shows the independent class-by-class check. The check passes only when `mismatches` is empty and `status` is `PASS`.
@@ -113,7 +112,7 @@ Length rules: shorter than 200 bp is skipped with a recorded reason; 200–10,00
 
 ## Earlier versions and the native launcher
 
-linux.6 has no native launcher attachment. The last version with a native launcher is [`v0.5.0rc2-linux.4`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4):
+This release has no native launcher attachment. The last version with a native launcher is [`v0.5.0rc2-linux.4`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4):
 
 - [linux.4 launcher guide](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/docs/guides/v0.5.0rc2-linux.4/README.md)
 - [linux.4 release files](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4)
