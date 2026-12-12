@@ -20,3 +20,4 @@ Preserve column order and exact spelling. Do not supply empty cells. Use the exp
 | [B01](b01.py) | Scope, prior use, reference eligibility and reasons / 范围、历史接触、参考资格及未纳入原因 |
 | [B03](b03.py) | Raw fields, mapping and failures / 原值、映射与失败记录 |
 | [B04](b04.py) | Denominators, paired IDs and uncertainty / 分母、配对和不确定性凭据 |
+| [W01](w01.py) | Sample and row identity / 样本与原始行定位 |
