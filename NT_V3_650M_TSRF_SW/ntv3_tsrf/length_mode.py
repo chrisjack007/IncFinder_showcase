@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from .common import ROOT, read_json, sha256
-from .input_length_qc import _check_reassembly, _part_lengths
+from .fragment_rules import check_reassembly, part_lengths
 from .record_index import identity_digest
 from .resource_plan import _fingerprint
 from .sequence_io import DUPLICATE_ID, iter_records
@@ -69,7 +69,11 @@ class Plan:
 
 
 def _limits(limits=None):
-    lower, upper = limits if limits is not None else read_json(ROOT / 'config/contract.json')['validated_length_bp']
+    lower, upper = (
+        limits
+        if limits is not None
+        else read_json(ROOT / 'config/contract.json')['validated_length_bp']
+    )
     if not (isinstance(lower, int) and isinstance(upper, int) and 0 < lower < upper):
         raise ValueError('Invalid validated length band')
     return lower, upper
@@ -80,7 +84,7 @@ def _fragment_id(record_id, start, stop):
 
 
 def _fragment(record, segment_index, start, stop, total):
-    sequence = record.sequence[start - 1:stop]
+    sequence = record.sequence[start - 1 : stop]
     length = stop - start + 1
     if len(sequence) != length:
         raise ValueError('Fragment coordinates exceed the record length')
@@ -98,7 +102,7 @@ def _fragment(record, segment_index, start, stop, total):
 
 
 def _plan_record(record, row_index, lower, upper):
-    lengths = list(_part_lengths(len(record.sequence), lower, upper))
+    lengths = list(part_lengths(len(record.sequence), lower, upper))
     if not lengths or sum(lengths) != len(record.sequence):
         raise ValueError('Fragment lengths do not cover the original record')
     fragments, start, index = [], 1, 0
@@ -108,7 +112,7 @@ def _plan_record(record, row_index, lower, upper):
         fragments.append(_fragment(record, index, start, stop, len(record.sequence)))
         start = stop + 1
     digest = record.identity(row_index)['sequence_sha256']
-    reassembly = _check_reassembly(record.sequence, lengths, digest)
+    reassembly = check_reassembly(record.sequence, lengths, digest)
     all_n = sum(1 for fragment in fragments if not fragment.predicted)
     if all_n != reassembly['all_n_parts']:
         raise ValueError('All-N fragment detection disagrees with the reassembly check')
@@ -130,9 +134,14 @@ def plan_input(path, limits=None):
     identifiers = set()
     representatives = {}
     records, fragments, all_representative = [], [], []
-    counts = {'below_minimum': 0, 'in_range': 0, 'above_maximum': 0,
-              'unique_eligible_sequences': 0, 'duplicate_eligible_records': 0,
-              'incomplete_eligible_records': 0}
+    counts = {
+        'below_minimum': 0,
+        'in_range': 0,
+        'above_maximum': 0,
+        'unique_eligible_sequences': 0,
+        'duplicate_eligible_records': 0,
+        'incomplete_eligible_records': 0,
+    }
     kind = None
     for row_index, record in enumerate(iter_records(path)):
         if record.record_id in identifiers:
@@ -143,46 +152,107 @@ def plan_input(path, limits=None):
         digest = record.identity(row_index)['sequence_sha256']
         if size < lower:
             counts['below_minimum'] += 1
-            records.append(RecordPlan(row_index, record.record_id, record.header, size, digest,
-                                      STATUS_SKIPPED, record.record_id, (), 'below_minimum_length'))
+            records.append(
+                RecordPlan(
+                    row_index,
+                    record.record_id,
+                    record.header,
+                    size,
+                    digest,
+                    STATUS_SKIPPED,
+                    record.record_id,
+                    (),
+                    'below_minimum_length',
+                )
+            )
             continue
         counts['in_range' if size <= upper else 'above_maximum'] += 1
         previous = representatives.get(digest)
         if previous is not None:
             counts['duplicate_eligible_records'] += 1
             representative_id, representative_fragments = previous
-            copied = tuple(FragmentPlan(fragment.fragment_id, record.record_id, fragment.segment_index,
-                                        fragment.start, fragment.stop, fragment.length, fragment.weight,
-                                        fragment.predicted, fragment.sequence_sha256)
-                           for fragment in representative_fragments)
-            status = STATUS_INCOMPLETE if any(not fragment.predicted for fragment in copied) else STATUS_DUPLICATE
-            records.append(RecordPlan(row_index, record.record_id, record.header, size, digest,
-                                      status, representative_id, copied, None))
+            copied = tuple(
+                FragmentPlan(
+                    fragment.fragment_id,
+                    record.record_id,
+                    fragment.segment_index,
+                    fragment.start,
+                    fragment.stop,
+                    fragment.length,
+                    fragment.weight,
+                    fragment.predicted,
+                    fragment.sequence_sha256,
+                )
+                for fragment in representative_fragments
+            )
+            status = (
+                STATUS_INCOMPLETE
+                if any(not fragment.predicted for fragment in copied)
+                else STATUS_DUPLICATE
+            )
+            records.append(
+                RecordPlan(
+                    row_index,
+                    record.record_id,
+                    record.header,
+                    size,
+                    digest,
+                    status,
+                    representative_id,
+                    copied,
+                    None,
+                )
+            )
             continue
         planned, all_n = _plan_record(record, row_index, lower, upper)
         representatives[digest] = (record.record_id, planned)
         counts['unique_eligible_sequences'] += 1
         counts['incomplete_eligible_records'] += int(bool(all_n))
         status = STATUS_INCOMPLETE if all_n else STATUS_PREDICTED
-        records.append(RecordPlan(row_index, record.record_id, record.header, size, digest,
-                                  status, record.record_id, planned, None))
+        records.append(
+            RecordPlan(
+                row_index,
+                record.record_id,
+                record.header,
+                size,
+                digest,
+                status,
+                record.record_id,
+                planned,
+                None,
+            )
+        )
         all_representative.extend(planned)
         fragments.extend(fragment for fragment in planned if fragment.predicted)
     if _fingerprint(path) != before:
         raise ValueError('Input file changed while planning fragments')
     if kind is None:
         raise ValueError('The input is empty or is not FASTA/FASTQ')
-    return Plan(input_digest, kind, (lower, upper), tuple(records), tuple(fragments),
-                tuple(all_representative), counts)
+    return Plan(
+        input_digest,
+        kind,
+        (lower, upper),
+        tuple(records),
+        tuple(fragments),
+        tuple(all_representative),
+        counts,
+    )
 
 
 def fragment_identities(plan):
     """Identity rows matching the fragments FASTA order for resource planning."""
     rows = []
     for row_index, fragment in enumerate(plan.fragments):
-        rows.append({'row_index': row_index, 'record_id': fragment.fragment_id,
-                     'header': fragment.fragment_id, 'length_bp': fragment.length,
-                     'input_format': 'fasta', 'sequence_sha256': fragment.sequence_sha256})
+        rows.append(
+            {
+                'row_index': row_index,
+                'record_id': fragment.fragment_id,
+                'header': fragment.fragment_id,
+                'length_bp': fragment.length,
+                'input_format': 'fasta',
+                'sequence_sha256': fragment.sequence_sha256,
+            }
+        )
     return rows
 
 
@@ -196,31 +266,46 @@ def fragment_facts(plan, stored_bytes, digest):
         key = next((limit for limit in bins if fragment.length <= limit), 'above_10000')
         histogram[str(key)] += 1
     return {
-        'sha256': digest, 'stored_bytes': stored_bytes, 'format': 'fasta', 'gzip': False,
+        'sha256': digest,
+        'stored_bytes': stored_bytes,
+        'format': 'fasta',
+        'gzip': False,
         'record_count': len(fragments),
         'total_bases': sum(fragment.length for fragment in fragments),
-        'header_utf8_bytes': sum(len(fragment.fragment_id.encode('utf-8')) for fragment in fragments),
-        'record_id_utf8_bytes': sum(len(fragment.fragment_id.encode('utf-8')) for fragment in fragments),
+        'header_utf8_bytes': sum(
+            len(fragment.fragment_id.encode('utf-8')) for fragment in fragments
+        ),
+        'record_id_utf8_bytes': sum(
+            len(fragment.fragment_id.encode('utf-8')) for fragment in fragments
+        ),
         'length_min': min((fragment.length for fragment in fragments), default=None),
         'length_max': max((fragment.length for fragment in fragments), default=0),
-        'outside_count': 0, 'length_buckets_by_upper_bp': histogram,
+        'outside_count': 0,
+        'length_buckets_by_upper_bp': histogram,
     }
 
 
 def _write_tsv(path, header, rows):
-    path.write_text('\n'.join(['\t'.join(header)] + ['\t'.join(str(value) for value in row) for row in rows]) + '\n',
-                    encoding='utf-8', newline='\n')
+    path.write_text(
+        '\n'.join(['\t'.join(header)] + ['\t'.join(str(value) for value in row) for row in rows])
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
 
 
 def write_plan(plan, source, directory):
     """Write fragments FASTA and the prepared tables; return file digests and facts."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)
-    representatives = {record.record_id: record for record in plan.records
-                       if record.representative_id == record.record_id and record.status in _PREDICTABLE}
+    representatives = {
+        record.record_id: record
+        for record in plan.records
+        if record.representative_id == record.record_id and record.status in _PREDICTABLE
+    }
     fasta = directory / 'fragments.fasta'
     written = 0
-    with fasta.open('w', encoding='ascii', newline='\n') as stream:
+    with fasta.open('w', encoding='utf-8', newline='\n') as stream:
         for record in iter_records(source):
             planned = representatives.get(record.record_id)
             if planned is None:
@@ -229,26 +314,68 @@ def write_plan(plan, source, directory):
                 if not fragment.predicted:
                     continue
                 stream.write('>' + fragment.fragment_id + '\n')
-                stream.write(record.sequence[fragment.start - 1:fragment.stop] + '\n')
+                stream.write(record.sequence[fragment.start - 1 : fragment.stop] + '\n')
                 written += 1
     if written != len(plan.fragments):
         raise ValueError('Written fragment count differs from the plan')
     record_rows = []
     for record in plan.records:
-        record_rows.append((record.row_index, record.record_id, record.header, record.length,
-                            record.sequence_sha256, record.status, record.representative_id,
-                            len(record.fragments), record.reason or ''))
-    _write_tsv(directory / 'records.tsv',
-               ('row_index', 'record_id', 'header', 'length_bp', 'sequence_sha256', 'status',
-                'representative_id', 'fragment_count', 'unscoreable_reason'), record_rows)
+        record_rows.append(
+            (
+                record.row_index,
+                record.record_id,
+                record.header,
+                record.length,
+                record.sequence_sha256,
+                record.status,
+                record.representative_id,
+                len(record.fragments),
+                record.reason or '',
+            )
+        )
+    _write_tsv(
+        directory / 'records.tsv',
+        (
+            'row_index',
+            'record_id',
+            'header',
+            'length_bp',
+            'sequence_sha256',
+            'status',
+            'representative_id',
+            'fragment_count',
+            'unscoreable_reason',
+        ),
+        record_rows,
+    )
     fragment_rows = []
     for fragment in plan.representative_fragments:
-        fragment_rows.append((fragment.fragment_id, fragment.record_id, fragment.segment_index,
-                              fragment.start, fragment.stop, fragment.length, format(fragment.weight, '.17g'),
-                              int(fragment.predicted)))
-    _write_tsv(directory / 'fragments.tsv',
-               ('fragment_id', 'record_id', 'segment_index', 'start_bp', 'stop_bp', 'length_bp',
-                'weight', 'predicted'), fragment_rows)
+        fragment_rows.append(
+            (
+                fragment.fragment_id,
+                fragment.record_id,
+                fragment.segment_index,
+                fragment.start,
+                fragment.stop,
+                fragment.length,
+                format(fragment.weight, '.17g'),
+                int(fragment.predicted),
+            )
+        )
+    _write_tsv(
+        directory / 'fragments.tsv',
+        (
+            'fragment_id',
+            'record_id',
+            'segment_index',
+            'start_bp',
+            'stop_bp',
+            'length_bp',
+            'weight',
+            'predicted',
+        ),
+        fragment_rows,
+    )
     digest = sha256(fasta)
     prepare = {
         'schema': 1,
@@ -266,23 +393,43 @@ def write_plan(plan, source, directory):
             'dedup': 'exact_same_strand_uppercase_sequence',
             'weights': 'fragment_length_over_original_length',
         },
-        'outputs': {'fragments.fasta': digest, 'records.tsv': sha256(directory / 'records.tsv'),
-                    'fragments.tsv': sha256(directory / 'fragments.tsv')},
+        'outputs': {
+            'fragments.fasta': digest,
+            'records.tsv': sha256(directory / 'records.tsv'),
+            'fragments.tsv': sha256(directory / 'fragments.tsv'),
+        },
     }
     (directory / 'prepare.json').write_text(
         json.dumps(prepare, ensure_ascii=False, indent=2, allow_nan=False) + '\n',
-        encoding='utf-8', newline='\n')
+        encoding='utf-8',
+        newline='\n',
+    )
     facts = fragment_facts(plan, fasta.stat().st_size, digest)
-    return {'directory': directory, 'fasta': fasta, 'facts': facts,
-            'records_sha256': identity_digest(fragment_identities(plan)),
-            'prepare': prepare}
+    return {
+        'directory': directory,
+        'fasta': fasta,
+        'facts': facts,
+        'records_sha256': identity_digest(fragment_identities(plan)),
+        'prepare': prepare,
+    }
 
 
 def skip_report(plan):
     """Ordered skip reasons for an input with no predictable fragment."""
-    rows = [{'row_index': record.row_index, 'record_id': record.record_id, 'length_bp': record.length,
-             'status': record.status, 'reason': record.reason or record.status}
-            for record in plan.records]
-    return {'status': 'SKIPPED_NO_PREDICTABLE_FRAGMENTS',
-            'reason': 'no record has a predictable fragment in the validated length band',
-            'length_range_bp': list(plan.limits), 'record_count': len(rows), 'records': rows}
+    rows = [
+        {
+            'row_index': record.row_index,
+            'record_id': record.record_id,
+            'length_bp': record.length,
+            'status': record.status,
+            'reason': record.reason or record.status,
+        }
+        for record in plan.records
+    ]
+    return {
+        'status': 'SKIPPED_NO_PREDICTABLE_FRAGMENTS',
+        'reason': 'no record has a predictable fragment in the validated length band',
+        'length_range_bp': list(plan.limits),
+        'record_count': len(rows),
+        'records': rows,
+    }

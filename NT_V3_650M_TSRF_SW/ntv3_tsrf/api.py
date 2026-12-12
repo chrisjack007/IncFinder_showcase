@@ -2,7 +2,7 @@
 
 from contextlib import ExitStack
 from functools import wraps
-from os import PathLike, SEEK_END
+from os import PathLike, SEEK_END, environ
 from pathlib import Path
 import shutil
 import sys
@@ -36,7 +36,7 @@ from .resource_plan import (
     survey_input,
     temporary_directory,
 )
-from .resources import model_location, INSTALLED, CODE_ROOT
+from .resources import CODE_ROOT, INSTALLED, model_location, protect_output
 from .run_record import (
     RunRecord,
     _record_root,
@@ -165,6 +165,29 @@ def _parameter_snapshot(values, supplied):
     return parameters
 
 
+def _validate_arguments(args):
+    for name in _SCIENTIFIC_SWITCHES:
+        if not isinstance(getattr(args, name), bool):
+            raise TypeError(f'{name} must be a Python bool (True or False)')
+    if (
+        args.device not in ('cpu', 'cuda')
+        or args.threshold_mode not in ('ct', 'u05')
+        or args.length_mode not in ('direct', 'weighted')
+    ):
+        raise ValueError(
+            'device must be cpu/cuda, threshold_mode must be ct/u05 and '
+            'length_mode must be direct/weighted'
+        )
+    if args.length_mode == 'weighted' and args.features_dir is not None:
+        raise ValueError('--features-dir cannot be combined with --length-mode weighted')
+    for name in ('batch_size', 'threads', 'jobs', 'max_length'):
+        value = getattr(args, name)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f'{name} must be a positive integer')
+
+    return parse_output_formats(args.output_formats)
+
+
 def _weighted_skip_report(api_call, options, path_base):
     """Return the shared all-short report before a Run, output or model is created."""
     try:
@@ -180,6 +203,20 @@ def _weighted_skip_report(api_call, options, path_base):
     except (OSError, ValueError):
         return None
     if plan.fragments:
+        return None
+    # Invalid requests follow the normal error path and retain its diagnostics.
+    try:
+        destination = output_path(values['output'], path_base)
+        require_new_output(destination)
+        protect_output(destination, values['model_dir'], path_base)
+        _validate_arguments(SimpleNamespace(**values))
+        if values['resume_run_id'] is not None or values['parent_run_id'] is not None:
+            data = {
+                'parameters': _parameter_snapshot(values, explicit_kwargs),
+                'parent_run_id': None,
+            }
+            _validate_parent(SimpleNamespace(**values), data, None)
+    except (OSError, TypeError, ValueError, RuntimeError):
         return None
     report = skip_report(plan)
     report['length_mode'] = 'weighted'
@@ -216,7 +253,16 @@ def _predict(
             positional_args, explicit_kwargs = api_call if api_call is not None else ((), options)
             resolved_parameters = _prediction_parameters(*positional_args, **explicit_kwargs)
             arguments_bound = True
-            run.data['parameters'] = _parameter_snapshot(resolved_parameters, explicit_kwargs)
+            snapshot = _parameter_snapshot(resolved_parameters, explicit_kwargs)
+            if resolved_parameters['device'] == 'cuda' and not resolved_parameters['features_dir']:
+                reference_gpu_fp32 = (
+                    reference_gpu_fp32 or environ.get('NVIDIA_TF32_OVERRIDE') == '0'
+                )
+                snapshot['reference_gpu_fp32'] = {
+                    'value': reference_gpu_fp32,
+                    'source': 'effective',
+                }
+            run.data['parameters'] = snapshot
             args = SimpleNamespace(
                 **resolved_parameters,
                 path_base=path_base,
@@ -348,44 +394,8 @@ def _classify_with_recovery(
             raise RuntimeError(f'{exc}\nRecovery also failed: {recovery}') from exc
 
 
-def _prepare_prediction(args, data, stage, run=None):
+def _validate_parent(args, data, run):
     parameters = data['parameters']
-    stage('paths')
-    output = output_path(args.output, args.path_base)
-    parameters['output']['value'] = record_path_value(output)
-    source = artifact_path(args.input, args.path_base)
-    parameters['input']['value'] = record_path_value(source)
-    require_new_output(output)
-    if output.is_relative_to(ROOT) and not output.is_relative_to(ROOT / 'results'):
-        raise ValueError('Outputs within the software root must be under results/')
-
-    stage('arguments')
-    for name in _SCIENTIFIC_SWITCHES:
-        if not isinstance(getattr(args, name), bool):
-            raise TypeError(f'{name} must be a Python bool (True or False)')
-    if (
-        args.device not in ('cpu', 'cuda')
-        or args.threshold_mode not in ('ct', 'u05')
-        or args.length_mode not in ('direct', 'weighted')
-    ):
-        raise ValueError(
-            'device must be cpu/cuda, threshold_mode must be ct/u05 and '
-            'length_mode must be direct/weighted'
-        )
-    if args.length_mode == 'weighted' and args.features_dir:
-        raise ValueError('--features-dir cannot be combined with --length-mode weighted')
-    for name in ('batch_size', 'threads', 'jobs', 'max_length'):
-        value = getattr(args, name)
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(f'{name} must be a positive integer')
-
-    if run is not None and not args.features_dir and args.device == 'cuda':
-        check_encoder_cuda(args.embedding_python)
-
-    formats = parse_output_formats(args.output_formats)
-    parameters['output_formats']['value'] = list(formats)
-
-    stage('parent')
     resume = None
     if args.resume_run_id is None:
         if run is not None:
@@ -414,6 +424,30 @@ def _prepare_prediction(args, data, stage, run=None):
         if args.parent_run_id is None:
             parameters['parent_run_id']['source'] = 'resume'
     parameters['parent_run_id']['value'] = data['parent_run_id']
+    return resume
+
+
+def _prepare_prediction(args, data, stage, run=None):
+    parameters = data['parameters']
+    stage('paths')
+    output = output_path(args.output, args.path_base)
+    parameters['output']['value'] = record_path_value(output)
+    source = artifact_path(args.input, args.path_base)
+    parameters['input']['value'] = record_path_value(source)
+    require_new_output(output)
+    protect_output(output, args.model_dir, args.path_base)
+
+    stage('arguments')
+    formats = _validate_arguments(args)
+
+    if run is not None and not args.features_dir and args.device == 'cuda':
+        check_encoder_cuda(args.embedding_python)
+
+    parameters['output_formats']['value'] = list(formats)
+
+    stage('parent')
+    resume = _validate_parent(args, data, run)
+
     stage('output_contract')
     output_contract = load_output_contract()
     data['output_contract'] = output_contract
@@ -465,10 +499,6 @@ def _prepare_prediction(args, data, stage, run=None):
     }
     if output.is_relative_to(model_dir):
         raise ValueError('Outputs must not be written into the model directory')
-    if INSTALLED and any(
-        output.is_relative_to(CODE_ROOT / name) for name in ('incfinder', 'ntv3_tsrf')
-    ):
-        raise ValueError('Outputs must not be written into the installed package')
     stage('package')
     package_check = verify_package(model_dir) if run is not None else None
     data['package'] = package_check
@@ -564,6 +594,9 @@ def _resources(args, prepared, checkpoint_directory, survey=None):
 
 
 def _dry_run(*, path_base=None, embedding_python=None, rf_python=None, **options):
+    early = _weighted_skip_report(None, options, path_base)
+    if early is not None:
+        return early
     values = _prediction_parameters(**options)
     data = {'parameters': _parameter_snapshot(values, options), 'parent_run_id': None}
     args = SimpleNamespace(**values, path_base=path_base)
@@ -649,6 +682,11 @@ def _run(args, run):
                                 'threshold_mode',
                                 'max_length',
                                 'allow_out_of_domain',
+                                *(
+                                    ['reference_gpu_fp32']
+                                    if 'reference_gpu_fp32' in parameters
+                                    else []
+                                ),
                             )
                         },
                     },
@@ -732,6 +770,9 @@ def _run(args, run):
                 or sha256(records.path) != records.sha256
             ):
                 raise ValueError('Input sequence identities changed; results were not published')
+            if 'reference_gpu_fp32' in parameters and info.get('device') == 'cuda':
+                if info.get('reference_gpu_fp32') is not args.reference_gpu_fp32:
+                    raise ValueError('Encoder precision differs from the requested CUDA policy')
             write_input_annotations(temporary, records.identities(), prepared.validated_length_bp)
             write_output_metadata(
                 temporary, output_contract=output_contract, formats=('csv', 'npz'), lineage=lineage
@@ -781,6 +822,11 @@ def _run(args, run):
                 'features_sha256': info['features_sha256'],
                 'embedding_environment': info['environment'],
                 'embedding_device': info['device'],
+                **(
+                    {'reference_gpu_fp32': args.reference_gpu_fp32}
+                    if 'reference_gpu_fp32' in parameters
+                    else {}
+                ),
                 **(
                     {'encoder_hardware': read_json(features / 'encoder_hardware.json')}
                     if not external_features and (features / 'encoder_hardware.json').is_file()

@@ -1,6 +1,6 @@
 # IncFinder for Linux x86-64
 
-Version `0.5.0rc2.post18` is the engine for `v0.5.0rc2-linux.17`. It assigns candidate plasmid incompatibility labels to sequenced FASTA or FASTQ records. Its model, thresholds and scientific references are the same as in `0.5.0rc2`. [Linux installation and quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.17/README.md#conda-install)
+Version `0.5.0rc2.post19` is the engine for `v0.5.0rc2-linux.18`. It assigns candidate plasmid incompatibility labels to sequenced FASTA or FASTQ records. Its model, thresholds and scientific references are the same as in `0.5.0rc2`. [Linux installation and quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/README.md#conda-install)
 
 ## Development source: weighted v2 / 开发源码：加权 v2
 
@@ -14,7 +14,7 @@ Fragment weights remain length divided by original length; model files, gates an
 
 ## Install in a Conda environment
 
-Extract the verified `incfinder-0.5.0rc2.post18-conda-linux-64.tar.gz` archive and open a terminal in the extracted directory. In a compatible active Conda environment, run the following commands. To create the locked CPU environment first, use the included `environments/linux-64.lock`.
+Extract the verified `incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz` archive and open a terminal in the extracted directory. In a compatible active Conda environment, run the following commands. To create the locked CPU environment first, use the included `environments/linux-64.lock`.
 
 ```bash
 bash ./install.sh
@@ -22,7 +22,7 @@ command -v incfinder
 incfinder version
 ```
 
-The path should be `$CONDA_PREFIX/bin/incfinder` and the version should be `0.5.0rc2.post18`. The archive includes the application, sample inputs and expected outputs. The model files are acquired separately. [Model setup and verification](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.17/README.md#native-conda)
+The path should be `$CONDA_PREFIX/bin/incfinder` and the version should be `0.5.0rc2.post19`. The archive includes the application, sample inputs and expected outputs. The model files are acquired separately. [Model setup and verification](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/README.md#native-conda)
 
 ## Run the included example
 
@@ -36,3 +36,31 @@ bash examples/run_example.sh
 To supply your own input and a new output directory, pass both paths to the same script. For the public Python API, run `python examples/predict_example.py --help`.
 
 [Model card](docs/MODEL_CARD.en.md) · [Output fields](docs/output_policy.md) · [Software license](LICENSE)
+
+## Local installation and verification
+
+Use the **local archive** for a candidate build. Extract it and open a shell in its root. Public download and signature checks apply only to published releases.
+
+```bash
+export PYTHONNOUSERSITE=1
+unset PYTHONPATH
+conda create \
+  --name incfinder-5s-311 \
+  --file environments/linux-64-py311.lock
+conda activate incfinder-5s-311
+bash install.sh --check
+bash install.sh
+incfinder version
+
+conda create \
+  --name incfinder-5s-312 \
+  --file environments/linux-64.lock
+conda activate incfinder-5s-312
+bash install.sh --check
+bash install.sh
+incfinder version
+```
+
+Each installation must report `incfinder 0.5.0rc2.post19`. Choose an unused environment name for each run. Verify the actual package and model directory separately. Keep each environment’s output and Run records separate.
+
+Weighted recovery keeps successful rows. A failed fragment has `NA` calls and marks the affected sequence and duplicates as `incomplete`. In a partial NPZ, `failed_rows` in the sidecar indexes failed fragments from zero. Missing calls are floating-point NaN. An ordinary gate rejection remains a valid observation. Replay checks the effective CUDA precision. Older GPU results remain readable when this information is missing, but an exact replay cannot be confirmed.

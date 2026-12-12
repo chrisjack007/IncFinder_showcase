@@ -1,4 +1,5 @@
 """File-based IncFinder CLI, with legacy argument and path compatibility."""
+
 import argparse
 import json
 import sys
@@ -13,71 +14,160 @@ from .prediction_inputs import MODEL_NAME, prediction_request
 def prediction_arguments(parser, legacy=False):
     kind = 'FASTA/FASTQ file' if legacy else 'FASTA/FASTQ file or directory (non-recursive)'
     parser.add_argument('input_file', nargs='?', help=kind + ', optionally gzip-compressed')
-    parser.add_argument('--input', '--i', '-i', help=kind + '; choose this option or the positional input')
-    parser.add_argument('--output', '--o', '-o', required=legacy, help=('New output directory' if legacy else
-                        'New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'))
+    parser.add_argument(
+        '--input', '--i', '-i', help=kind + '; choose this option or the positional input'
+    )
+    parser.add_argument(
+        '--output',
+        '--o',
+        '-o',
+        required=legacy,
+        help=(
+            'New output directory'
+            if legacy
+            else 'New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'
+        ),
+    )
     parser.add_argument('--model-dir', help='Model directory containing ntv3/ and rf/')
     if not legacy:
-        parser.add_argument('--model', choices=[MODEL_NAME], help='Frozen NTv3 encoder and two-stage RF model')
+        parser.add_argument(
+            '--model', choices=[MODEL_NAME], help='Frozen NTv3 encoder and two-stage RF model'
+        )
     if legacy:
-        parser.add_argument('--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export')
+        parser.add_argument(
+            '--embedding-python', help='Legacy interface: interpreter for encoding and XLSX export'
+        )
         parser.add_argument('--rf-python', help='Legacy interface: interpreter for RF inference')
-    parser.add_argument('--device', choices=['cpu', 'cuda'], help='NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run.')
-    parser.add_argument('--length-mode', choices=['direct', 'weighted'],
-                        help='direct: one record per prediction (default); weighted: split long records and aggregate over the full length')
+    parser.add_argument(
+        '--device',
+        choices=['cpu', 'cuda'],
+        help='NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run.',
+    )
+    parser.add_argument(
+        '--length-mode',
+        choices=['direct', 'weighted'],
+        help='direct: one record per prediction (default); weighted: split long records and aggregate over the full length',
+    )
     parser.add_argument('--batch-size', type=int, help='Sequence records per encoder batch')
     parser.add_argument('--threads', type=int, help='Encoder CPU threads')
-    parser.add_argument('--jobs', type=int,
-                        help='Parallel workers for each random forest prediction (default 1)')
-    parser.add_argument('--threshold-mode', choices=['ct', 'u05'], help='Frozen per-label thresholds (ct) or uniform 0.5 (u05)')
-    parser.add_argument('--dry-run', action='store_true', help='Survey resources without creating a run or outputs')
-    parser.add_argument('--output-formats', help='csv,npz for calculation only; default csv,npz,xlsx')
-    parser.add_argument('--features-dir', help='Directory containing features.npy and identity-bound features.json')
+    parser.add_argument(
+        '--jobs', type=int, help='Parallel workers for each random forest prediction (default 1)'
+    )
+    parser.add_argument(
+        '--threshold-mode',
+        choices=['ct', 'u05'],
+        help='Frozen per-label thresholds (ct) or uniform 0.5 (u05)',
+    )
+    parser.add_argument(
+        '--dry-run', action='store_true', help='Survey resources without creating a run or outputs'
+    )
+    parser.add_argument(
+        '--output-formats', help='csv,npz for calculation only; default csv,npz,xlsx'
+    )
+    parser.add_argument(
+        '--features-dir', help='Directory containing features.npy and identity-bound features.json'
+    )
     parser.add_argument('--max-length', type=int, help='Maximum accepted sequence length in bases')
-    parser.add_argument('--allow-out-of-domain', action='store_true', help='Explicitly allow lengths outside the validated range')
+    parser.add_argument(
+        '--allow-out-of-domain',
+        action='store_true',
+        help='Explicitly allow lengths outside the validated range',
+    )
     parser.add_argument('--parent-run-id', help='Link this prediction to a completed local run')
-    parser.add_argument('--resume-run-id', help='Reuse verified encoding batches from a stopped local run')
+    parser.add_argument(
+        '--resume-run-id', help='Reuse verified encoding batches from a stopped local run'
+    )
 
 
 def build_parser(*, legacy=False):
     """Build the parser shared by the CLI and its generated command reference."""
-    parser = argparse.ArgumentParser(prog='run.py' if legacy else 'incfinder',
+    parser = argparse.ArgumentParser(
+        prog='run.py' if legacy else 'incfinder',
         description='NT-v3 650M + two-stage RF Inc typing; CUDA encoding by default; offline inference.',
-        epilog=('Legacy relative paths resolve from the software root.' if legacy else
-                'Prediction shorthand: incfinder --input INPUT --output OUTPUT; relative paths resolve from the current directory.'))
+        epilog=(
+            'Legacy relative paths resolve from the software root.'
+            if legacy
+            else 'Prediction shorthand: incfinder --input INPUT --output OUTPUT; relative paths resolve from the current directory.'
+        ),
+    )
     parser.add_argument('--version', action='version', version=f'incfinder {__version__}')
     subs = parser.add_subparsers(dest='command', title='Commands')
     commands = {}
-    commands['predict'] = subs.add_parser('predict', argument_default=argparse.SUPPRESS,
-                                           help='Predict Inc labels from FASTA/FASTQ/gzip files')
+    commands['predict'] = subs.add_parser(
+        'predict',
+        argument_default=argparse.SUPPRESS,
+        help='Predict Inc labels from FASTA/FASTQ/gzip files',
+    )
     prediction_arguments(commands['predict'], legacy)
-    qc = commands['input-qc'] = subs.add_parser('input-qc', help='Audit lengths and exact duplicates without loading models')
+    qc = commands['input-qc'] = subs.add_parser(
+        'input-qc', help='Audit lengths and exact duplicates without loading models'
+    )
     qc.add_argument('input', help='FASTA/FASTQ file, optionally gzipped')
-    qc.add_argument('--details', action='store_true', help='Include original record order and verify reassembly')
-    example = commands['example'] = subs.add_parser('example', help='Run one of the two fixed reference files')
+    qc.add_argument(
+        '--details', action='store_true', help='Include original record order and verify reassembly'
+    )
+    example = commands['example'] = subs.add_parser(
+        'example', help='Run one of the two fixed reference files'
+    )
     example.add_argument('--format', choices=['fasta', 'fastq'], default='fasta')
     example.add_argument('--output', required=True, help='A new output directory')
     example.add_argument('--model-dir', help='Directory containing the frozen models')
-    example.add_argument('--device', choices=['cuda', 'cpu'], default='cuda', help='NT_V3 device for the fixed example')
-    example.add_argument('--encoder-python', help='Python in a matching installed encoder environment')
-    commands['doctor'] = subs.add_parser('doctor', help='Check dependencies and model locations without loading models or probing GPUs')
+    example.add_argument(
+        '--device',
+        choices=['cuda', 'cpu'],
+        default='cuda',
+        help='NT_V3 device for the fixed example',
+    )
+    example.add_argument(
+        '--encoder-python', help='Python in a matching installed encoder environment'
+    )
+    commands['doctor'] = subs.add_parser(
+        'doctor',
+        help='Check dependencies and model locations without loading models or probing GPUs',
+    )
     commands['doctor'].add_argument('--model-dir')
-    commands['check'] = subs.add_parser('check', help='Verify software resources and model SHA-256 hashes')
+    commands['check'] = subs.add_parser(
+        'check', help='Verify software resources and model SHA-256 hashes'
+    )
     commands['check'].add_argument('--model-dir')
-    commands['check'].add_argument('--quick', action='store_true', help='Check model sizes only; this is not full SHA-256 verification')
-    models = commands['models'] = subs.add_parser('models', help='Verify or install the frozen model files')
+    commands['check'].add_argument(
+        '--quick',
+        action='store_true',
+        help='Check model sizes only; this is not full SHA-256 verification',
+    )
+    models = commands['models'] = subs.add_parser(
+        'models', help='Verify or install the frozen model files'
+    )
     model_actions = models.add_subparsers(dest='model_action', required=True)
-    model_verify = model_actions.add_parser('verify', help='Check the complete model SHA-256 hashes offline')
+    model_verify = model_actions.add_parser(
+        'verify', help='Check the complete model SHA-256 hashes offline'
+    )
     model_verify.add_argument('--model-dir', help='Existing model directory with ntv3/ and rf/')
-    model_verify.add_argument('--parts-dir', help='Optional directory of frozen RF volumes to verify')
-    model_install = model_actions.add_parser('install', help='Stage, verify and publish missing model files')
+    model_verify.add_argument(
+        '--parts-dir', help='Optional directory of frozen RF volumes to verify'
+    )
+    model_install = model_actions.add_parser(
+        'install', help='Stage, verify and publish missing model files'
+    )
     model_install.add_argument('--model-dir', required=True, help='Destination model directory')
     model_install.add_argument('--parts-dir', help='Read-only directory of local RF volumes')
     model_install.add_argument('--ntv3-dir', help='Read-only directory of local NTv3 files')
-    model_install.add_argument('--cache-dir', help='Parent directory for the resumable download cache')
-    model_install.add_argument('--download-rf', action='store_true', help='Explicitly allow downloading missing frozen RF volumes')
-    model_install.add_argument('--download-ntv3', action='store_true', help='Explicitly allow downloading missing gated NTv3 files')
-    lineage = commands['lineage'] = subs.add_parser('lineage', help='Inspect verified prediction lineage or export offline pages')
+    model_install.add_argument(
+        '--cache-dir', help='Parent directory for the resumable download cache'
+    )
+    model_install.add_argument(
+        '--download-rf',
+        action='store_true',
+        help='Explicitly allow downloading missing frozen RF volumes',
+    )
+    model_install.add_argument(
+        '--download-ntv3',
+        action='store_true',
+        help='Explicitly allow downloading missing gated NTv3 files',
+    )
+    lineage = commands['lineage'] = subs.add_parser(
+        'lineage', help='Inspect verified prediction lineage or export offline pages'
+    )
     lineage.add_argument('directory', help='Completed prediction or verified archive directory')
     choice = lineage.add_mutually_exclusive_group()
     choice.add_argument('--row', type=int, help='Inspect one zero-based result row')
@@ -85,64 +175,121 @@ def build_parser(*, legacy=False):
     lineage.add_argument('--start', type=int, help='First row of the export')
     lineage.add_argument('--stop', type=int, help='Exclusive end of the export range')
     lineage.add_argument('--page-size', type=int, help='Maximum records per page, from 1 to 100')
-    lineage.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
-    lineage.add_argument('--reference-map', help='JSON mapping of redacted artifact IDs to local paths')
-    report = commands['report'] = subs.add_parser('report', help='Rebuild an XLSX report from verified calculation results')
+    lineage.add_argument(
+        '--manifest-sha256', help='Expected digest from a trusted manifest receipt'
+    )
+    lineage.add_argument(
+        '--reference-map', help='JSON mapping of redacted artifact IDs to local paths'
+    )
+    report = commands['report'] = subs.add_parser(
+        'report', help='Rebuild an XLSX report from verified calculation results'
+    )
     report.add_argument('directory', help='Completed prediction or sealed archive directory')
     report.add_argument('--output', required=True, help='New derived report directory')
     report.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
     recompute = commands['weighted-recompute'] = subs.add_parser(
-        'weighted-recompute', help='Recompute a weighted Run from its sealed fragment probabilities')
+        'weighted-recompute', help='Recompute a weighted Run from its sealed fragment probabilities'
+    )
     recompute.add_argument('directory', help='Completed weighted prediction Run directory')
     recompute.add_argument('--output', help='New directory for recompute.json')
-    recompute.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
-    share = commands['export-share'] = subs.add_parser('export-share', help='Export an allowlisted view of sealed artifacts')
+    recompute.add_argument(
+        '--manifest-sha256', help='Expected digest from a trusted manifest receipt'
+    )
+    share = commands['export-share'] = subs.add_parser(
+        'export-share', help='Export an allowlisted view of sealed artifacts'
+    )
     share.add_argument('directory', help='Completed prediction or sealed archive directory')
-    share.add_argument('--output', required=True, help='New directory for share_manifest.json and lineage.json')
-    share.add_argument('--replay-from', choices=('sequence', 'features', 'report'), default='features')
+    share.add_argument(
+        '--output', required=True, help='New directory for share_manifest.json and lineage.json'
+    )
+    share.add_argument(
+        '--replay-from', choices=('sequence', 'features', 'report'), default='features'
+    )
     share.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
-    share.add_argument('--reference-map', help='JSON mapping of original artifact IDs to explicit local paths')
+    share.add_argument(
+        '--reference-map', help='JSON mapping of original artifact IDs to explicit local paths'
+    )
     share.add_argument('--model-dir', help='Explicit local model binding for replay assessment')
-    share.add_argument('--result-field', action='append', default=[],
-                       choices=('gate_pass', 'predicted_label_count', 'internal_status'),
-                       help='Approve one typed column of inc_results.csv for this share')
+    share.add_argument(
+        '--result-field',
+        action='append',
+        default=[],
+        choices=('gate_pass', 'predicted_label_count', 'internal_status'),
+        help='Approve one typed column of inc_results.csv for this share',
+    )
     share.add_argument('--html', action='store_true', help='Include an offline file-lineage page')
-    retention = commands['retention'] = subs.add_parser('retention', help='Preview or apply a local Run retention policy')
+    retention = commands['retention'] = subs.add_parser(
+        'retention', help='Preview or apply a local Run retention policy'
+    )
     retain = retention.add_subparsers(dest='retention_action', required=True)
     for action in ('plan', 'apply'):
         item = retain.add_parser(action)
         item.add_argument('directory', help='Original locally published Run directory')
         item.add_argument('--policy', choices=('minimal', 'standard', 'full'), required=True)
         if action == 'apply':
-            item.add_argument('--plan-sha256', required=True, help='Digest returned by retention plan')
-    replay = commands['reproduce'] = subs.add_parser('reproduce', help='Replay a verified Run or archive into a new Run')
+            item.add_argument(
+                '--plan-sha256', required=True, help='Digest returned by retention plan'
+            )
+    replay = commands['reproduce'] = subs.add_parser(
+        'reproduce', help='Replay a verified Run or archive into a new Run'
+    )
     replay.add_argument('source', help='Local Run ID or sealed archive directory')
     replay.add_argument('--output', required=True, help='New prediction output directory')
-    replay.add_argument('--model-dir', help='Explicit model directory, required when replaying an archive')
-    replay.add_argument('--reference-map', help='JSON mapping of external artifact IDs to local paths')
-    replay.add_argument('--manifest-sha256', help='Trusted source manifest digest from a separate receipt')
-    replay.add_argument('--dry-run', action='store_true', help='Verify dependencies and show the replay parameters')
-    compare = commands['compare'] = subs.add_parser('compare', help='Compare two verified Runs or archives')
+    replay.add_argument(
+        '--model-dir', help='Explicit model directory, required when replaying an archive'
+    )
+    replay.add_argument(
+        '--reference-map', help='JSON mapping of external artifact IDs to local paths'
+    )
+    replay.add_argument(
+        '--manifest-sha256', help='Trusted source manifest digest from a separate receipt'
+    )
+    replay.add_argument(
+        '--dry-run', action='store_true', help='Verify dependencies and show the replay parameters'
+    )
+    compare = commands['compare'] = subs.add_parser(
+        'compare', help='Compare two verified Runs or archives'
+    )
     compare.add_argument('baseline')
     compare.add_argument('candidate')
-    compare.add_argument('--output', required=True, help='New directory for comparison.json and comparison.md')
-    compare.add_argument('--encoder-profile', choices=CPU_PROFILES,
-                         help='Apply the declared CPU FP32 embedding tolerance when the recorded settings match')
+    compare.add_argument(
+        '--output', required=True, help='New directory for comparison.json and comparison.md'
+    )
+    compare.add_argument(
+        '--encoder-profile',
+        choices=CPU_PROFILES,
+        help='Apply the declared CPU FP32 embedding tolerance when the recorded settings match',
+    )
     for side in ('baseline', 'candidate'):
-        compare.add_argument(f'--{side}-reference-map', help='JSON mapping of external artifact IDs to local paths')
-        compare.add_argument(f'--{side}-manifest-sha256', help='Trusted source manifest digest from a separate receipt')
-    archive = commands['archive'] = subs.add_parser('archive', help='Create or verify a private RO-Crate research archive')
+        compare.add_argument(
+            f'--{side}-reference-map', help='JSON mapping of external artifact IDs to local paths'
+        )
+        compare.add_argument(
+            f'--{side}-manifest-sha256',
+            help='Trusted source manifest digest from a separate receipt',
+        )
+    archive = commands['archive'] = subs.add_parser(
+        'archive', help='Create or verify a private RO-Crate research archive'
+    )
     actions = archive.add_subparsers(dest='archive_action', required=True)
     for action in ('create', 'verify'):
         item = actions.add_parser(action)
-        item.add_argument('directory', help='Completed Run result for create, or research archive for verify')
-        item.add_argument('--reference-map', help='JSON mapping of external artifact IDs to local paths')
-        item.add_argument('--manifest-sha256', help='Trusted source manifest digest from a separate receipt')
+        item.add_argument(
+            'directory', help='Completed Run result for create, or research archive for verify'
+        )
+        item.add_argument(
+            '--reference-map', help='JSON mapping of external artifact IDs to local paths'
+        )
+        item.add_argument(
+            '--manifest-sha256', help='Trusted source manifest digest from a separate receipt'
+        )
         if action == 'create':
             item.add_argument('--output', required=True, help='New private archive directory')
             item.add_argument('--external-mode', choices=('reference', 'copy'), default='reference')
         else:
-            item.add_argument('--model-dir', help='Verify the referenced frozen models against a local directory')
+            item.add_argument(
+                '--model-dir', help='Verify the referenced frozen models against a local directory'
+            )
     commands['version'] = subs.add_parser('version', help='Show the software version')
     commands['help'] = subs.add_parser('help', help='Show general help or help for one command')
     commands['help'].add_argument('topic', nargs='?', choices=list(commands))
@@ -164,10 +311,14 @@ def main(argv=None, *, legacy=False):
             options = vars(args)
             named, positional = options.get('input'), options.pop('input_file', None)
             if bool(named) == bool(positional):
-                commands['predict'].error('Provide exactly one positional input or --input/-i; stdin is not supported')
+                commands['predict'].error(
+                    'Provide exactly one positional input or --input/-i; stdin is not supported'
+                )
             args.input = named or positional
             if args.input == '-':
-                commands['predict'].error('This release requires file input; stdin is not supported')
+                commands['predict'].error(
+                    'This release requires file input; stdin is not supported'
+                )
     except SystemExit as exc:
         if argv[0] == 'predict' and exc.code == 2 and '--dry-run' not in argv:
             try:
@@ -175,7 +326,10 @@ def main(argv=None, *, legacy=False):
                     run.fail(exc)
                     print(run.reference, file=sys.stderr)
             except (OSError, RuntimeError, ValueError) as record_error:
-                print(f'ERROR: Cannot write the local prediction record: {record_error}', file=sys.stderr)
+                print(
+                    f'ERROR: Cannot write the local prediction record: {record_error}',
+                    file=sys.stderr,
+                )
         raise
     if args.command == 'help':
         (commands[args.topic] if args.topic else parser).print_help()
@@ -187,7 +341,9 @@ def main(argv=None, *, legacy=False):
         if args.command == 'example':
             from .reference_example import run_example
 
-            result = run_example(args.format, args.output, args.model_dir, args.device, args.encoder_python)
+            result = run_example(
+                args.format, args.output, args.model_dir, args.device, args.encoder_python
+            )
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         if args.command == 'input-qc':
@@ -201,9 +357,17 @@ def main(argv=None, *, legacy=False):
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result['status'] == 'PASS' else 2
         if args.command == 'check':
-            print(json.dumps({'package': verify_package(args.model_dir),
-                              'assets': verify_assets(args.quick, args.model_dir),
-                              'deployment': read_json(ROOT / 'config/deployment_status.json')}, ensure_ascii=False, indent=2))
+            print(
+                json.dumps(
+                    {
+                        'package': verify_package(args.model_dir),
+                        'assets': verify_assets(args.quick, args.model_dir),
+                        'deployment': read_json(ROOT / 'config/deployment_status.json'),
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
             return 0
         if args.command == 'models':
             from .model_install import install_models, verify_models
@@ -212,25 +376,40 @@ def main(argv=None, *, legacy=False):
             if args.model_action == 'verify':
                 result = verify_models(args.model_dir, args.parts_dir, base=base)
             else:
-                result = install_models(args.model_dir, args.parts_dir, args.ntv3_dir, args.cache_dir,
-                                        download_rf=args.download_rf, download_ntv3=args.download_ntv3, base=base,
-                                        progress=lambda message: print(message, file=sys.stderr, flush=True))
+                result = install_models(
+                    args.model_dir,
+                    args.parts_dir,
+                    args.ntv3_dir,
+                    args.cache_dir,
+                    download_rf=args.download_rf,
+                    download_ntv3=args.download_ntv3,
+                    base=base,
+                    progress=lambda message: print(message, file=sys.stderr, flush=True),
+                )
             print(json.dumps(result, ensure_ascii=True, indent=2))
             return 0
         if args.command == 'weighted-recompute':
             from .weighted_aggregate import recompute
 
-            report = recompute(args.directory, args.output,
-                               verify=True, expected_manifest_sha256=args.manifest_sha256)
+            report = recompute(
+                args.directory,
+                args.output,
+                verify=True,
+                expected_manifest_sha256=args.manifest_sha256,
+            )
             print(json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False))
             return 0 if report['status'] == 'PASS' else 2
         if args.command == 'report':
             from .artifact_manifest import artifact_path
             from .report import rebuild_report
             from .run_record import output_path
+
             base = ROOT if legacy else None
-            result = rebuild_report(artifact_path(args.directory, base), output_path(args.output, base),
-                                    expected_manifest_sha256=args.manifest_sha256)
+            result = rebuild_report(
+                artifact_path(args.directory, base),
+                output_path(args.output, base),
+                expected_manifest_sha256=args.manifest_sha256,
+            )
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
             return 0
         if args.command in ('export-share', 'retention'):
@@ -244,7 +423,12 @@ def main(argv=None, *, legacy=False):
         if args.command in ('reproduce', 'compare', 'archive'):
             result = _research_workflow(args, ROOT if legacy else None)
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
-            return 1 if args.command == 'compare' and result['status'] not in ('identical', 'within_tolerance') else 0
+            return (
+                1
+                if args.command == 'compare'
+                and result['status'] not in ('identical', 'within_tolerance')
+                else 0
+            )
         options = vars(args).copy()
         options.pop('command')
         base = ROOT if legacy else None
@@ -253,8 +437,12 @@ def main(argv=None, *, legacy=False):
         def run_one(arguments):
             if dry_run:
                 return _dry_run(**arguments, path_base=base)
-            return _predict(**arguments, path_base=base, entry_point=entry_point,
-                            progress=lambda text: print(text, file=sys.stderr, flush=True))
+            return _predict(
+                **arguments,
+                path_base=base,
+                entry_point=entry_point,
+                progress=lambda text: print(text, file=sys.stderr, flush=True),
+            )
 
         if legacy:
             summary, code = run_one(options), 0
@@ -262,11 +450,13 @@ def main(argv=None, *, legacy=False):
             summary, code = prediction_request(options, run_one, dry_run=dry_run)
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         if summary.get('output_directory'):
-            print(f"Output: {summary['output_directory']}", file=sys.stderr, flush=True)
+            print(f'Output: {summary["output_directory"]}', file=sys.stderr, flush=True)
         return code
     except KeyboardInterrupt as exc:
         run_id = getattr(exc, 'run_id', None)
-        message = 'Interrupted after publication.' if getattr(exc, 'published', False) else 'Cancelled.'
+        message = (
+            'Interrupted after publication.' if getattr(exc, 'published', False) else 'Cancelled.'
+        )
         computed_output = getattr(exc, 'computed_output', None)
         if computed_output is not None:
             message += f' Verified CSV/NPZ results are available at {computed_output}.'
@@ -288,7 +478,11 @@ def _lineage(args, base):
     source = artifact_path(args.directory, base)
     reference_paths = _reference_map(args.reference_map, base)
     options = {'expected_manifest_sha256': args.manifest_sha256, 'reference_paths': reference_paths}
-    paging = {name: getattr(args, name) for name in ('start', 'stop', 'page_size') if getattr(args, name) is not None}
+    paging = {
+        name: getattr(args, name)
+        for name in ('start', 'stop', 'page_size')
+        if getattr(args, name) is not None
+    }
     if args.output is not None:
         return export_lineage(source, artifact_path(args.output, base), **options, **paging)
     if paging:
@@ -302,7 +496,9 @@ def _reference_map(filename, base):
     if filename is None:
         return None
     bindings = read_json(artifact_path(filename, base))
-    if not isinstance(bindings, dict) or any(not isinstance(path, str) or not path for path in bindings.values()):
+    if not isinstance(bindings, dict) or any(
+        not isinstance(path, str) or not path for path in bindings.values()
+    ):
         raise ValueError('Reference map must map artifact IDs to path strings')
     return {key: artifact_path(value, base) for key, value in bindings.items()}
 
@@ -315,10 +511,16 @@ def _share_or_retain(args, base):
         from .sharing import export_share
 
         models = artifact_path(args.model_dir, base) if args.model_dir is not None else None
-        return export_share(source, artifact_path(args.output, base), replay_from=args.replay_from,
-                            expected_manifest_sha256=args.manifest_sha256,
-                            reference_paths=_reference_map(args.reference_map, base), model_dir=models,
-                            result_fields=args.result_field, html=args.html)
+        return export_share(
+            source,
+            artifact_path(args.output, base),
+            replay_from=args.replay_from,
+            expected_manifest_sha256=args.manifest_sha256,
+            reference_paths=_reference_map(args.reference_map, base),
+            model_dir=models,
+            result_fields=args.result_field,
+            html=args.html,
+        )
 
     from .retention import apply_retention, plan_retention
 
@@ -338,24 +540,45 @@ def _research_workflow(args, base):
         return artifact_path(value, base) if value is not None else None
 
     if args.command == 'compare':
-        result = compare_results(resolve(args.baseline), resolve(args.candidate), destination=resolve(args.output),
-                                 baseline_reference_paths=_reference_map(args.baseline_reference_map, base),
-                                 candidate_reference_paths=_reference_map(args.candidate_reference_map, base),
-                                 baseline_manifest_sha256=args.baseline_manifest_sha256,
-                                 candidate_manifest_sha256=args.candidate_manifest_sha256,
-                                 encoder_profile=args.encoder_profile)
-        return {'status': result['status'], 'output': str(resolve(args.output)),
-                'incomparable_reasons': result['incomparable_reasons']}
-    options = {'expected_manifest_sha256': args.manifest_sha256,
-               'reference_paths': _reference_map(args.reference_map, base)}
+        result = compare_results(
+            resolve(args.baseline),
+            resolve(args.candidate),
+            destination=resolve(args.output),
+            baseline_reference_paths=_reference_map(args.baseline_reference_map, base),
+            candidate_reference_paths=_reference_map(args.candidate_reference_map, base),
+            baseline_manifest_sha256=args.baseline_manifest_sha256,
+            candidate_manifest_sha256=args.candidate_manifest_sha256,
+            encoder_profile=args.encoder_profile,
+        )
+        return {
+            'status': result['status'],
+            'output': str(resolve(args.output)),
+            'incomparable_reasons': result['incomparable_reasons'],
+        }
+    options = {
+        'expected_manifest_sha256': args.manifest_sha256,
+        'reference_paths': _reference_map(args.reference_map, base),
+    }
     if args.command == 'reproduce':
         source = args.source if canonical_uuid(args.source) else resolve(args.source)
-        return reproduce(source, resolve(args.output), **options, model_dir=resolve(args.model_dir), dry_run=args.dry_run,
-                         progress=lambda text: print(text, file=sys.stderr, flush=True))
+        return reproduce(
+            source,
+            resolve(args.output),
+            **options,
+            model_dir=resolve(args.model_dir),
+            dry_run=args.dry_run,
+            progress=lambda text: print(text, file=sys.stderr, flush=True),
+        )
     if args.archive_action == 'create':
-        return export_research_archive(resolve(args.directory), resolve(args.output), **options,
-                                       external_mode=args.external_mode)
-    return verify_research_archive(resolve(args.directory), **options, model_dir=resolve(args.model_dir))
+        return export_research_archive(
+            resolve(args.directory),
+            resolve(args.output),
+            **options,
+            external_mode=args.external_mode,
+        )
+    return verify_research_archive(
+        resolve(args.directory), **options, model_dir=resolve(args.model_dir)
+    )
 
 
 def legacy_main():

@@ -38,7 +38,7 @@ The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a
 
 <!-- sidecars:start -->
 
-Engine 0.5.0rc2.post5 and 0.5.0rc2.post6 use output schema 2.
+Engine 0.5.0rc2.post19 uses output schema 2.
 
 | Result file | Companion when exported |
 |---|---|
@@ -57,13 +57,13 @@ Engine 0.5.0rc2.post5 and 0.5.0rc2.post6 use output schema 2.
 
 ## Installation commands
 
-[Install the native Linux launcher](../README.md#native-launcher) or [install into a compatible Conda environment](../README.md#native-conda). [Original rc2 installation table](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.en.md).
+[Install the native Linux launcher](../README.md#native-archive) or [install into a compatible Conda environment](../README.md#conda-install). [Original rc2 installation table](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.en.md).
 
 <a id="options"></a>
 
 ## Selected prediction options
 
-[Complete CLI reference](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/NT_V3_650M_TSRF_SW/docs/usage.md#cli-reference) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[Complete CLI reference](guides/v0.5.0rc2-linux.18/cli.md) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 Each row is an input or option for `incfinder predict`. The left column preserves the command-line spelling. The right gives its meaning and default where applicable. `--threads` counts encoder threads, `--jobs` counts RF jobs and `--batch-size` counts records per encoder batch.
 

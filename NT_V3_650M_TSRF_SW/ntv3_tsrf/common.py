@@ -1,6 +1,6 @@
 """Shared identity and package-relative path contracts."""
+
 from pathlib import Path
-import csv
 import hashlib
 import importlib.metadata
 import json
@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 
+from .decision_rules import read_thresholds
 from .encoder_source import CODE_PATHS, code_source
 from .resources import ROOT, CODE_ROOT, INSTALLED, checked_child, model_root, model_location
 
@@ -37,12 +38,18 @@ def read_json(path):
 
 
 def write_json(path, value):
-    Path(path).write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    Path(path).write_text(
+        json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8'
+    )
 
 
 def resolve_path(value, base=None):
     path = Path(value).expanduser()
-    return ((Path.cwd() if base is None else Path(base)) / path).resolve() if not path.is_absolute() else path.resolve()
+    return (
+        ((Path.cwd() if base is None else Path(base)) / path).resolve()
+        if not path.is_absolute()
+        else path.resolve()
+    )
 
 
 def asset_path(relative, model_dir=None):
@@ -67,15 +74,23 @@ def verify_assets(quick=False, model_dir=None):
             raise ValueError(f'Model file missing or size mismatch: {name}')
         if not quick and sha256(path) != entry['sha256']:
             raise ValueError(f'Model SHA-256 mismatch: {name}')
-    required = {'models/rf/stage1.joblib', 'models/rf/stage2.joblib',
-                'models/ntv3/model.safetensors', 'config/thresholds.tsv',
-                'vendor/ntv3/modeling_ntv3_pretrained.py',
-                'vendor/ntv3/configuration_ntv3_pretrained.py',
-                'vendor/ntv3/tokenization_ntv3.py'}
+    required = {
+        'models/rf/stage1.joblib',
+        'models/rf/stage2.joblib',
+        'models/ntv3/model.safetensors',
+        'config/thresholds.tsv',
+        'vendor/ntv3/modeling_ntv3_pretrained.py',
+        'vendor/ntv3/configuration_ntv3_pretrained.py',
+        'vendor/ntv3/tokenization_ntv3.py',
+    }
     if not required.issubset(seen):
         raise ValueError('The asset manifest is missing files required for inference')
-    return {'status': 'SIZE_CHECK_ONLY' if quick else 'PASS', 'files': len(entries),
-            'bytes': sum(x['size_bytes'] for x in entries), 'manifest_sha256': sha256(ROOT / 'config/assets.json')}
+    return {
+        'status': 'SIZE_CHECK_ONLY' if quick else 'PASS',
+        'files': len(entries),
+        'bytes': sum(x['size_bytes'] for x in entries),
+        'manifest_sha256': sha256(ROOT / 'config/assets.json'),
+    }
 
 
 def verify_package(model_dir=None):
@@ -88,10 +103,30 @@ def verify_package(model_dir=None):
             if Path(name).parts[0] not in ('incfinder', 'ntv3_tsrf'):
                 raise ValueError(f'Invalid installed-package manifest path: {name}')
             path = checked_child(CODE_ROOT, name)
-            if name in names or not path.is_file() or path.stat().st_size != entry['size_bytes'] or sha256(path) != entry['sha256']:
-                raise ValueError(f'Installed-package file missing, duplicated or hash mismatch: {name}')
+            if (
+                name in names
+                or not path.is_file()
+                or path.stat().st_size != entry['size_bytes']
+                or sha256(path) != entry['sha256']
+            ):
+                raise ValueError(
+                    f'Installed-package file missing, duplicated or hash mismatch: {name}'
+                )
             names.add(name)
-        required = {'ntv3_tsrf/_resources/' + p for p in ('config/contract.json', 'config/assets.json', 'config/runtime.json', 'config/output_contract.json', 'config/thresholds.tsv', 'config/model_lineage.json', 'config/model_delivery.json', 'config/research_index.json', 'tests/fixtures/features.json')}
+        required = {
+            'ntv3_tsrf/_resources/' + p
+            for p in (
+                'config/contract.json',
+                'config/assets.json',
+                'config/runtime.json',
+                'config/output_contract.json',
+                'config/thresholds.tsv',
+                'config/model_lineage.json',
+                'config/model_delivery.json',
+                'config/research_index.json',
+                'tests/fixtures/features.json',
+            )
+        }
         if not required.issubset(names):
             raise ValueError('The installed-package manifest is missing required resources')
         return {'status': 'PASS', 'kind': 'installed', 'manifested_files': len(names)}
@@ -100,7 +135,11 @@ def verify_package(model_dir=None):
     names = set()
     for entry in manifest['files']:
         path = asset_path(entry['path'], model_dir)
-        if entry['path'] in names or not path.is_file() or path.stat().st_size != entry['size_bytes']:
+        if (
+            entry['path'] in names
+            or not path.is_file()
+            or path.stat().st_size != entry['size_bytes']
+        ):
             raise ValueError(f'Software file missing, duplicated or size mismatch: {entry["path"]}')
         names.add(entry['path'])
         if entry['path'] in assets:
@@ -114,26 +153,20 @@ def verify_package(model_dir=None):
 
 
 def load_thresholds(contract):
-    with (ROOT / 'config/thresholds.tsv').open(encoding='utf-8', newline='') as stream:
-        rows = list(csv.DictReader(stream, delimiter='\t'))
-    if ([r['model_key'] for r in rows] != ['nt_v3'] * 21 or
-            [int(r['label_order']) for r in rows] != list(range(21)) or
-            [r['label_name'] for r in rows] != contract['labels']):
-        raise ValueError('Threshold model, order or labels do not match the contract')
-    values = [float(r['threshold']) for r in rows]
-    if any(not 0 < t <= 1 for t in values):
-        raise ValueError('Thresholds must be in (0, 1]')
-    return values
+    """Compatibility entry point for the installed threshold table."""
+    return read_thresholds(ROOT / 'config/thresholds.tsv', contract['labels'])
 
 
 def runtime_diagnostics(role='all'):
     """Read distribution metadata only; do not import torch or probe accelerators."""
     policy = read_json(ROOT / 'config/runtime.json')
-    roles = list(policy['roles']) if role == 'all' else (role if isinstance(role, tuple) else (role,))
+    roles = (
+        list(policy['roles']) if role == 'all' else (role if isinstance(role, tuple) else (role,))
+    )
     current = {'python': sys.version.split()[0]}
     errors = []
     if f'{sys.version_info.major}.{sys.version_info.minor}' not in policy['python']:
-        errors.append(f"Python {current['python']} is unsupported; requires 3.11 or 3.12")
+        errors.append(f'Python {current["python"]} is unsupported; requires 3.11 or 3.12')
     required = dict.fromkeys(name for item in roles for name in policy['roles'][item])
     try:
         from packaging.requirements import Requirement
@@ -161,26 +194,38 @@ def runtime_diagnostics(role='all'):
             checked.add(requirement.name)
             actual = current.get(requirement.name)
             if actual and actual not in requirement.specifier:
-                errors.append(f'{requirement.name}: found {actual}; Transformers requires {requirement.specifier}')
+                errors.append(
+                    f'{requirement.name}: found {actual}; Transformers requires {requirement.specifier}'
+                )
         if checked != set(policy['transformers_managed']):
-            errors.append('Transformers metadata does not cover the tokenizers/safetensors/huggingface-hub dependency contract')
+            errors.append(
+                'Transformers metadata does not cover the tokenizers/safetensors/huggingface-hub dependency contract'
+            )
     return {'status': 'FAIL' if errors else 'PASS', 'versions': current, 'errors': errors}
 
 
 def environment(role):
     result = runtime_diagnostics(role)
     if result['errors']:
-        raise ValueError(f"{role} environment is incompatible: " + '; '.join(result['errors']) +
-                         '; run incfinder doctor for diagnostics; the environment is not changed automatically')
+        raise ValueError(
+            f'{role} environment is incompatible: '
+            + '; '.join(result['errors'])
+            + '; run incfinder doctor for diagnostics; the environment is not changed automatically'
+        )
     return result['versions']
 
 
 def doctor(model_dir=None):
     """Metadata, source hashes and asset sizes; no model load or GPU probing."""
     result = runtime_diagnostics()
-    result.update(software_root=str(ROOT), executable=sys.executable,
-                  model_loaded=False, gpu_probed=False,
-                  scientific_equivalence='NOT_ESTABLISHED', deployment='VERSION_REPEATABILITY_CHECK')
+    result.update(
+        software_root=str(ROOT),
+        executable=sys.executable,
+        model_loaded=False,
+        gpu_probed=False,
+        scientific_equivalence='NOT_ESTABLISHED',
+        deployment='VERSION_REPEATABILITY_CHECK',
+    )
     try:
         result['models'] = model_location(model_dir)
         result['package'] = verify_package(model_dir)
@@ -198,23 +243,38 @@ def check_encoder_cuda(executable):
         'print(json.dumps([torch.backends.cuda.is_built(), torch.cuda.is_available()]))'
     )
     result = subprocess.run(
-        [executable, '-I', '-B', '-c', probe], capture_output=True, text=True,
+        [executable, '-I', '-B', '-c', probe],
+        capture_output=True,
+        text=True,
         env=offline_environment('cuda'),
     )
     if result.returncode:
-        raise ValueError('Could not check CUDA in the encoder interpreter: ' + result.stderr.strip()[-600:])
+        raise ValueError(
+            'Could not check CUDA in the encoder interpreter: ' + result.stderr.strip()[-600:]
+        )
     built, available = json.loads(result.stdout)
     if not available:
-        reason = ('the encoder process has no usable CUDA device' if built
-                  else 'the installed encoder PyTorch is a CPU-only build')
-        raise ValueError(f'CUDA unavailable: {reason}. To rerun on CPU, explicitly pass --device cpu.')
+        reason = (
+            'the encoder process has no usable CUDA device'
+            if built
+            else 'the installed encoder PyTorch is a CPU-only build'
+        )
+        raise ValueError(
+            f'CUDA unavailable: {reason}. To rerun on CPU, explicitly pass --device cpu.'
+        )
 
 
 def offline_environment(device='cpu'):
     values = os.environ.copy()
-    values.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1',
-                  PYTHONDONTWRITEBYTECODE='1', TOKENIZERS_PARALLELISM='false',
-                  PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
+    values.update(
+        HF_HUB_OFFLINE='1',
+        TRANSFORMERS_OFFLINE='1',
+        HF_HUB_DISABLE_TELEMETRY='1',
+        PYTHONDONTWRITEBYTECODE='1',
+        TOKENIZERS_PARALLELISM='false',
+        PYTHONUTF8='1',
+        PYTHONIOENCODING='utf-8',
+    )
     if device == 'cpu':
         values['CUDA_VISIBLE_DEVICES'] = '-1'
     return values

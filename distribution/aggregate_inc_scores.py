@@ -66,7 +66,7 @@ def flat(value):
 
 def _fasta_ids(path):
     identifiers = []
-    with Path(path).open(encoding="ascii") as stream:
+    with Path(path).open(encoding="utf-8") as stream:
         for line in stream:
             if line.startswith(">"):
                 identifiers.append(line[1:].strip().split()[0])
@@ -108,10 +108,15 @@ def verify_coordinates(prepare, records, fragments):
                 size = first if index == full - 1 else upper + tail - first
             start, stop = stop + 1, stop + size
             weight = float(row["weight"])
-            if (not lower <= size <= upper or int(row["segment_index"]) != index + 1
-                    or int(row["length_bp"]) != size or int(row["start_bp"]) != start
-                    or int(row["stop_bp"]) != stop or not math.isfinite(weight)
-                    or abs(weight - size / length) > 1e-12):
+            if (
+                not lower <= size <= upper
+                or int(row["segment_index"]) != index + 1
+                or int(row["length_bp"]) != size
+                or int(row["start_bp"]) != start
+                or int(row["stop_bp"]) != stop
+                or not math.isfinite(weight)
+                or abs(weight - size / length) > 1e-12
+            ):
                 raise ValueError(f"{parent}: coordinates or weight differ from the recorded method")
     if groups:
         raise ValueError("Prepared fragments have unknown representatives")
@@ -138,7 +143,9 @@ def load_prepared(directory):
 
 def _run_input_sha256(directory, prediction):
     candidates = [
-        (prediction.get("input") or {}).get("sha256") if isinstance(prediction.get("input"), dict) else None,
+        (prediction.get("input") or {}).get("sha256")
+        if isinstance(prediction.get("input"), dict)
+        else None,
         prediction.get("input_sha256"),
     ]
     source = "prediction.json"
@@ -157,7 +164,9 @@ def _run_input_sha256(directory, prediction):
     if len(values) > 1:
         raise ValueError("Fragment Run declares conflicting fragment input SHA-256 values")
     if not values:
-        raise ValueError("Fragment Run has no trusted fragment input SHA-256; cannot bind the prepared fragments")
+        raise ValueError(
+            "Fragment Run has no trusted fragment input SHA-256; cannot bind the prepared fragments"
+        )
     return values.pop(), source
 
 
@@ -173,21 +182,31 @@ def _run_rows(directory, prediction):
         for index, record in enumerate(records):
             if not isinstance(record, dict):
                 raise ValueError("features.json record is not an object")
-            identifier = record.get("record_id") or record.get("fragment_id") or record.get("header")
+            identifier = (
+                record.get("record_id") or record.get("fragment_id") or record.get("header")
+            )
             if not identifier:
                 raise ValueError(f"features.json row {index} has no record identifier")
-            rows.append({"fragment_id": str(identifier),
-                         "length_bp": record.get("length_bp", record.get("length"))})
+            rows.append(
+                {
+                    "fragment_id": str(identifier),
+                    "length_bp": record.get("length_bp", record.get("length")),
+                }
+            )
     else:
         for name in ("inc_results.csv", "inc_label_predictions.csv"):
             path = directory / name
             if path.is_file():
                 source = name
-                rows = [{"fragment_id": row["Header"], "length_bp": row.get("length_bp")}
-                        for row in read_tsv_csv(path)]
+                rows = [
+                    {"fragment_id": row["Header"], "length_bp": row.get("length_bp")}
+                    for row in read_tsv_csv(path)
+                ]
                 break
     if not rows:
-        raise ValueError("Fragment Run has no ordered row identity (features.json or a result table)")
+        raise ValueError(
+            "Fragment Run has no ordered row identity (features.json or a result table)"
+        )
     if len({row["fragment_id"] for row in rows}) != len(rows):
         raise ValueError("Fragment Run row identifiers are not unique")
     return rows, source
@@ -208,22 +227,28 @@ def _contract_directory(argument):
         return directory
     if os.environ.get("INCFINDER_CONTRACT"):
         candidates.append(Path(os.environ["INCFINDER_CONTRACT"]))
-    candidates.extend([
-        Path(__file__).resolve().parents[3] / "config",
-        Path.cwd() / "config",
-        Path(__file__).resolve().parents[1] / "NT_V3_650M_TSRF_SW/config",
-    ])
+    candidates.extend(
+        [
+            Path(__file__).resolve().parents[3] / "config",
+            Path.cwd() / "config",
+            Path(__file__).resolve().parents[1] / "NT_V3_650M_TSRF_SW/config",
+        ]
+    )
     for candidate in candidates:
         if (candidate / "contract.json").is_file() and (candidate / "thresholds.tsv").is_file():
             return candidate
-    raise ValueError("Frozen contract not found; pass --contract CONFIG_DIR containing contract.json and thresholds.tsv")
+    raise ValueError(
+        "Frozen contract not found; pass --contract CONFIG_DIR containing contract.json and thresholds.tsv"
+    )
 
 
 def load_contract(argument):
     directory = _contract_directory(argument)
     contract = read_json(directory / "contract.json")
-    if (contract.get("rf", {}).get("stage1_threshold") != STAGE1_THRESHOLD
-            or contract["rf"].get("threshold_operator") != ">="):
+    if (
+        contract.get("rf", {}).get("stage1_threshold") != STAGE1_THRESHOLD
+        or contract["rf"].get("threshold_operator") != ">="
+    ):
         raise ValueError("Incompatible frozen Stage 1 threshold or comparison operator")
     labels = [str(label) for label in contract["labels"]]
     if len(labels) != LABEL_COUNT or len(set(labels)) != LABEL_COUNT:
@@ -242,7 +267,9 @@ def load_contract(argument):
 def _manifest_entries(directory):
     path = directory / "artifact_manifest.json"
     if not path.is_file():
-        raise ValueError("Fragment Run has no artifact_manifest.json; cannot seal the probability matrix")
+        raise ValueError(
+            "Fragment Run has no artifact_manifest.json; cannot seal the probability matrix"
+        )
     manifest = read_json(path)
     entries = {}
     for index, artifact in enumerate(manifest.get("artifacts") or []):
@@ -253,7 +280,9 @@ def _manifest_entries(directory):
         raise ValueError("artifact_manifest.json contains duplicate paths")
     seal_path = directory / "artifact_manifest.sha256"
     if not seal_path.is_file():
-        raise ValueError("Fragment Run has no artifact_manifest.sha256; cannot verify the sealed manifest")
+        raise ValueError(
+            "Fragment Run has no artifact_manifest.sha256; cannot verify the sealed manifest"
+        )
     fields = seal_path.read_text(encoding="ascii").split()
     if not fields or sha256(path) != fields[0]:
         raise ValueError("artifact_manifest.sha256 does not match artifact_manifest.json")
@@ -272,14 +301,19 @@ def verify_manifest(directory, entries, required):
 def verified_run(directory, expected_digest, expected_id):
     """Check the original inventory before trusting any Run metadata."""
     manifest = read_json(directory / "artifact_manifest.json")
-    if (set(manifest) == {"artifacts"} and not (directory / "run_summary.json").is_file()
-            and expected_digest is None and expected_id is None):
+    if (
+        set(manifest) == {"artifacts"}
+        and not (directory / "run_summary.json").is_file()
+        and expected_digest is None
+        and expected_id is None
+    ):
         # Numerical fixtures without a producer inventory can only be compared as tables.
         return None
     from ntv3_tsrf.artifact_manifest import verify_published_artifacts
 
     return verify_published_artifacts(
-        directory, run_id=expected_id if expected_id is not None else manifest.get("run_id"),
+        directory,
+        run_id=expected_id if expected_id is not None else manifest.get("run_id"),
         manifest_sha256=expected_digest,
     )
 
@@ -287,11 +321,19 @@ def verified_run(directory, expected_digest, expected_id):
 def _sealed_scientific_status(prediction, summary):
     """A producer's classification status must agree with its sealed Run summary."""
     status = prediction.get("scientific_status")
-    equivalences = {"NOT_ESTABLISHED": "NOT_ESTABLISHED", "RESEARCH_PREVIEW": "NOT_ESTABLISHED", "FROZEN_REFERENCE": "FROZEN_REFERENCE"}
+    equivalences = {
+        "NOT_ESTABLISHED": "NOT_ESTABLISHED",
+        "RESEARCH_PREVIEW": "NOT_ESTABLISHED",
+        "FROZEN_REFERENCE": "FROZEN_REFERENCE",
+    }
     recorded = summary.get("prediction")
-    if (not isinstance(status, str) or status not in equivalences or not isinstance(recorded, dict)
-            or recorded.get("scientific_status") != status
-            or summary.get("scientific_equivalence") != equivalences[status]):
+    if (
+        not isinstance(status, str)
+        or status not in equivalences
+        or not isinstance(recorded, dict)
+        or recorded.get("scientific_status") != status
+        or summary.get("scientific_equivalence") != equivalences[status]
+    ):
         raise ValueError("Conflicting or missing scientific status in sealed producer records")
     return status
 
@@ -300,8 +342,11 @@ def verify_producer(args, manifest, summary, prepare, prediction):
     """Bind separately supplied prepared, contract and comparison files to one producer."""
     from ntv3_tsrf.resources import ROOT
 
-    entries = {item["path"]: item["sha256"] for item in manifest["artifacts"]
-               if item["storage"] == "retained"}
+    entries = {
+        item["path"]: item["sha256"]
+        for item in manifest["artifacts"]
+        if item["storage"] == "retained"
+    }
     input_sha = next(item["sha256"] for item in manifest["artifacts"] if item["role"] == "input")
     if prepare.get("input_sha256") != input_sha or summary["input"]["sha256"] != input_sha:
         raise ValueError("Prepared original input SHA-256 differs from the sealed input")
@@ -320,52 +365,77 @@ def verify_producer(args, manifest, summary, prepare, prediction):
         raise ValueError("Contract SHA-256 differs from the sealed producer")
     registry = ROOT / "config/assets.json"
     model_sha = sha256(registry)
-    if model_sha != manifest["model_manifest_sha256"] or model_sha != summary["assets"].get("manifest_sha256"):
+    if model_sha != manifest["model_manifest_sha256"] or model_sha != summary["assets"].get(
+        "manifest_sha256"
+    ):
         raise ValueError("Installed model identity differs from the sealed producer")
     if (config / "assets.json").exists() and sha256(config / "assets.json") != model_sha:
         raise ValueError("Supplied model registry differs from the sealed producer")
-    frozen_thresholds = next((row["sha256"] for row in read_json(registry)["files"]
-                              if row["path"] == "config/thresholds.tsv"), None)
+    frozen_thresholds = next(
+        (
+            row["sha256"]
+            for row in read_json(registry)["files"]
+            if row["path"] == "config/thresholds.tsv"
+        ),
+        None,
+    )
     if sha256(config / "thresholds.tsv") != frozen_thresholds:
         raise ValueError("Threshold table differs from the sealed model registry")
     if args.compare is not None:
         verify_manifest(args.compare, entries, (AGGREGATION, SEQUENCE_RESULTS, FRAGMENT_SCORES))
     aggregate = read_json(args.fragment_run / AGGREGATION)
     producer = aggregate["fragment_run"]
-    if (aggregate.get("input_sha256") != input_sha or producer.get("run_id") != manifest["run_id"]
-            or producer.get("software_version") != summary["version"]
-            or producer.get("model_manifest_sha256") != model_sha
-            or producer.get("input_sha256") != entries.get("prepared/fragments.fasta")
-            or producer.get("record_count") != prediction["record_count"]):
+    if (
+        aggregate.get("input_sha256") != input_sha
+        or producer.get("run_id") != manifest["run_id"]
+        or producer.get("software_version") != summary["version"]
+        or producer.get("model_manifest_sha256") != model_sha
+        or producer.get("input_sha256") != entries.get("prepared/fragments.fasta")
+        or producer.get("record_count") != prediction["record_count"]
+    ):
         raise ValueError("Sealed aggregation input, Run or model identity differs")
-    if ((prediction.get("assets") or {}).get("manifest_sha256", model_sha) != model_sha
-            or prediction.get("model_manifest_sha256", model_sha) != model_sha):
+    if (prediction.get("assets") or {}).get(
+        "manifest_sha256", model_sha
+    ) != model_sha or prediction.get("model_manifest_sha256", model_sha) != model_sha:
         raise ValueError("Prediction model identity differs from the sealed registry")
     for name in ("threshold_mode", "stage1_threshold", "stage2_thresholds", "label_order"):
         if name not in prediction or summary["prediction"].get(name) != prediction[name]:
             raise ValueError(f"Prediction {name} differs from the sealed summary")
-    if (aggregate.get("stage1_threshold") != STAGE1_THRESHOLD or aggregate["rules"].get("operator") != ">="
-            or aggregate.get("threshold_mode") != prediction["threshold_mode"]
-            or producer.get("threshold_mode") != prediction["threshold_mode"]
-            or aggregate.get("label_order") != prediction["label_order"]
-            or aggregate.get("stage2_thresholds") != prediction["stage2_thresholds"]):
+    if (
+        aggregate.get("stage1_threshold") != STAGE1_THRESHOLD
+        or aggregate["rules"].get("operator") != ">="
+        or aggregate.get("threshold_mode") != prediction["threshold_mode"]
+        or producer.get("threshold_mode") != prediction["threshold_mode"]
+        or aggregate.get("label_order") != prediction["label_order"]
+        or aggregate.get("stage2_thresholds") != prediction["stage2_thresholds"]
+    ):
         raise ValueError("Sealed aggregation differs from the scoring contract")
-    if (aggregate.get("method") != prepare["method"] or (summary.get("weighted") or {}).get("method") != prepare["method"]):
+    if (
+        aggregate.get("method") != prepare["method"]
+        or (summary.get("weighted") or {}).get("method") != prepare["method"]
+    ):
         raise ValueError("Weighted method differs between the preparation and sealed Run")
     status = _sealed_scientific_status(prediction, summary)
     if args.feature_metadata is not None or status == "FROZEN_REFERENCE":
-        registered = next(item["sha256"] for item in manifest["artifacts"] if item["role"] == "feature_metadata")
+        registered = next(
+            item["sha256"] for item in manifest["artifacts"] if item["role"] == "feature_metadata"
+        )
         feature_file = args.feature_metadata or (args.fragment_run / "features/features.json")
         if args.feature_metadata is None and not feature_file.is_file():
             feature_file = ROOT / "tests/fixtures/features.json"
         if sha256(feature_file) != registered:
             raise ValueError("Feature metadata differs from the sealed reference")
     if status == "FROZEN_REFERENCE":
-        from ntv3_tsrf.feature_metadata import is_frozen_reference, matches_feature_contract, read_feature_metadata
+        from ntv3_tsrf.feature_metadata import (
+            is_frozen_reference,
+            matches_feature_contract,
+            read_feature_metadata,
+        )
 
         feature, _, records = read_feature_metadata(feature_file)
-        if (not is_frozen_reference(feature, records, ROOT)
-                or not matches_feature_contract(feature, feature_file, ROOT, summary["contract_sha256"], model_sha)):
+        if not is_frozen_reference(feature, records, ROOT) or not matches_feature_contract(
+            feature, feature_file, ROOT, summary["contract_sha256"], model_sha
+        ):
             raise ValueError("Frozen feature identity differs from the reference")
     prediction["software_version"] = summary["version"]
     prediction["assets"] = {"manifest_sha256": model_sha}
@@ -373,8 +443,11 @@ def verify_producer(args, manifest, summary, prepare, prediction):
 
 def legacy_failure_count(published, summary, predicted, stage1, stage2, prediction, run, computed):
     """Recover the omitted post7/schema-1 count only from unambiguous sealed rows."""
-    if (published.get("schema") != 1 or summary.get("version") != "0.5.0rc2.post7"
-            or published["fragment_run"].get("software_version") != summary["version"]):
+    if (
+        published.get("schema") != 1
+        or summary.get("version") != "0.5.0rc2.post7"
+        or published["fragment_run"].get("software_version") != summary["version"]
+    ):
         raise ValueError("Published aggregation lacks counts: fragment_failures")
     stored = {}
     for row in read_tsv(run / FRAGMENT_SCORES):
@@ -388,12 +461,17 @@ def legacy_failure_count(published, summary, predicted, stage1, stage2, predicti
         if row is None:
             raise ValueError("Missing legacy fragment evidence")
         if state == "failed":
-            if (not row.get("failure_reason") or row.get("stage1") != "NA"
-                    or row.get("gate_pass") != "NA"):
+            if (
+                not row.get("failure_reason")
+                or row.get("stage1") != "NA"
+                or row.get("gate_pass") != "NA"
+            ):
                 raise ValueError("Cannot determine legacy fragment_failures from sealed evidence")
-        elif (not math.isfinite(float(row["stage1"]))
-                or abs(float(row["stage1"]) - stage1[i]) > TOLERANCE
-                or row.get("gate_pass") != str(int(state == "scored"))):
+        elif (
+            not math.isfinite(float(row["stage1"]))
+            or abs(float(row["stage1"]) - stage1[i]) > TOLERANCE
+            or row.get("gate_pass") != str(int(state == "scored"))
+        ):
             raise ValueError("Legacy fragment status differs from sealed probabilities")
     return computed["fragment_failures"]
 
@@ -426,12 +504,20 @@ def load_fragment_run(directory, contract_argument=None):
         identities.append(summary.get("run_id"))
     if identities:
         identity = identities[0]
-        if not isinstance(identity, str) or not identity.strip() or any(value != identity for value in identities):
+        if (
+            not isinstance(identity, str)
+            or not identity.strip()
+            or any(value != identity for value in identities)
+        ):
             raise ValueError("Fragment Run ID differs between its sealed records")
         prediction["run_id"] = identity
     if len(rows) != size:
         raise ValueError("Fragment Run row identity count differs from prediction.json")
-    declared_count = (prediction.get("input") or {}).get("record_count") if isinstance(prediction.get("input"), dict) else None
+    declared_count = (
+        (prediction.get("input") or {}).get("record_count")
+        if isinstance(prediction.get("input"), dict)
+        else None
+    )
     if declared_count is not None and int(declared_count) != size:
         raise ValueError("Fragment Run input record_count differs from prediction.json")
     contract = load_contract(contract_argument)
@@ -464,7 +550,9 @@ def _fragment_status(prediction, fragment_id, stage1_value, stage2_row):
             raise ValueError(f"{fragment_id}: scored fragment has a non-finite Stage 1")
         if stage1_value >= STAGE1_THRESHOLD:
             if not finite_stage2:
-                raise ValueError(f"{fragment_id}: gate-passed scored fragment has non-finite Stage 2")
+                raise ValueError(
+                    f"{fragment_id}: gate-passed scored fragment has non-finite Stage 2"
+                )
             return "scored"
         if not np.isnan(stage2_row).all():
             raise ValueError(f"{fragment_id}: gate-rejected scored fragment has finite Stage 2")
@@ -496,11 +584,21 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
     grouped = _record_fragments(fragments)
     results = {}
     for representative in {
-        record["representative_id"] for record in records if record["status"] != "skipped_below_minimum"
+        record["representative_id"]
+        for record in records
+        if record["status"] != "skipped_below_minimum"
     }:
         planned = grouped[representative]
-        result = {"status": None, "stage1": None, "scores": None, "labels": None,
-                  "ratio": None, "gate": None, "reason": "", "failed": []}
+        result = {
+            "status": None,
+            "stage1": None,
+            "scores": None,
+            "labels": None,
+            "ratio": None,
+            "gate": None,
+            "reason": "",
+            "failed": [],
+        }
         results[representative] = result
         if any(fragment["predicted"] != "1" for fragment in planned):
             result.update(status="incomplete", reason="all_n_fragment")
@@ -514,62 +612,120 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         rows = [positions[fragment["fragment_id"]] for fragment in planned]
         failed = []
         for fragment, row in zip(planned, rows):
-            if _fragment_status(prediction, fragment["fragment_id"], stage1[row], stage2[row]) == "failed":
+            if (
+                _fragment_status(prediction, fragment["fragment_id"], stage1[row], stage2[row])
+                == "failed"
+            ):
                 failed.append(fragment["fragment_id"])
         if failed:
             result.update(status="incomplete", reason="fragment_inference_failed", failed=failed)
             continue
         first = stage1[rows]
         if not np.isfinite(first).all():
-            result.update(status="incomplete", reason="fragment_inference_failed",
-                          failed=[fragment["fragment_id"] for fragment, value in zip(planned, first)
-                                  if not np.isfinite(value)])
+            result.update(
+                status="incomplete",
+                reason="fragment_inference_failed",
+                failed=[
+                    fragment["fragment_id"]
+                    for fragment, value in zip(planned, first)
+                    if not np.isfinite(value)
+                ],
+            )
             continue
         weighted = float(np.dot(weights, first))
         passed = first >= STAGE1_THRESHOLD
         if weighted < STAGE1_THRESHOLD:
-            result.update(status="Unclassified", stage1=weighted,
-                          scores=[None] * len(labels), labels=[0] * len(labels),
-                          ratio=float(weights[passed].sum()), gate=False)
+            result.update(
+                status="Unclassified",
+                stage1=weighted,
+                scores=[None] * len(labels),
+                labels=[0] * len(labels),
+                ratio=float(weights[passed].sum()),
+                gate=False,
+            )
             continue
         support = np.zeros(LABEL_COUNT, dtype=np.float64)
         for weight, row, keep in zip(weights, rows, passed):
             if keep:
                 support += weight * stage2[row]
         calls = [int(value) for value in (support >= np.asarray(thresholds, dtype=np.float64))]
-        result.update(status="Inc_called" if any(calls) else "Inc_no_call", stage1=weighted,
-                      scores=[float(value) for value in support], labels=calls,
-                      ratio=float(weights[passed].sum()), gate=True)
+        result.update(
+            status="Inc_called" if any(calls) else "Inc_no_call",
+            stage1=weighted,
+            scores=[float(value) for value in support],
+            labels=calls,
+            ratio=float(weights[passed].sum()),
+            gate=True,
+        )
     return results
 
 
 def _sequence_row(record, result, labels, scientific_status):
     if record["status"] == "skipped_below_minimum":
-        result = {"status": "skipped_below_minimum", "stage1": None, "scores": None,
-                  "labels": None, "ratio": None, "gate": None,
-                  "reason": "below_minimum_length", "failed": []}
+        result = {
+            "status": "skipped_below_minimum",
+            "stage1": None,
+            "scores": None,
+            "labels": None,
+            "ratio": None,
+            "gate": None,
+            "reason": "below_minimum_length",
+            "failed": [],
+        }
     calls = ";".join(name for name, active in zip(labels, result["labels"] or []) if active)
     classified = bool(calls)
-    final_status = "NA" if result["scores"] is None else ("Inc_classified" if classified else "Inc_unclassified")
+    final_status = (
+        "NA"
+        if result["scores"] is None
+        else ("Inc_classified" if classified else "Inc_unclassified")
+    )
     internal = "NA" if result["scores"] is None else result["status"]
-    result_label = "NA" if result["scores"] is None else (calls if classified else "Inc Unclassified")
+    result_label = (
+        "NA" if result["scores"] is None else (calls if classified else "Inc Unclassified")
+    )
     scores = [flat(value) for value in (result["scores"] or [None] * len(labels))]
-    status = "incomplete" if result.get("reason") == "fragment_inference_failed" else record["status"]
+    status = (
+        "incomplete" if result.get("reason") == "fragment_inference_failed" else record["status"]
+    )
     return [
-        int(record["row_index"]), record["record_id"], record["header"], int(record["length_bp"]),
-        status, record["representative_id"], int(record["fragment_count"]),
-        flat(result["ratio"]), flat(result["stage1"]),
+        int(record["row_index"]),
+        record["record_id"],
+        record["header"],
+        int(record["length_bp"]),
+        status,
+        record["representative_id"],
+        int(record["fragment_count"]),
+        flat(result["ratio"]),
+        flat(result["stage1"]),
         "NA" if result["gate"] is None else int(bool(result["gate"])),
-        result_label, final_status, internal,
-        int(sum(result["labels"] or [0] * len(labels))), calls, *scores,
-        result.get("reason", ""), ";".join(result.get("failed", [])), scientific_status,
+        result_label,
+        final_status,
+        internal,
+        int(sum(result["labels"] or [0] * len(labels))),
+        calls,
+        *scores,
+        result.get("reason", ""),
+        ";".join(result.get("failed", [])),
+        scientific_status,
     ]
 
 
 SEQUENCE_FIELDS = [
-    "row_index", "record_id", "header", "length_bp", "status", "representative_id",
-    "fragment_count", "scored_length_ratio", "stage1_weighted", "gate_pass", "result",
-    "final_status", "internal_status", "predicted_label_count", "predicted_labels",
+    "row_index",
+    "record_id",
+    "header",
+    "length_bp",
+    "status",
+    "representative_id",
+    "fragment_count",
+    "scored_length_ratio",
+    "stage1_weighted",
+    "gate_pass",
+    "result",
+    "final_status",
+    "internal_status",
+    "predicted_label_count",
+    "predicted_labels",
 ]
 SEQUENCE_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"]
 
@@ -582,21 +738,43 @@ def write_sequence_results(path, records, results, labels, scientific_status):
         for record in records:
             result = results.get(record["representative_id"])
             if record["status"] == "skipped_below_minimum":
-                result = {"status": "skipped_below_minimum", "stage1": None, "scores": None,
-                          "labels": None, "ratio": None, "gate": None,
-                          "reason": "below_minimum_length", "failed": []}
+                result = {
+                    "status": "skipped_below_minimum",
+                    "stage1": None,
+                    "scores": None,
+                    "labels": None,
+                    "ratio": None,
+                    "gate": None,
+                    "reason": "below_minimum_length",
+                    "failed": [],
+                }
             elif result is None:
                 raise ValueError(f"Missing result for {record['record_id']}")
             writer.writerow(_sequence_row(record, result, labels, scientific_status))
     return fields
 
 
-def write_fragment_scores(path, records, fragments, stage1, stage2, labels, scientific_status, prediction):
+def write_fragment_scores(
+    path, records, fragments, stage1, stage2, labels, scientific_status, prediction
+):
     predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
     positions = {fragment["fragment_id"]: index for index, fragment in enumerate(predicted)}
     grouped = _record_fragments(fragments)
-    fields = ["record_id", "representative_id", "fragment_id", "segment_index", "start_bp", "stop_bp",
-              "length_bp", "weight", "stage1", "gate_pass", *labels, "failure_reason", "scientific_status"]
+    fields = [
+        "record_id",
+        "representative_id",
+        "fragment_id",
+        "segment_index",
+        "start_bp",
+        "stop_bp",
+        "length_bp",
+        "weight",
+        "stage1",
+        "gate_pass",
+        *labels,
+        "failure_reason",
+        "scientific_status",
+    ]
     with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(fields)
@@ -604,18 +782,43 @@ def write_fragment_scores(path, records, fragments, stage1, stage2, labels, scie
             if record["status"] == "skipped_below_minimum":
                 continue
             for planned in grouped[record["representative_id"]]:
-                base = [record["record_id"], record["representative_id"], planned["fragment_id"],
-                        planned["segment_index"], planned["start_bp"], planned["stop_bp"],
-                        planned["length_bp"], planned["weight"]]
+                base = [
+                    record["record_id"],
+                    record["representative_id"],
+                    planned["fragment_id"],
+                    planned["segment_index"],
+                    planned["start_bp"],
+                    planned["stop_bp"],
+                    planned["length_bp"],
+                    planned["weight"],
+                ]
                 if planned["predicted"] != "1":
-                    writer.writerow([*base, "NA", "NA", *(["NA"] * len(labels)),
-                                     "all_n_fragment", scientific_status])
+                    writer.writerow(
+                        [
+                            *base,
+                            "NA",
+                            "NA",
+                            *(["NA"] * len(labels)),
+                            "all_n_fragment",
+                            scientific_status,
+                        ]
+                    )
                     continue
                 position = positions[planned["fragment_id"]]
-                state = _fragment_status(prediction, planned["fragment_id"], stage1[position], stage2[position])
+                state = _fragment_status(
+                    prediction, planned["fragment_id"], stage1[position], stage2[position]
+                )
                 if state == "failed":
-                    writer.writerow([*base, "NA", "NA", *(["NA"] * len(labels)),
-                                     "fragment_inference_failed", scientific_status])
+                    writer.writerow(
+                        [
+                            *base,
+                            "NA",
+                            "NA",
+                            *(["NA"] * len(labels)),
+                            "fragment_inference_failed",
+                            scientific_status,
+                        ]
+                    )
                     continue
                 value = stage1[position]
                 gate = int(value >= STAGE1_THRESHOLD)
@@ -624,7 +827,9 @@ def write_fragment_scores(path, records, fragments, stage1, stage2, labels, scie
                 else:
                     scores = ["NA"] * len(labels)
                 reason = "" if gate else "gate_rejected"
-                writer.writerow([*base, format(float(value), ".17g"), gate, *scores, reason, scientific_status])
+                writer.writerow(
+                    [*base, format(float(value), ".17g"), gate, *scores, reason, scientific_status]
+                )
     return fields
 
 
@@ -632,30 +837,68 @@ def counts(records, results):
     scored = [record for record in records if record["status"] != "skipped_below_minimum"]
     return {
         "record_count": len(records),
-        "skipped_below_minimum": sum(1 for record in records if record["status"] == "skipped_below_minimum"),
-        "predicted_records": sum(1 for record in scored if results[record["representative_id"]]["scores"] is not None),
-        "unique_predicted_records": len({record["representative_id"] for record in scored
-                                          if results[record["representative_id"]]["scores"] is not None}),
-        "incomplete": sum(1 for record in scored if results[record["representative_id"]]["scores"] is None),
-        "duplicates": sum(1 for record in records if record["representative_id"] != record["record_id"]),
+        "skipped_below_minimum": sum(
+            1 for record in records if record["status"] == "skipped_below_minimum"
+        ),
+        "predicted_records": sum(
+            1 for record in scored if results[record["representative_id"]]["scores"] is not None
+        ),
+        "unique_predicted_records": len(
+            {
+                record["representative_id"]
+                for record in scored
+                if results[record["representative_id"]]["scores"] is not None
+            }
+        ),
+        "incomplete": sum(
+            1 for record in scored if results[record["representative_id"]]["scores"] is None
+        ),
+        "duplicates": sum(
+            1 for record in records if record["representative_id"] != record["record_id"]
+        ),
         "gate_passed": sum(1 for record in scored if results[record["representative_id"]]["gate"]),
-        "unclassified": sum(1 for record in scored if results[record["representative_id"]]["gate"] is False),
-        "inc_called": sum(1 for record in scored if results[record["representative_id"]]["gate"]
-                          and any(results[record["representative_id"]]["labels"])),
-        "inc_no_call": sum(1 for record in scored if results[record["representative_id"]]["gate"]
-                           and not any(results[record["representative_id"]]["labels"])),
-        "fragment_failures": sum(len(results[record["representative_id"]].get("failed", []))
-                                 for record in scored),
+        "unclassified": sum(
+            1 for record in scored if results[record["representative_id"]]["gate"] is False
+        ),
+        "inc_called": sum(
+            1
+            for record in scored
+            if results[record["representative_id"]]["gate"]
+            and any(results[record["representative_id"]]["labels"])
+        ),
+        "inc_no_call": sum(
+            1
+            for record in scored
+            if results[record["representative_id"]]["gate"]
+            and not any(results[record["representative_id"]]["labels"])
+        ),
+        "fragment_failures": sum(
+            len(results[record["representative_id"]].get("failed", [])) for record in scored
+        ),
     }
 
 
-def write_aggregation(path, prepared_dir, prepare, records, prediction, results, labels, thresholds,
-                      scientific_status):
+def write_aggregation(
+    path, prepared_dir, prepare, records, prediction, results, labels, thresholds, scientific_status
+):
     prepared_dir = Path(prepared_dir)
     output = Path(path).parent
     sequence_fields = SEQUENCE_FIELDS + list(labels) + SEQUENCE_TAIL
-    fragment_fields = ["record_id", "representative_id", "fragment_id", "segment_index", "start_bp", "stop_bp",
-                       "length_bp", "weight", "stage1", "gate_pass", *labels, "failure_reason", "scientific_status"]
+    fragment_fields = [
+        "record_id",
+        "representative_id",
+        "fragment_id",
+        "segment_index",
+        "start_bp",
+        "stop_bp",
+        "length_bp",
+        "weight",
+        "stage1",
+        "gate_pass",
+        *labels,
+        "failure_reason",
+        "scientific_status",
+    ]
     aggregation = {
         "schema": 2,
         "method": prepare["method"],
@@ -713,8 +956,19 @@ def load_published_results(directory, records, labels):
         reader = csv.DictReader(stream)
         fields = list(reader.fieldnames or [])
         rows = list(reader)
-    required = {"record_id", "header", "status", "result", "final_status", "predicted_label_count",
-                "predicted_labels", "gate_pass", "internal_status", "stage1_weighted", "scored_length_ratio"}
+    required = {
+        "record_id",
+        "header",
+        "status",
+        "result",
+        "final_status",
+        "predicted_label_count",
+        "predicted_labels",
+        "gate_pass",
+        "internal_status",
+        "stage1_weighted",
+        "scored_length_ratio",
+    }
     required.update(labels)
     missing = sorted(required - set(fields))
     if missing:
@@ -722,14 +976,20 @@ def load_published_results(directory, records, labels):
     expected_ids = [record["record_id"] for record in records]
     actual_ids = [row.get("record_id") for row in rows]
     if len(rows) != len(records):
-        raise ValueError(f"Published sequence_results.csv has {len(rows)} rows; expected {len(records)}")
+        raise ValueError(
+            f"Published sequence_results.csv has {len(rows)} rows; expected {len(records)}"
+        )
     if len(set(actual_ids)) != len(actual_ids):
         raise ValueError("Published sequence_results.csv has duplicate record IDs")
     if actual_ids != expected_ids:
-        raise ValueError("Published sequence_results.csv row order differs from the original records")
+        raise ValueError(
+            "Published sequence_results.csv row order differs from the original records"
+        )
     for record, row in zip(records, rows):
         if row.get("header") != record["header"]:
-            raise ValueError(f"Published {record['record_id']}: Header differs from the original record")
+            raise ValueError(
+                f"Published {record['record_id']}: Header differs from the original record"
+            )
     fragment_rows = None
     fragment_path = directory / FRAGMENT_SCORES
     if fragment_path.is_file():
@@ -741,17 +1001,31 @@ def load_published_results(directory, records, labels):
 
 
 def _expected_public(record, result, labels):
-    status = "incomplete" if (result is not None and result.get("reason") == "fragment_inference_failed") else record["status"]
+    status = (
+        "incomplete"
+        if (result is not None and result.get("reason") == "fragment_inference_failed")
+        else record["status"]
+    )
     scores_none = result is None or result.get("scores") is None
-    calls = "" if scores_none else ";".join(label for label, active in zip(labels, result["labels"]) if active)
+    calls = (
+        ""
+        if scores_none
+        else ";".join(label for label, active in zip(labels, result["labels"]) if active)
+    )
     return {
         "status": status,
         "header": record["header"],
-        "gate_pass": "NA" if scores_none or result.get("gate") is None else str(int(bool(result["gate"]))),
+        "gate_pass": "NA"
+        if scores_none or result.get("gate") is None
+        else str(int(bool(result["gate"]))),
         "result": "NA" if scores_none else (calls if calls else "Inc Unclassified"),
-        "final_status": "NA" if scores_none else ("Inc_classified" if calls else "Inc_unclassified"),
+        "final_status": "NA"
+        if scores_none
+        else ("Inc_classified" if calls else "Inc_unclassified"),
         "internal_status": "NA" if scores_none else result["status"],
-        "predicted_label_count": int(sum(result["labels"] or [0] * len(labels))) if result is not None else 0,
+        "predicted_label_count": int(sum(result["labels"] or [0] * len(labels)))
+        if result is not None
+        else 0,
         "predicted_labels": calls,
         "scores": [None] * len(labels) if scores_none else result["scores"],
     }
@@ -779,16 +1053,22 @@ def _compare_row(record, result, published, labels, thresholds, mismatches, tole
         if published.get(field) != expected[field]:
             mismatches.append({"record_id": record["record_id"], "reason": f"{field} mismatch"})
     if str(published.get("predicted_label_count", "")) != str(expected["predicted_label_count"]):
-        mismatches.append({"record_id": record["record_id"], "reason": "predicted_label_count mismatch"})
+        mismatches.append(
+            {"record_id": record["record_id"], "reason": "predicted_label_count mismatch"}
+        )
     if published.get("predicted_labels", "") != expected["predicted_labels"]:
         mismatches.append({"record_id": record["record_id"], "reason": "label call mismatch"})
     if result is None or result.get("scores") is None:
         for field in ("stage1_weighted", "scored_length_ratio"):
             if published.get(field) not in (None, "", "NA"):
-                mismatches.append({"record_id": record["record_id"], "reason": f"unscoreable row has {field}"})
+                mismatches.append(
+                    {"record_id": record["record_id"], "reason": f"unscoreable row has {field}"}
+                )
         for label in labels:
             if published.get(label) not in (None, "", "NA"):
-                mismatches.append({"record_id": record["record_id"], "reason": f"unscoreable row has {label}"})
+                mismatches.append(
+                    {"record_id": record["record_id"], "reason": f"unscoreable row has {label}"}
+                )
                 break
         return
     stage1 = _published_number(published, "stage1_weighted", record["record_id"], mismatches)
@@ -808,32 +1088,53 @@ def _compare_row(record, result, published, labels, thresholds, mismatches, tole
             try:
                 stored = float(published[label])
             except (TypeError, ValueError):
-                mismatches.append({"record_id": record["record_id"], "reason": f"support is not numeric: {label}"})
+                mismatches.append(
+                    {"record_id": record["record_id"], "reason": f"support is not numeric: {label}"}
+                )
                 continue
             if not math.isfinite(stored):
-                mismatches.append({"record_id": record["record_id"], "reason": f"support is not finite: {label}"})
+                mismatches.append(
+                    {"record_id": record["record_id"], "reason": f"support is not finite: {label}"}
+                )
                 continue
         if (stored is None) != (candidate is None):
-            mismatches.append({"record_id": record["record_id"], "reason": f"support mismatch: {label}"})
+            mismatches.append(
+                {"record_id": record["record_id"], "reason": f"support mismatch: {label}"}
+            )
             continue
         if stored is None:
             continue
         if abs(stored - candidate) > tolerance:
-            mismatches.append({"record_id": record["record_id"], "reason": f"support mismatch: {label}"})
+            mismatches.append(
+                {"record_id": record["record_id"], "reason": f"support mismatch: {label}"}
+            )
             continue
         stored_call = int(stored >= float(threshold))
         independent_call = int(candidate >= float(threshold))
         if stored_call != independent_call:
-            mismatches.append({"record_id": record["record_id"],
-                               "reason": f"support call mismatch: {label}"})
+            mismatches.append(
+                {"record_id": record["record_id"], "reason": f"support call mismatch: {label}"}
+            )
 
 
-def verify(records, results, labels, thresholds, published_run, prepared_dir, fragments, stage1, stage2,
-           prediction):
+def verify(
+    records,
+    results,
+    labels,
+    thresholds,
+    published_run,
+    prepared_dir,
+    fragments,
+    stage1,
+    stage2,
+    prediction,
+):
     published_rows, fragment_rows = load_published_results(published_run, records, labels)
     published = {row["record_id"]: row for row in published_rows}
     if fragment_rows is None:
-        raise ValueError(f"Published {FRAGMENT_SCORES} not found: {Path(published_run) / FRAGMENT_SCORES}")
+        raise ValueError(
+            f"Published {FRAGMENT_SCORES} not found: {Path(published_run) / FRAGMENT_SCORES}"
+        )
     mismatches = []
     for record in records:
         row = published.get(record["record_id"])
@@ -841,18 +1142,24 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
             mismatches.append({"record_id": record["record_id"], "reason": "missing result row"})
             continue
         if row.get("scientific_status") != prediction.get("scientific_status"):
-            mismatches.append({"record_id": record["record_id"], "reason": "sequence scientific status differs"})
+            mismatches.append(
+                {"record_id": record["record_id"], "reason": "sequence scientific status differs"}
+            )
         if record["status"] == "skipped_below_minimum":
             _compare_row(record, None, row, labels, thresholds, mismatches)
             continue
-        _compare_row(record, results[record["representative_id"]], row, labels, thresholds, mismatches)
+        _compare_row(
+            record, results[record["representative_id"]], row, labels, thresholds, mismatches
+        )
     predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
     positions = {fragment["fragment_id"]: index for index, fragment in enumerate(predicted)}
     grouped = _record_fragments(fragments)
     published_fragments = {}
     for row in fragment_rows:
         if row.get("scientific_status") != prediction.get("scientific_status"):
-            mismatches.append({"record_id": row["record_id"], "reason": "fragment scientific status differs"})
+            mismatches.append(
+                {"record_id": row["record_id"], "reason": "fragment scientific status differs"}
+            )
         published_fragments[(row["record_id"], row["fragment_id"])] = row
     expected_fragment_keys = set()
     for record in records:
@@ -869,60 +1176,109 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
             key = (record["record_id"], planned["fragment_id"])
             stored = published_fragments.get(key)
             if stored is None:
-                mismatches.append({"record_id": record["record_id"],
-                                   "reason": f"missing fragment row: {planned['fragment_id']}"})
+                mismatches.append(
+                    {
+                        "record_id": record["record_id"],
+                        "reason": f"missing fragment row: {planned['fragment_id']}",
+                    }
+                )
                 continue
             for field in ("segment_index", "start_bp", "stop_bp", "length_bp"):
                 if stored.get(field) != planned[field]:
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} {field} mismatch"})
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} {field} mismatch",
+                        }
+                    )
             try:
                 stored_weight = float(stored["weight"])
                 if not math.isfinite(stored_weight):
                     raise ValueError
                 if abs(stored_weight - float(planned["weight"])) > TOLERANCE:
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} weight mismatch"})
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} weight mismatch",
+                        }
+                    )
             except (KeyError, TypeError, ValueError):
-                mismatches.append({"record_id": record["record_id"],
-                                   "reason": f"fragment {planned['fragment_id']} weight is not finite"})
+                mismatches.append(
+                    {
+                        "record_id": record["record_id"],
+                        "reason": f"fragment {planned['fragment_id']} weight is not finite",
+                    }
+                )
             if planned["predicted"] != "1":
                 if stored.get("stage1") != "NA" or stored.get("gate_pass") != "NA":
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} unscorable row has values"})
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} unscorable row has values",
+                        }
+                    )
                 continue
             position = positions[planned["fragment_id"]]
-            state = _fragment_status(prediction, planned["fragment_id"], stage1[position], stage2[position])
+            state = _fragment_status(
+                prediction, planned["fragment_id"], stage1[position], stage2[position]
+            )
             if state == "failed":
                 if stored.get("stage1") != "NA" or stored.get("gate_pass") != "NA":
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} failed row has values"})
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} failed row has values",
+                        }
+                    )
                 continue
             try:
                 stored_stage1 = float(stored["stage1"])
                 if not math.isfinite(stored_stage1):
                     raise ValueError
                 if abs(stored_stage1 - float(stage1[position])) > TOLERANCE:
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} stage1 mismatch"})
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} stage1 mismatch",
+                        }
+                    )
             except (KeyError, TypeError, ValueError):
-                mismatches.append({"record_id": record["record_id"],
-                                   "reason": f"fragment {planned['fragment_id']} stage1 is not finite"})
+                mismatches.append(
+                    {
+                        "record_id": record["record_id"],
+                        "reason": f"fragment {planned['fragment_id']} stage1 is not finite",
+                    }
+                )
             gate = int(stage1[position] >= STAGE1_THRESHOLD)
             if str(stored.get("gate_pass")) != str(gate):
-                mismatches.append({"record_id": record["record_id"],
-                                   "reason": f"fragment {planned['fragment_id']} gate mismatch"})
+                mismatches.append(
+                    {
+                        "record_id": record["record_id"],
+                        "reason": f"fragment {planned['fragment_id']} gate mismatch",
+                    }
+                )
             for label, value in zip(labels, stage2[position] if gate else [None] * len(labels)):
                 candidate = None if value is None or not np.isfinite(value) else float(value)
-                stored_value = None if stored.get(label) in (None, "", "NA") else float(stored[label])
+                stored_value = (
+                    None if stored.get(label) in (None, "", "NA") else float(stored[label])
+                )
                 if stored_value is not None and not math.isfinite(stored_value):
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} support is not finite: {label}"})
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} support is not finite: {label}",
+                        }
+                    )
                     break
                 if (stored_value is None) != (candidate is None) or (
-                        stored_value is not None and abs(stored_value - candidate) > TOLERANCE):
-                    mismatches.append({"record_id": record["record_id"],
-                                       "reason": f"fragment {planned['fragment_id']} support mismatch: {label}"})
+                    stored_value is not None and abs(stored_value - candidate) > TOLERANCE
+                ):
+                    mismatches.append(
+                        {
+                            "record_id": record["record_id"],
+                            "reason": f"fragment {planned['fragment_id']} support mismatch: {label}",
+                        }
+                    )
                     break
     verification_rows = []
     thresholds = [float(value) for value in thresholds]
@@ -932,14 +1288,24 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
         result = results[record["representative_id"]]
         if result["scores"] is None or all(value is None for value in result["scores"]):
             for label, threshold in zip(labels, thresholds):
-                verification_rows.append({
-                    "record_id": record["record_id"], "category": label, "threshold": threshold,
-                    "software_support": "NA", "independent_support": "NA", "abs_diff": "NA",
-                    "software_call": "NA", "independent_call": "NA", "match": True,
-                })
+                verification_rows.append(
+                    {
+                        "record_id": record["record_id"],
+                        "category": label,
+                        "threshold": threshold,
+                        "software_support": "NA",
+                        "independent_support": "NA",
+                        "abs_diff": "NA",
+                        "software_call": "NA",
+                        "independent_call": "NA",
+                        "match": True,
+                    }
+                )
             continue
         stored = published.get(record["record_id"], {})
-        for index, (label, threshold, independent) in enumerate(zip(labels, thresholds, result["scores"])):
+        for index, (label, threshold, independent) in enumerate(
+            zip(labels, thresholds, result["scores"])
+        ):
             if stored.get(label) in (None, "", "NA"):
                 software = None
             else:
@@ -952,18 +1318,29 @@ def verify(records, results, labels, thresholds, published_run, prepared_dir, fr
             abs_diff = None if software is None else abs(software - independent)
             software_call = int(software >= threshold) if software is not None else "NA"
             independent_call = int(independent >= threshold)
-            match = (software is not None and abs_diff <= TOLERANCE
-                     and software_call == independent_call)
-            verification_rows.append({
-                "record_id": record["record_id"], "category": label, "threshold": threshold,
-                "software_support": flat(software), "independent_support": flat(independent),
-                "abs_diff": "NA" if abs_diff is None else format(abs_diff, ".17g"),
-                "software_call": software_call,
-                "independent_call": independent_call,
-                "match": bool(match),
-            })
-    return {"status": "PASS" if not mismatches and all(row["match"] for row in verification_rows) else "FAIL",
-            "mismatches": mismatches, "verification": verification_rows}
+            match = (
+                software is not None and abs_diff <= TOLERANCE and software_call == independent_call
+            )
+            verification_rows.append(
+                {
+                    "record_id": record["record_id"],
+                    "category": label,
+                    "threshold": threshold,
+                    "software_support": flat(software),
+                    "independent_support": flat(independent),
+                    "abs_diff": "NA" if abs_diff is None else format(abs_diff, ".17g"),
+                    "software_call": software_call,
+                    "independent_call": independent_call,
+                    "match": bool(match),
+                }
+            )
+    return {
+        "status": "PASS"
+        if not mismatches and all(row["match"] for row in verification_rows)
+        else "FAIL",
+        "mismatches": mismatches,
+        "verification": verification_rows,
+    }
 
 
 def main(argv=None):
@@ -974,17 +1351,25 @@ def main(argv=None):
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--manifest-sha256", help="Expected SHA-256 recorded outside the Run")
     parser.add_argument("--run-id", help="Expected producer Run UUID recorded outside the Run")
-    parser.add_argument("--contract", type=Path, help="Directory or contract.json containing the frozen contract and thresholds.tsv")
+    parser.add_argument(
+        "--contract",
+        type=Path,
+        help="Directory or contract.json containing the frozen contract and thresholds.tsv",
+    )
     parser.add_argument("--input-sha256", help="Expected SHA-256 of the original input")
     parser.add_argument("--source-input", type=Path, help="Relocated original input file to hash")
-    parser.add_argument("--feature-metadata", type=Path, help="Relocated reference metadata for a frozen Run")
+    parser.add_argument(
+        "--feature-metadata", type=Path, help="Relocated reference metadata for a frozen Run"
+    )
     parser.add_argument("--scientific-status", help="Check the expected status of the producer")
     args = parser.parse_args(argv)
     try:
         inventory = verified_run(args.fragment_run, args.manifest_sha256, args.run_id)
         summary = read_json(args.fragment_run / "run_summary.json") if inventory is not None else {}
         prepare, records, fragments = load_prepared(args.prepared)
-        prediction, stage1, stage2, run_input, run_rows = load_fragment_run(args.fragment_run, args.contract)
+        prediction, stage1, stage2, run_input, run_rows = load_fragment_run(
+            args.fragment_run, args.contract
+        )
         source_aggregation = args.fragment_run / AGGREGATION
         if source_aggregation.is_file():
             recorded = read_json(source_aggregation)
@@ -1006,7 +1391,9 @@ def main(argv=None):
         if actual_rows != expected_rows:
             raise ValueError("Fragment Run row order differs from the prepared predicted fragments")
         for row, fragment in zip(run_rows, predicted):
-            if row.get("length_bp") not in (None, "") and int(row["length_bp"]) != int(fragment["length_bp"]):
+            if row.get("length_bp") not in (None, "") and int(row["length_bp"]) != int(
+                fragment["length_bp"]
+            ):
                 raise ValueError("Fragment Run row length differs from the prepared fragments")
         published = None
         if args.compare is not None:
@@ -1019,20 +1406,27 @@ def main(argv=None):
             if list(published.get("label_order") or []) != list(prediction["label_order"]):
                 raise ValueError("Label order differs from the published aggregation")
             if [float(value) for value in published.get("stage2_thresholds") or []] != [
-                    float(value) for value in prediction["stage2_thresholds"]]:
+                float(value) for value in prediction["stage2_thresholds"]
+            ]:
                 raise ValueError("Stage 2 thresholds differ from the published aggregation")
             if published.get("input_sha256") not in (None, prepare.get("input_sha256")):
-                raise ValueError("Published aggregation input_sha256 differs from the prepared input")
+                raise ValueError(
+                    "Published aggregation input_sha256 differs from the prepared input"
+                )
             fragment_run = published.get("fragment_run") or {}
             if not fragment_run.get("run_id"):
                 raise ValueError("Published aggregation lacks fragment_run.run_id")
             if fragment_run.get("run_id") != prediction.get("run_id"):
                 raise ValueError("Published aggregation run_id differs from the current Run")
             if fragment_run.get("threshold_mode") not in (None, prediction.get("threshold_mode")):
-                raise ValueError("Published aggregation threshold_mode differs from the current Run")
+                raise ValueError(
+                    "Published aggregation threshold_mode differs from the current Run"
+                )
             recorded_input = fragment_run.get("input_sha256")
             if recorded_input not in (None, run_input):
-                raise ValueError("Published aggregation fragment_run.input_sha256 differs from the current Run")
+                raise ValueError(
+                    "Published aggregation fragment_run.input_sha256 differs from the current Run"
+                )
             outputs = published.get("outputs") or {}
             for name in (SEQUENCE_RESULTS, FRAGMENT_SCORES):
                 if not outputs.get(name):
@@ -1049,30 +1443,64 @@ def main(argv=None):
             published_counts = dict(published.get("counts") or {})
             if "fragment_failures" not in published_counts and inventory is not None:
                 published_counts["fragment_failures"] = legacy_failure_count(
-                    published, summary, predicted, stage1, stage2, prediction, args.fragment_run, record_counts
+                    published,
+                    summary,
+                    predicted,
+                    stage1,
+                    stage2,
+                    prediction,
+                    args.fragment_run,
+                    record_counts,
                 )
-            required_counts = ("record_count", "skipped_below_minimum", "predicted_records",
-                               "incomplete", "duplicates", "gate_passed", "unclassified",
-                               "inc_called", "inc_no_call", "fragment_failures")
+            required_counts = (
+                "record_count",
+                "skipped_below_minimum",
+                "predicted_records",
+                "incomplete",
+                "duplicates",
+                "gate_passed",
+                "unclassified",
+                "inc_called",
+                "inc_no_call",
+                "fragment_failures",
+            )
             missing_counts = [field for field in required_counts if field not in published_counts]
             if missing_counts:
                 raise ValueError("Published aggregation lacks counts: " + ", ".join(missing_counts))
             for field in required_counts:
                 if int(published_counts[field]) != record_counts[field]:
-                    raise ValueError(f"Published aggregation {field} differs from the computed count")
-            if "unique_predicted_records" in published_counts and int(
-                    published_counts["unique_predicted_records"]) != record_counts["unique_predicted_records"]:
+                    raise ValueError(
+                        f"Published aggregation {field} differs from the computed count"
+                    )
+            if (
+                "unique_predicted_records" in published_counts
+                and int(published_counts["unique_predicted_records"])
+                != record_counts["unique_predicted_records"]
+            ):
                 raise ValueError("Published aggregation unique_predicted_records differs")
-        report = {"status": "PASS", "output": str(args.output),
-                  "record_count": record_counts["record_count"],
-                  "predicted_records": record_counts["predicted_records"],
-                  "unique_predicted_records": record_counts["unique_predicted_records"],
-                  "duplicates": record_counts["duplicates"],
-                  "incomplete": record_counts["incomplete"],
-                  "mismatches": []}
+        report = {
+            "status": "PASS",
+            "output": str(args.output),
+            "record_count": record_counts["record_count"],
+            "predicted_records": record_counts["predicted_records"],
+            "unique_predicted_records": record_counts["unique_predicted_records"],
+            "duplicates": record_counts["duplicates"],
+            "incomplete": record_counts["incomplete"],
+            "mismatches": [],
+        }
         if args.compare is not None:
-            report = verify(records, results, labels, thresholds, args.compare, args.prepared,
-                            fragments, stage1, stage2, prediction)
+            report = verify(
+                records,
+                results,
+                labels,
+                thresholds,
+                args.compare,
+                args.prepared,
+                fragments,
+                stage1,
+                stage2,
+                prediction,
+            )
             report["method"] = prepare["method"]
             if report["status"] != "PASS":
                 report["output"] = None
@@ -1080,26 +1508,57 @@ def main(argv=None):
                 return 1
         report["run_id"] = prediction.get("run_id")
         report["method"] = prepare["method"]
-        report["verification_scope"] = ("externally_pinned_run" if args.manifest_sha256 is not None
-                                        else "local_run" if inventory is not None else "numerical_tables")
+        report["verification_scope"] = (
+            "externally_pinned_run"
+            if args.manifest_sha256 is not None
+            else "local_run"
+            if inventory is not None
+            else "numerical_tables"
+        )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".incfinder-verify-", dir=args.output.parent) as parent:
             staging = Path(parent) / "results"
             staging.mkdir()
             write_sequence_results(staging / SEQUENCE_RESULTS, records, results, labels, status)
-            write_fragment_scores(staging / FRAGMENT_SCORES, records, fragments, stage1, stage2,
-                                  labels, status, prediction)
+            write_fragment_scores(
+                staging / FRAGMENT_SCORES,
+                records,
+                fragments,
+                stage1,
+                stage2,
+                labels,
+                status,
+                prediction,
+            )
             write_aggregation(
-                staging / AGGREGATION, args.prepared, prepare, records, prediction, results,
-                labels, thresholds, status,
+                staging / AGGREGATION,
+                args.prepared,
+                prepare,
+                records,
+                prediction,
+                results,
+                labels,
+                thresholds,
+                status,
             )
             if args.compare is not None:
                 report["output"] = str(args.output)
                 verification_path = staging / "verification.tsv"
                 with verification_path.open("w", encoding="utf-8-sig", newline="") as stream:
-                    fields = ["record_id", "category", "threshold", "software_support", "independent_support",
-                              "abs_diff", "software_call", "independent_call", "match"]
-                    writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t", lineterminator="\n")
+                    fields = [
+                        "record_id",
+                        "category",
+                        "threshold",
+                        "software_support",
+                        "independent_support",
+                        "abs_diff",
+                        "software_call",
+                        "independent_call",
+                        "match",
+                    ]
+                    writer = csv.DictWriter(
+                        stream, fieldnames=fields, delimiter="\t", lineterminator="\n"
+                    )
                     writer.writeheader()
                     writer.writerows(report["verification"])
                 write_json(staging / "verification.json", report)
@@ -1107,6 +1566,7 @@ def main(argv=None):
                 staging.rename(args.output)
             else:
                 from ntv3_tsrf.run_record import publish_output
+
                 publish_output(staging, args.output)
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -1117,5 +1577,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
-
-
