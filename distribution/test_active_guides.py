@@ -1,0 +1,194 @@
+"""Check active release documentation without fetching, building or running examples."""
+
+import hashlib
+import re
+import tomllib
+import unittest
+from unittest.mock import patch
+
+import markdown
+import pages
+from pages import ENGINE, LANGUAGES, RELEASE, ROOT, SOURCE_DIR, TAG
+
+GUIDES = ROOT / pages.GUIDES
+VERSION = RELEASE["engine_version"]
+BASH = re.compile(r"^```bash\n(.*?)\n```$", re.M | re.S)
+RUN = re.compile(r"^<!-- run:([\w-]+) -->\n\n(?=```bash\n)", re.M)
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def quickstart_blocks(text):
+    """Keep unmarked examples too. Only the prompt text may differ between languages."""
+    markers = {match.end(): match[1] for match in RUN.finditer(text)}
+    blocks = []
+    for match in BASH.finditer(text):
+        prompt = r"(?m)^read -r -p '[^'\n]+' ([\w]+)$"
+        command = re.sub(prompt, r"read -r -p '<prompt>' \1", match[1])
+        blocks.append((markers.get(match.start()), command))
+    names = [name for name, _ in blocks if name]
+    if len(set(names)) != len(names) or len(names) != text.count("<!-- run:"):
+        raise ValueError("Duplicate or unpaired quickstart run marker")
+    if len(blocks) != text.count("```bash\n"):
+        raise ValueError("Unclosed quickstart command block")
+    return blocks
+
+
+def current_index(name):
+    """Read the public introduction and stop at the first release row."""
+    intro = []
+    with (ROOT / "docs" / name).open(encoding="utf-8") as source:
+        for line in source:
+            if line.startswith("| `v"):
+                return "".join(intro), line
+            intro.append(line)
+    raise ValueError(f"Missing current release in {name}")
+
+
+ENGINE_PATTERN = r"\d+\.\d+\.\w+\.post\d+"
+
+
+class ActiveGuideTests(unittest.TestCase):
+    def check_versions(self, text, tag=TAG, engine=VERSION):
+        self.assertEqual(set(re.findall(r"v[\w.]+-linux\.\d+", text)), {tag})
+        self.assertEqual(set(re.findall(ENGINE_PATTERN, text)), {engine})
+
+    def public_version(self):
+        # During candidate work only the index knows the published engine version.
+        if RELEASE["homepage_tag"] == TAG:
+            return VERSION
+        intro, _ = current_index("versions.md")
+        versions = set(re.findall(ENGINE_PATTERN, intro))
+        self.assertEqual(len(versions), 1)
+        return versions.pop()
+
+    def test_release_identity_and_current_version_rows(self):
+        from ntv3_tsrf import __version__
+
+        self.assertEqual(pages.MODE, "conda")
+        self.assertEqual(
+            tomllib.loads(read(ENGINE / "pyproject.toml"))["project"]["version"], VERSION
+        )
+        self.assertEqual(__version__, VERSION)
+        published = RELEASE["homepage_tag"]
+        for name in ("versions.md", "versions.zh-CN.md"):
+            with self.subTest(name=name):
+                intro, row = current_index(name)
+                self.check_versions(intro, published, self.public_version())
+                self.assertTrue(row.startswith(f"| `{published}` |"))
+                self.assertIn(f"/releases/tag/{published})", row)
+                self.assertIn(f"/tree/{published})", row)
+                if published == TAG:
+                    self.assertIn(f"`{RELEASE['model_version']}`", intro)
+
+    @patch.object(pages, "version_links", return_value="")
+    def test_root_packaged_home_and_website_match_templates(self, _bookmarks):
+        # Render only active content. Do not open the legacy bookmark inventory.
+        html = read(ROOT / "index.html")
+        published = RELEASE["homepage_tag"]
+        public_version = self.public_version()
+        for lang, filename in LANGUAGES.items():
+            with self.subTest(lang=lang):
+                versioned = read(GUIDES / filename)
+                self.assertTrue(versioned.startswith(pages.guide(lang, versioned=True).rstrip()))
+                self.check_versions(versioned.split('<a id="native-archive">', 1)[0])
+                home = read(ROOT / filename)
+                article = re.search(
+                    rf'<article lang="{lang}" [^>]+>\n(.*?)\n</article>', html, re.S
+                )
+                self.assertIsNotNone(article)
+                for current in (
+                    home.split('<a id="native-archive">', 1)[0],
+                    article[1].split(f'<a id="current-{lang}-native-archive">', 1)[0],
+                ):
+                    self.check_versions(current, published, public_version)
+                    self.assertIn(f"/releases/tag/{published}", current)
+                    self.assertIn(f"guides/{published}/quickstart.{lang}.md", current)
+                # The candidate templates replace public content only on promotion.
+                if published == TAG:
+                    self.assertTrue(home.startswith(pages.guide(lang).rstrip()), filename)
+                    body = markdown.markdown(
+                        pages.guide(lang, web=True), extensions=["fenced_code", "tables"]
+                    )
+                    self.assertTrue(article[1].startswith(body), f"Stale website article: {lang}")
+                    html = (
+                        html[: article.start(1)] + f"<!-- guide:{lang} -->" + html[article.end(1) :]
+                    )
+        if published == TAG:
+            self.assertEqual(html, pages.release_text(read(SOURCE_DIR / "index.html.in")))
+
+    def test_step_commands_in_both_languages_and_installation(self):
+        translations = {}
+        for lang, filename in LANGUAGES.items():
+            with self.subTest(lang=lang):
+                install = read(GUIDES / f"install.{lang}.md")
+                self.check_versions(install)
+                for lock in RELEASE["runtime_locks"].values():
+                    self.assertIn(f"/channels/{TAG}/{lock['filename']}", install)
+                commands = {"install": BASH.findall(install)}
+                self.assertTrue(commands["install"])
+                for guide, name in (("home", filename), ("operating", f"operating.{lang}.md")):
+                    text = read(GUIDES / name)
+                    if guide == "operating":
+                        self.check_versions(text.split("## ", 1)[0])
+                    source = pages.release_text(read(SOURCE_DIR / f"{guide}.{lang}.md.in"))
+                    steps = pages.tutorial_steps(text, TAG)
+                    self.assertTrue(steps)
+                    self.assertEqual(len(steps), text.count("<!-- step:"))
+                    self.assertEqual(
+                        list(steps.items()), list(pages.tutorial_steps(source, TAG).items())
+                    )
+                    commands[guide] = list(pages.comparable_steps(steps).items())
+                translations[lang] = commands
+        self.assertEqual(translations["zh-CN"], translations["en"])
+
+    def test_quickstart_commands_and_helper_digest(self):
+        helper = GUIDES / "prepare-release.sh"
+        digest = hashlib.sha256(helper.read_bytes()).hexdigest()
+        blocks = {}
+        for lang in LANGUAGES:
+            with self.subTest(lang=lang):
+                # The optional archive exercise has distinct per-language historical IDs.
+                current = read(GUIDES / f"quickstart.{lang}.md").split("<!-- run:archive -->", 1)[0]
+                self.check_versions(current)
+                blocks[lang] = quickstart_blocks(current)
+                scripts = dict(blocks[lang])
+                self.assertTrue(
+                    {"prepare", "environment", "open-whole", "replay"} <= scripts.keys()
+                )
+                for script in (scripts["prepare"], read(helper)):
+                    self.assertEqual(re.findall(r"^tag=(.*)$", script, re.M), [TAG])
+                    self.assertEqual(re.findall(r"^engine=(.*)$", script, re.M), [VERSION])
+                self.assertIn(
+                    f"{digest} prepare-release.sh | sha256sum --check", scripts["prepare"]
+                )
+                self.assertIn("docs/guides/$tag/prepare-release.sh", scripts["prepare"])
+        self.assertEqual(blocks["zh-CN"], blocks["en"])
+
+    def test_bundled_reference_and_guide_sources(self):
+        reference = pages.cli_reference(TAG)
+        self.assertEqual(read(GUIDES / "cli.md").strip(), reference)
+        self.assertIn(reference, read(ENGINE / "docs/usage.md"))
+        builder = read(ENGINE / "packaging/build_release.py").split("def conda_archive(", 1)[1]
+        self.assertIn("guide = 'docs/guides/' + release['tag']", builder)
+        for lang, filename in LANGUAGES.items():
+            with self.subTest(lang=lang):
+                dictionary = read(ROOT / f"docs/PACKAGE-TABLES.{lang}.md")
+                self.assertIn(f"(guides/{TAG}/cli.md)", dictionary)
+                self.assertIn(pages.sidecar_table(lang), dictionary)
+                self.assertIn(f"'docs/PACKAGE-TABLES.{lang}.md'", builder)
+                self.assertIn(f"'{filename}'", builder)
+                self.assertIn(f"'docs/MODEL_CARD.{lang}.md'", builder)
+                card = read(ENGINE / f"docs/MODEL_CARD.{lang}.md")
+                self.assertIn(RELEASE["model_version"], card.splitlines()[0])
+                for name in (
+                    filename,
+                    f"operating.{lang}.md",
+                    f"install.{lang}.md",
+                    f"quickstart.{lang}.md",
+                    "cli.md",
+                    "prepare-release.sh",
+                ):
+                    self.assertIn(f"'{{guide}}/{name}'", builder)
