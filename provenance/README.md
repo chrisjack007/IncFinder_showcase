@@ -104,3 +104,13 @@ python incfinder_provenance.py trace --label IncHI1
 ```
 
 The default data directory is frozen. Add --data replay to query the recomputed view. The [replay guide](REPLAY.md) covers release assets, signature verification, sequence retrieval, stage entry points and the differences between views.
+
+## Verify local files
+
+From the repository root, supply a Run directory and an independently saved JSON receipt. The receipt must have `run_id` and either `publication.artifact_manifest_sha256` or `artifact_manifest_sha256`. Store it outside the output tree. A local checksum alone cannot establish trust. The repository helper checks the sealed inventory and lists retained files. A mismatch exits with code 2. External references, numerical reproduction and scientific interpretation are outside this check.
+
+```bash
+python -B provenance/verify_receipt.py \
+  "$run_dir" \
+  "$trusted_receipt"
+```

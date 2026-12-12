@@ -104,3 +104,13 @@ python incfinder_provenance.py trace --label IncHI1
 ```
 
 默认读取 frozen 目录。追加 --data replay 即可查询复算视图。发行附件、签名校验、上游数据获取、分阶段执行方法和逐阶段差异见[复算说明](REPLAY.zh-CN.md)。
+
+## 核对本地文件
+
+在仓库根目录提供运行结果目录和事先独立保存的 JSON 回执。回执须有 `run_id`，并含 `publication.artifact_manifest_sha256` 或 `artifact_manifest_sha256`。请把回执保存在结果目录外。仅靠同目录中的校验和无法确认来源。此仓库工具核对封存清单，列出已验证的保留文件。内容不符时返回 2。外部引用、数值复算和科学解释需另行核查。
+
+```bash
+python -B provenance/verify_receipt.py \
+  "$run_dir" \
+  "$trusted_receipt"
+```
