@@ -91,7 +91,7 @@ class RunRecordTests(unittest.TestCase):
         self.assertEqual(record['input_sha256'], sha256(SAMPLE))
         self.assertEqual(record['contract_sha256'], summary['contract_sha256'])
         self.assertEqual(record['runtime_policy_sha256'], summary['runtime_policy_sha256'])
-        self.assertEqual(record['output_contract']['output_schema_version'], 2)
+        self.assertEqual(record['output_contract']['output_schema_version'], 3)
         self.assertEqual(record['output_contract']['output_contract_sha256'], summary['output_contract_sha256'])
         self.assertEqual(record['model']['manifest_sha256'], self.manifest_hash)
         self.assertEqual(record['features'], {'external': True, 'sha256': sha256(FROZEN / 'features.npy')})

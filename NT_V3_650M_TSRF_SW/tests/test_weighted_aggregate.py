@@ -149,6 +149,131 @@ class WeightedAggregateTests(unittest.TestCase):
         )
         return legacy
 
+    def _historical_table(self, aggregation, post):
+        # Freeze the 39-column publication independently of the current writer.
+        fields = [
+            'row_index', 'record_id', 'header', 'length_bp', 'status', 'representative_id',
+            'fragment_count', 'scored_length_ratio', 'stage1_weighted', 'gate_pass', 'result',
+            'final_status', 'internal_status', 'predicted_label_count', 'predicted_labels',
+            *self.labels, 'unscoreable_reason', 'failed_fragment_id', 'scientific_status',
+        ]
+        rows = list(self._rows().values())
+        table = self.root / wa.SEQUENCE_RESULTS
+        with table.open('w', encoding='utf-8-sig', newline='') as handle:
+            writer = csv.DictWriter(handle, fields, extrasaction='ignore')
+            writer.writeheader()
+            for row in rows:
+                if row['result'] == 'NA':
+                    row['predicted_label_count'] = '0'
+                if row['unscoreable_reason'] == 'all_n_fragment;fragment_inference_failed':
+                    row.update(unscoreable_reason='all_n_fragment', failed_fragment_id='')
+                    aggregation['counts']['fragment_failures'] -= 1
+                writer.writerow(row)
+        aggregation.pop('scientific_status')
+        aggregation['rules'].pop('candidate_labels')
+        aggregation['rules'].pop('incomplete_fragment_labels')
+        aggregation['fragment_run']['software_version'] = f'0.5.0rc2.post{post}'
+        aggregation['sequence_results_fields'] = fields
+        aggregation['outputs'][wa.SEQUENCE_RESULTS] = sha256(table)
+        (self.root / wa.AGGREGATION).write_text(json.dumps(aggregation), encoding='utf-8')
+        return fields
+
+    def test_39_column_v1_preserves_split_and_rejects_relabelled_coordinates(self):
+        plan = self._legacy_tail_plan()
+        self._run(
+            plan,
+            {('legacy', 1): 0.75, ('legacy', 2): 0.75},
+            {('legacy', 1): [1.0] + [0.0] * 20, ('legacy', 2): [0.0] * 21},
+        )
+        info = wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                            thresholds=self.thresholds, threshold_mode='u05',
+                            scientific_status='RESEARCH_PREVIEW')
+        fields = self._historical_table(info, 15)
+        self.assertEqual(wa.verify_weighted_layout(self.root), fields)
+        report = wa.recompute(self.root, verify=False)
+        self.assertEqual((report['status'], report['method']), ('PASS', 'full_length_weighted_v1'))
+        self.assertEqual(report['sequence_results_fields'], fields)
+        self.assertAlmostEqual(float(self._rows()['legacy'][self.labels[0]]), 5100 / 10199)
+        # Relabel both manifests while keeping the sealed v1 coordinates.
+        path = self.root / 'prepared/prepare.json'
+        prepare = read_json(path)
+        prepare['method'] = info['method'] = 'full_length_weighted_v2'
+        prepare['rules']['tail_merge'] = 'split_last_full_fragment_then_append_short_tail_to_second_half'
+        path.write_text(json.dumps(prepare), encoding='utf-8')
+        info['prepared']['prepare_sha256'] = sha256(path)
+        info['fragment_run']['software_version'] = '0.5.0rc2.post18'
+        (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'coordinates'):
+            wa.recompute(self.root, verify=False)
+
+    def test_39_column_v2_preserves_missing_status_and_blocks_new_lineage(self):
+        from ntv3_tsrf.weighted_lineage import verified_plan
+
+        plan, _ = self._plan()
+        for post in (18, 19):
+            with self.subTest(post=post):
+                fields = self._historical_table(self._aggregate(plan), post)
+                before = {p: sha256(p) for p in self.root.rglob('*') if p.is_file()}
+                self.assertEqual(wa.verify_weighted_layout(self.root), fields)
+                report = wa.recompute(self.root, verify=False)
+                self.assertEqual(report['status'], 'PASS')
+                self.assertEqual(report['method'], 'full_length_weighted_v2')
+                self.assertEqual(len(report['sequence_results_fields']), 39)
+                rows = self._rows()
+                self.assertEqual(rows['tiny']['status'], 'skipped_below_minimum')
+                self.assertEqual(rows['mixed']['status'], 'incomplete')
+                for key in ('tiny', 'mixed', 'lowgate'):
+                    self.assertEqual(rows[key]['predicted_label_count'], '0')
+                    self.assertNotIn('candidate_labels', rows[key])
+                with self.assertRaisesRegex(ValueError, 'lineage'):
+                    verified_plan(self.root, self.root / 'input.fasta', {}, {})
+                self.assertEqual(before, {p: sha256(p) for p in self.root.rglob('*') if p.is_file()})
+
+    def test_missing_count_cannot_cross_layouts(self):
+        plan, _ = self._plan()
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                info = self._aggregate(plan)
+                if legacy:
+                    self._historical_table(info, 19)
+                fields = wa.verify_weighted_layout(self.root)
+                rows = self._rows()
+                rows['tiny']['predicted_label_count'] = 'NA' if legacy else '0'
+                path = self.root / wa.SEQUENCE_RESULTS
+                with path.open('w', encoding='utf-8-sig', newline='') as handle:
+                    writer = csv.DictWriter(handle, fields)
+                    writer.writeheader()
+                    writer.writerows(rows.values())
+                info['outputs'][wa.SEQUENCE_RESULTS] = sha256(path)
+                (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'predicted_label_count'):
+                    wa.verify_weighted_layout(self.root)
+                self.assertEqual(wa.recompute(self.root, verify=False)['mismatches'], [
+                    {'record_id': 'tiny', 'reason': 'predicted_label_count mismatch'},
+                ])
+
+    def test_unknown_producer_and_mismatched_declared_or_stored_fields_are_rejected(self):
+        plan, _ = self._plan()
+        info = self._aggregate(plan)
+        version = info['fragment_run']['software_version']
+        for wrong in ('0.5.0rc2.post15', '0.5.0rc2.post18', '0.5.0rc2.post999'):
+            info['fragment_run']['software_version'] = wrong
+            (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'producer'):
+                wa.verify_weighted_layout(self.root)
+        info['fragment_run']['software_version'] = version
+        fields = info['sequence_results_fields']
+        info['sequence_results_fields'] = fields[:-3]
+        (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'fields'):
+            wa.verify_weighted_layout(self.root)
+        info['sequence_results_fields'] = fields
+        (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+        path = self.root / wa.SEQUENCE_RESULTS
+        path.write_text(','.join(fields[:-3]) + '\n', encoding='utf-8-sig')
+        with self.assertRaisesRegex(ValueError, 'fields'):
+            wa.recompute(self.root, verify=False)
+
     def test_candidate_columns_and_recomputation(self):
         plan, _ = self._plan()
         cases = [
@@ -213,6 +338,10 @@ class WeightedAggregateTests(unittest.TestCase):
             self.assertEqual(rows[key]['fragment_support_reason'], 'full_length_incomplete')
         self.assertEqual(rows['mixed']['unscoreable_reason'], 'all_n_fragment;fragment_inference_failed')
         self.assertEqual(wa.recompute(self.root, verify=False)['status'], 'PASS')
+        self._historical_table(meta, 18)
+        self.assertEqual(wa.recompute(self.root, verify=False)['status'], 'PASS')
+        self.assertEqual(self._rows()['mixed']['unscoreable_reason'], 'all_n_fragment')
+        self.assertEqual(meta['counts']['fragment_failures'], 1)
 
     def test_full_length_weighted_scores(self):
         plan, _ = self._plan()

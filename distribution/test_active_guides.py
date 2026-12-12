@@ -83,6 +83,77 @@ class ActiveGuideTests(unittest.TestCase):
                 if published == TAG:
                     self.assertIn(f"`{RELEASE['model_version']}`", intro)
 
+    def check_maintenance_links(self, folder, prefix, links):
+        for name in ("IncFinder_Test.md", "IncFinder_Test.md#where-to-start", "RELEASE.md"):
+            self.assertIn(f"{prefix}/distribution/{name}", links)
+        for url in links:
+            if "://" in url:
+                continue
+            relative, _, anchor = url.partition("#")
+            target = folder / relative
+            self.assertTrue(target.is_file(), target)
+            if anchor == "where-to-start":
+                self.assertIn("## Where to start", read(target).splitlines())
+            elif anchor:
+                self.assertIn(f'<a id="{anchor}">', read(target))
+
+    def test_engine_and_packaging_readmes(self):
+        # A candidate may have its own tag while these links still serve the signed release.
+        published = RELEASE["homepage_tag"]
+        engine = self.public_version()
+        repo = "https://github.com/chrisjack007/IncFinder_showcase"
+        guide = f"{repo}/blob/{published}/docs/guides/{published}"
+        public_docs = ROOT / "docs/guides" / published
+        commands = {}
+        for lang, filename in LANGUAGES.items():
+            for folder, prefix in ((ENGINE, ".."), (ENGINE / "packaging", "../..")):
+                with self.subTest(path=folder / filename):
+                    text = read(folder / filename)
+                    self.check_versions(text, published, engine)
+                    self.assertIn(f"`incfinder-{engine}-conda-linux-64.tar.gz`", text)
+                    links = set(re.findall(r"\]\(([^)\s]+)\)", text))
+                    external = {f"{repo}/releases/tag/{published}"}
+                    if folder == ENGINE:
+                        self.assertIn(f"`incfinder {engine}`", text)
+                        self.assertIn(f"packaging/{filename}", links)
+                        self.assertIn(f"../docs/sequence-splitting.md#{lang.lower()}", links)
+                        for name in (filename, f"install.{lang}.md", f"quickstart.{lang}.md"):
+                            self.assertTrue((public_docs / name).is_file(), name)
+                            anchor = "#conda-install" if name == filename else ""
+                            external.add(f"{guide}/{name}{anchor}")
+                        self.assertIn('<a id="conda-install">', read(public_docs / filename))
+                    else:
+                        self.assertIn(f"`incfinder-{engine}-py_0.conda`", text)
+                        self.assertIn(f"../{filename}", links)
+                    self.assertEqual({url for url in links if url.startswith(repo)}, external)
+                    self.check_maintenance_links(folder, prefix, links)
+                    commands[folder, lang] = BASH.findall(text)
+                    self.assertTrue(commands[folder, lang])
+        for folder in (ENGINE, ENGINE / "packaging"):
+            self.assertEqual(commands[folder, "en"], commands[folder, "zh-CN"])
+
+    @patch.object(pages, "version_links", return_value="")
+    def test_home_maintenance_paths_in_bundle_and_source(self, _bookmarks):
+        builder = read(ENGINE / "packaging/build_release.py")
+        for lang in LANGUAGES:
+            bundled = {
+                "sequence-splitting.md": lang.lower(),
+                f"PACKAGE-TABLES.{lang}.md": "outputs",
+            }
+            for versioned in (False, True):
+                with self.subTest(lang=lang, versioned=versioned):
+                    home = pages.guide(lang, versioned=versioned).split('<a id="native-archive">')[0]
+                    docs = "../.." if versioned else "docs"
+                    for name, anchor in bundled.items():
+                        self.assertIn(f"]({docs}/{name}#{anchor})", home)
+                        self.assertIn(f'<a id="{anchor}">', read(ROOT / "docs" / name))
+                        self.assertIn(f"'docs/{name}'", builder)
+                    for name in ("IncFinder_Test.md", "RELEASE.md"):
+                        self.assertIn(f"`distribution/{name}`", home)
+                        self.assertTrue((ROOT / "distribution" / name).is_file())
+                    self.assertIn("`Where to start`", home)
+                    self.assertIn("## Where to start", read(ROOT / "distribution/IncFinder_Test.md"))
+
     @patch.object(pages, "version_links", return_value="")
     def test_root_packaged_home_and_website_match_templates(self, _bookmarks):
         # Render only active content. Do not open the legacy bookmark inventory.

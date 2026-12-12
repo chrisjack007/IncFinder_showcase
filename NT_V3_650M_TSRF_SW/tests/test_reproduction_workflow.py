@@ -70,7 +70,8 @@ class ReproductionWorkflowTests(unittest.TestCase):
                 self.folder, prediction['threshold_mode'], 'RESEARCH_PREVIEW'))
             for path in self.folder.glob('*.metadata.json'):
                 path.unlink()
-            (self.folder / 'inc_predictions.xlsx').unlink()
+            for name in ('inc_predictions.xlsx', 'report_environment.json'):
+                (self.folder / name).unlink()
             with patch('ntv3_tsrf.report.environment', return_value=RUNTIME):
                 export_workbook(self.folder)
             write_output_metadata(self.folder, output_contract={key: prediction[key] for key in (

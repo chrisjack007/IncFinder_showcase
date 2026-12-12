@@ -248,6 +248,7 @@ class SourceReleaseTests(unittest.TestCase):
                 path.write_bytes(name.encode())
             files = ('LICENSE', 'models/ntv3/MODEL-LICENSE.md', 'install.sh', 'environments/linux-64.lock',
                      'environments/linux-64-py311.lock',
+                     'config/output_contract.json', 'config/output_contract.v2.json', 'config/result_review.json',
                      'config/research_index.json', 'config/runtime.json', 'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
                      'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md', 'examples/sample.fasta')
             for name in files:

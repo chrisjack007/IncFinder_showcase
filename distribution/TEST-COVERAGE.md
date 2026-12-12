@@ -1,6 +1,6 @@
 # Local and hosted test coverage / 本地与托管测试覆盖
 
-Use a complete checkout of the same commit on both sides. Keep distribution/, NT_V3_650M_TSRF_SW/ (including tests, config and packaging), provenance/, docs/ and the root version files together. A wheel or an isolated tests directory cannot stand in for this checkout.
+The integration branch `codex/incfinder-unified-60-20261212` runs the read-only distribution and engine checks on push. Use a complete checkout of the same commit on both sides. Keep distribution/, NT_V3_650M_TSRF_SW/ (including tests, config and packaging), provenance/, docs/ and the root version files together. A wheel or an isolated tests directory cannot stand in for this checkout.
 
 本地和托管侧分别保留同一提交的完整检出。引擎测试会引用仓库外层的配套工具，分发测试需要模板、活动文档和测试合同。不要只复制 tests。按 .github/workflows/distribution.yml 中的依赖分别准备两个测试环境。
 
@@ -22,4 +22,4 @@ python -B distribution/compare_suite_receipts.py \
 
 Engine checks cover recovery, archive identity and missing parameters, batch preflight, interrupted receipts and row units. Distribution checks cover independent runs, file integrity and portable package metadata. Install the same pinned zstandard dependency as the distribution job. See REQUIRED in compare_suite_receipts.py for exact IDs. The test_suite_parity.py module checks that these names still exist.
 
-独立套件使用 `local`，完整运行使用 `local-` 加 32 位小写十六进制标识。托管回执使用数字运行编号。两端的运行尝试次数均须为正整数。分发测试须按工作流安装 `zstandard==0.25.0` 并执行打包元数据检查。对账结果单列平台和解释器。选定用例通过不证明所有测试等价。托管分发任务、候选包安装、实机运行和签名后下载验证分别留证。普通开发分支推送不会自动执行主分支的托管任务。没有对应回执时保持未验证。
+独立套件使用 `local`，完整运行使用 `local-` 加 32 位小写十六进制标识。托管回执使用数字运行编号。两端的运行尝试次数均须为正整数。分发测试须按工作流安装 `zstandard==0.25.0` 并执行打包元数据检查。对账结果单列平台和解释器。选定用例通过不证明所有测试等价。托管分发任务、候选包安装、实机运行和签名后下载验证分别留证。本次仅为 `codex/incfinder-unified-60-20261212` 额外启用推送检查，运行只读的分发与引擎测试。没有对应回执时保持未验证。

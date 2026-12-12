@@ -181,6 +181,29 @@ class ReportDeliveryTests(unittest.TestCase):
         self.assertFalse(record['interpreters']['report']['invoked'])
         self.assertEqual(record, rebuild_run_state(summary['run_id']))
 
+    def test_report_worker_preserves_published_results_without_xlsx(self):
+        self.run_prediction(output_formats='csv,npz')
+        before = {p: sha256(p) for p in self.output.rglob('*') if p.is_file()}
+        for destination in (None, self.output):
+            with self.subTest(destination=destination), self.assertRaises(FileExistsError):
+                export_workbook(self.output, destination)
+        with self.assertRaisesRegex(ValueError, 'outside'):
+            export_workbook(self.output, self.output / 'logs')
+        self.assertEqual(before, {p: sha256(p) for p in self.output.rglob('*') if p.is_file()})
+        verify_artifacts(self.output)
+
+    def test_report_worker_preserves_partial_or_existing_destinations(self):
+        for name in (WORKBOOK, WORKBOOK + '.metadata.json', 'report_environment.json',
+                     'artifact_manifest.json', 'artifact_manifest.sha256', 'run_summary.json',
+                     'report_receipt.json'):
+            with self.subTest(name=name):
+                stage = self.base / ('stage-' + name)
+                stage.mkdir()
+                (stage / name).write_bytes(b'original')
+                with self.assertRaises(FileExistsError):
+                    export_workbook(self.samples['ct'], stage)
+                self.assertEqual({p.name: p.read_bytes() for p in stage.iterdir()}, {name: b'original'})
+
     def test_lightweight_cli(self):
         stdout, stderr = io.StringIO(), io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
@@ -354,6 +377,34 @@ class ReportDeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
             rebuild_report(self.output, report)
         self.assertFalse(report.exists())
+
+    def test_early_reports_preserve_sheet_values_and_source_versions(self):
+        from incfinder import inspect_results, recompute_results
+        from ntv3_tsrf.output_metadata import load_output_contract, write_output_metadata
+
+        for version in ('v1', 'v2'):
+            folder, target = self.base / version, self.base / (version + '-workbook')
+            make_result(folder, version=version, mode='u05')
+            if version == 'v2':
+                from output_helpers import rebind_summary
+                write_output_metadata(folder, output_contract=load_output_contract(2))
+                rebind_summary(folder)
+            else:
+                with self.assertRaisesRegex(ValueError, 'source_version'):
+                    inspect_results(folder)
+            before = {p: sha256(p) for p in folder.iterdir() if p.is_file()}
+            inspected = inspect_results(folder, source_version=version)
+            self.assertIsNone(inspected['weighted_method'])
+            self.assertEqual(inspected['required_external_checks']['report'], [])
+            self.assertEqual(inspected['required_external_checks']['verify'], inspected['unverified_references'])
+            evidence = recompute_results(folder, source_version=version)
+            self.assertEqual(evidence['recomputation'], 'match')
+            self.assertFalse(evidence['inference_performed'])
+            receipt = rebuild_report(folder, target, source_version=version)
+            self.assertEqual(receipt['source']['output_schema_version'], int(version[1:]))
+            self.assertEqual(workbook_cells(target / WORKBOOK), workbook_cells(folder / WORKBOOK))
+            self.assertEqual((target / (WORKBOOK + '.metadata.json')).exists(), version == 'v2')
+            self.assertEqual(before, {p: sha256(p) for p in folder.iterdir() if p.is_file()})
 
     def test_report_failure_retry_preserves_existing_and_source_directories(self):
         self.run_prediction(output_formats='csv,npz')

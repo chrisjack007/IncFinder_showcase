@@ -1,4 +1,4 @@
-"""Prevent accidental V1/V2 identity mixing without changing result payloads."""
+"""Prevent accidental V1/V2/V3 identity mixing without changing result payloads."""
 from contextlib import redirect_stderr
 import hashlib
 import io
@@ -30,12 +30,12 @@ class OutputMetadataTests(unittest.TestCase):
 
     def test_output_identity_comes_from_one_contract_read(self):
         path = ROOT / 'config/output_contract.json'
-        payload = path.read_bytes() + b'\n'
+        payload = path.read_bytes()
         with patch.object(Path, 'read_bytes', autospec=True, return_value=payload) as read:
             identity = output_metadata.load_output_contract()
         read.assert_called_once_with(path)
         self.assertEqual(identity, {
-            'output_schema_version': 2,
+            'output_schema_version': 3,
             'classification_policy_id': json.loads(payload)['classification_policy_id'],
             'output_contract_sha256': hashlib.sha256(payload).hexdigest(),
         })
@@ -54,11 +54,11 @@ class OutputMetadataTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'output contract|Output contract'):
                         output_metadata.load_output_contract()
             for name, value in (
-                ('schema_version', 3), ('schema_version', 2.0), ('schema_version', True),
+                ('schema_version', 2), ('schema_version', 3.0), ('schema_version', True),
                 ('classification_policy_id', 'unsupported'), ('gate_operator', '>'),
                 ('external_unclassified', 'at least one call is one'), ('prediction_is_ground_truth', 0),
                 ('external_unclassified_continuous_score', 0.0), ('npz_additions', {}),
-                ('internal_status_definitions', {}), ('stage1_pred_scope', ''),
+                ('internal_status_definitions', {}), ('stage1_pred_scope', ''), ('decision_arrays', {}),
             ):
                 with self.subTest(name=name, value=value):
                     write_json(path, {**original, name: value})
@@ -73,7 +73,8 @@ class OutputMetadataTests(unittest.TestCase):
         path = self.base / 'config/output_contract.json'
         path.parent.mkdir()
         shutil.copyfile(ROOT / 'config/contract.json', path.with_name('contract.json'))
-        write_json(path, {'schema_version': 3})
+        write_json(path, {'schema_version': 4})
+        write_json(path.with_name('output_contract.v2.json'), {'schema_version': 4})
         fixture = ROOT / 'tests/fixtures'
         output = self.base / 'uncreated' / 'result'
         legacy = self.base / 'legacy'
@@ -109,7 +110,7 @@ class OutputMetadataTests(unittest.TestCase):
             metadata = require_supported_policy(load_output_metadata(self.result / name))
             self.assertEqual(metadata['result_file'], name)
             self.assertEqual(metadata['result_sha256'], before[name])
-            self.assertEqual(metadata['output_schema_version'], 2)
+            self.assertEqual(metadata['output_schema_version'], 3)
             self.assertEqual(metadata['threshold_mode'], 'ct')
             self.assertEqual(metadata['metadata_source'], 'sidecar')
             self.assertEqual(sha256(self.result / name), before[name])
@@ -123,18 +124,23 @@ class OutputMetadataTests(unittest.TestCase):
             with self.subTest(name=name):
                 for suffix in ('', '.metadata.json'):
                     shutil.copyfile(self.result / (name + suffix), detached / (name + suffix))
-                self.assertEqual(load_output_metadata(detached / name)['output_schema_version'], 2)
+                self.assertEqual(load_output_metadata(detached / name)['output_schema_version'], 3)
 
     def test_missing_sidecar_requires_explicit_version_and_does_not_guess_context(self):
         path = self.result / 'inc_results.csv'
         with self.assertRaisesRegex(ValueError, 'explicitly declare'):
             load_output_metadata(path)
         with self.assertRaisesRegex(ValueError, 'source_version'):
+            load_output_metadata(path, source_version='v4')
+        with self.assertRaisesRegex(ValueError, 'mandatory V3'):
             load_output_metadata(path, source_version='v3')
+        legacy = self.base / 'without-sidecars'
+        make_result(legacy, version='v2')
+        path = legacy / 'inc_results.csv'
         metadata = load_output_metadata(path, source_version='v2')
         self.assertEqual(metadata['metadata_source'], 'user_declared')
         self.assertEqual(require_supported_policy(metadata)['output_schema_version'], 2)
-        (self.result / 'run_summary.json').unlink()
+        (legacy / 'run_summary.json').unlink()
         with self.assertRaisesRegex(ValueError, 'prediction.json and run_summary.json'):
             load_output_metadata(path, source_version='v2')
 
@@ -185,16 +191,18 @@ class OutputMetadataTests(unittest.TestCase):
             load_output_metadata(path, source_version='v1')
 
     def test_missing_threshold_or_contract_is_not_filled_from_defaults(self):
-        path = self.result / 'inc_results.csv'
-        prediction = read_json(self.result / 'prediction.json')
+        legacy = self.base / 'legacy'
+        make_result(legacy, version='v2')
+        path = legacy / 'inc_results.csv'
+        prediction = read_json(legacy / 'prediction.json')
         for field in ('threshold_mode', 'output_contract_sha256', 'stage2_thresholds', 'label_order'):
             with self.subTest(field=field):
                 changed = dict(prediction)
                 changed.pop(field)
-                write_json(self.result / 'prediction.json', changed)
+                write_json(legacy / 'prediction.json', changed)
                 with self.assertRaises(ValueError):
                     load_output_metadata(path, source_version='v2')
-        write_json(self.result / 'prediction.json', prediction)
+        write_json(legacy / 'prediction.json', prediction)
 
     def test_schema_label_cannot_relabel_v1_payload_as_v2(self):
         write_output_metadata(self.result)
@@ -237,7 +245,7 @@ class OutputMetadataTests(unittest.TestCase):
     def test_conflicting_worker_output_identity_stops_before_reporting(self):
         output = self.base / 'api-result'
         for name, value, error in (
-            ('output_schema_version', 2.0, 'source version conflicts'),
+            ('output_schema_version', 3.0, 'source version conflicts'),
             ('classification_policy_id', 'other', 'classification policy'),
             ('output_contract_sha256', '0' * 64, 'output contract SHA-256'),
         ):
@@ -312,6 +320,87 @@ class OutputMetadataTests(unittest.TestCase):
             write_json(sidecar, {**metadata, 'result_sha256': sha256(path)})
             with self.assertRaisesRegex(ValueError, 'shape or dtype'):
                 load_output_metadata(path)
+
+    def test_archived_v2_contract_digest_is_fixed(self):
+        historical = output_metadata.load_output_contract(2)
+        self.assertEqual(historical['output_schema_version'], 2)
+        self.assertEqual(historical['output_contract_sha256'],
+                         '945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce')
+        old = (ROOT / 'config/output_contract.v2.json').read_bytes()
+        with patch.object(Path, 'read_bytes', return_value=old + b' '):
+            with self.assertRaisesRegex(ValueError, 'historical output contract SHA-256'):
+                output_metadata.load_output_contract(2)
+        current = (ROOT / 'config/output_contract.json').read_bytes()
+        with patch.object(Path, 'read_bytes', return_value=current + b' '):
+            with self.assertRaisesRegex(ValueError, 'output contract SHA-256'):
+                output_metadata.load_output_contract()
+        for version in (1, 2.0, True, 4, 'v2'):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, 'schema version'):
+                output_metadata.load_output_contract(version)
+
+    def test_both_partial_formats_preserve_observed_gate_and_unknown_values(self):
+        import numpy as np
+
+        path = self.result / 'probabilities.npz'
+        first = np.array([0.1, 0.75, np.nan, 0.75], dtype='float32')
+        second = np.full((4, 21), np.nan, dtype='float32')
+        second[1] = 0.0
+        failed = np.array([False, False, True, True])
+        for version in (2, 3):
+            policy = output_metadata.load_output_contract(version)
+            prediction = dict(read_json(self.result / 'prediction.json'), **policy,
+                              failed_rows=[2, 3], failed_count=2, record_count=4)
+            identity = output_metadata._validate_context(prediction, version)
+            decisions = classify.block_decisions(first, second, identity['stage2_thresholds'], failed)
+            self.assertEqual(decisions['internal_status'].tolist(),
+                             ['Unclassified', 'Inc_no_call', 'failed', 'failed'])
+            self.assertEqual(decisions['gate'][3], 1)
+            for key in ('gate', 'labels', 'external_unclassified', 'external_classified'):
+                self.assertEqual(decisions[key].dtype, np.dtype('float32'))
+                self.assertTrue(np.isnan(decisions[key][2]).all())
+            arrays = dict(stage1=first, stage2=second, **decisions)
+            np.savez(path, **arrays)
+            output_metadata._write_sidecars(self.result, identity, (path.name,))
+            sidecar = path.with_name(path.name + '.metadata.json')
+            metadata = load_output_metadata(path, source_version=f'v{version}')
+            self.assertEqual(metadata['failed_rows'], [2, 3])
+            with self.assertRaisesRegex(ValueError, 'conflicts'):
+                load_output_metadata(path, source_version=f'v{5 - version}')
+            for field, index, value in (
+                ('labels', 2, 0), ('gate', 2, 0), ('gate', 3, np.nan),
+                ('external_classified', 3, 0), ('external_unclassified', 2, 1),
+                ('internal_status', 3, 'Inc_no_call'), ('stage2', 2, 0),
+                ('stage1', 3, 0), ('labels', 1, 1),
+            ):
+                with self.subTest(version=version, field=field, index=index):
+                    damaged = {name: data.copy() for name, data in arrays.items()}
+                    damaged[field][index] = value
+                    np.savez(path, **damaged)
+                    write_json(sidecar, dict(read_json(sidecar), result_sha256=sha256(path)))
+                    with self.assertRaisesRegex(ValueError, 'failed fragment|recovered decision'):
+                        load_output_metadata(path)
+            sidecar.unlink()
+            for rows in ([], [True], [2, 2], [3, 2], [-1], [4], [0, 1, 2, 3], [1.0]):
+                with self.subTest(version=version, rows=rows), self.assertRaisesRegex(ValueError, 'indices'):
+                    require_supported_policy(dict(identity, failed_rows=rows))
+            with self.assertRaisesRegex(ValueError, 'failure count'):
+                require_supported_policy(dict(identity, failed_count=1))
+
+    def test_saved_decisions_recomputed_from_nonweighted_result(self):
+        write_output_metadata(self.result)
+        context = output_metadata.verify_result_metadata(
+            self.result, read_json(self.result / 'run_summary.json'), read_json(self.result / 'prediction.json')
+        )
+        for key, bad in (('version', '0.5.0rc2.post99'), ('software', 'unknown')):
+            summary = dict(read_json(self.result / 'run_summary.json'), **{key: bad})
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'oftware'):
+                output_metadata.verify_result_metadata(self.result, summary, summary['prediction'])
+        counts = output_metadata.verify_saved_decisions(self.result, context)
+        self.assertEqual(sum(counts.values()), 11)
+        table = self.result / 'inc_results.csv'
+        table.write_bytes(table.read_bytes().replace(b'Inc Unclassified', b'altered', 1))
+        with self.assertRaisesRegex(ValueError, 'CSV row conflicts'):
+            output_metadata.verify_saved_decisions(self.result, context)
 
     def test_importing_new_interfaces_remains_lightweight(self):
         command = 'from incfinder import load_output_metadata,require_supported_policy,migrate_v1_results; import sys; assert not any(n in sys.modules for n in ("numpy","torch","sklearn","transformers","openpyxl"))'

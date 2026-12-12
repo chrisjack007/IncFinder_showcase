@@ -20,29 +20,6 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 - An explicit `--device cpu` reruns the same input on CPU on a driver-equipped host.
 - `--batch-size`, `--threads` and `--jobs` control memory and parallelism; on CPU prefer `--batch-size 1`.
 
-<a id="input-modes"></a>
-
-## Single files and directories
-
-`incfinder predict` accepts one file or one directory. Both default to `cuda`, `direct` and `ct` with CSV, NPZ and XLSX output. Select CPU explicitly with `--device cpu`. Weighted mode requires `--length-mode weighted`.
-
-Use a new directory for `--output`. If omitted, a new `run-<id>` is selected under `$INCFINDER_HOME/output/` with `~/IncFinder` as the default workspace. Follow `Output:` for this run. Older releases may show only the directory. Versions that print `Main table:` or `Batch index:` also show the file path.
-
-| Input | Where to look | Exit code |
-|---|---|---|
-| Single file | Read `inc_results.csv` by default or `sequence_results.csv` in weighted mode. A whole-file skip reports `SKIPPED_NO_PREDICTABLE_FRAGMENTS` without a result directory. | 0 for success or a whole-file skip, 2 for errors caught by the command. |
-| Directory | Open `runs.tsv` and follow `output` for each `PASS` row to its numbered subdirectory. Read `detail` for `SKIPPED` and `FAIL`. After traversal, `batch_summary.json` counts files. | 1 if any file has `FAIL`, 0 otherwise. Batch errors such as an empty match set return 2. |
-
-Only top-level files are selected, in filename byte order. Supported suffixes are `.fa`, `.fna`, `.fasta`, `.fq` and `.fastq`, case-insensitive, with optional `.gz`. Processing continues after individual file errors. A caught keyboard interrupt returns 130 and may leave a partial index. Exit code 0 can also mean every file was skipped.
-
-<a id="legacy-manifest"></a>
-
-### Legacy manifest script
-
-The bundled [batch_predict.py](batch_predict.py) takes a UTF-8 list, `--output` and `--model-dir`. Use one file path per line. Blank lines are ignored and relative paths resolve from the list's directory. The script follows list order and marks repeated paths as failures.
-
-The script fixes `--device cpu`, `--threads 4`, `--jobs 1`, `--batch-size 1` and `--threshold-mode ct` and inherits the `direct` default. It offers no device or length-mode switch. Read successful results at paths such as `000001/result/inc_results.csv`. Its `runs.tsv` records `PASS` or `FAILED`, exit codes and paths. Check `failed.tsv` for reasons and `predict.log` for launched tasks. The script returns 0 if all entries pass, 1 for any failed entry and 2 for startup errors such as invalid arguments, an empty list or an unavailable output directory.
-
 ## Length routing
 
 | Length (bp) | Length options | Length check |
@@ -82,19 +59,8 @@ Drop `--length-mode weighted` for ordinary mode; its output contract matches ear
 
 ## Outputs
 
-Find the directory shown after `Output:` and use the table below to select the main file. If `Main table:` is shown, open that path directly. In the example above it is `$run_dir/weighted/sequence_results.csv`. For directory batches, follow `output` in each successful row of `runs.tsv`.
-
-| Mode | Main table with one row per original record | Matching sheet if `inc_predictions.xlsx` is present |
-|---|---|---|
-| `direct` | `inc_results.csv` | `Inc_result` |
-| `weighted` | `sequence_results.csv` | `Sequence_results` |
-
-`Stage1`, `Stage2_probability`, `Inc_prediction` and `Inc_result` use original records in direct mode and fragments in weighted mode. The row count of weighted `inc_results.csv` is `fragment_count`. Use the main table to count original records.
-
-In `weighted.counts` in `run_summary.json`, `record_count = predicted_records + incomplete + skipped_below_minimum`. Each duplicate (`duplicates`) already counts in its own status. Use all original records for the completion rate and `predicted_records` for the fraction of completed records with calls. Report `NA` for a zero denominator.
-
-A `predicted_label_count` of 0 means a completed decision with no calls, including a Stage 1 rejection. Incomplete or skipped records have `NA`. Unknown reference labels cannot count as negatives. If the entire input has no processable fragments, expect a skip report and no main table.
-
+- `inc_results.csv` and `inc_predictions.xlsx` contain the units submitted to the classifier. In weighted mode these are the scored fragments. Use `sequence_results.csv` for original records in input order.
+- `sequence_results.csv`: whole-record results in weighted mode (status, calls, 21 support scores, coverage).
 - `fragment_scores.tsv`, `aggregation.json`: fragment detail and aggregation lineage.
 - `run_summary.json`, `artifact_manifest.json`: run identity, parameters, inputs and artifact digests.
 - `probabilities.npz`, `prepared/`: computation intermediates read by recomputation.

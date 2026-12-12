@@ -79,10 +79,21 @@ class ResultGuideTests(unittest.TestCase):
 
     def test_main_tables_and_weighted_counts_across_reader_guides(self):
         required = {
-            "inc_results.csv", "sequence_results.csv", "predicted_label_count", "predicted_records",
-            "incomplete", "skipped_below_minimum", "duplicates",
+            "inc_results.csv",
+            "sequence_results.csv",
+            "predicted_label_count",
+            "predicted_records",
+            "incomplete",
+            "skipped_below_minimum",
+            "duplicates",
         }
-        sheets = {"Stage1", "Stage2_probability", "Inc_prediction", "Inc_result", "Sequence_results"}
+        sheets = {
+            "Stage1",
+            "Stage2_probability",
+            "Inc_prediction",
+            "Inc_result",
+            "Sequence_results",
+        }
         for lang in LANGUAGES:
             dictionary = ROOT / f"docs/PACKAGE-TABLES.{lang}.md"
             operating = ROOT / GUIDES / f"operating.{lang}.md"
@@ -102,7 +113,9 @@ class ResultGuideTests(unittest.TestCase):
                         self.assertFalse(sheets - tokens, sheets - tokens)
                     if path in (dictionary, operating):
                         self.assertIn("| `direct` | `inc_results.csv` | `Inc_result` |", text)
-                        self.assertIn("| `weighted` | `sequence_results.csv` | `Sequence_results` |", text)
+                        self.assertIn(
+                            "| `weighted` | `sequence_results.csv` | `Sequence_results` |", text
+                        )
                         self.assertIn(
                             "record_count = predicted_records + incomplete + skipped_below_minimum",
                             code,
@@ -110,7 +123,15 @@ class ResultGuideTests(unittest.TestCase):
 
     def test_sidecars_and_annotations_match_the_published_output_contract(self):
         from guide_reference import sidecar_table
-        from ntv3_tsrf.output_metadata import INPUT_ANNOTATIONS, RESULT_FILES
+        from ntv3_tsrf.output_metadata import (
+            CURRENT_SCHEMA_VERSION,
+            INPUT_ANNOTATIONS,
+            RESULT_FILES,
+        )
+
+        contract = json.loads((pages.ENGINE / "config/output_contract.json").read_bytes())
+        self.assertEqual(contract["schema_version"], CURRENT_SCHEMA_VERSION)
+        arrays = contract["decision_arrays"]
 
         for lang in LANGUAGES:
             dictionary = (ROOT / f"docs/PACKAGE-TABLES.{lang}.md").read_text(encoding="utf-8")
@@ -121,21 +142,50 @@ class ResultGuideTests(unittest.TestCase):
             self.assertEqual(paired, {name: name + ".metadata.json" for name in RESULT_FILES})
             for value in (
                 RELEASE["engine_version"],
-                "schema 2",
+                f"schema {CURRENT_SCHEMA_VERSION}",
+                "output_schema_version",
+                "classification_policy_id",
+                "output_contract_sha256",
+                "metadata_schema_version=1",
                 INPUT_ANNOTATIONS,
                 "artifact_manifest.json",
                 "row_index",
             ):
                 self.assertIn(value, sidecar_table(lang))
             self.assertNotIn(INPUT_ANNOTATIONS, paired)
+            for name in ("gate", "labels", "external_unclassified", "external_classified"):
+                normal = arrays["normal"][name]
+                partial = arrays["partial_failure"][name]
+                self.assertIn(f"| `{name}` | `{normal}` | `{partial}` |", dictionary)
+
+    def test_dictionary_separates_output_versions_and_partial_failures(self):
+        for lang in LANGUAGES:
+            with self.subTest(lang=lang):
+                text = (ROOT / f"docs/PACKAGE-TABLES.{lang}.md").read_text(encoding="utf-8")
+                versions = dict(re.findall(r"^\| (V\d+) \| (.+) \|$", text, re.M))
+                self.assertIn("`--source-version v1`", versions["V1"])
+                self.assertIn("/blob/v0.5.0rc2-linux.19/", versions["V2"])
+                self.assertIn("`result_sha256`", versions["V3"])
+                for name in (
+                    "failed_rows",
+                    "internal_status=failed",
+                    "NA",
+                    "NaN",
+                    "--restricted",
+                    "scope=restricted",
+                    "external_source=unverified",
+                ):
+                    self.assertIn(f"`{name}`", text)
 
     def test_dictionary_examples_agree_with_the_frozen_contract(self):
         engine = ROOT / "NT_V3_650M_TSRF_SW"
         fixture = engine / "tests/fixtures"
         labels = json.loads((engine / "config/contract.json").read_bytes())["labels"]
-        states = json.loads((engine / "config/output_contract.json").read_bytes())[
-            "internal_status_values"
-        ]
+        # The frozen rc2 examples cover completed calls. Failure is a separate V3 state.
+        legacy = json.loads((engine / "config/output_contract.v2.json").read_bytes())
+        current = json.loads((engine / "config/output_contract.json").read_bytes())
+        states = set(legacy["internal_status_values"])
+        self.assertEqual(set(current["internal_status_values"]), states | {"failed"})
         modes = json.loads((fixture / "expected_output_rc2.json").read_bytes())["modes"]
         records = json.loads((fixture / "features.json").read_bytes())["records"]
         indices = {record["header"]: record["row_index"] for record in records}
@@ -155,7 +205,7 @@ class ResultGuideTests(unittest.TestCase):
                     self.assertIn((ROOT / "docs" / file).resolve(), bundled, target)
 
             examples = re.findall(row_pattern, text, flags=re.MULTILINE)
-            self.assertEqual({row[3] for row in examples}, set(states))
+            self.assertEqual({row[3] for row in examples}, states)
             for header, mode, gate, state, result in examples:
                 with self.subTest(lang=lang, header=header, mode=mode):
                     row = indices[header]

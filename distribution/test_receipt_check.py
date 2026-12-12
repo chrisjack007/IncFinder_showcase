@@ -66,6 +66,10 @@ class ReceiptTests(unittest.TestCase):
         self.check(dict(self.identity, artifact_manifest_sha256="0" * 64), reject=True)
         self.check({"run_id": self.record["run_id"]}, reject=True)
 
+    def test_reject_missing_retained_file(self):
+        (self.folder / "prediction.json").unlink()
+        self.check(self.identity, reject=True)
+
     def test_reject_changed_file(self):
         (self.folder / "prediction.json").write_bytes(b"edited")
         self.check(self.identity, reject=True)

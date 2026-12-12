@@ -69,7 +69,15 @@ class BatchReceiptTests(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(report['counts'], {'PASS': 1, 'SKIPPED': 1, 'FAIL': 0})
-        passed, skipped = self.rows()
+        stored = json.loads((self.out / 'batch_summary.json').read_bytes())
+        self.assertEqual(stored, report)
+        rows = self.rows()
+        self.assertEqual(len({(r['batch_id'], r['index']) for r in rows}), len(rows))
+        self.assertEqual(
+            stored['counts'],
+            {key: sum(row['status'] == key for row in rows) for key in ('PASS', 'SKIPPED', 'FAIL')},
+        )
+        passed, skipped = rows
         self.assertEqual(passed['receipt'], '000001/run_summary.json')
         self.assertEqual(passed['run_id'], 'child-000001')
         self.assertEqual((skipped['run_id'], skipped['output']), ('', ''))

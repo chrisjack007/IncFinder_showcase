@@ -120,6 +120,8 @@ def verify_package(model_dir=None):
                 'config/assets.json',
                 'config/runtime.json',
                 'config/output_contract.json',
+                'config/output_contract.v2.json',
+                'config/result_review.json',
                 'config/thresholds.tsv',
                 'config/model_lineage.json',
                 'config/model_delivery.json',

@@ -143,7 +143,7 @@ incfinder predict \
 
 | Input and mode | Unit of one row | How to read this example |
 |---|---|---|
-| Official FASTA, direct | One row per original record in `inc_results.csv` | Each input record is in range and produces one row |
+| Official FASTA, direct | One direct scoring unit in `inc_results.csv` | Each input record is in range and produces one row |
 | The same FASTA, weighted | One original record in `sequence_results.csv` | Each record has one fragment of weight 1 |
 | `02_lengths.fasta`, direct | An out-of-range record raises a length error | The command reports exit code 2 |
 | The same length fixture, weighted | One row per original record plus a separate fragment table | `demo_10001` has one whole-record row and two fragment rows |
@@ -222,8 +222,6 @@ Check `verification.json` from your run for `status=PASS` and `mismatches=[]`. E
 </details>
 
 ## 5. Read a FASTA file, FASTQ file or folder
-
-[File and directory defaults, outputs and exit codes](operating.en.md#input-modes) · [Legacy manifest script](operating.en.md#legacy-manifest)
 
 Return to the working directory. `./inputs/sample_A.fastq` is a relative input path. An absolute path such as `/data/project/inputs/sample_A.fastq` can point to a different drive. Use the installed practice file for this walkthrough.
 
@@ -322,14 +320,10 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 |---|---|
 | `sequence_results.csv` | Original-record length, Stage 1 score, coverage, 21 class scores and the final call |
 | `fragment_scores.tsv`, `prepared/` | Fragment coordinates, lengths, weights and record identities |
-| `inc_results.csv`, `inc_predictions.xlsx` | In weighted mode the CSV counts fragments. The workbook sheet `Sequence_results` counts original records |
+| `inc_results.csv`, `inc_predictions.xlsx` | Actual scoring units and reports. The workbook also has a whole-record sheet in weighted mode |
 | `features/`, `probabilities.npz` | Ordered features and raw probability arrays |
 | `aggregation.json`, `run_summary.json` | Split method, thresholds, counts, Run ID and device |
 | `logs/`, `artifact_manifest.json`, `artifact_manifest.sha256` | Run logs, sealed file inventory and its local digest |
-
-After `predict`, find this run’s directory after `Output:`. If `Main table:` is shown, open that path directly. Use `inc_results.csv` in direct mode and `sequence_results.csv` in weighted mode. In the optional workbook, `Stage1`, `Stage2_probability`, `Inc_prediction` and `Inc_result` use original records in direct mode and fragments in weighted mode.
-
-In weighted mode, `weighted.counts` in `run_summary.json` splits originals into completed (`predicted_records`), incomplete (`incomplete`) and skipped (`skipped_below_minimum`) records. Their sum equals `record_count`. It already includes `duplicates`. For the fraction of completed records with calls, use all completed records as the denominator, including zero-call records. Report `NA` for a zero denominator. The top-level `fragment_count` in the summary counts processed fragments. Unknown reference labels cannot count as negatives in an independent evaluation.
 
 The table below gives reference values for the sealed teaching input. Open the newly generated `sequence_results.csv` for the values from your run. Direct and weighted predictions each have their own UUID in their current `run_summary.json`.
 

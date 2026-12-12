@@ -1,15 +1,16 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "classification_policy_id": "external_unclassified_final21zero_v1",
   "external_unclassified": "all 21 final Inc calls are zero",
   "external_classified": "at least one final Inc call is one",
   "external_display_label": "Inc Unclassified",
   "final_status_values": ["Inc_unclassified", "Inc_classified"],
-  "internal_status_values": ["Unclassified", "Inc_no_call", "Inc_called"],
+  "internal_status_values": ["Unclassified", "Inc_no_call", "Inc_called", "failed"],
   "internal_status_definitions": {
     "Unclassified": "Stage1 probability is below 0.5",
     "Inc_no_call": "Stage1 passes but no Stage2 label reaches its threshold",
-    "Inc_called": "Stage1 passes and at least one Stage2 label reaches its threshold"
+    "Inc_called": "Stage1 passes and at least one Stage2 label reaches its threshold",
+    "failed": "A recorded partial failure with unavailable final calls"
   },
   "stage1_pred_scope": "native gate decision, not final classification",
   "gate_operator": ">=",
@@ -17,10 +18,31 @@
   "rejected_stage2_probabilities": "NaN in NPZ; NA in CSV/XLSX",
   "external_unclassified_continuous_score": null,
   "prediction_is_ground_truth": false,
-  "invalid_or_missing_prediction": "fail; never replace with an all-zero prediction",
+  "invalid_or_missing_prediction": "Preserve observed fields on partial failure. Reject all-failed runs. Never substitute all-zero predictions.",
   "npz_additions": {
-    "external_unclassified": "bool (N,)",
-    "external_classified": "bool (N,)",
+    "external_unclassified": "bool (N,) or float32 (N,) on partial failure",
+    "external_classified": "bool (N,) or float32 (N,) on partial failure",
     "internal_status": "Unicode (N,); no object arrays"
+  },
+  "decision_arrays": {
+    "normal": {
+      "failed_rows": "absent",
+      "gate": "bool (N,)",
+      "labels": "uint8 (N,21)",
+      "external_unclassified": "bool (N,)",
+      "external_classified": "bool (N,)"
+    },
+    "partial_failure": {
+      "failed_rows": "strictly increasing zero-based integers in [0,N), 0 < count < N",
+      "gate": "float32 (N,)",
+      "labels": "float32 (N,21)",
+      "external_unclassified": "float32 (N,)",
+      "external_classified": "float32 (N,)",
+      "internal_status": "failed",
+      "missing": "NaN in NPZ; NA in CSV/XLSX",
+      "stage1_failed": "Stage1, gate, Stage2, labels and both external flags missing",
+      "stage2_failed": "Keep observed Stage1 and passed gate. Stage2, labels and both external flags missing",
+      "successful_rows": "Same decisions as normal, encoded as 0 or 1"
+    }
   }
 }

@@ -188,11 +188,33 @@ def build_parser(*, legacy=False):
     report.add_argument('directory', help='Completed prediction or sealed archive directory')
     report.add_argument('--output', required=True, help='New derived report directory')
     report.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
+    report.add_argument('--source-version', choices=('v1', 'v2', 'v3'))
+    review = commands['results'] = subs.add_parser(
+        'results', help='Inspect, verify or recompute saved results without model inference'
+    )
+    actions = review.add_subparsers(dest='operation', required=True)
+    reference_help = 'JSON mapping of external artifact IDs from results inspect to local paths'
+    for name in ('inspect', 'verify', 'recompute'):
+        result_parser = actions.add_parser(name, allow_abbrev=False)
+        result_parser.add_argument('directory')
+        result_parser.add_argument('--source-version', choices=('v1', 'v2', 'v3'))
+        result_parser.add_argument('--manifest-sha256', help='Expected trusted manifest SHA-256')
+        if name != 'inspect':
+            result_parser.add_argument(
+                '--input-file', help='Relocated original input, checked by digest'
+            )
+            result_parser.add_argument('--reference-map', help=reference_help)
+        if name == 'recompute':
+            result_parser.add_argument('--output', help='New directory for recompute.json')
+            _restricted_argument(result_parser)
     recompute = commands['weighted-recompute'] = subs.add_parser(
         'weighted-recompute', help='Recompute a weighted Run from its sealed fragment probabilities'
     )
     recompute.add_argument('directory', help='Completed weighted prediction Run directory')
     recompute.add_argument('--output', help='New directory for recompute.json')
+    recompute.add_argument('--input-file', help='Relocated original input, checked by digest')
+    recompute.add_argument('--reference-map', help=reference_help)
+    _restricted_argument(recompute)
     recompute.add_argument(
         '--manifest-sha256', help='Expected digest from a trusted manifest receipt'
     )
@@ -433,17 +455,10 @@ def main(argv=None, *, legacy=False):
                 )
             print(json.dumps(result, ensure_ascii=True, indent=2))
             return 0
-        if args.command == 'weighted-recompute':
-            from .weighted_aggregate import recompute
-
-            report = recompute(
-                args.directory,
-                args.output,
-                verify=True,
-                expected_manifest_sha256=args.manifest_sha256,
-            )
-            print(json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False))
-            return 0 if report['status'] == 'PASS' else 2
+        if args.command in ('results', 'weighted-recompute'):
+            review = _review_results(args, ROOT if legacy else None)
+            print(json.dumps(review, ensure_ascii=False, indent=2, allow_nan=False))
+            return 0 if review.get('status', 'PASS') == 'PASS' else 2
         if args.command == 'report':
             from .artifact_manifest import artifact_path
             from .report import rebuild_report
@@ -453,6 +468,7 @@ def main(argv=None, *, legacy=False):
                 artifact_path(args.directory, base),
                 output_path(args.output, base),
                 expected_manifest_sha256=args.manifest_sha256,
+                source_version=args.source_version,
             )
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
             return 0
@@ -523,6 +539,41 @@ def main(argv=None, *, legacy=False):
     except (IncFinderError, ValueError, OSError, RuntimeError, KeyError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 2
+
+
+def _restricted_argument(parser):
+    parser.add_argument(
+        '--restricted',
+        action='store_true',
+        help='Explicit internal-only recomputation when the original input is unavailable. '
+        'External provenance remains unverified.',
+    )
+
+
+def _review_results(args, base):
+    from .artifact_manifest import artifact_path
+    from .result_review import inspect_results, recompute_results, verify_results
+
+    directory = artifact_path(args.directory, base)
+    options = {
+        'source_version': getattr(args, 'source_version', None),
+        'expected_manifest_sha256': args.manifest_sha256,
+    }
+    operation = getattr(args, 'operation', 'recompute')
+    if operation == 'inspect':
+        return inspect_results(directory, **options)
+    options['reference_paths'] = _reference_map(args.reference_map, base)
+    if args.input_file:
+        options['input_file'] = artifact_path(args.input_file, base)
+    if operation == 'verify':
+        return verify_results(directory, **options)
+    return recompute_results(
+        directory,
+        artifact_path(args.output, base) if args.output else None,
+        restricted=args.restricted,
+        weighted_only=args.command == 'weighted-recompute',
+        **options,
+    )
 
 
 def _lineage(args, base):

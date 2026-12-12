@@ -114,9 +114,11 @@ class WeightedEvidence:
 
 def verified_plan(root, source, summary, prediction):
     """Replan the authenticated original without writing over any run evidence."""
+    metadata = read_json(root / AGGREGATION)
+    if 'candidate_labels' not in (metadata.get('sequence_results_fields') or []):
+        raise ValueError('Historical weighted layouts do not support row lineage')
     prepared, records, fragments = load_prepared(root / 'prepared')
     plan = plan_input(source)
-    metadata = read_json(root / AGGREGATION)
     bound = summary['weighted']
     if (
         prepared['method'] != METHOD or bound['method'] != METHOD

@@ -10,7 +10,7 @@
 
 Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
 
-[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/research.md)
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.20/docs/guides/v0.5.0rc2-linux.20/research.md)
 
 ### `incfinder`
 
@@ -19,7 +19,7 @@ Generated from the CLI parser and the public prediction API. An em dash means no
 | `-h, --help` | — | — | show this help message and exit |
 | `--version` | — | — | show program's version number and exit |
 
-Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `models`, `lineage`, `report`, `weighted-recompute`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
+Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `models`, `lineage`, `report`, `results`, `weighted-recompute`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
 
 ### `incfinder predict`
 
@@ -129,6 +129,48 @@ Subcommands / 子命令：`verify`, `install`
 | `directory` | — | required | Completed prediction or sealed archive directory |
 | `--output` | — | required | New derived report directory |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
+| `--source-version` | v1, v2, v3 | — | — |
+
+### `incfinder results`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+
+Subcommands / 子命令：`inspect`, `verify`, `recompute`
+
+### `incfinder results inspect`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | — |
+| `--source-version` | v1, v2, v3 | — | — |
+| `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
+
+### `incfinder results verify`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | — |
+| `--source-version` | v1, v2, v3 | — | — |
+| `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
+| `--input-file` | — | — | Relocated original input, checked by digest |
+| `--reference-map` | — | — | JSON mapping of external artifact IDs from results inspect to local paths |
+
+### `incfinder results recompute`
+
+| Argument | Choices | Default | Meaning |
+|---|---|---|---|
+| `-h, --help` | — | — | show this help message and exit |
+| `directory` | — | required | — |
+| `--source-version` | v1, v2, v3 | — | — |
+| `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
+| `--input-file` | — | — | Relocated original input, checked by digest |
+| `--reference-map` | — | — | JSON mapping of external artifact IDs from results inspect to local paths |
+| `--output` | — | — | New directory for recompute.json |
+| `--restricted` | — | False | Explicit internal-only recomputation when the original input is unavailable. External provenance remains unverified. |
 
 ### `incfinder weighted-recompute`
 
@@ -137,6 +179,9 @@ Subcommands / 子命令：`verify`, `install`
 | `-h, --help` | — | — | show this help message and exit |
 | `directory` | — | required | Completed weighted prediction Run directory |
 | `--output` | — | — | New directory for recompute.json |
+| `--input-file` | — | — | Relocated original input, checked by digest |
+| `--reference-map` | — | — | JSON mapping of external artifact IDs from results inspect to local paths |
+| `--restricted` | — | False | Explicit internal-only recomputation when the original input is unavailable. External provenance remains unverified. |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
 
 ### `incfinder export-share`
@@ -244,7 +289,7 @@ Subcommands / 子命令：`create`, `verify`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --help` | — | — | show this help message and exit |
-| `topic` | predict, input-qc, example, doctor, check, models, lineage, report, weighted-recompute, export-share, retention, reproduce, compare, archive, version, help | — | — |
+| `topic` | predict, input-qc, example, doctor, check, models, lineage, report, results, weighted-recompute, export-share, retention, reproduce, compare, archive, version, help | — | — |
 
 <!-- cli-reference:end -->
 

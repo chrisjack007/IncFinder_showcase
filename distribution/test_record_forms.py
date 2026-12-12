@@ -17,7 +17,8 @@ SPEC.loader.exec_module(tool)
 
 class FormTests(unittest.TestCase):
     def test_examples_and_cli(self):
-        self.assertIn("B01", tool.FORMS)
+        required = {"B01", "B03", "B04", "W01", "W02", "W03", "E01", "E02", "E03"}
+        self.assertFalse(required.difference(tool.FORMS), "Missing a required registration form")
         with TemporaryDirectory() as folder:
             path = Path(folder) / "table.tsv"
             for key in tool.FORMS:
@@ -52,8 +53,9 @@ class FormTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "bad.tsv"
             path.write_bytes(b"missing\n")
-            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
-                with self.assertRaises(SystemExit) as error:
-                    tool.main(["B01", str(path)])
-                self.assertEqual(error.exception.code, 2)
-                self.assertEqual(out.getvalue(), "")
+            for key in tool.FORMS:
+                with self.subTest(form=key), redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as error:
+                        tool.main([key, str(path)])
+                    self.assertEqual(error.exception.code, 2)
+                    self.assertEqual(out.getvalue(), "")

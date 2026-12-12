@@ -1,7 +1,7 @@
 name: Native Linux distribution
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/incfinder-unified-60-20261212']
   pull_request:
     branches: [main]
   workflow_dispatch:
