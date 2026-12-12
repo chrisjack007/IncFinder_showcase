@@ -2,12 +2,14 @@ target-version = "py311"
 line-length = 100
 include = [
     "aggregate_inc_scores.py",
+    "compare_suite_receipts.py",
     "guide_reference.py",
     "incfinder_test.py",
     "repeatability.py",
     "sync_versions.py",
     "test_repeatability.py",
     "test_result_guides.py",
+    "test_suite_parity.py",
 ]
 
 [lint.per-file-ignores]

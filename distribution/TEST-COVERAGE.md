@@ -20,6 +20,6 @@ python -B distribution/compare_suite_receipts.py \
 | 1 | Missing, duplicate, skipped or unsuccessful case / 有缺失、重复、跳过或未通过 |
 | 2 | Invalid or incomparable receipts / 输入无效或身份不一致 |
 
-Engine checks cover recovery, archive identity and missing parameters, batch preflight, interrupted receipts and row units. Distribution checks cover independent runs and file integrity. See REQUIRED in compare_suite_receipts.py for exact IDs. The test_suite_parity.py module checks that these names still exist.
+Engine checks cover recovery, archive identity and missing parameters, batch preflight, interrupted receipts and row units. Distribution checks cover independent runs, file integrity and portable package metadata. Install the same pinned zstandard dependency as the distribution job. See REQUIRED in compare_suite_receipts.py for exact IDs. The test_suite_parity.py module checks that these names still exist.
 
-对账结果单列平台和解释器。选定用例通过不证明所有测试等价。托管分发任务、候选包安装、实机运行和签名后下载验证分别留证。普通开发分支推送不会自动执行主分支的托管任务。没有对应回执时保持未验证。
+独立套件使用 `local`，完整运行使用 `local-` 加 32 位小写十六进制标识。托管回执使用数字运行编号。两端的运行尝试次数均须为正整数。分发测试须按工作流安装 `zstandard==0.25.0` 并执行打包元数据检查。对账结果单列平台和解释器。选定用例通过不证明所有测试等价。托管分发任务、候选包安装、实机运行和签名后下载验证分别留证。普通开发分支推送不会自动执行主分支的托管任务。没有对应回执时保持未验证。

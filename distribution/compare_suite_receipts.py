@@ -18,6 +18,8 @@ REQUIRED = {
     "distribution": (
         "test_repeatability.RepeatabilityTests.test_two_distinct_environments_and_four_distinct_runs",
         "test_receipt_check.ReceiptTests.test_reject_changed_file",
+        "test_reproducible_metadata.ReproducibleMetadataTests."
+        "test_info_permissions_are_independent_of_umask_and_payload_modes_are_preserved",
     ),
 }
 
@@ -43,8 +45,11 @@ def outcomes(data):
             raise ValueError(f"Invalid {field}")
         counts.append(Counter(names))
     return {
-        name: (data["cases"].get(name, {}).get("status", "NOT_RUN")
-               if all(count[name] == 1 for count in counts) else "MISSING_OR_DUPLICATE")
+        name: (
+            data["cases"].get(name, {}).get("status", "NOT_RUN")
+            if all(count[name] == 1 for count in counts)
+            else "MISSING_OR_DUPLICATE"
+        )
         for name in REQUIRED[data["suite"]]
     }
 
@@ -54,14 +59,26 @@ def compare(local, hosted):
     for field in ("suite", "source_sha", "tree", "overlay_sha256"):
         if local[field] != hosted[field]:
             raise ValueError(f"Cannot compare different {field}")
-    if local["run_id"] != "local" or not re.fullmatch("[1-9][0-9]*", hosted["run_id"]):
+    # Standalone suites use "local". The combined runner adds uuid4().hex.
+    if not re.fullmatch(r"local(?:-[0-9a-f]{32})?", local["run_id"]):
         raise ValueError("Expected a local receipt and a hosted run ID")
+    if not re.fullmatch(r"[1-9][0-9]*", hosted["run_id"]):
+        raise ValueError("Expected a local receipt and a hosted run ID")
+    for receipt in (local, hosted):
+        if not re.fullmatch(r"[1-9][0-9]*", receipt["run_attempt"]):
+            raise ValueError("Expected a positive run attempt")
     rows = [{"case": name, "local": left[name], "hosted": right[name]} for name in left]
-    return {"suite": local["suite"], "source_sha": local["source_sha"],
-            "hosted_run": hosted["run_id"], "attempt": hosted["run_attempt"],
-            "platforms": [x["platform"] for x in (local, hosted)],
-            "interpreters": [x["python"] for x in (local, hosted)],
-            "selected_cases": rows, "passed": all(r["local"] == r["hosted"] == "PASS" for r in rows)}
+    return {
+        "suite": local["suite"],
+        "source_sha": local["source_sha"],
+        "local_run": local["run_id"],
+        "hosted_run": hosted["run_id"],
+        "attempt": hosted["run_attempt"],
+        "platforms": [x["platform"] for x in (local, hosted)],
+        "interpreters": [x["python"] for x in (local, hosted)],
+        "selected_cases": rows,
+        "passed": all(r["local"] == r["hosted"] == "PASS" for r in rows),
+    }
 
 
 def main():
@@ -70,8 +87,12 @@ def main():
     parser.add_argument("hosted", type=Path)
     args = parser.parse_args()
     try:
-        report = compare(*(json.loads(p.read_bytes(), object_pairs_hook=unique)
-                           for p in (args.local, args.hosted)))
+        report = compare(
+            *(
+                json.loads(p.read_bytes(), object_pairs_hook=unique)
+                for p in (args.local, args.hosted)
+            )
+        )
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2))
