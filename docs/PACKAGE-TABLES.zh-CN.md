@@ -38,7 +38,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <!-- sidecars:start -->
 
-引擎 0.5.0rc2.post5 与 0.5.0rc2.post6 沿用输出 schema 2。
+引擎 0.5.0rc2.post19 沿用输出 schema 2。
 
 | 结果文件 | 导出时生成的元数据文件 |
 |---|---|
@@ -57,13 +57,13 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 ## 安装命令
 
-可[安装启动器](../README.zh-CN.md#native-launcher)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#native-conda)。[原版 rc2 安装表](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.zh-CN.md)。
+可[安装启动器](../README.zh-CN.md#native-archive)，也可[安装到已有的兼容 Conda 环境](../README.zh-CN.md#conda-install)。[原版 rc2 安装表](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.zh-CN.md)。
 
 <a id="options"></a>
 
 ## 常用预测参数
 
-[完整 CLI 参考](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/NT_V3_650M_TSRF_SW/docs/usage.md#cli-reference) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[完整 CLI 参考](guides/v0.5.0rc2-linux.18/cli.md) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 每行是 `incfinder predict` 的一个输入或选项。左列保留命令行拼写，右列说明用途，有默认值时一并给出。`--threads` 数编码线程，`--jobs` 数随机森林任务，`--batch-size` 数每批记录，三者控制不同环节。
 
