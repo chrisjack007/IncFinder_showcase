@@ -1,8 +1,9 @@
-"""Score a preregistered external cohort against verified IncFinder output (ct and u05)."""
+"""Score verified direct output only (one input record per row). Weighted output is unsupported."""
 
 import argparse
 import csv
 import hashlib
+from itertools import zip_longest
 import json
 from pathlib import Path
 import re
@@ -18,7 +19,7 @@ from ntv3_tsrf.artifact_manifest import verify_artifacts
 from ntv3_tsrf.classify import decide
 from ntv3_tsrf.common import load_thresholds
 from ntv3_tsrf.run_record import publish_output
-from ntv3_tsrf.output_metadata import load_output_metadata
+from ntv3_tsrf.output_metadata import WEIGHTED_RESULT_FILES, load_output_metadata
 
 
 def sha256(path):
@@ -35,7 +36,31 @@ def check_sha(path, expected):
         raise ValueError(f"SHA-256 mismatch: {path.name}")
 
 
-def bound_rows(truth, history, result, labels):
+def direct_count(summary):
+    """Confirm the row unit before opening any of the three row tables."""
+    outputs = summary.get("outputs", {})
+    if (summary.get("length_mode") != "direct" or summary.get("input_unit") != "one_sequence_record"
+            or "weighted" in summary or "fragment_count" in summary
+            or not isinstance(outputs, dict) or any(name in outputs for name in WEIGHTED_RESULT_FILES)):
+        raise ValueError("Only direct results with input_unit=one_sequence_record are supported. "
+                         "Weighted, unknown or conflicting row units cannot be evaluated, even at equal counts.")
+    source, prediction = summary["input"], summary["prediction"]
+    declared = prediction.get("input")
+    if (not isinstance(declared, dict) or not re.fullmatch(r"[0-9a-f]{64}", source.get("sha256") or "")
+            or declared.get("sha256") != source["sha256"]):
+        raise ValueError("Missing or mismatched direct input identity in prediction.input")
+    count = source.get("record_count")
+    for item in (source, prediction, declared):
+        value = item.get("record_count")
+        if type(value) is not int or value <= 0 or value != count:
+            raise ValueError("Inconsistent or missing direct record_count in the sealed prediction")
+    return count
+
+
+def bound_rows(truth, history, result, labels, *, summary=None):
+    if summary is None:
+        summary = read_json(result / "run_summary.json")
+    expected = direct_count(summary)
     ids, sequences, groups, binary = set(), set(), [], []
     with truth.open(encoding="utf-8-sig", newline="") as raw, \
          (result / "inc_results.csv").open(encoding="utf-8-sig", newline="") as calls, \
@@ -43,10 +68,21 @@ def bound_rows(truth, history, result, labels):
         reference = csv.DictReader(raw, delimiter="\t")
         if reference.fieldnames != ["row_index", "Header", "group_id", "sequence_sha256", *labels]:
             raise ValueError("Truth columns must use the exact frozen label order")
-        for index, (row, prediction, info) in enumerate(zip(reference, csv.DictReader(calls),
-                                                            csv.DictReader(annotations, delimiter="\t"), strict=True)):
+        predictions = csv.DictReader(calls)
+        identities = csv.DictReader(annotations, delimiter="\t")
+        for table, reader, column in (("inc_results.csv", predictions, "Header"),
+                                      ("input_annotations.tsv", identities, "sequence_sha256")):
+            fields = reader.fieldnames or []
+            if fields.count("row_index") != 1 or fields.count(column) != 1:
+                raise ValueError(f"Missing or repeated identity column in {table}: expected row_index and {column}")
+        for index, values in enumerate(zip_longest(reference, predictions, identities)):
+            if None in values:
+                names = ("truth", "inc_results.csv", "input_annotations.tsv")
+                missing = ", ".join(name for name, value in zip(names, values) if value is None)
+                raise ValueError(f"Missing row at index {index} in {missing}")
+            row, prediction, info = values
             header, group, digest = row["Header"], row["group_id"], row["sequence_sha256"]
-            if (None in row or not header or not group or group != group.strip() or not re.fullmatch(r"[0-9a-f]{64}", digest or "")
+            if (None in row or None in prediction or None in info or not header or not group or group != group.strip() or not re.fullmatch(r"[0-9a-f]{64}", digest or "")
                     or row["row_index"] != str(index) or prediction["row_index"] != str(index)
                     or info["row_index"] != str(index) or header != prediction["Header"]
                     or digest != info["sequence_sha256"]):
@@ -59,6 +95,8 @@ def bound_rows(truth, history, result, labels):
             sequences.add(digest)
             groups.append(group)
             binary.append([int(row[name]) for name in labels])
+    if len(groups) != expected:
+        raise ValueError("Evaluation count does not match the sealed prediction")
     if len(set(groups)) < 2:
         raise ValueError("At least two independent source groups are required for group resampling")
     group_set, splits = set(groups), {}
@@ -153,9 +191,7 @@ def evaluate(args):
             or summary["contract_sha256"] != plan["config_sha256"]["contract.json"]
             or summary["assets"]["manifest_sha256"] != plan["config_sha256"]["assets.json"]):
         raise ValueError("The sealed prediction does not match the preregistered identities")
-    truth, groups, splits = bound_rows(args.truth, args.history, args.result, labels)
-    if len(groups) != summary["input"]["record_count"] or len(groups) != prediction["record_count"]:
-        raise ValueError("Evaluation count does not match the sealed prediction")
+    truth, groups, splits = bound_rows(args.truth, args.history, args.result, labels, summary=summary)
     probabilities = args.result / "probabilities.npz"
     metadata = load_output_metadata(probabilities)
     if metadata["label_order"] != labels or metadata["threshold_mode"] != prediction["threshold_mode"]:

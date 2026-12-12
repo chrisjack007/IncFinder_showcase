@@ -51,8 +51,19 @@ Drop `--length-mode weighted` for ordinary mode; its output contract matches ear
 
 ## Outputs
 
-- `inc_results.csv` and `inc_predictions.xlsx` contain the units submitted to the classifier. In weighted mode these are the scored fragments. Use `sequence_results.csv` for original records in input order.
-- `sequence_results.csv`: whole-record results in weighted mode (status, calls, 21 support scores, coverage).
+Find the directory shown after `Output:` and use the table below to select the main file. If `Main table:` is shown, open that path directly. In the example above it is `$run_dir/weighted/sequence_results.csv`. For directory batches, follow `output` in each successful row of `runs.tsv`.
+
+| Mode | Main table with one row per original record | Matching sheet if `inc_predictions.xlsx` is present |
+|---|---|---|
+| `direct` | `inc_results.csv` | `Inc_result` |
+| `weighted` | `sequence_results.csv` | `Sequence_results` |
+
+`Stage1`, `Stage2_probability`, `Inc_prediction` and `Inc_result` use original records in direct mode and fragments in weighted mode. The row count of weighted `inc_results.csv` is `fragment_count`. Use the main table to count original records.
+
+In `weighted.counts` in `run_summary.json`, `record_count = predicted_records + incomplete + skipped_below_minimum`. Each duplicate (`duplicates`) already counts in its own status. Use all original records for the completion rate and `predicted_records` for the fraction of completed records with calls. Report `NA` for a zero denominator.
+
+A `predicted_label_count` of 0 means a completed decision with no calls, including a Stage 1 rejection. Incomplete or skipped records have `NA`. Unknown reference labels cannot count as negatives. If the entire input has no processable fragments, expect a skip report and no main table.
+
 - `fragment_scores.tsv`, `aggregation.json`: fragment detail and aggregation lineage.
 - `run_summary.json`, `artifact_manifest.json`: run identity, parameters, inputs and artifact digests.
 - `probabilities.npz`, `prepared/`: computation intermediates read by recomputation.

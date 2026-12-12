@@ -4,6 +4,21 @@ This protocol scores a new, preregistered cohort with independently adjudicated 
 
 本协议适用于预先登记且具备独立真值的外部队列。公开仓库只提供方法和单元测试。原有 200,095 条留出记录与工程示例已有明确用途。合成测试的指标须保留其证据类型。
 
+## Supported rows / 支持的行单位
+
+This repository tool is separate from the installed package. It accepts only a sealed direct run with
+`length_mode=direct` and `input_unit=one_sequence_record`. Each row of `inc_results.csv` must match one
+original input row. The original and prediction input digests must agree. Both input counts, the prediction
+count and the aligned rows must match. Weighted output uses fragment rows in this table even when counts
+coincide. Weighted, ambiguous or conflicting units fail before scoring. No metrics file is published on failure.
+Keep existing receipts intact. A change to this script changes the evaluator digest used by the protocol.
+
+这是仓库中的包外工具。仅支持封存摘要明确声明 `length_mode=direct`、`input_unit=one_sequence_record`
+的结果。`inc_results.csv` 每行对应一条原始输入。原始输入和预测所用输入的摘要须一致，两处输入条数、
+预测条数和逐行核对后的条数也须一致。加权模式下这张表按片段计，即使行数相等也不支持。
+单位缺失、冲突或无法核实输入身份时，工具会在评分前退出，不发布指标文件。请保留原回执。
+脚本变更会改变登记协议中的工具摘要，旧协议不能直接用于新脚本。
+
 ## Freeze the cohort before prediction / 在预测前冻结队列
 
 Register the dataset release or time cutoff, inclusion/exclusion rules, source accessions, exact original input, provenance of each truth label, mapping to all 21 classes, treatment of unknown labels and the canonical source-group identifier. The group definition must apply across institutions, aliases, all development partitions and the external cohort. Freeze and timestamp the protocol and evaluator before inspecting model scores. Use an independent repository deposit or signed data-release receipt to establish the time and provenance. The evaluator can verify hashes and overlaps within the submitted inventories. Completeness of the historical inventory and independence of the reference labels require upstream evidence.

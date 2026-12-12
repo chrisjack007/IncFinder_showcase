@@ -98,13 +98,13 @@
     },
     {
       "path": "docs/MODEL_CARD.en.md",
-      "size_bytes": 3167,
-      "sha256": "430927f59e6c2901d9cb3ab3501bc5d1f1d6314e13edbecd4f234ea18795b1e0"
+      "size_bytes": 4306,
+      "sha256": "702e5be26c9076507d2f7e31b00bf70644b8dc3bd2cd0860543df6761917d80e"
     },
     {
       "path": "docs/MODEL_CARD.zh-CN.md",
-      "size_bytes": 3044,
-      "sha256": "dea9e2b21b3f6dbe233f5dbc8a49f3889be6c1503eb7a515e3a86fc4cee5b009"
+      "size_bytes": 3979,
+      "sha256": "7886fc834e91837df017611279e5010e8410c25b7bfeb1d0fd4279494c3274e8"
     },
     {
       "path": "docs/holdout_metrics.json",
@@ -354,8 +354,8 @@
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 41080,
-      "sha256": "aa5ff0334f1740ee0c5e4466c8a34f57f27dbae051c7258ff3f636e763b677d9"
+      "size_bytes": 42016,
+      "sha256": "14bfb1940526046333bd9b7990e0747c0002ff5802304db9f0684daf181dbd22"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
@@ -384,8 +384,8 @@
     },
     {
       "path": "ntv3_tsrf/cli.py",
-      "size_bytes": 25518,
-      "sha256": "4e9ff51ae1407a86cea37bbfd54410b653f097be6be01e56ca92bba23576b430"
+      "size_bytes": 28003,
+      "sha256": "52022c45c05ddcfc85d3d940285c629ff2fb6dc4eb38de993f26796467687e5a"
     },
     {
       "path": "ntv3_tsrf/common.py",
@@ -734,8 +734,13 @@
     },
     {
       "path": "tests/test_external_evaluation.py",
-      "size_bytes": 7187,
-      "sha256": "e951ee4087bf7ed716ef728b166fc8fe051f21d4cec07b69b8b9663e3e1d53f0"
+      "size_bytes": 7614,
+      "sha256": "52ea4942c4ee27a87740be423e6d3d504250bb6d43941b452e5957be9f4b8716"
+    },
+    {
+      "path": "tests/test_external_table_units.py",
+      "size_bytes": 8704,
+      "sha256": "de9eec9d120f461d7a2f12a146248b7e5d839fab98c279c18858af61bf48b99f"
     },
     {
       "path": "tests/test_frozen_reference.py",
@@ -819,8 +824,8 @@
     },
     {
       "path": "tests/test_prediction_inputs.py",
-      "size_bytes": 4442,
-      "sha256": "2d2acc2ecc70ede749ed0e74b17fdbad1ca9a6f1ef6bc449b9c2d0e1525a1432"
+      "size_bytes": 10272,
+      "sha256": "5bb70edc972529cda4c313899108dcf1a10ca93cad28914946391c633b31112b"
     },
     {
       "path": "tests/test_release_manifest.py",

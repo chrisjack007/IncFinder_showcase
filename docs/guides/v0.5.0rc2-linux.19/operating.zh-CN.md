@@ -59,8 +59,19 @@ incfinder predict reads.fastq \
 
 ## 输出
 
-- `inc_results.csv` 和 `inc_predictions.xlsx` 记录实际送入分类器的单位，加权模式下为参评分片。按原序查看整条记录请打开 `sequence_results.csv`。
-- `sequence_results.csv`：加权模式的整条结果（状态、命中标签、21 类支持分、覆盖率）。
+先看终端的 `Output:`，在本次输出目录中按下表选主表。若有 `Main table:` 提示，可直接打开所示路径。上例为 `$run_dir/weighted/sequence_results.csv`。目录批处理先查看 `runs.tsv`，再按成功行的 `output` 进入子目录。
+
+| 模式 | 每条原始记录一行的主表 | 若生成 `inc_predictions.xlsx`，对应的工作表 |
+|---|---|---|
+| `direct` | `inc_results.csv` | `Inc_result` |
+| `weighted` | `sequence_results.csv` | `Sequence_results` |
+
+`Stage1`、`Stage2_probability`、`Inc_prediction` 和 `Inc_result` 在直接模式下按原始记录排列，在加权模式下按片段排列。加权模式的 `inc_results.csv` 行数为 `fragment_count`，不能用作原始记录数。
+
+在 `run_summary.json` 的 `weighted.counts` 中，`record_count = predicted_records + incomplete + skipped_below_minimum`。重复行（`duplicates`）已计入各自状态。完成率的分母为全部原始记录，统计已完成记录中的命中比例时只用 `predicted_records` 做分母。分母为零时比例记为 `NA`。
+
+`predicted_label_count` 为 0 表示已完成但零命中，包括一级未通过。未完成或跳过时为 `NA`。未知参考不能计作阴性。若整个输入都没有可处理片段，只返回跳过说明，不生成主表。
+
 - `fragment_scores.tsv`、`aggregation.json`：片段明细与聚合血缘。
 - `run_summary.json`、`artifact_manifest.json`：运行身份、参数、输入与产物摘要。
 - `probabilities.npz`、`prepared/`：计算中间产物，复算只读依赖。

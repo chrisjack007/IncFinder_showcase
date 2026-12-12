@@ -28,6 +28,12 @@ class ExternalEvaluationTests(unittest.TestCase):
         self.fixture.make_run()
         release = evaluator.read_json(ROOT / "distribution/native_release.json")
         self.fixture.summary.update(version=release["engine_version"], scientific_equivalence="NOT_ESTABLISHED")
+        # Match the explicit direct identities emitted by the application.
+        self.fixture.summary.update(length_mode="direct", input_unit="one_sequence_record")
+        self.fixture.summary["prediction"]["input"] = {
+            key: self.fixture.summary["input"][key] for key in ("record_count", "sha256")
+        }
+        fixture.write_json(self.fixture.folder / "prediction.json", self.fixture.summary["prediction"])
         self.rows = ordered_identity(read_records(self.fixture.source))
         write_input_annotations(self.fixture.folder, self.rows, (200, 10000))
         self.fixture.seal()

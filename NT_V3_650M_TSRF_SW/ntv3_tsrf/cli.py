@@ -7,8 +7,9 @@ from . import __version__
 from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
 from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
-from .run_record import RunRecord
-from .prediction_inputs import MODEL_NAME, prediction_request
+from .output_metadata import WORKBOOK
+from .run_record import RunRecord, output_path
+from .prediction_inputs import MODEL_NAME, SKIPPED, prediction_request
 
 
 def prediction_arguments(parser, legacy=False):
@@ -296,6 +297,50 @@ def build_parser(*, legacy=False):
     return parser, commands
 
 
+def _print_result_tables(summary, arguments, base):
+    """Describe only this input's published tables, including within a directory batch."""
+    if summary.get('status') == SKIPPED:
+        count = summary.get('record_count', 'all')
+        print(
+            f'Skipped {arguments["input"]} (original records: {count}). No Run or output tables.',
+            file=sys.stderr,
+            flush=True,
+        )
+        return
+    mode = summary.get('length_mode')
+    if summary.get('execution_status') != 'PASS' or mode not in ('direct', 'weighted'):
+        return
+    outputs = summary.get('outputs', {})
+    weighted = mode == 'weighted'
+    table = summary['weighted']['sequence_table'] if weighted else 'inc_results.csv'
+    if table not in outputs:
+        return
+    directory = output_path(arguments['output'], base)
+    total = summary['input']['record_count']
+    lines = [f'Main table: {directory / table} (one row per original record, {total} total)']
+    if weighted:
+        counts = summary['weighted']['counts']
+        lines.append(
+            f'Original records: {counts["predicted_records"]} completed, '
+            f'{counts["incomplete"]} incomplete, {counts["skipped_below_minimum"]} skipped '
+            f'(duplicates included in total: {counts["duplicates"]})'
+        )
+    if weighted and 'inc_results.csv' in outputs:
+        lines.append(
+            f'Fragment table: {directory / "inc_results.csv"} '
+            f'(one row per processed fragment, {summary["fragment_count"]} total)'
+        )
+    if WORKBOOK in outputs:
+        sheets = 'Stage1, Stage2_probability, Inc_prediction and Inc_result'
+        units = (
+            f'Sequence_results by original record, {sheets} by fragment'
+            if weighted
+            else f'{sheets} by original record'
+        )
+        lines.append(f'Workbook: {directory / WORKBOOK} ({units})')
+    print(*lines, sep='\n', file=sys.stderr, flush=True)
+
+
 def main(argv=None, *, legacy=False):
     argv = list(sys.argv[1:] if argv is None else argv)
     parser, commands = build_parser(legacy=legacy)
@@ -402,7 +447,6 @@ def main(argv=None, *, legacy=False):
         if args.command == 'report':
             from .artifact_manifest import artifact_path
             from .report import rebuild_report
-            from .run_record import output_path
 
             base = ROOT if legacy else None
             result = rebuild_report(
@@ -437,12 +481,14 @@ def main(argv=None, *, legacy=False):
         def run_one(arguments):
             if dry_run:
                 return _dry_run(**arguments, path_base=base)
-            return _predict(
+            result = _predict(
                 **arguments,
                 path_base=base,
                 entry_point=entry_point,
                 progress=lambda text: print(text, file=sys.stderr, flush=True),
             )
+            _print_result_tables(result, arguments, base)
+            return result
 
         if legacy:
             summary, code = run_one(options), 0
@@ -451,6 +497,15 @@ def main(argv=None, *, legacy=False):
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         if summary.get('output_directory'):
             print(f'Output: {summary["output_directory"]}', file=sys.stderr, flush=True)
+            if summary.get('index'):
+                index = output_path(summary['output_directory'], None) / summary['index']
+                counts = summary['counts']
+                print(
+                    f'Batch index: {index} (one row per input file, {counts["PASS"]} passed, '
+                    f'{counts["SKIPPED"]} skipped, {counts["FAIL"]} failed)',
+                    file=sys.stderr,
+                    flush=True,
+                )
         return code
     except KeyboardInterrupt as exc:
         run_id = getattr(exc, 'run_id', None)

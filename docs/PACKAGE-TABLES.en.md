@@ -8,7 +8,18 @@ For rc2 results on the independent holdout, read the model card's [overall perfo
 
 ## Read this run's outputs
 
-Open `inc_results.csv` or the `Inc_result` worksheet in `inc_predictions.xlsx`. Each row represents one input record. An `Inc Unclassified` result means that none of the 21 supported labels was called. It cannot establish biological absence. FASTQ quality scores do not enter the model. The RF scores have no additional calibration as biological confidence probabilities.
+Check `length_mode` in this output directory's `run_summary.json`. For a directory batch, open `runs.tsv` and follow `output` for each `PASS` row. Batch counts refer to files.
+
+| Mode | Main table | Sheet in `inc_predictions.xlsx` | One row per |
+|---|---|---|---|
+| `direct` | `inc_results.csv` | `Inc_result` | Original record |
+| `weighted` | `sequence_results.csv` | `Sequence_results` | Original record, retaining duplicates, incomplete and skipped rows |
+
+`input.record_count` counts original records. `prediction.record_count` counts the data rows in each of the four tables below. In weighted mode it equals the top-level `fragment_count` in the summary. The `fragment_count` column in the main table counts fragments planned per record. Its sum need not match the number actually processed.
+
+The workbook is optional. `Stage1`, `Stage2_probability`, `Inc_prediction` and `Inc_result` correspond to the four CSVs below. They follow original records in direct mode and fragments submitted to the classifier in weighted mode. Even equal row counts do not make a fragment table interchangeable with a whole-record table. Large sheets can continue as `_2`, `_3` and so on.
+
+An `Inc Unclassified` result means that none of the 21 supported labels was called. It cannot establish biological absence. FASTQ quality scores do not enter the model. The RF scores have no additional calibration as biological confidence probabilities.
 
 | CSV file | Excel worksheet | Fields and interpretation |
 |---|---|---|
@@ -17,7 +28,7 @@ Open `inc_results.csv` or the `Inc_result` worksheet in `inc_predictions.xlsx`. 
 | `inc_label_predictions.csv` | `Inc_prediction` | `threshold_mode` selects per-label `ct` thresholds or a uniform 0.5 (`u05`). Each of the 21 label columns is 0 or 1. `Inc_classified` is 1 when any label is called. `Inc_unclassified` is its complement. `gate_pass` and `internal_status` preserve the reason. Both stages include equality at the threshold. |
 | `inc_results.csv` | `Inc_result` | `Result` displays the labels separated by semicolons or `Inc Unclassified`. `final_status` is `Inc_classified` or `Inc_unclassified`. `predicted_labels` is empty when `predicted_label_count` is zero. `gate_pass` and `internal_status` distinguish the three outcomes below. |
 
-All four tables use zero-based `row_index`, the input `Header` and `Scientific_status`. For raw sequences, the last field reads `NOT_ESTABLISHED`. Excel displays scores rounded for reading. Use the saved probabilities and frozen thresholds for numerical comparisons.
+All four tables use a zero-based `row_index` for each scoring unit, its `Header` and `Scientific_status`. For raw sequences, the last field reads `NOT_ESTABLISHED`. Excel displays scores rounded for reading. Use the saved probabilities and frozen thresholds for numerical comparisons.
 
 These examples use the [frozen rc2 feature fixture](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json). With `Unclassified`, Stage 1 rejects the row and Stage 2 has no scores. With `Inc_no_call`, Stage 2 has finite scores and every one is below its threshold. With `Inc_called`, one or more scores reach threshold.
 
@@ -66,6 +77,10 @@ Engine 0.5.0rc2.post20 uses output schema 2.
 | `fragment_support_reason` | `full_length_gate_rejected` for a rejected full-length gate, `below_full_length_label_threshold` for labels below their full-length thresholds, `full_length_incomplete` for incomplete records or `below_minimum_length` for skipped records. |
 
 Use `unscoreable_reason` and `failed_fragment_id` for missing evidence. A weighted `lineage --row` query uses the zero-based original row. Expand fragments to see their feature indices. Duplicates refer to their representative.
+
+**Check weighted counts.** In `weighted.counts` in `run_summary.json`, `record_count = predicted_records + incomplete + skipped_below_minimum`. For example, five original records can include three completed, one incomplete and one skipped. If one is a duplicate, `duplicates` is 1 and the total stays five. `fragment_scores.tsv` expands fragment detail per original record, including duplicates. Its row count cannot substitute for `fragment_count`.
+
+Use five as the denominator for completion and three for the fraction of completed records with calls. The latter includes Stage 1 rejections and other zero-call records. Report `NA` for a zero denominator. Check reference eligibility separately for each label in independent evaluation. Unknown reference labels cannot count as negatives. If the entire input returns `SKIPPED_NO_PREDICTABLE_FRAGMENTS`, read the skip reasons. There is no result table for that input.
 
 ## Installation commands
 

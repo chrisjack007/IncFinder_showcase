@@ -131,7 +131,18 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     resume_run_id verifies and reuses encoding batches from a stopped run in the same environment.
     output_formats='csv,npz' skips the optional XLSX export.
     The returned mapping contains the run ID and the fields written to run_summary.json.
-    Read inc_results.csv in the requested output directory for the per-record results.
+    Read the main table under output for this call. In direct mode, inc_results.csv
+    has one row per original record. In weighted mode, start with sequence_results.csv,
+    also one row per original record. In both modes input.record_count counts these rows.
+    For weighted runs, weighted.counts.predicted_records counts completed records.
+    Add incomplete and skipped_below_minimum to recover the original record total.
+    Duplicates are already included. A missing result is distinct from a numeric zero.
+    In weighted mode inc_results.csv has one row per processed fragment (fragment_count).
+    The detailed fragment_scores.tsv expands fragments for each non-skipped original,
+    including duplicates, so its row count may differ from fragment_count.
+    When delivered, inc_predictions.xlsx has a weighted-only Sequence_results sheet
+    by original record. Stage1, Stage2_probability, Inc_prediction and Inc_result use
+    the same row unit as inc_results.csv. Large sheets can continue in numbered parts.
     Invalid call signatures raise TypeError. Interrupts propagate as KeyboardInterrupt.
     Once a record exists, both exceptions carry its run_id and record_path.
     Operational failures raise IncFinderError with run_id and record_path when available.

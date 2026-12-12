@@ -77,6 +77,37 @@ class ResultGuideTests(unittest.TestCase):
                     self.assertEqual((location / link.group(1)).resolve(), dictionary.resolve())
             self.assertIn(f"docs/{dictionary.name}#outputs", guide(lang, web=True))
 
+    def test_main_tables_and_weighted_counts_across_reader_guides(self):
+        required = {
+            "inc_results.csv", "sequence_results.csv", "predicted_label_count", "predicted_records",
+            "incomplete", "skipped_below_minimum", "duplicates",
+        }
+        sheets = {"Stage1", "Stage2_probability", "Inc_prediction", "Inc_result", "Sequence_results"}
+        for lang in LANGUAGES:
+            dictionary = ROOT / f"docs/PACKAGE-TABLES.{lang}.md"
+            operating = ROOT / GUIDES / f"operating.{lang}.md"
+            quickstart = ROOT / GUIDES / f"quickstart.{lang}.md"
+            cards = [base / f"docs/MODEL_CARD.{lang}.md" for base in (ROOT, pages.ENGINE)]
+            for path in (dictionary, operating, quickstart, *cards):
+                with self.subTest(path=path):
+                    text = path.read_text(encoding="utf-8")
+                    # Count names also appear together in an inline arithmetic expression.
+                    code = re.findall(r"`([^`\n]+)`", text)
+                    tokens = set(" ".join(code).split())
+                    self.assertFalse(required - tokens, required - tokens)
+                    if path in (quickstart, operating):
+                        self.assertIn("Output:", code)
+                        self.assertIn("Main table:", code)
+                    if path not in cards:
+                        self.assertFalse(sheets - tokens, sheets - tokens)
+                    if path in (dictionary, operating):
+                        self.assertIn("| `direct` | `inc_results.csv` | `Inc_result` |", text)
+                        self.assertIn("| `weighted` | `sequence_results.csv` | `Sequence_results` |", text)
+                        self.assertIn(
+                            "record_count = predicted_records + incomplete + skipped_below_minimum",
+                            code,
+                        )
+
     def test_sidecars_and_annotations_match_the_published_output_contract(self):
         from guide_reference import sidecar_table
         from ntv3_tsrf.output_metadata import INPUT_ANNOTATIONS, RESULT_FILES

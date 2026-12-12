@@ -143,7 +143,7 @@ incfinder predict \
 
 | 输入和模式 | 结果表中一行的含义 | 本例怎样读 |
 |---|---|---|
-| 官方 FASTA，`direct` | `inc_results.csv` 一行对应一个直接评分单位 | 两条输入都在长度范围内，各有一行 |
+| 官方 FASTA，`direct` | `inc_results.csv` 一行对应一条原始记录 | 两条输入都在长度范围内，各有一行 |
 | 同一 FASTA，`weighted` | `sequence_results.csv` 一行对应一条原始记录 | 两条记录各占一个片段，各自权重为 1 |
 | `02_lengths.fasta`，`direct` | 超范围的记录触发长度检查 | 改用 `weighted` 可保留原记录并查看逐段结果 |
 | 同一长度练习，`weighted` | 同时交付整条表和片段表 | `demo_10001` 在整条表占一行，在片段表占两行 |
@@ -322,10 +322,14 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 |---|---|
 | `sequence_results.csv` | 按原始记录查看长度、整条一级分、覆盖率、21 类支持分和最后调用 |
 | `fragment_scores.tsv`、`prepared/` | 查看每个片段的原始坐标、长度、权重和相应记录 |
-| `inc_results.csv`、`inc_predictions.xlsx` | 查看实际评分单位的结果，工作簿另有整条表 |
+| `inc_results.csv`、`inc_predictions.xlsx` | 加权模式的 CSV 按片段排列。工作簿中 `Sequence_results` 按原始记录排列 |
 | `features/`、`probabilities.npz` | 保留有序特征和原始概率数组 |
 | `aggregation.json`、`run_summary.json` | 核对切分方法、阈值、计数、Run ID 和设备 |
 | `logs/`、`artifact_manifest.json`、`artifact_manifest.sha256` | 查看运行日志、封存清单与本地摘要 |
+
+运行 `predict` 后，先看 `Output:` 所示的本次输出目录。如有 `Main table:` 提示，可直接打开该路径。直接模式读 `inc_results.csv`，加权模式读 `sequence_results.csv`。如生成工作簿，`Stage1`、`Stage2_probability`、`Inc_prediction` 和 `Inc_result` 在直接模式下按原始记录排列，在加权模式下按片段排列。
+
+加权模式下，`run_summary.json` 的 `weighted.counts` 将原始记录分为已完成（`predicted_records`）、未完成（`incomplete`）和跳过（`skipped_below_minimum`）。三者之和等于 `record_count`。`duplicates` 已包含在内。统计已完成记录中的命中比例时，只用已完成记录作分母，包括零命中。分母为零时比例记为 `NA`。摘要顶层的 `fragment_count` 统计实际处理的片段。独立评价时，未知参考不能计作阴性。
 
 下表用于对照封存的官方教学输入。请打开刚生成的 `sequence_results.csv` 读取本次精确数值。两种模式各有自己的 UUID，分别记录在当前输出目录的 `run_summary.json` 中。
 

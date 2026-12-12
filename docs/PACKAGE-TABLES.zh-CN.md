@@ -8,7 +8,18 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 ## 阅读本次运行的输出
 
-打开 `inc_results.csv`，或查看 `inc_predictions.xlsx` 中的 `Inc_result` 工作表。每行对应一条输入记录。`Inc Unclassified` 表示这条记录在模型支持的 21 个标签中没有命中，不能据此判定生物学上不存在相应复制子。模型不使用 FASTQ 质量值。RF 分数未经生物学置信概率校准。
+在本次输出目录中查看 `run_summary.json` 的 `length_mode`。目录批处理先查 `runs.tsv`，按 `PASS` 行的 `output` 进入对应子目录。批次按文件计数。
+
+| 模式 | 主表 | `inc_predictions.xlsx` 中的对应表 | 每行单位 |
+|---|---|---|---|
+| `direct` | `inc_results.csv` | `Inc_result` | 一条原始记录 |
+| `weighted` | `sequence_results.csv` | `Sequence_results` | 一条原始记录，保留重复、未完成和跳过的行 |
+
+`input.record_count` 统计原始记录。`prediction.record_count` 统计下列四张表各自的数据行，在加权模式下等于摘要顶层的 `fragment_count`。整条主表的同名列 `fragment_count` 是每条记录的计划片段数，不能相加代替摘要中的实际处理量。
+
+工作簿按需生成。`Stage1`、`Stage2_probability`、`Inc_prediction`、`Inc_result` 与下列四个 CSV 一一对应。在直接模式下它们按原始记录排列，在加权模式下按实际送入分类器的片段排列。即使行数相同，也不能将片段表当作整条结果。大表可能有 `_2`、`_3` 等续表。
+
+`Inc Unclassified` 表示这条记录在模型支持的 21 个标签中没有命中，不能据此判定生物学上不存在相应复制子。模型不使用 FASTQ 质量值。RF 分数未经生物学置信概率校准。
 
 | CSV 文件 | Excel 工作表 | 字段与含义 |
 |---|---|---|
@@ -17,7 +28,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `inc_label_predictions.csv` | `Inc_prediction` | `threshold_mode` 指定逐类阈值 `ct` 或统一阈值 0.5（`u05`）。21 个标签列取 0 或 1。任一标签命中时 `Inc_classified` 为 1，`Inc_unclassified` 与其互补。`gate_pass` 和 `internal_status` 保留判定过程。两层判定都包含等于阈值的情况。 |
 | `inc_results.csv` | `Inc_result` | `Result` 显示以分号分隔的标签，或显示 `Inc Unclassified`。`final_status` 为 `Inc_classified` 或 `Inc_unclassified`。`predicted_label_count` 为 0 时，`predicted_labels` 为空。结合 `gate_pass` 和 `internal_status` 可区分下面三种情况。 |
 
-四张表均保留从 0 开始的输入行号 `row_index`、输入标识 `Header` 和科学状态 `Scientific_status`。原始序列预测的科学状态为 `NOT_ESTABLISHED`。Excel 按显示精度呈现分数。数值核对请使用保存的概率和冻结阈值。
+四张表均保留从 0 开始的评分单位行号 `row_index`、输入标识 `Header` 和科学状态 `Scientific_status`。原始序列预测的科学状态为 `NOT_ESTABLISHED`。Excel 按显示精度呈现分数。数值核对请使用保存的概率和冻结阈值。
 
 下列记录来自 [rc2 冻结特征示例](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json)。`Unclassified` 表示第一层拒绝，第二层没有分数。`Inc_no_call` 表示第二层已有有效分数，所有标签均低于各自阈值。`Inc_called` 表示至少一个标签达到阈值。
 
@@ -66,6 +77,10 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `fragment_support_reason` | `full_length_gate_rejected` 表示全长一级未通过，`below_full_length_label_threshold` 表示候选未达全长标签阈值，`full_length_incomplete` 表示判定未完成，`below_minimum_length` 表示跳过。 |
 
 查看 `unscoreable_reason` 和 `failed_fragment_id` 可定位缺失原因。用 `lineage --row` 查询从 0 开始的原始行，展开分片可见实际参评行号。重复记录指向代表行。
+
+**核对加权模式的行数。** 在 `run_summary.json` 的 `weighted.counts` 中，`record_count = predicted_records + incomplete + skipped_below_minimum`。例如 5 条原始记录中，3 条完成、1 条未完成、1 条跳过。若其中有 1 条重复，`duplicates` 为 1，总数仍为 5。`fragment_scores.tsv` 按原始记录展开片段明细，包括重复记录，行数不能代替 `fragment_count`。
+
+完成率的分母为 5。统计已完成记录中的命中比例时，分母为 3，包含一级未通过和其他零命中。分母为零时比例记为 `NA`。独立评价要另核对每个标签的真值资格，未知参考不能算阴性。整个输入返回 `SKIPPED_NO_PREDICTABLE_FRAGMENTS` 时只看跳过原因，不会生成结果主表。
 
 ## 安装命令
 
