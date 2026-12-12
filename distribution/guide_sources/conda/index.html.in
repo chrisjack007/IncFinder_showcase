@@ -36,7 +36,9 @@ function followBookmark() {
   let name;
   try { name = decodeURIComponent(location.hash.slice(1)); } catch { return; }
   if (!name) return;
-  const target = document.getElementById(name) || document.getElementById(lang + "-" + name);
+  const target = document.getElementById(name)
+    || document.getElementById("current-" + lang + "-" + name)
+    || document.getElementById(lang + "-" + name);
   if (target?.dataset.legacyHref) location.replace(target.dataset.legacyHref);
   else if (target) target.scrollIntoView();
 }

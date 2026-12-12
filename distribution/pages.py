@@ -81,6 +81,11 @@ def guide(lang, *, web=False, versioned=False):
     if web:
         for name in ("native-launcher", "native-input", "native-conda"):
             source = source.replace(f'id="{name}"', f'id="{lang}-{name}"')
+        # The two guides share a DOM. The older language-prefixed IDs belong to archived guides.
+        for name in ("conda-install", "weighted", "native-archive"):
+            anchor = f"current-{lang}-{name}"
+            source = source.replace(f'id="{name}"', f'id="{anchor}"')
+            source = source.replace(f"](#{name})", f"](#{anchor})")
     return source
 
 
