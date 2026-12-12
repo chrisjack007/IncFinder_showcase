@@ -114,3 +114,5 @@ python -B provenance/verify_receipt.py \
   "$run_dir" \
   "$trusted_receipt"
 ```
+
+[核对本地元数据表](forms/README.md)

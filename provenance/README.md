@@ -114,3 +114,5 @@ python -B provenance/verify_receipt.py \
   "$run_dir" \
   "$trusted_receipt"
 ```
+
+[Check local metadata tables](forms/README.md)
