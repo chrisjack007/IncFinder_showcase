@@ -1,6 +1,7 @@
 """Small native-release regression checks without model downloads or a signing identity."""
 import hashlib
 import json
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -20,6 +21,20 @@ LAUNCHER_VERSION = RELEASE.get("launcher_engine_version", VERSION)
 
 
 class NativeReleaseTests(unittest.TestCase):
+    def test_example_workbook_status_is_checked_separately(self):
+        rows_for_reference = runpy.run_path(str(ROOT / "launcher/verify_example.py"))["reference_rows"]
+        status = "NOT_ESTABLISHED"
+        old = "RESEARCH_PREVIEW"
+        rows = [("Header", "Scientific_status", "Score"), (status, status, 0.25), ("b", status, None)]
+        expected = [rows[0], (status, old, 0.25), ("b", old, None)]
+        self.assertEqual(rows_for_reference(rows, status), expected)
+        self.assertEqual(rows_for_reference(expected, old), expected)
+        self.assertEqual(rows[1][1], status)
+        for bad in (expected, rows[:-1], [rows[0], rows[1], expected[2]],
+                    [("Header", "Scientific_status", "Scientific_status"), *rows[1:]]):
+            with self.assertRaisesRegex(ValueError, "XLSX"):
+                rows_for_reference(bad, status)
+
     def test_signed_manifest_members_and_changed_attachment(self):
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
