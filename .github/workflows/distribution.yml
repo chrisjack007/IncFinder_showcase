@@ -35,15 +35,16 @@ jobs:
           bash launcher/incfinder-start --help
       - name: Check the distribution once and record test evidence
         run: |
+          python3 -m venv "$RUNNER_TEMP/guide-tools"
+          source "$RUNNER_TEMP/guide-tools/bin/activate"
+          python3 -m pip install --disable-pip-version-check Markdown==3.8
           mkdir -p "$RUNNER_TEMP/distribution-evidence"
           set -o pipefail
           python3 -B distribution/incfinder_test.py suite distribution \
             --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/distribution-evidence" 2>&1 | tee "$RUNNER_TEMP/distribution-evidence/suite.log"
       - name: Verify both generated guides and their Pages files
         run: |
-          python3 -m venv "$RUNNER_TEMP/guide-tools"
           source "$RUNNER_TEMP/guide-tools/bin/activate"
-          python3 -m pip install --disable-pip-version-check Markdown==3.8
           python3 -B distribution/pages.py --check
           stage=$(mktemp -d)
           python3 -B distribution/pages.py --stage-pages "$stage"
