@@ -223,6 +223,8 @@ python "$tools_root/tools/aggregate_inc_scores.py" \
 
 ## 5. 换成个人 FASTA、FASTQ 或目录
 
+[单文件和目录的默认设备、输出与退出码](operating.zh-CN.md#input-modes) · [旧版清单脚本](operating.zh-CN.md#legacy-manifest)
+
 回到 `~/IncFinder`。工作根中的 `./inputs/sample_A.fastq` 是相对路径，另一数据盘上的 `/data/project/inputs/sample_A.fastq` 是绝对路径，后者可整个替换成自己的文件路径。练习时先用包内文件。
 
 <!-- run:practice-fastq -->

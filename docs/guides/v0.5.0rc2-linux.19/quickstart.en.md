@@ -223,6 +223,8 @@ Check `verification.json` from your run for `status=PASS` and `mismatches=[]`. E
 
 ## 5. Read a FASTA file, FASTQ file or folder
 
+[File and directory defaults, outputs and exit codes](operating.en.md#input-modes) · [Legacy manifest script](operating.en.md#legacy-manifest)
+
 Return to the working directory. `./inputs/sample_A.fastq` is a relative input path. An absolute path such as `/data/project/inputs/sample_A.fastq` can point to a different drive. Use the installed practice file for this walkthrough.
 
 <!-- run:practice-fastq -->

@@ -20,6 +20,29 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 - 显式 `--device cpu` 在有驱动的主机上改用 CPU 重跑同一输入。
 - `--batch-size`、`--threads`、`--jobs` 控制显存/内存与并行度；CPU 上建议 `--batch-size 1`。
 
+<a id="input-modes"></a>
+
+## 单文件和目录输入
+
+`incfinder predict` 接受一个文件或一个目录。两种输入都默认使用 `cuda`、`direct` 和 `ct`，输出 CSV、NPZ 和 XLSX。改用 CPU 需显式指定 `--device cpu`。只有传入 `--length-mode weighted` 才会启用加权模式。
+
+`--output` 指向新目录。省略时会在 `$INCFINDER_HOME/output/` 下选取新的 `run-<id>`，工作根默认为 `~/IncFinder`。以本次终端的 `Output:` 为准。旧发行包可能只显示目录，带有 `Main table:` 或 `Batch index:` 提示的版本还会给出文件路径。
+
+| 输入 | 打开本次输出 | 退出码 |
+|---|---|---|
+| 单文件 | 默认读 `inc_results.csv`，加权时读 `sequence_results.csv`。若整份输入跳过，查看 `SKIPPED_NO_PREDICTABLE_FRAGMENTS`，没有结果目录。 | 成功或整份跳过为 0，命令捕获的错误为 2。 |
+| 目录 | 先读 `runs.tsv`，按 `PASS` 行的 `output` 进入编号子目录。`SKIPPED` 和 `FAIL` 行查看 `detail`。完成遍历后 `batch_summary.json` 按文件汇总。 | 有 `FAIL` 为 1，没有失败项为 0。目录无匹配文件等批次错误为 2。 |
+
+目录只扫描当前层，按文件名字节顺序处理 `.fa`、`.fna`、`.fasta`、`.fq`、`.fastq`，忽略扩展名大小写，允许再加 `.gz`。单项失败后继续处理其余文件。命令捕获键盘中断时返回 130，未完成遍历的目录可能只有部分索引。退出码 0 也可能全部跳过。
+
+<a id="legacy-manifest"></a>
+
+### 旧版清单脚本
+
+随教程提供的 [batch_predict.py](batch_predict.py) 接受 UTF-8 清单、`--output` 和 `--model-dir`。每行一个文件路径，空行忽略，相对路径以清单所在目录为准。按清单顺序处理，重复路径记为失败。
+
+脚本固定 `--device cpu`、`--threads 4`、`--jobs 1`、`--batch-size 1`、`--threshold-mode ct`，沿用 `direct` 默认值。它不提供设备和长度模式选项。成功项读 `000001/result/inc_results.csv` 这类路径。`runs.tsv` 记录 `PASS` 或 `FAILED`、退出码和路径。`failed.tsv` 列失败原因，已启动的任务可查看对应的 `predict.log`。全部通过返回 0，有失败项返回 1，参数、空清单或创建输出目录等启动错误返回 2。
+
 ## 长度分流
 
 | 输入长度（bp） | 长度参数 | 长度检查 |
