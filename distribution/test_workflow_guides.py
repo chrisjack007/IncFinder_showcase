@@ -39,6 +39,18 @@ class WorkflowGuideTests(unittest.TestCase):
                 self.assertIn(f"incfinder {command}", result.stdout)
                 self.assertIn(f"### `incfinder {command}`", actual)
 
+    def test_web_home_links_stay_in_the_selected_language(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        ids = re.findall(r'\bid="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)))
+        for lang in LANGUAGES:
+            article = html.split(f'<article lang="{lang}"', 1)[1].split("</article>", 1)[0]
+            for name in ("conda-install", "weighted", "native-archive"):
+                with self.subTest(language=lang, section=name):
+                    self.assertIn(f'href="#current-{lang}-{name}"', article)
+                    self.assertIn(f'id="current-{lang}-{name}"', article)
+                    self.assertIn(f"](#{name})", guide(lang))
+
     def test_home_links_operating_steps_and_length_examples(self):
         contract = json.loads((ENGINE / "config/contract.json").read_bytes())
         limits = contract["validated_length_bp"]
