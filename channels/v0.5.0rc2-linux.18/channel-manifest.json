@@ -1,0 +1,14 @@
+{
+  "tag": "v0.5.0rc2-linux.18",
+  "source_archive_sha256": "223b600a1732aa19749a5bc11de4e556de757f33e6c2e0f3dbef19e327b61351",
+  "commit": "812b528954c0c8b3591626078edf30af44334ba5",
+  "tree": "cdfd27e451a37095ce74d55e6bd0242bbdbd21ac",
+  "engine_sha256": "b5dacbc8a95b7cbdf45462a13f34c948d543c8f6c9226114bfc35194d14f363d",
+  "files": {
+    "linux-64-py311.lock": "6080407ca6c3d3c6fadd534712bf684041536cf1d62e4d7bd1a6b21dbfe6e5b6",
+    "linux-64.lock": "ec2bf9df1702fd1a50c0dba063f6a90c20d29fd4b3a1fe02111c3b5cda68f9fc",
+    "linux-64/repodata.json": "e5c7e7714350f7345bae1e63cadb10833186e19a5e61773fdee7ad98471587fb",
+    "noarch/incfinder-0.5.0rc2.post19-py_0.conda": "b5dacbc8a95b7cbdf45462a13f34c948d543c8f6c9226114bfc35194d14f363d",
+    "noarch/repodata.json": "d839c52ee4b4aa703fcff315fbd6648ca8dcf85644dc4d86b797c60ba24f7bd5"
+  }
+}
