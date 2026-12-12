@@ -62,11 +62,26 @@ def _legacy_fields(names):
     }
 
 
+def _check_legacy_layout(directory, summary):
+    """Older predictions predate both weighted tables and sealed runs."""
+    if (
+        not isinstance(summary, dict)
+        or summary.get('software') != 'NT_V3_650M_TSRF_SW'
+        or any(key in summary for key in ('run_id', 'delivery', 'length_mode', 'model_lineage'))
+        or any((directory / name).exists() for name in (
+            'artifact_manifest.json', 'artifact_manifest.sha256', 'sequence_results.csv',
+            'fragment_scores.tsv', 'aggregation.json', 'prepared', 'recovery.json',
+        ))
+    ):
+        raise ValueError('Conflicting historical software or run identity')
+
+
 def _load_source(raw):
     import numpy as np
     from .classify import decide
     prediction, summary = read_json(raw / 'prediction.json'), read_json(raw / 'run_summary.json')
     identity = _validate_context(prediction, 1)
+    _check_legacy_layout(raw, summary)
     if not isinstance(summary, dict) or not isinstance(summary.get('outputs'), dict):
         raise ValueError('V1 run summary must contain an output hash mapping')
     if (summary.get('version') != '0.3.0' or summary.get('output_schema_version', 1) != 1
@@ -75,6 +90,11 @@ def _load_source(raw):
             or summary.get('status') not in ('PASS', 'RESEARCH_PREVIEW')
             or summary.get('scientific_equivalence') not in ('FROZEN_REFERENCE', 'NOT_ESTABLISHED')):
         raise ValueError('A complete, successful V1 run with its frozen scientific contract is required')
+    if (summary.get('output_contract_sha256') is not None
+            or summary.get('classification_policy_id') not in (None, identity['classification_policy_id'])
+            or 'operation' in summary
+            or any((raw / (name + '.metadata.json')).exists() for name in RESULT_FILES)):
+        raise ValueError('V1 source conflicts with a newer output policy')
     if summary.get('prediction') != prediction:
         raise ValueError('V1 prediction and run summary disagree')
     for name in (*RESULT_FILES, 'prediction.json'):
@@ -161,13 +181,15 @@ def _validate_workbook(raw, fields, labels):
         handles.close()
 
 
-def _rewrite_tables(raw, output, prediction, arrays, decisions, statuses, fields):
+def _check_tables(raw, prediction, arrays, decisions, statuses, fields, *, output=None):
+    """Validate original CSVs row by row. Only explicit migration supplies an output."""
     names = prediction['label_order']
     target_fields = dict(fields)
     for name in ('inc_label_predictions.csv', 'inc_results.csv'):
         target_fields[name] = fields[name][:-1] + ['gate_pass', 'internal_status', 'Scientific_status']
-    for name in ('layer1_decisions.csv', 'layer2_probabilities.csv'):
-        shutil.copyfile(raw / name, output / name)
+    if output is not None:
+        for name in ('layer1_decisions.csv', 'layer2_probabilities.csv'):
+            shutil.copyfile(raw / name, output / name)
     with ExitStack() as stack:
         readers, writers = [], {}
         for name, columns in fields.items():
@@ -176,10 +198,11 @@ def _rewrite_tables(raw, output, prediction, arrays, decisions, statuses, fields
             if reader.fieldnames != columns:
                 raise ValueError(f'V1 CSV header mismatch: {name}')
             readers.append(reader)
-        for name in ('inc_label_predictions.csv', 'inc_results.csv'):
-            handle = stack.enter_context((output / name).open('w', encoding='utf-8-sig', newline=''))
-            writers[name] = csv.DictWriter(handle, fieldnames=target_fields[name], lineterminator='\n')
-            writers[name].writeheader()
+        if output is not None:
+            for name in ('inc_label_predictions.csv', 'inc_results.csv'):
+                handle = stack.enter_context((output / name).open('w', encoding='utf-8-sig', newline=''))
+                writers[name] = csv.DictWriter(handle, fieldnames=target_fields[name], lineterminator='\n')
+                writers[name].writeheader()
         count = 0
         for index, rows in enumerate(zip_longest(*readers)):
             if index >= prediction['record_count'] or any(
@@ -208,16 +231,32 @@ def _rewrite_tables(raw, output, prediction, arrays, decisions, statuses, fields
             if (result['final_status'] != str(statuses[index]) or int(result['predicted_label_count']) != int(labels.sum())
                     or result['predicted_labels'] != joined or result['Result'] != (joined or str(statuses[index]))):
                 raise ValueError(f'V1 CSV final state mismatch at row {index}')
+            count += 1
+            if output is None:
+                continue
             called = bool(decisions['external_classified'][index])
             trace = {'gate_pass': str(int(gate)), 'internal_status': str(decisions['internal_status'][index])}
             calls.update(Inc_unclassified=str(int(not called)), Inc_classified=str(int(called)), **trace)
             result.update(Result=joined or 'Inc Unclassified', final_status='Inc_classified' if called else 'Inc_unclassified', **trace)
             writers['inc_label_predictions.csv'].writerow(calls)
             writers['inc_results.csv'].writerow(result)
-            count += 1
         if count != prediction['record_count']:
             raise ValueError('V1 CSV files are missing records')
     return target_fields
+
+
+def verify_v1_results(source_dir):
+    """Verify native V1 probabilities, gate flags, four CSVs and workbook without migration."""
+    source = _unlinked_path(source_dir)
+    before = _input_files(source)
+    if not {*RESULT_FILES, 'prediction.json', 'run_summary.json'}.issubset(before):
+        raise ValueError('Incomplete V1 source; all six results and both JSON records are required')
+    prediction, _, arrays, decisions, statuses, fields = _load_source(source)
+    _check_tables(source, prediction, arrays, decisions, statuses, fields)
+    _validate_workbook(source, fields, prediction['label_order'])
+    if _input_files(source) != before:
+        raise ValueError('V1 source changed during verification')
+    return _validate_context(prediction, 1)
 
 
 def migrate_v1_results(source_dir, destination_dir):
@@ -239,7 +278,7 @@ def migrate_v1_results(source_dir, destination_dir):
     for protected in (ROOT, CODE_ROOT):
         if destination.is_relative_to(protected) and not destination.is_relative_to(protected / 'results'):
             raise ValueError('Migration output must not replace software, models or immutable resources')
-    output_contract = load_output_contract()
+    output_contract = load_output_contract(version=2)
     identities = _input_files(source)
     required = {*RESULT_FILES, 'prediction.json', 'run_summary.json'}
     if not required.issubset(identities):
@@ -252,7 +291,7 @@ def migrate_v1_results(source_dir, destination_dir):
         _snapshot(source, raw, identities)
         prediction, source_summary, arrays, decisions, statuses, fields = _load_source(raw)
         _validate_workbook(raw, fields, prediction['label_order'])
-        tables = _rewrite_tables(raw, output, prediction, arrays, decisions, statuses, fields)
+        tables = _check_tables(raw, prediction, arrays, decisions, statuses, fields, output=output)
         # Reuse the four original arrays, rather than rounding or re-encoding them.
         np.savez(output / 'probabilities.npz', allow_pickle=False, **arrays,
                  **{name: decisions[name] for name in ('external_unclassified', 'external_classified', 'internal_status')})

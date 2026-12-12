@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install into the activated Conda environment from this local release.
 set -euo pipefail
-version=0.5.0rc2.post20
+version=0.5.0rc2.post21
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 fail() {
     printf '%s\n' "ERROR: $*" >&2

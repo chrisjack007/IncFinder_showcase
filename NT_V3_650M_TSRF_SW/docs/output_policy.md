@@ -1,6 +1,6 @@
-# Output schema 2: final Inc calls and native states
+# Output schema 3 and historical results
 
-Schema 2, introduced in 0.4.0, uses policy `external_unclassified_final21zero_v1`, defined in [output_contract.json](../config/output_contract.json).
+New results use [output schema 3](../config/output_contract.json). The [preserved schema 2 contract](../config/output_contract.v2.json) applies to existing V2 files and explicit V1 migrations. Both use policy `external_unclassified_final21zero_v1` for completed records.
 
 External Unclassified is true exactly when all 21 final Inc calls are zero. A prediction is not ground truth: no call can reflect detection failure or an unsupported sequence and does not establish biological absence.
 
@@ -10,7 +10,7 @@ External Unclassified is true exactly when all 21 final Inc calls are zero. A pr
 | Stage1 >= 0.5, no Stage2 call | Inc_no_call | 1 | 0 | Inc Unclassified |
 | Stage1 >= 0.5, one or more calls | Inc_called | 0 | 1 | Semicolon-separated labels |
 
-Both comparisons retain `>=`, including equality. Rejected rows always have zero calls and original Stage2 probabilities of NaN in NPZ / literal NA in CSV and XLSX. Invalid or missing predictions fail the run; they never become valid all-zero predictions.
+Both comparisons retain `>=`, including equality. An ordinary rejection has zero calls and missing Stage2 probabilities. When only some rows fail, the zero-based `failed_rows` list is nonempty, unique, strictly increasing and shorter than the record count. Failed rows keep any available earlier decision. Unavailable decisions use `NaN` in the arrays and `NA` in tables. A failed row cannot count as a valid zero. If every row fails, no successful result can be published.
 
 ## Files and fields
 
@@ -20,9 +20,9 @@ Both comparisons retain `>=`, including equality. Rejected rows always have zero
 - `inc_results.csv` / `Inc_result`: labels or `Inc Unclassified`; `final_status` is `Inc_classified` or `Inc_unclassified`, with appended trace fields.
 - All four tables retain `Scientific_status`; exact thresholds remain in `prediction.json`.
 
-Original NPZ arrays are unchanged: stage1 float32 (N,), stage2 float32 (N,21), gate bool (N,), labels uint8 (N,21). Additions are external_unclassified bool (N,), external_classified bool (N,), and internal_status Unicode (N,). No object arrays or pickle loading are required.
+Normal outputs retain the original array types. With partial failures, `gate`, `labels`, `external_unclassified` and `external_classified` use float32 so missing decisions survive serialization. `internal_status` is Unicode and includes `failed`. See the table below for shapes.
 
-`prediction.json.counts` holds two external counts; `internal_counts` holds the three mutually exclusive native counts; `gate_counts` holds passed/rejected counts. Each partition sums to N. The run summary records schema, policy ID and output-contract SHA-256. Python API parameters are unchanged and its summary contains these same results.
+The two external counts and three completed internal states describe completed calls. Count failures separately using `failed_rows`. A gate may be known even if the final calls are unavailable. The run summary records the output schema, policy ID and contract SHA-256.
 
 ## Migration from V1
 
@@ -38,7 +38,7 @@ Prediction and standalone classification validate the output contract before loa
 
 <!-- sidecars:start -->
 
-Engine 0.5.0rc2.post20 uses output schema 2.
+New runs from this source tree (engine `0.5.0rc2.post21`) use output schema 3. For existing files, read `output_schema_version`, `classification_policy_id` and `output_contract_sha256`. `metadata_schema_version=1` describes the companion file itself.
 
 | Result file | Companion when exported |
 |---|---|
@@ -49,15 +49,22 @@ Engine 0.5.0rc2.post20 uses output schema 2.
 | `inc_predictions.xlsx` | `inc_predictions.xlsx.metadata.json` |
 | `probabilities.npz` | `probabilities.npz.metadata.json` |
 
-`input_annotations.tsv` is bound by SHA-256 in `artifact_manifest.json`. Verify its digest and join by zero-based `row_index` within the same Run. An XLSX companion exists only when the workbook was published.
+`input_annotations.tsv` is bound by SHA-256 in `artifact_manifest.json`. Verify its digest. Join the four CSVs by zero-based `row_index` within the same run. Weighted runs index scored fragments here, including failed rows. An XLSX companion exists only when the workbook was published.
+
+| NPZ decision array | Complete run | Partial failure |
+|---|---|---|
+| `gate` | `bool (N,)` | `float32 (N,)` |
+| `labels` | `uint8 (N,21)` | `float32 (N,21)` |
+| `external_unclassified` | `bool (N,)` | `float32 (N,)` |
+| `external_classified` | `bool (N,)` | `float32 (N,)` |
 
 <!-- sidecars:end -->
 
-Each companion uses `metadata_schema_version=1`, `output_schema_version=2` and the exact current policy ID. It records `result_file`, `result_sha256`, `output_contract_sha256`, `threshold_mode`, `stage1_threshold`, all 21 `stage2_thresholds`, `label_order`, `record_count` and `scientific_status`. Paths are filenames only; no new Run ID or absolute workstation path is inserted into these sidecars.
+Each companion uses `metadata_schema_version=1` and declares its own output schema version, policy, contract digest, result filename and SHA-256, thresholds, label order, record count and scientific status. An independently shared result must remain with its companion.
 
 `load_output_metadata(result_path, *, source_version=None)` validates the companion's format, known policy, current contract identity, frozen label/threshold identities and actual file hash. It also checks version-bearing fields, CSV record counts and threshold modes, and NPZ names/shapes/dtypes without pickle loading. It returns a metadata dictionary; this guard does not replace complete numerical QC or establish an independently authenticated origin.
 
-Without a sidecar, the caller must explicitly declare `source_version="v1"` or `"v2"` and keep matching prediction/run-summary JSON beside the result. The run-summary file hash must match, and missing identities are not guessed. Conflicting declarations cannot override a sidecar. Returned legacy metadata has `metadata_source="user_declared"`; V1 has no separate output contract and its `output_contract_sha256` stays null. `require_supported_policy(metadata)` accepts the current V2 identity and rejects V1, unknown or inconsistent policies.
+When a historical file was produced without a sidecar, explicitly declare `source_version='v1'` or `'v2'` and supply the matching prediction and run-summary JSON. A missing required sidecar is an error. V1 has no separate output contract. `require_supported_policy` validates known V2 and V3 identities. The V1 reader checks its original semantics independently.
 
 ```python
 from incfinder import load_output_metadata, require_supported_policy
@@ -91,10 +98,57 @@ Implementation references for the file formats: [NumPy loading](https://numpy.or
 
 These selected 11 records test behavior, not population accuracy. See [independent V2 expectations](../tests/fixtures/expected_output_v2.json) and [immutable fixture identities](../tests/fixtures/README.md).
 
+## Reviewing a saved directory
+
+`results inspect` reports the saved execution and scientific status, the original weighted method and the external checks required for each operation. A null status means the original did not record it. Inspection does not open external paths. An empty list in `required_external_checks` means no further external files are required for that operation. Restricted recomputation always requires explicit opt-in. A relocated input is recorded in `input_file_checked` after validation.
+
+Use the original result directory as `saved`. Choose new destinations for each export. These operations do not run models or migrate the source. To review software 0.3.0, append `--source-version v1` to the command. For a sealed directory, supply `--manifest-sha256` with a separately trusted digest when available.
+
+```bash
+incfinder results inspect saved
+
+incfinder results verify saved \
+  --input-file original.fasta
+
+incfinder report saved \
+  --output workbook-copy
+
+incfinder results recompute saved \
+  --input-file original.fasta \
+  --output review-strict
+```
+
+Use `--input-file` for a relocated external reference. Omit it when no binding is needed. A moved file must match the recorded identity. A 39-column result stays at 39 columns even if another run with the same contract digest contains 42. Excel export preserves the saved structure and values.
+
+If the referenced input is lost, the default review stops. Only after all required internal files pass validation, an explicit request can compare the saved material under its historical rules.
+
+```bash
+incfinder results recompute saved \
+  --restricted \
+  --output review-internal
+```
+
+Inspect `recompute.json`. A restricted match has `scope=restricted`, `external_source=unverified`, and `recomputation=match`. This comparison cannot certify source provenance, replay or resumption. Supplied mismatches, missing internal evidence and unsupported identities are errors in both modes.
+
+```python
+from incfinder import inspect_results, verify_results, rebuild_report, recompute_results
+
+info = inspect_results("saved")
+check = verify_results("saved", input_file="original.fasta")
+workbook = rebuild_report("saved", "new-workbook")
+review = recompute_results("saved", "new-review", input_file="original.fasta")
+```
+
 ## 中文说明
+
+新版按生成版本、输出合同、加权方法和原表头识别历史结果。上例中的 `saved` 是已有结果目录，`original.fasta` 是移动后的原输入。仅在原始输入确实丢失时主动使用 `--restricted`。Python 对应参数为 `restricted=True`。内部文件必须齐全并通过校验，输入摘要冲突时拒绝复算。受限回执即使显示数值一致，也会标明“受限复算 · 外部来源未核验”。
+
+`results inspect` 只核对保留材料，列出原运行状态、科学状态、加权方法和各操作还需核验的外部文件。未记录的状态显示为 `null`。`required_external_checks` 中的空列表表示该操作无需再核验外部文件，受限复算仍须显式选择。换机后核对通过的输入路径记在 `input_file_checked`。
+
+用 `results verify` 检查原版可核验的来源，用 `report` 在新目录按原表结构另存 Excel。早期版本没有记录的来源显示为 `not_recorded`。正常未命中与未完成分别处理，缺失判定保留 NA。旧版 39 列不补造新版三列。
 
 预测和独立分类在加载模型或创建结果前核验输出合同。版本、口径标识和摘要取自同一次读取。主进程生成报告前会检查分类结果是否匹配该合同，随后用同一合同写入运行摘要和旁车。显式 V1 迁移也先核验目标 V2 合同。
 
-对外未分类表示最终 21 类 Inc 调用全零，包括第一层拒绝及通过后无命中。两种原因由 internal_status 和 gate_pass 保留，原始概率与 21 类标签不变。Stage1_pred 仍只表示门控；最终分型应读取最终标签表或结果表。预测未分类不等于真值未分类，也不能证明生物学不存在。
+对于已完成的记录，外部未分类表示最终 21 类均未命中。原有内部状态、门控和概率保留。失败行保留已知值，未知部分不得补零。预测结果不能代替独立真值。
 
 See [complete frozen CSV/NPZ/XLSX examples](../examples/expected_outputs/README.md) for both modes.

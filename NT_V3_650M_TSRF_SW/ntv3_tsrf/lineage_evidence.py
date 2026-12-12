@@ -47,13 +47,48 @@ def _verify_rows(root, records, arrays, context, prediction):
 
     fields = _table_fields(context['label_order'])
     if prediction.get('tables') != fields:
-        raise ValueError('Declared result table columns differ from Schema 2')
+        raise ValueError('Declared result table columns differ from the output schema')
     failed = np.zeros(len(records), dtype=bool)
     failed[prediction.get('failed_rows', [])] = True
-    decisions = block_decisions(arrays['stage1'], arrays['stage2'], context['stage2_thresholds'], failed)
-    if any(not np.array_equal(arrays[name], expected, equal_nan=name != 'internal_status')
-           for name, expected in decisions.items()):
-        raise ValueError('Recorded probabilities, gate, labels and statuses disagree')
+    first, second = arrays['stage1'], arrays['stage2']
+    labels = context['label_order']
+    try:
+        decisions = block_decisions(first, second, context['stage2_thresholds'], failed)
+    except ValueError as exc:
+        # Locate invalid observations only on the error path. Keep original row indices.
+        if first.shape != failed.shape or second.shape != (len(records), len(labels)):
+            raise
+        bad_first = ~failed & (~np.isfinite(first) | (first < 0) | (first > 1))
+        bad_second = np.where(
+            (first >= context['stage1_threshold'])[:, None],
+            ~np.isfinite(second) | (second < 0) | (second > 1),
+            ~np.isnan(second),
+        )
+        invalid = bad_first | (~failed & bad_second.any(axis=1))
+        if not invalid.any():
+            raise
+        index = int(invalid.argmax())
+        field = 'stage1' if bad_first[index] else f'stage2[{labels[bad_second[index].argmax()]}]'
+        raise ValueError(f'{exc}: probabilities.npz row {index} field {field}') from exc
+
+    difference = None
+    for name, expected in decisions.items():
+        observed = arrays[name]
+        if observed.shape != expected.shape:
+            raise ValueError(f'Recorded probabilities, gate, labels and statuses disagree: {name} shape')
+        mismatch = observed != expected
+        if name != 'internal_status' and mismatch.any():
+            mismatch &= ~(np.isnan(observed) & np.isnan(expected))
+        if mismatch.any():
+            position = np.unravel_index(mismatch.argmax(), mismatch.shape)
+            index = int(position[0])
+            if difference is None or index < difference[0]:
+                field = f'{name}[{labels[position[1]]}]' if name == 'labels' else name
+                difference = index, field
+    if difference is not None:
+        index, field = difference
+        raise ValueError('Recorded probabilities, gate, labels and statuses disagree: '
+                         f'probabilities.npz row {index} field {field}')
     statuses = decisions['internal_status']
     counts = {name: int((statuses == name).sum()) for name in ('Unclassified', 'Inc_no_call', 'Inc_called')}
     gate = decisions['gate']
@@ -74,14 +109,30 @@ def _verify_rows(root, records, arrays, context, prediction):
             if next(reader, None) != columns:
                 raise ValueError(f'Unexpected lineage table columns: {filename}')
         for index, record in enumerate(records):
-            rows = _table_row(index, record['header'], record['length_bp'], arrays['stage1'], arrays['stage2'],
+            rows = _table_row(index, record['header'], record['length_bp'], first, second,
                               decisions, context['label_order'], context['threshold_mode'], context['scientific_status'])
             for (filename, reader), expected in zip(readers.items(), rows):
-                if next(reader, None) != [str(value) for value in expected]:
-                    raise ValueError(f'CSV row conflicts with input identity or recorded probabilities: {filename} row {index}')
+                observed = next(reader, None)
+                if observed is None:
+                    detail = 'missing row'
+                else:
+                    columns = fields[filename]
+                    for offset, value in enumerate(expected):
+                        if offset >= len(observed):
+                            detail = f'missing field {columns[offset]}'
+                            break
+                        if observed[offset] != str(value):
+                            detail = f'field {columns[offset]}'
+                            break
+                    else:
+                        if len(observed) == len(expected):
+                            continue
+                        detail = f'extra field at column {len(expected)}'
+                raise ValueError('CSV row conflicts with input identity or recorded probabilities: '
+                                 f'{filename} row {index} {detail}')
         for filename, reader in readers.items():
             if next(reader, None) is not None:
-                raise ValueError(f'Unexpected extra row in verified lineage table: {filename}')
+                raise ValueError(f'Unexpected extra row in verified lineage table: {filename} row {len(records)}')
     return counts
 
 

@@ -355,6 +355,34 @@ class ReportDeliveryTests(unittest.TestCase):
             rebuild_report(self.output, report)
         self.assertFalse(report.exists())
 
+    def test_early_reports_preserve_sheet_values_and_source_versions(self):
+        from incfinder import inspect_results, recompute_results
+        from ntv3_tsrf.output_metadata import load_output_contract, write_output_metadata
+
+        for version in ('v1', 'v2'):
+            folder, target = self.base / version, self.base / (version + '-workbook')
+            make_result(folder, version=version, mode='u05')
+            if version == 'v2':
+                from output_helpers import rebind_summary
+                write_output_metadata(folder, output_contract=load_output_contract(2))
+                rebind_summary(folder)
+            else:
+                with self.assertRaisesRegex(ValueError, 'source_version'):
+                    inspect_results(folder)
+            before = {p: sha256(p) for p in folder.iterdir() if p.is_file()}
+            inspected = inspect_results(folder, source_version=version)
+            self.assertIsNone(inspected['weighted_method'])
+            self.assertEqual(inspected['required_external_checks']['report'], [])
+            self.assertEqual(inspected['required_external_checks']['verify'], inspected['unverified_references'])
+            evidence = recompute_results(folder, source_version=version)
+            self.assertEqual(evidence['recomputation'], 'match')
+            self.assertFalse(evidence['inference_performed'])
+            receipt = rebuild_report(folder, target, source_version=version)
+            self.assertEqual(receipt['source']['output_schema_version'], int(version[1:]))
+            self.assertEqual(workbook_cells(target / WORKBOOK), workbook_cells(folder / WORKBOOK))
+            self.assertEqual((target / (WORKBOOK + '.metadata.json')).exists(), version == 'v2')
+            self.assertEqual(before, {p: sha256(p) for p in folder.iterdir() if p.is_file()})
+
     def test_report_failure_retry_preserves_existing_and_source_directories(self):
         self.run_prediction(output_formats='csv,npz')
         report = self.base / 'report'

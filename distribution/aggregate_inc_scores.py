@@ -128,6 +128,8 @@ def load_prepared(directory):
     records = read_tsv(directory / "records.tsv")
     fragments = read_tsv(directory / "fragments.tsv")
     verify_coordinates(prepare, records, fragments)
+    if set(prepare.get("outputs") or {}) != {"fragments.fasta", "records.tsv", "fragments.tsv"}:
+        raise ValueError("Unexpected or missing prepared file")
     for name, expected in prepare["outputs"].items():
         if sha256(directory / name) != expected:
             raise ValueError(f"Prepared file SHA-256 mismatch: {name}")
@@ -672,7 +674,14 @@ def _fragment_columns(result, calls):
     return [";".join(unselected), "", reason]
 
 
-def _sequence_row(record, result, labels, scientific_status):
+def _record_status(record, result, legacy):
+    if result is not None and result["status"] == "incomplete":
+        if not legacy or result["reason"] == "fragment_inference_failed":
+            return "incomplete"
+    return record["status"]
+
+
+def _sequence_row(record, result, labels, scientific_status, *, legacy=False):
     if record["status"] == "skipped_below_minimum":
         result = {
             "status": "skipped_below_minimum",
@@ -696,7 +705,7 @@ def _sequence_row(record, result, labels, scientific_status):
         "NA" if result["scores"] is None else (calls if classified else "Inc Unclassified")
     )
     scores = [flat(value) for value in (result["scores"] or [None] * len(labels))]
-    status = "incomplete" if result["status"] == "incomplete" else record["status"]
+    status = _record_status(record, result, legacy)
     return [
         int(record["row_index"]),
         record["record_id"],
@@ -711,13 +720,13 @@ def _sequence_row(record, result, labels, scientific_status):
         result_label,
         final_status,
         internal,
-        "NA" if result["labels"] is None else int(sum(result["labels"])),
+        (0 if legacy else "NA") if result["labels"] is None else int(sum(result["labels"])),
         calls,
         *scores,
         result.get("reason", ""),
         ";".join(result.get("failed", [])),
         scientific_status,
-        *_fragment_columns(result, calls),
+        *([] if legacy else _fragment_columns(result, calls)),
     ]
 
 
@@ -739,30 +748,49 @@ SEQUENCE_FIELDS = [
     "predicted_labels",
 ]
 SUPPORT_FIELDS = ["candidate_labels", "incomplete_fragment_labels", "fragment_support_reason"]
-SEQUENCE_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"] + SUPPORT_FIELDS
+LEGACY_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"]
+SEQUENCE_TAIL = LEGACY_TAIL + SUPPORT_FIELDS
+LEGACY_METHODS = {
+    f"0.5.0rc2.post{post}": f"full_length_weighted_v{1 if post < 17 else 2}"
+    for post in range(9, 20)
+}
+
+
+def _published_layout(aggregation, labels):
+    """Resolve the publication, including v2 before and after the extra columns."""
+    version = (aggregation.get("fragment_run") or {}).get("software_version")
+    fields = aggregation.get("sequence_results_fields")
+    prefix = SEQUENCE_FIELDS + list(labels)
+    if fields == prefix + LEGACY_TAIL:
+        if (
+            aggregation.get("schema") != 2
+            or version not in LEGACY_METHODS
+            or aggregation.get("method") != LEGACY_METHODS[version]
+        ):
+            raise ValueError("Historical fields disagree with the weighted producer or method")
+        return True
+    # Standalone tables identify the original fragment producer, which may
+    # predate the independent writer that generated the 42-column table.
+    standalone = "unique_predicted_records" in (aggregation.get("counts") or {})
+    if fields != prefix + SEQUENCE_TAIL or (version in LEGACY_METHODS and not standalone):
+        raise ValueError("Published sequence fields disagree with the weighted producer")
+    return False
 
 
 def write_sequence_results(path, records, results, labels, scientific_status):
-    fields = SEQUENCE_FIELDS + list(labels) + SEQUENCE_TAIL
+    return _write_sequence_results(path, records, results, labels, scientific_status, False)
+
+
+def _write_sequence_results(path, records, results, labels, scientific_status, legacy):
+    fields = SEQUENCE_FIELDS + list(labels) + (LEGACY_TAIL if legacy else SEQUENCE_TAIL)
     with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(fields)
         for record in records:
             result = results.get(record["representative_id"])
-            if record["status"] == "skipped_below_minimum":
-                result = {
-                    "status": "skipped_below_minimum",
-                    "stage1": None,
-                    "scores": None,
-                    "labels": None,
-                    "ratio": None,
-                    "gate": None,
-                    "reason": "below_minimum_length",
-                    "failed": [],
-                }
-            elif result is None:
+            if record["status"] != "skipped_below_minimum" and result is None:
                 raise ValueError(f"Missing result for {record['record_id']}")
-            writer.writerow(_sequence_row(record, result, labels, scientific_status))
+            writer.writerow(_sequence_row(record, result, labels, scientific_status, legacy=legacy))
     return fields
 
 
@@ -893,7 +921,8 @@ def write_aggregation(
 ):
     prepared_dir = Path(prepared_dir)
     output = Path(path).parent
-    sequence_fields = SEQUENCE_FIELDS + list(labels) + SEQUENCE_TAIL
+    with (output / SEQUENCE_RESULTS).open(encoding="utf-8-sig", newline="") as stream:
+        sequence_fields = next(csv.reader(stream))
     fragment_fields = [
         "record_id",
         "representative_id",
@@ -966,24 +995,12 @@ def load_published_results(directory, records, labels):
         reader = csv.DictReader(stream)
         fields = list(reader.fieldnames or [])
         rows = list(reader)
-    required = {
-        "record_id",
-        "header",
-        "status",
-        "result",
-        "final_status",
-        "predicted_label_count",
-        "predicted_labels",
-        "gate_pass",
-        "internal_status",
-        "stage1_weighted",
-        "scored_length_ratio",
-    }
-    required.update(labels)
-    required.update(SEQUENCE_TAIL)
-    missing = sorted(required - set(fields))
-    if missing:
-        raise ValueError(f"Published sequence_results.csv lacks columns: {', '.join(missing)}")
+    metadata = read_json(directory / AGGREGATION)
+    _published_layout(metadata, labels)
+    if fields != metadata["sequence_results_fields"]:
+        raise ValueError("Published sequence header differs from the declared fields")
+    if any(None in row or None in row.values() for row in rows):
+        raise ValueError("Published sequence_results.csv has malformed rows")
     expected_ids = [record["record_id"] for record in records]
     actual_ids = [row.get("record_id") for row in rows]
     if len(rows) != len(records):
@@ -997,10 +1014,9 @@ def load_published_results(directory, records, labels):
             "Published sequence_results.csv row order differs from the original records"
         )
     for record, row in zip(records, rows):
-        if row.get("header") != record["header"]:
-            raise ValueError(
-                f"Published {record['record_id']}: Header differs from the original record"
-            )
+        for key in ("row_index", "header", "length_bp", "representative_id", "fragment_count"):
+            if row.get(key) != record[key]:
+                raise ValueError(f"Published {record['record_id']}: original {key} differs")
     fragment_rows = None
     fragment_path = directory / FRAGMENT_SCORES
     if fragment_path.is_file():
@@ -1011,12 +1027,8 @@ def load_published_results(directory, records, labels):
     return rows, fragment_rows
 
 
-def _expected_public(record, result, labels):
-    status = (
-        "incomplete"
-        if result is not None and result["status"] == "incomplete"
-        else record["status"]
-    )
+def _expected_public(record, result, labels, *, legacy=False):
+    status = _record_status(record, result, legacy)
     scores_none = result is None or result.get("scores") is None
     calls = (
         ""
@@ -1034,10 +1046,12 @@ def _expected_public(record, result, labels):
         if scores_none
         else ("Inc_classified" if calls else "Inc_unclassified"),
         "internal_status": "NA" if scores_none else result["status"],
-        "predicted_label_count": "NA" if scores_none else int(sum(result["labels"])),
+        "predicted_label_count": (0 if legacy else "NA")
+        if scores_none
+        else int(sum(result["labels"])),
         "unscoreable_reason": "below_minimum_length" if result is None else result["reason"],
         "failed_fragment_id": "" if result is None else ";".join(result["failed"]),
-        **dict(zip(SUPPORT_FIELDS, _fragment_columns(result, calls))),
+        **({} if legacy else dict(zip(SUPPORT_FIELDS, _fragment_columns(result, calls)))),
         "predicted_labels": calls,
         "scores": [None] * len(labels) if scores_none else result["scores"],
     }
@@ -1060,7 +1074,9 @@ def _published_number(published, field, record_id, mismatches):
 
 
 def _compare_row(record, result, published, labels, thresholds, mismatches, tolerance=TOLERANCE):
-    expected = _expected_public(record, result, labels)
+    # load_published_results already checked the exact header and producer.
+    legacy = "candidate_labels" not in published
+    expected = _expected_public(record, result, labels, legacy=legacy)
     for field in (
         "status",
         "header",
@@ -1070,7 +1086,7 @@ def _compare_row(record, result, published, labels, thresholds, mismatches, tole
         "internal_status",
         "unscoreable_reason",
         "failed_fragment_id",
-        *SUPPORT_FIELDS,
+        *([] if legacy else SUPPORT_FIELDS),
     ):
         if published.get(field) != expected[field]:
             mismatches.append({"record_id": record["record_id"], "reason": f"{field} mismatch"})
@@ -1393,6 +1409,7 @@ def main(argv=None):
             args.fragment_run, args.contract
         )
         source_aggregation = args.fragment_run / AGGREGATION
+        recorded = None
         if source_aggregation.is_file():
             recorded = read_json(source_aggregation)
             if "method" in recorded and recorded["method"] != prepare["method"]:
@@ -1459,7 +1476,19 @@ def main(argv=None):
         thresholds = [float(value) for value in prediction["stage2_thresholds"]]
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
             raise ValueError("The fragment Run must declare 21 labels and thresholds")
+        metadata = recorded if inventory is not None else published
+        legacy = metadata is not None and _published_layout(metadata, labels)
+        if legacy:
+            source_version = prediction.get("software_version") or prediction.get("version")
+            if source_version != metadata["fragment_run"]["software_version"]:
+                raise ValueError("Historical producer differs from the fragment Run version")
         results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
+        if legacy:
+            # The original writer handled unscoreable fragments before looking
+            # for any failed fragment in that same record.
+            for value in results.values():
+                if value["reason"] == "all_n_fragment;fragment_inference_failed":
+                    value.update(reason="all_n_fragment", failed=[])
         record_counts = counts(records, results)
         if published is not None:
             published_counts = dict(published.get("counts") or {})
@@ -1541,7 +1570,9 @@ def main(argv=None):
         with TemporaryDirectory(prefix=".incfinder-verify-", dir=args.output.parent) as parent:
             staging = Path(parent) / "results"
             staging.mkdir()
-            write_sequence_results(staging / SEQUENCE_RESULTS, records, results, labels, status)
+            _write_sequence_results(
+                staging / SEQUENCE_RESULTS, records, results, labels, status, legacy
+            )
             write_fragment_scores(
                 staging / FRAGMENT_SCORES,
                 records,

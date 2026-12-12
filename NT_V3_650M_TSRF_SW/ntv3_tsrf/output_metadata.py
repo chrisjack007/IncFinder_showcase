@@ -6,13 +6,26 @@ import json
 from pathlib import Path
 import re
 
+from . import __version__
 from .common import ROOT, load_thresholds, read_json, sha256, write_json
 from .model_lineage import validate_binding
 
 
 POLICY_ID = 'external_unclassified_final21zero_v1'
 LEGACY_POLICY_ID = 'legacy_v1_native_gate_flags'
-CURRENT_SCHEMA_VERSION = 2
+CURRENT_SCHEMA_VERSION = 3
+_CONTRACT_DIGESTS = {
+    2: '945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce',
+    3: '98f52168eb25771f6031363f38f84767f312718b84ec5eba9ead60992f3d1c33',
+}
+_V2_WRITERS = {'0.5.0rc2', *(f'0.5.0rc2.post{n}' for n in range(1, 21))}
+_V3_WRITERS = {'0.5.0rc2.post21', __version__}
+_MIGRATION_WRITERS = {'0.4.0'} | _V2_WRITERS | _V3_WRITERS
+# The 0.3.0 release and 0.4.0 reference results contain a different CT table.
+# Pin its ordered JSON values without making them available for new predictions.
+_EARLY_CT_SHA256 = '56aeb617ebd46a606c6a6afc06a4ed2b763459fd841ba3898b2b6aa42ae5da5a'
+_CONTRACT_FILES = {2: 'output_contract.v2.json', 3: 'output_contract.json'}
+_CONTRACT_KEYS = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256')
 RESULT_FILES = (
     'layer1_decisions.csv',
     'layer2_probabilities.csv',
@@ -28,7 +41,7 @@ CORE_RESULT_FILES = tuple(name for name in RESULT_FILES if name != WORKBOOK)
 CSV_RESULT_FILES = tuple(name for name in CORE_RESULT_FILES if name.endswith('.csv'))
 OUTPUT_FORMATS = ('csv', 'npz', 'xlsx')
 REPORT_STATES = frozenset({'not_requested', 'succeeded', 'failed', 'interrupted'})
-SOURCE_VERSIONS = {'v1': 1, 'v2': CURRENT_SCHEMA_VERSION}
+SOURCE_VERSIONS = {'v1': 1, 'v2': 2, 'v3': 3}
 _NPZ_ADDITIONS = {
     'external_unclassified': 'bool (N,)',
     'external_classified': 'bool (N,)',
@@ -46,7 +59,6 @@ _SUPPORTED_OUTPUT_FIELDS = {
     'rejected_stage2_probabilities': 'NaN in NPZ; NA in CSV/XLSX',
     'external_unclassified_continuous_score': None,
     'prediction_is_ground_truth': False,
-    'npz_additions': _NPZ_ADDITIONS,
 }
 
 
@@ -61,10 +73,13 @@ def _invalid_constant(value):
     raise ValueError(f'Invalid JSON value: {value}')
 
 
-def load_output_contract():
-    """Return the supported output identity derived from one resource read."""
+def load_output_contract(version=CURRENT_SCHEMA_VERSION):
+    """Read the current contract or the exact historical V2 resource once."""
+    if type(version) is not int or version not in _CONTRACT_FILES:
+        raise ValueError(f'Unsupported output contract schema version: {version!r}')
+    filename = _CONTRACT_FILES[version]
     try:
-        payload = (ROOT / 'config/output_contract.json').read_bytes()
+        payload = (ROOT / 'config' / filename).read_bytes()
         contract = json.loads(
             payload.decode('utf-8'),
             object_pairs_hook=_unique_fields,
@@ -74,10 +89,27 @@ def load_output_contract():
         raise ValueError(f'Cannot read output contract: {exc}') from exc
     if not isinstance(contract, dict):
         raise ValueError('Output contract must be a JSON object')
-    version = contract.get('schema_version')
-    if type(version) is not int or version != CURRENT_SCHEMA_VERSION:
-        raise ValueError(f'Unsupported output contract schema version: {version!r}')
-    for name, expected in _SUPPORTED_OUTPUT_FIELDS.items():
+    schema = contract.get('schema_version')
+    if type(schema) is not int or schema != version:
+        raise ValueError(f'Unsupported output contract schema version: {schema!r}')
+    digest = hashlib.sha256(payload).hexdigest()
+    if version == 2 and digest != _CONTRACT_DIGESTS[version]:
+        raise ValueError('Unsupported historical output contract SHA-256')
+    expected_fields = dict(_SUPPORTED_OUTPUT_FIELDS, npz_additions=_NPZ_ADDITIONS)
+    if version == 3:
+        expected_fields.update(
+            internal_status_values=[*_SUPPORTED_OUTPUT_FIELDS['internal_status_values'], 'failed'],
+            npz_additions={
+                **_NPZ_ADDITIONS,
+                'external_unclassified': 'bool (N,) or float32 (N,) on partial failure',
+                'external_classified': 'bool (N,) or float32 (N,) on partial failure',
+            },
+        )
+        if not isinstance(contract.get('decision_arrays'), dict) or set(
+            contract['decision_arrays']
+        ) != {'normal', 'partial_failure'}:
+            raise ValueError('Missing or inconsistent output contract field: decision_arrays')
+    for name, expected in expected_fields.items():
         if (
             name not in contract
             or type(contract[name]) is not type(expected)
@@ -99,32 +131,48 @@ def load_output_contract():
     for name, value in descriptions.items():
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f'Missing or invalid output contract description: {name}')
+    if digest != _CONTRACT_DIGESTS[version]:
+        raise ValueError('Unsupported output contract SHA-256')
     return {
         'output_schema_version': version,
         'classification_policy_id': contract['classification_policy_id'],
-        'output_contract_sha256': hashlib.sha256(payload).hexdigest(),
+        'output_contract_sha256': digest,
     }
 
 
 def _declared_version(source_version):
-    if source_version is not None and source_version not in SOURCE_VERSIONS:
-        raise ValueError("source_version must be 'v1' or 'v2'")
+    if source_version is not None and (
+        not isinstance(source_version, str) or source_version not in SOURCE_VERSIONS
+    ):
+        raise ValueError("source_version must be 'v1', 'v2' or 'v3'")
     return SOURCE_VERSIONS.get(source_version)
 
 
-def _validate_context(prediction, version, *, output_contract=None):
+def _validate_context(prediction, version, *, output_contract=None, early=None):
     """Check only the declared policy and frozen label/threshold identities."""
     if not isinstance(prediction, dict):
         raise ValueError('Result policy metadata must be a JSON object')
+    if type(version) is not int or version not in SOURCE_VERSIONS.values():
+        raise ValueError('Unsupported output schema version')
     contract = read_json(ROOT / 'config/contract.json')
     mode = prediction.get('threshold_mode')
     if mode not in ('ct', 'u05'):
         raise ValueError('Missing or invalid threshold_mode; it cannot be inferred')
-    thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * 21
+    thresholds = prediction.get('stage2_thresholds')
+    if mode == 'u05':
+        valid_thresholds = thresholds == [0.5] * 21
+    else:
+        # V2 spans both tables. A detached sidecar may identify either exact table.
+        if version != 2:
+            early = version == 1
+        valid_thresholds = early is not True and thresholds == load_thresholds(contract)
+        if early is not False and not valid_thresholds:
+            encoded = json.dumps(thresholds, separators=(',', ':')).encode('ascii')
+            valid_thresholds = hashlib.sha256(encoded).hexdigest() == _EARLY_CT_SHA256
     if (
         prediction.get('label_order') != contract['labels']
         or prediction.get('stage1_threshold') != 0.5
-        or prediction.get('stage2_thresholds') != thresholds
+        or not valid_thresholds
     ):
         raise ValueError('Result labels or thresholds do not match the frozen contract')
     count = prediction.get('record_count')
@@ -141,24 +189,39 @@ def _validate_context(prediction, version, *, output_contract=None):
     schema = prediction.get('output_schema_version', 1)
     if type(schema) is not int or schema != version:
         raise ValueError('Explicit source version conflicts with the result schema')
-    if version == CURRENT_SCHEMA_VERSION:
-        identity = load_output_contract() if output_contract is None else output_contract
+    if version in _CONTRACT_FILES:
+        if output_contract is None:
+            output_contract = load_output_contract(version)
+        if (
+            not isinstance(output_contract, dict)
+            or type(output_contract.get('output_schema_version')) is not int
+            or output_contract.get('output_schema_version') != version
+            or output_contract.get('classification_policy_id') != POLICY_ID
+            or output_contract.get('output_contract_sha256') != _CONTRACT_DIGESTS[version]
+        ):
+            raise ValueError('Conflicting output contract identity')
+        identity = {key: output_contract[key] for key in _CONTRACT_KEYS}
         if prediction.get('classification_policy_id') != identity['classification_policy_id']:
             raise ValueError('Unsupported or inconsistent classification policy')
         if prediction.get('output_contract_sha256') != identity['output_contract_sha256']:
             raise ValueError('Missing or unsupported output contract SHA-256')
-    else:
-        if prediction.get('classification_policy_id') not in (None, LEGACY_POLICY_ID):
+    elif version == 1:
+        if (
+            prediction.get('classification_policy_id') not in (None, LEGACY_POLICY_ID)
+            or prediction.get('output_contract_sha256') is not None
+        ):
             raise ValueError('V1 source declaration conflicts with a newer output policy')
         identity = {
             'output_schema_version': version,
             'classification_policy_id': LEGACY_POLICY_ID,
             'output_contract_sha256': None,
         }
+    else:
+        raise ValueError(f'Unsupported output schema version: {version!r}')
     if 'failed_rows' in prediction:
         rows = prediction['failed_rows']
         if (
-            version != CURRENT_SCHEMA_VERSION
+            version not in _CONTRACT_FILES
             or not isinstance(rows, list)
             or not rows
             or len(rows) >= count
@@ -167,6 +230,11 @@ def _validate_context(prediction, version, *, output_contract=None):
         ):
             raise ValueError('Invalid recovery row indices')
         identity = dict(identity, failed_rows=rows)
+    if 'failed_count' in prediction and (
+        type(prediction['failed_count']) is not int
+        or prediction['failed_count'] != len(identity.get('failed_rows', ()))
+    ):
+        raise ValueError('Recovery failure count conflicts with failed_rows')
     return {
         **identity,
         'threshold_mode': mode,
@@ -179,16 +247,14 @@ def _validate_context(prediction, version, *, output_contract=None):
 
 
 def _validate_current_context(metadata, output_contract=None):
-    if (
-        not isinstance(metadata, dict)
-        or metadata.get('output_schema_version') != CURRENT_SCHEMA_VERSION
-    ):
+    version = metadata.get('output_schema_version') if isinstance(metadata, dict) else None
+    if type(version) is not int or version not in _CONTRACT_FILES:
         raise ValueError('Unsupported output schema; migrate V1 with migrate_v1_results first')
-    _validate_context(metadata, CURRENT_SCHEMA_VERSION, output_contract=output_contract)
+    _validate_context(metadata, version, output_contract=output_contract)
 
 
 def require_supported_policy(metadata):
-    """Return V2 metadata or reject it; V1 requires explicit directory migration."""
+    """Validate V2/V3 policy metadata. V1 retains its own native gate semantics."""
     _validate_current_context(metadata)
     return metadata
 
@@ -214,7 +280,7 @@ def _check_structure(path, metadata):
                 raise ValueError('CSV record count conflicts with its metadata')
         if {'Inc_unclassified', 'Inc_classified'}.issubset(fields) or 'final_status' in fields:
             trace = {'gate_pass', 'internal_status'}
-            if (version == CURRENT_SCHEMA_VERSION and not trace.issubset(fields)) or (
+            if (version in _CONTRACT_FILES and not trace.issubset(fields)) or (
                 version == 1 and trace & set(fields)
             ):
                 raise ValueError('CSV fields conflict with the declared output version')
@@ -231,7 +297,7 @@ def _check_structure(path, metadata):
                         raise ValueError('Missing version-bearing XLSX sheets')
                     fields = set(next(workbook[name].values, ()))
                     trace = {'gate_pass', 'internal_status'}
-                    if (version == CURRENT_SCHEMA_VERSION and not trace.issubset(fields)) or (
+                    if (version in _CONTRACT_FILES and not trace.issubset(fields)) or (
                         version == 1 and trace & fields
                     ):
                         raise ValueError('XLSX fields conflict with the declared output version')
@@ -249,11 +315,11 @@ def _check_npz(path, metadata, version):
 
     native = {'stage1', 'stage2', 'gate', 'labels'}
     added = _NPZ_ADDITIONS.keys()
-    expected = native | added if version == CURRENT_SCHEMA_VERSION else native
+    expected = native | added if version in _CONTRACT_FILES else native
     count = metadata['record_count']
     shapes = {'stage1': (count,), 'stage2': (count, 21), 'gate': (count,), 'labels': (count, 21)}
     dtypes = {'stage1': 'float32', 'stage2': 'float32', 'gate': 'bool', 'labels': 'uint8'}
-    if version == CURRENT_SCHEMA_VERSION:
+    if version in _CONTRACT_FILES:
         shapes.update({name: (count,) for name in added})
         dtypes.update(external_unclassified='bool', external_classified='bool')
     if 'failed_rows' in metadata:
@@ -361,6 +427,8 @@ def load_output_metadata(result_path, *, source_version=None):
         return _validate_sidecar(path, read_json(sidecar), declared)
     if declared is None:
         raise ValueError("Missing output metadata; explicitly declare source_version='v1' or 'v2'")
+    if declared == 3:
+        raise ValueError("Missing mandatory V3 sidecar for source_version='v3'")
     prediction_path, summary_path = (
         path.parent / 'prediction.json',
         path.parent / 'run_summary.json',
@@ -370,17 +438,37 @@ def load_output_metadata(result_path, *, source_version=None):
             'Declared legacy files require prediction.json and run_summary.json; do not guess their identities'
         )
     prediction, summary = read_json(prediction_path), read_json(summary_path)
-    identity = _validate_context(prediction, declared)
     if not isinstance(summary, dict) or not isinstance(summary.get('outputs'), dict):
         raise ValueError('The source run summary must contain an output hash mapping')
+    from .migration import _check_legacy_layout
+
+    _check_legacy_layout(path.parent, summary)
+    identity = _validate_context(prediction, declared, early=True)
+    if declared == 2 and summary.get('version') != '0.4.0':
+        raise ValueError('Missing sidecar for an unsupported software version')
+    if summary.get('prediction') != prediction or summary['outputs'].get(
+        'prediction.json'
+    ) != sha256(prediction_path):
+        raise ValueError('The prediction conflicts with its source run summary')
+    if sidecar.name in summary['outputs'] or sidecar.is_symlink():
+        raise ValueError('Missing declared output metadata sidecar')
     if summary.get('contract_sha256') != sha256(ROOT / 'config/contract.json'):
         raise ValueError('Missing or inconsistent source scientific contract SHA-256')
     if declared == 1:
-        if summary.get('version') != '0.3.0' or summary.get('output_schema_version', 1) != 1:
+        if (
+            summary.get('version') != '0.3.0'
+            or type(summary.get('output_schema_version', 1)) is not int
+            or summary.get('output_schema_version', 1) != 1
+            or summary.get('output_contract_sha256') is not None
+            or summary.get('classification_policy_id') not in (None, LEGACY_POLICY_ID)
+        ):
             raise ValueError('The result summary conflicts with the declared V1 source')
     else:
-        for name in ('output_schema_version', 'classification_policy_id', 'output_contract_sha256'):
-            if summary.get(name) != identity[name]:
+        for name in _CONTRACT_KEYS:
+            if (
+                type(summary.get(name)) is not type(identity[name])
+                or summary[name] != identity[name]
+            ):
                 raise ValueError('The result summary conflicts with the declared V2 source')
     expected = summary.get('outputs', {}).get(path.name)
     actual = sha256(path)
@@ -417,14 +505,14 @@ def _write_sidecars(directory, identity, files):
         _validate_sidecar(
             directory / metadata['result_file'],
             read_json(sidecar),
-            CURRENT_SCHEMA_VERSION,
+            identity['output_schema_version'],
             output_contract=identity,
         )
     return [name + '.metadata.json' for name in files]
 
 
 def parse_output_formats(value):
-    """Normalize the two supported delivery choices without changing Schema 2."""
+    """Normalize the two supported delivery choices independently of the output schema."""
     if isinstance(value, str):
         value = value.split(',')
     if not isinstance(value, (list, tuple)) or not all(isinstance(name, str) for name in value):
@@ -497,8 +585,24 @@ def required_result_files(summary):
 
 
 def verify_result_metadata(directory, summary, prediction):
-    context = _validate_context(prediction, CURRENT_SCHEMA_VERSION)
-    keys = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256')
+    version = summary.get('output_schema_version')
+    if type(version) is not int or version not in _CONTRACT_FILES:
+        raise ValueError('Unsupported published result schema')
+    software = summary.get('version')
+    migrated = summary.get('operation') == 'v1_to_v2_output_migration'
+    early = version == 2 and (software == '0.4.0' or migrated)
+    if summary.get('software') != 'NT_V3_650M_TSRF_SW' or not isinstance(software, str):
+        raise ValueError('Missing or unsupported result software identity')
+    if early:
+        from .migration import _check_legacy_layout
+
+        _check_legacy_layout(directory, summary)
+        if migrated and software not in _MIGRATION_WRITERS:
+            raise ValueError('Unsupported migration source identity')
+    elif software not in (_V2_WRITERS if version == 2 else _V3_WRITERS) or 'operation' in summary:
+        raise ValueError('Software version conflicts with the result schema')
+    context = _validate_context(prediction, version, early=early)
+    keys = _CONTRACT_KEYS
     if (
         summary.get('prediction') != prediction
         or prediction.get('status') != 'PASS'
@@ -515,11 +619,136 @@ def verify_result_metadata(directory, summary, prediction):
         ):
             raise ValueError('Model lineage belongs to a different prediction run or input')
     for name in delivered_result_files(summary):
-        sidecar = load_output_metadata(directory / name, source_version='v2')
+        sidecar = load_output_metadata(directory / name, source_version=f'v{version}')
+        if sidecar.get('failed_rows') != context.get('failed_rows'):
+            raise ValueError(f'Inconsistent failure indices in metadata: {name}')
         if sidecar.get('model_lineage') != lineage or any(
             sidecar.get(key) != value for key, value in context.items()
         ):
             raise ValueError(f'Result metadata conflicts with the prediction context: {name}')
+    return context
+
+
+def verify_saved_decisions(directory, context):
+    """Recheck V2/V3 decisions using saved arrays and CSVs after source verification."""
+    import numpy as np
+    from .lineage_evidence import _verify_rows
+
+    root = Path(directory)
+    prediction = read_json(root / 'prediction.json')
+    _validate_current_context(context)
+    identity = _validate_context(prediction, context['output_schema_version'])
+    if any(context.get(k) != v for k, v in identity.items()) or (
+        context.get('failed_rows') != identity.get('failed_rows')
+    ):
+        raise ValueError('Prediction and verified decision context disagree')
+    records = []
+    with (root / 'layer1_decisions.csv').open(encoding='utf-8-sig', newline='') as stream:
+        for row in csv.DictReader(stream):
+            if not row.get('Header') or not row.get('Length_bp') or int(row['Length_bp']) <= 0:
+                raise ValueError('Invalid identity in saved Stage1 table')
+            records.append({'header': row['Header'], 'length_bp': int(row['Length_bp'])})
+    if len(records) != identity['record_count']:
+        raise ValueError('Saved Stage1 row count disagrees with the verified context')
+    path = root / 'probabilities.npz'
+    _check_npz(path, identity, identity['output_schema_version'])
+    with np.load(path, allow_pickle=False) as arrays:
+        return _verify_rows(root, records, arrays, identity, prediction)
+
+
+def _verify_migration_source(root, summary, context):
+    """Check the retained V1 snapshot and the unchanged native arrays in its V2 derivative."""
+    import numpy as np
+    from .migration import _input_files, verify_v1_results
+
+    if (
+        summary.get('operation') != 'v1_to_v2_output_migration'
+        or summary.get('version') not in _MIGRATION_WRITERS
+        or summary.get('source_version') != '0.3.0'
+        or summary.get('inference_performed') is not False
+        or summary.get('raw_original') != '00_raw_original'
+        or summary.get('source_manifest') != 'migration_source_manifest.json'
+    ):
+        raise ValueError('Unsupported migration source identity')
+    source = root / '00_raw_original'
+    manifest = read_json(root / 'migration_source_manifest.json')
+    expected = [{'path': name, **entry} for name, entry in sorted(_input_files(source).items())]
+    if (
+        not isinstance(manifest, dict)
+        or manifest.get('schema') != 1
+        or manifest.get('source_version') != 'v1'
+        or manifest.get('files') != expected
+    ):
+        raise ValueError('V1 source snapshot conflicts with the migration manifest')
+    original = verify_v1_results(source)
+    if any(original[k] != context.get(k) for k in original if k not in _CONTRACT_KEYS):
+        raise ValueError('Migration changed the original V1 context')
+    if summary.get('source_scientific_status') != original['scientific_status'] or any(
+        sha256(root / name) != sha256(source / name) for name in CSV_RESULT_FILES[:2]
+    ):
+        raise ValueError('Migration changed native V1 records')
+    with (
+        np.load(source / 'probabilities.npz', allow_pickle=False) as raw,
+        np.load(root / 'probabilities.npz', allow_pickle=False) as migrated,
+    ):
+        if any(not np.array_equal(raw[k], migrated[k], equal_nan=True) for k in raw.files):
+            raise ValueError('Migration changed native V1 arrays')
+
+
+def verify_legacy_v2_results(source_dir):
+    """Verify a pre-manifest 0.4.0 prediction or an explicit V1 to V2 migration."""
+    from .migration import _check_legacy_layout, _input_files, _unlinked_path, _validate_workbook
+    from .classify import _table_fields
+
+    root = _unlinked_path(source_dir)
+    before = _input_files(root)
+    if not {'run_summary.json', 'prediction.json'}.issubset(before):
+        raise ValueError('Missing early V2 run summary or prediction')
+    summary = read_json(root / 'run_summary.json')
+    prediction = read_json(root / 'prediction.json')
+    _check_legacy_layout(root, summary)
+    migrated = 'operation' in summary
+    if not isinstance(prediction, dict):
+        raise ValueError('Malformed early V2 prediction')
+    if (
+        summary.get('output_schema_version') != 2
+        or summary.get('execution_status') != 'PASS'
+        or summary.get('status') not in ('PASS', 'RESEARCH_PREVIEW')
+        or summary.get('scientific_equivalence') not in ('FROZEN_REFERENCE', 'NOT_ESTABLISHED')
+        or (not migrated and summary.get('version') != '0.4.0')
+        or (
+            not migrated
+            and any(
+                k in summary
+                for k in (
+                    'source_version',
+                    'source_manifest',
+                    'raw_original',
+                    'source_scientific_status',
+                )
+            )
+        )
+        or migrated != (root / '00_raw_original').exists()
+        or migrated != (root / 'migration_source_manifest.json').exists()
+        or 'failed_rows' in prediction
+    ):
+        raise ValueError('Unsupported early V2 source identity')
+    required = result_inventory(RESULT_FILES)
+    if migrated:
+        required.add('migration_source_manifest.json')
+    outputs = summary.get('outputs')
+    if not isinstance(outputs, dict) or not required.issubset(outputs):
+        raise ValueError('Incomplete early V2 result inventory')
+    for name, digest in outputs.items():
+        if '/' in name or name not in before or before[name]['sha256'] != digest:
+            raise ValueError(f'Early V2 result SHA-256 mismatch: {name}')
+    context = verify_result_metadata(root, summary, prediction)
+    verify_saved_decisions(root, context)
+    _validate_workbook(root, _table_fields(context['label_order']), context['label_order'])
+    if migrated:
+        _verify_migration_source(root, summary, context)
+    if _input_files(root) != before:
+        raise ValueError('Early V2 result changed during verification')
     return context
 
 

@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import inspect
 import io
+import json
 from pathlib import Path
 import re
 import shlex
@@ -147,9 +148,14 @@ def sidecar_table(lang):
     english = lang == "en"
     lines = [
         (
-            f"Engine {__version__} uses output schema {CURRENT_SCHEMA_VERSION}."
+            f"New runs from this source tree (engine `{__version__}`) use output schema "
+            f"{CURRENT_SCHEMA_VERSION}. For existing files, read `output_schema_version`, "
+            "`classification_policy_id` and `output_contract_sha256`. "
+            "`metadata_schema_version=1` describes the companion file itself."
             if english
-            else f"引擎 {__version__} 沿用输出 schema {CURRENT_SCHEMA_VERSION}。"
+            else f"本源码对应的引擎 `{__version__}` 新建运行使用输出 schema {CURRENT_SCHEMA_VERSION}。"
+            "读取已有结果时，核对 `output_schema_version`、`classification_policy_id` "
+            "和 `output_contract_sha256`。`metadata_schema_version=1` 表示元数据文件自身的格式。"
         ),
         "",
         "| Result file | Companion when exported |"
@@ -161,16 +167,34 @@ def sidecar_table(lang):
     note = (
         (
             f"`{INPUT_ANNOTATIONS}` is bound by SHA-256 in `artifact_manifest.json`. "
-            "Verify its digest and join by zero-based `row_index` within the same Run. "
+            "Verify its digest. Join the four CSVs by zero-based `row_index` within the same run. "
+            "Weighted runs index scored fragments here, including failed rows. "
             "An XLSX companion exists only when the workbook was published."
         )
         if english
         else (
             f"`{INPUT_ANNOTATIONS}` 的 SHA-256 记录在 `artifact_manifest.json`。"
-            "核对摘要后，按同一 Run 内从 0 开始的 `row_index` 连接输出。工作簿发布成功时才有 XLSX 元数据文件。"
+            "核对摘要后，按同一次运行中从 0 开始的 `row_index` 连接上述四张 CSV。"
+            "加权模式按送入评分的片段编号，包括失败行。工作簿发布成功时才有 XLSX 元数据文件。"
         )
     )
-    return "\n".join([*lines, "", note])
+    arrays = json.loads((ENGINE / "config/output_contract.json").read_bytes())["decision_arrays"]
+    lines.extend(
+        [
+            "",
+            note,
+            "",
+            "| NPZ decision array | Complete run | Partial failure |"
+            if english
+            else "| NPZ 判定数组 | 全部评分完成 | 部分评分失败 |",
+            "|---|---|---|",
+        ]
+    )
+    for key in ("gate", "labels", "external_unclassified", "external_classified"):
+        normal = arrays["normal"][key]
+        partial = arrays["partial_failure"][key]
+        lines.append(f"| `{key}` | `{normal}` | `{partial}` |")
+    return "\n".join(lines)
 
 
 def tutorial_steps(text, tag):

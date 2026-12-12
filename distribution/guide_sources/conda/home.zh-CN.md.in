@@ -53,6 +53,8 @@ incfinder version
 
 ## 安装到兼容的 Conda 环境
 
+本节供正式签发后使用。未签发的候选版请按上文从本地安装包开始。
+
 准备 Bash、curl、OpenSSH（支持 `ssh-keygen -Y`）、tar 和 sha256sum。新建下载目录，从本标签下载签名的 Conda 安装包并核对摘要与签名。
 
 <!-- step:conda-download needs:setup expect:signed Conda attachment SHA-256 -->
@@ -139,6 +141,14 @@ incfinder weighted-recompute "$run_dir/weighted" \
 ```
 
 长度规则：短于 200 bp 跳过并保留原因；200–10,000 bp（含端点）整条预测；更长记录从起点连续拆分。末尾剩 1–199 bp 时，先将前一个完整片段拆成两半，再将全部余段追加到后半段。更早的片段保留原坐标。例如 `10,001 → 5,000 + 5,001`。余段恰好 200 bp 时独立成段。去重对象是同向、规范化后完全相同的**整条原序列**；不同坐标上的相同片段各自保留权重。任一必需片段不可评分，原记录及其重复记录均为 `incomplete/NA`；片段正常评分但未过门控不属于不可评分。
+
+## 读取和复算历史结果
+
+从 `incfinder results inspect saved` 开始，将 `saved` 替换为原结果目录。`results verify` 校验来源，`report` 按历史列另存工作簿，`results recompute` 复核已保存的结果。换机后可用 `--input-file` 指定原文件副本。原输入丢失时，只有主动选择 `--restricted` 才能根据完整内部材料复算，回执会标明“外部来源未核验”。详见[命令参考]({{docs}}/guides/{{tag}}/cli.md)。
+
+## 维护入口
+
+安装包和仓库均提供[拆分与加权规则]({{docs}}/sequence-splitting.md#zh-cn)和[输出字段说明]({{docs}}/PACKAGE-TABLES.zh-CN.md#outputs)。在对应版本的源码仓库中，打开 `distribution/IncFinder_Test.md`，从 `Where to start` 一节定位代码与 Linux 测试。发布前按 `distribution/RELEASE.md` 核验。
 
 <a id="native-archive"></a>
 
