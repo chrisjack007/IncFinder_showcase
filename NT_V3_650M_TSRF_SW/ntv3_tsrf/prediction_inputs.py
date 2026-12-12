@@ -1,11 +1,13 @@
 """Route files and directories to the same single-input predictor."""
 
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
 import uuid
 
+from .common import record_path_value, sha256
 from .resources import binding_path, protect_output
 from .run_record import output_path, require_new_output
 
@@ -65,38 +67,202 @@ def prediction_request(options, run_one, *, dry_run=False):
         }, 0
     require_new_output(destination)
     destination.mkdir(parents=True, exist_ok=False)
-    counts = {'PASS': 0, 'SKIPPED': 0, 'FAIL': 0}
-    # Flush each finished file. A cancelled batch keeps the completed rows and
-    # has no final batch_summary.json until all inputs have been visited.
-    with (destination / 'runs.tsv').open('x', encoding='utf-8', newline='') as stream:
-        writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
-        writer.writerow(('index', 'input', 'status', 'run_id', 'output', 'detail'))
-        stream.flush()
-        for index, path in enumerate(files, 1):
-            kwargs = arguments(index, path)
-            run_id = detail = output = ''
-            try:
-                summary = run_one(kwargs)
-                if summary.get('status') == SKIPPED:
-                    status, detail = 'SKIPPED', SKIPPED
-                else:
-                    if summary.get('execution_status') != 'PASS' or not summary.get('run_id'):
-                        raise ValueError('Prediction did not return a completed Run')
-                    status, run_id, output = 'PASS', summary['run_id'], Path(kwargs['output']).name
-            except (OSError, ValueError, RuntimeError, KeyError) as exc:
-                status, run_id, detail = 'FAIL', getattr(exc, 'run_id', '') or '', str(exc)
-                if getattr(exc, 'computed_output', None) is not None:
-                    output = Path(kwargs['output']).name
-            writer.writerow((index, path.name, status, run_id, output, detail))
-            stream.flush()
-            counts[status] += 1
-    report = {
-        'status': 'FAIL' if counts['FAIL'] else 'PASS',
-        'counts': counts,
-        'output_directory': str(destination),
+    batch_id = uuid.uuid4().hex
+    rows = [
+        {
+            'index': i,
+            'input': record_path_value(path.name),
+            'status': 'NOT_STARTED',
+            'batch_id': batch_id,
+            'input_sha256': '',
+        }
+        for i, path in enumerate(files, 1)
+    ]
+    header = {
+        'batch_id': batch_id,
         'index': 'runs.tsv',
+        'output_directory': record_path_value(destination),
     }
-    temporary = destination / 'batch_summary.json.tmp'
-    temporary.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    temporary.replace(destination / 'batch_summary.json')
+    counts = {'PASS': 0, 'SKIPPED': 0, 'FAIL': 0}
+    completed_ids = set()
+    try:
+        with (destination / 'runs.tsv').open('x', encoding='utf-8', newline='') as stream:
+            writer = csv.DictWriter(
+                stream, fieldnames=BATCH_FIELDS, delimiter='\t', lineterminator='\n'
+            )
+            writer.writeheader()
+            stream.flush()
+            # Bind even the pending files before running the first child. Hash the stored
+            # bytes, including any compression, using the same contract as the child.
+            for row, path in zip(rows, files):
+                try:
+                    row['input_sha256'] = sha256(path)
+                except OSError:
+                    row['detail'] = 'INPUT_UNREADABLE'
+
+            for row, path in zip(rows, files):
+                _visit_file(row, path, arguments(row['index'], path), run_one)
+                if row['status'] == 'PASS':
+                    if row['run_id'] in completed_ids:
+                        row.update(status='FAIL', detail='DUPLICATE_RUN_ID')
+                    completed_ids.add(row['run_id'])
+                writer.writerow(row)
+                stream.flush()
+                counts[row['status']] += 1
+        report = {**header, 'status': 'FAIL' if counts['FAIL'] else 'PASS', 'counts': counts}
+        _publish_receipt(destination / 'batch_summary.json', report)
+    except KeyboardInterrupt as exc:
+        # No final success claim. The separate snapshot covers files absent from runs.tsv.
+        interrupted = {key: 0 for key in (*counts, 'CANCELLED', 'NOT_STARTED')}
+        for row in rows:
+            interrupted[row['status']] += 1
+        try:
+            _publish_receipt(
+                destination / 'batch_interrupted.json',
+                {
+                    'batch_id': batch_id,
+                    'index': 'runs.tsv',
+                    'status': 'INTERRUPTED',
+                    'counts': interrupted,
+                    'files': rows,
+                },
+            )
+        except OSError:
+            exc.add_note('Could not save batch_interrupted.json. Check the flushed runs.tsv rows.')
+        raise
     return report, 1 if counts['FAIL'] else 0
+
+
+BATCH_FIELDS = (
+    'index',
+    'input',
+    'status',
+    'run_id',
+    'output',
+    'detail',
+    'batch_id',
+    'input_sha256',
+    'receipt',
+    'receipt_sha256',
+)
+
+
+def _publish_receipt(path, value):
+    temporary = path.with_suffix(path.suffix + '.tmp')
+    with temporary.open('x', encoding='utf-8', newline='\n') as stream:
+        json.dump(value, stream, indent=2, allow_nan=False)
+        stream.write('\n')
+    temporary.replace(path)
+
+
+def _safe_run_id(value):
+    if not isinstance(value, str) or not value.strip() or '/' in value or '\\' in value:
+        return ''
+    return value if record_path_value(value) == value else ''
+
+
+def _visit_file(row, path, options, run_one):
+    """Commit a terminal state only after checking the input and any child receipt."""
+    digest = row['input_sha256']
+    if not digest:
+        row['status'] = 'FAIL'
+        return
+    output = Path(options['output'])
+    row['status'] = 'CANCELLED'
+    try:
+        if sha256(path) != digest:
+            row.update(status='FAIL', detail='INPUT_CHANGED')
+            return
+        summary = run_one(options)
+        if not isinstance(summary, dict):
+            row.update(status='FAIL', detail='INVALID_RESPONSE')
+            return
+        run_id = _safe_run_id(summary.get('run_id'))
+        row['run_id'] = run_id
+        skipped = summary.get('status') == SKIPPED
+        declared = (
+            summary.get('input_sha256') if skipped else summary.get('input', {}).get('sha256')
+        )
+        if sha256(path) != digest or (declared is not None and declared != digest):
+            row.update(status='FAIL', detail='INPUT_CHANGED')
+            return
+        if skipped:
+            if (
+                summary.get('run_id')
+                or output.exists()
+                or summary.get('execution_status') == 'FAIL'
+            ):
+                row.update(status='FAIL', detail='INVALID_SKIP')
+                return
+            _skip_receipt(row, output, summary)
+        elif (
+            summary.get('execution_status') == 'PASS' and summary.get('status') != 'FAIL' and run_id
+        ):
+            _completed_receipt(row, output, declared)
+        else:
+            row.update(status='FAIL', detail='INCOMPLETE_RUN')
+    except KeyboardInterrupt as exc:
+        run_id = _safe_run_id(getattr(exc, 'run_id', None)) or row.get('run_id', '')
+        row.update(status='CANCELLED', run_id=run_id)
+        if getattr(exc, 'published', False) or getattr(exc, 'computed_output', None) is not None:
+            row.update(output=output.name, detail='INTERRUPTED_AFTER_PUBLICATION')
+        raise
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
+        # Free-form messages may contain local paths, record IDs or credentials.
+        run_id = _safe_run_id(getattr(exc, 'run_id', None)) or row.get('run_id', '')
+        row.update(status='FAIL', run_id=run_id, detail=type(exc).__name__)
+        if getattr(exc, 'computed_output', None) is not None:
+            row['output'] = output.name
+
+
+def _skip_receipt(row, output, summary):
+    """Keep the reason and count without copying potentially sensitive record names."""
+    count = summary.get('record_count')
+    records = summary.get('records')
+    if (
+        count is not None
+        and (type(count) is not int or count < 0)
+        or records is not None
+        and (not isinstance(records, list) or len(records) != count)
+    ):
+        row.update(status='FAIL', detail='INVALID_SKIP')
+        return
+    path = output.with_suffix('.skipped.json')
+    _publish_receipt(
+        path,
+        {
+            'batch_id': row['batch_id'],
+            'index': row['index'],
+            'input_sha256': row['input_sha256'],
+            'status': SKIPPED,
+            'record_count': count,
+        },
+    )
+    row.update(status='SKIPPED', detail=SKIPPED, receipt=path.name, receipt_sha256=sha256(path))
+
+
+def _completed_receipt(row, output, declared):
+    path = output / 'run_summary.json'
+    if declared is None and not path.exists() and not path.is_symlink() and not output.is_symlink():
+        # Older adapters only supply a Run ID. Do not invent a published summary.
+        row.update(status='PASS', output=output.name, detail='RUN_ID_ONLY')
+        return
+    if path.is_symlink() or output.is_symlink() or not path.is_file():
+        row.update(status='FAIL', detail='MISSING_CHILD_SUMMARY')
+        return
+    data = path.read_bytes()
+    child = json.loads(data)
+    if (
+        child.get('execution_status') != 'PASS'
+        or child.get('status') == 'FAIL'
+        or child.get('run_id') != row['run_id']
+        or child.get('input', {}).get('sha256') != row['input_sha256']
+    ):
+        row.update(status='FAIL', detail='CHILD_MISMATCH')
+        return
+    row.update(
+        status='PASS',
+        output=output.name,
+        receipt=f'{output.name}/run_summary.json',
+        receipt_sha256=hashlib.sha256(data).hexdigest(),
+    )

@@ -479,8 +479,8 @@
     },
     {
       "path": "ntv3_tsrf/prediction_inputs.py",
-      "size_bytes": 4236,
-      "sha256": "15c037a407958459b42c69fbcfd71849d10676ad848c21083da4e565cc232a41"
+      "size_bytes": 9984,
+      "sha256": "abdd05751805a8b599ba46deeaad228eab5b4891c31679a71726f31e0f70892d"
     },
     {
       "path": "ntv3_tsrf/py.typed",
@@ -701,6 +701,11 @@
       "path": "tests/test_artifact_archive.py",
       "size_bytes": 15752,
       "sha256": "01859613f7141257bb439b6843ae00c93b1bcbbc9a387dc6395768014a6e2061"
+    },
+    {
+      "path": "tests/test_batch_receipts.py",
+      "size_bytes": 10343,
+      "sha256": "9632079fcc479f1bd50825d6dcf91d7c9ba0cd7892683ad02050ec42781b9246"
     },
     {
       "path": "tests/test_candidate_contracts.py",
