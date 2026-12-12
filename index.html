@@ -19,7 +19,7 @@
 <p><a href="README.md">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18">本版发行附件</a></p>
 <p>IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 <strong>Conda 安装包</strong>（<code>v0.5.0rc2-linux.18</code>，引擎 <code>0.5.0rc2.post19</code>，冻结模型 <code>0.5.0rc2</code>），适用于 Linux x86-64 上已有的 Conda 环境。</p>
 <p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/docs/MODEL_CARD.zh-CN.md">模型卡与适用范围</a> · <a href="docs/PACKAGE-TABLES.zh-CN.md">输出表说明</a> · <a href="docs/guides/v0.5.0rc2-linux.18/cli.md#cli-reference">完整 CLI 参考</a> · <a href="https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md">版本与归档</a></p>
-<p><a href="#conda-install">安装到 Conda 环境</a> · <a href="#weighted">长序列加权分型</a> · <a href="#native-archive">历史版本与原生启动器</a> · <a href="docs/errata/v0.5.0rc2-linux.18.zh-CN.md">已知问题与勘误</a></p>
+<p><a href="#current-zh-CN-conda-install">安装到 Conda 环境</a> · <a href="#current-zh-CN-weighted">长序列加权分型</a> · <a href="#current-zh-CN-native-archive">历史版本与原生启动器</a> · <a href="docs/errata/v0.5.0rc2-linux.18.zh-CN.md">已知问题与勘误</a></p>
 <p><a href="docs/guides/v0.5.0rc2-linux.18/quickstart.zh-CN.md">中文 GPU 入门教程</a> · <a href="docs/guides/v0.5.0rc2-linux.18/quickstart.en.md">English GPU quickstart</a> · <a href="docs/guides/v0.5.0rc2-linux.18/install.zh-CN.md">安装到新建或已有的 Conda 环境</a></p>
 <h2>从本地安装包安装与核验</h2>
 <p>验收候选版时，解压收到的本地安装包，在解压目录内打开终端。公开下载和签名验证步骤适用于已签发的版本。</p>
@@ -52,7 +52,7 @@ incfinder version
 <li>新增可选的长序列全长加权分型：<code>incfinder predict --length-mode weighted</code>。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。</li>
 <li>新增 <code>sequence_results.csv</code>、<code>fragment_scores.tsv</code> 和 <code>aggregation.json</code>；<code>incfinder weighted-recompute</code> 可从封存产物重放本包的加权计算。</li>
 </ul>
-<p><a id="conda-install"></a></p>
+<p><a id="current-zh-CN-conda-install"></a></p>
 <h2>安装到兼容的 Conda 环境</h2>
 <p>准备 Bash、curl、OpenSSH（支持 <code>ssh-keygen -Y</code>）、tar 和 sha256sum。新建下载目录，从本标签下载签名的 Conda 安装包并核对摘要与签名。</p>
 <!-- step:conda-download needs:setup expect:signed Conda attachment SHA-256 -->
@@ -102,7 +102,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --release-json &quot;$work_dir/downloads/release.json&quot;
 </code></pre>
 <p><code>incfinder example</code> 打印 Run 摘要，结果写在刚传入的 <code>--output</code> 目录；不要在摘要里找输出路径。随包脚本把本次 <code>run_summary.json</code>、<code>probabilities.npz</code>（含 Stage 2 缺失掩码）和 <code>inc_label_predictions.csv</code> 与包内冻结的 Linux <code>ct</code> 数组 <code>raw_cpu.json</code> 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 <code>2/2 OK</code> 才算通过。原始序列可直接预测。单次运行的 <code>execution_status=PASS</code> 表示计算完成，<code>scientific_equivalence=NOT_ESTABLISHED</code> 表示与历史参考的等价性尚未确立。正式交付以本版的两次独立运行验收为准。预测性能需单独评估。<a href="docs/PACKAGE-TABLES.zh-CN.md#outputs">当前输出字段与三种判定示例</a>。</p>
-<p><a id="weighted"></a></p>
+<p><a id="current-zh-CN-weighted"></a></p>
 <h2>运行长序列加权分型</h2>
 <p>同一入口加 <code>--length-mode weighted</code> 即启用按原序列长度分流。示例输入是包内官方 FASTA；结果目录会新增 <code>sequence_results.csv</code>、<code>fragment_scores.tsv</code> 和 <code>aggregation.json</code>。</p>
 <!-- step:weighted-run needs:conda-install expect:length_mode weighted -->
@@ -120,7 +120,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --output &quot;$run_dir/weighted-recompute&quot;
 </code></pre>
 <p>长度规则：短于 200 bp 跳过并保留原因；200–10,000 bp（含端点）整条预测；更长记录从起点连续拆分。末尾剩 1–199 bp 时，先将前一个完整片段拆成两半，再将全部余段追加到后半段。更早的片段保留原坐标。例如 <code>10,001 → 5,000 + 5,001</code>。余段恰好 200 bp 时独立成段。去重对象是同向、规范化后完全相同的<strong>整条原序列</strong>；不同坐标上的相同片段各自保留权重。任一必需片段不可评分，原记录及其重复记录均为 <code>incomplete/NA</code>；片段正常评分但未过门控不属于不可评分。</p>
-<p><a id="native-archive"></a></p>
+<p><a id="current-zh-CN-native-archive"></a></p>
 <h2>历史版本与原生启动器</h2>
 <p>本版没有原生启动器附件。最后一个带原生启动器的版本是 <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4"><code>v0.5.0rc2-linux.4</code></a>：</p>
 <ul>
@@ -147,7 +147,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
 <p><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18">Release files for this tag</a></p>
 <p>IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a <strong>Conda installer</strong> (<code>v0.5.0rc2-linux.18</code>, engine <code>0.5.0rc2.post19</code>, frozen models <code>0.5.0rc2</code>) for an existing Conda environment on Linux x86-64.</p>
 <p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/docs/MODEL_CARD.en.md">Model card and scope</a> · <a href="docs/PACKAGE-TABLES.en.md">Output tables</a> · <a href="docs/guides/v0.5.0rc2-linux.18/cli.md#cli-reference">Full CLI reference</a> · <a href="https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md">Versions and archive</a></p>
-<p><a href="#conda-install">Install into Conda</a> · <a href="#weighted">Full-length weighted mode</a> · <a href="#native-archive">Earlier versions and the native launcher</a> · <a href="docs/errata/v0.5.0rc2-linux.18.md">Known issues and errata</a></p>
+<p><a href="#current-en-conda-install">Install into Conda</a> · <a href="#current-en-weighted">Full-length weighted mode</a> · <a href="#current-en-native-archive">Earlier versions and the native launcher</a> · <a href="docs/errata/v0.5.0rc2-linux.18.md">Known issues and errata</a></p>
 <p><a href="docs/guides/v0.5.0rc2-linux.18/quickstart.en.md">English GPU quickstart</a> · <a href="docs/guides/v0.5.0rc2-linux.18/quickstart.zh-CN.md">中文 GPU 入门教程</a> · <a href="docs/guides/v0.5.0rc2-linux.18/install.en.md">Install into a new or existing Conda environment</a></p>
 <h2>Local installation and verification</h2>
 <p>Use the <strong>local archive</strong> for a candidate build. Extract it and open a shell in its root. Public download and signature checks apply only to published releases.</p>
@@ -180,7 +180,7 @@ incfinder version
 <li>An optional full-length weighted mode: <code>incfinder predict --length-mode weighted</code>. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.</li>
 <li>New <code>sequence_results.csv</code>, <code>fragment_scores.tsv</code> and <code>aggregation.json</code> outputs; <code>incfinder weighted-recompute</code> replays the package aggregation from sealed artifacts.</li>
 </ul>
-<p><a id="conda-install"></a></p>
+<p><a id="current-en-conda-install"></a></p>
 <h2>Install into a compatible Conda environment</h2>
 <p>Prepare Bash, curl, OpenSSH (with <code>ssh-keygen -Y</code>), tar and sha256sum. Create a download directory and fetch the signed Conda installer for this tag, then check its digest and signature.</p>
 <!-- step:conda-download needs:setup expect:signed Conda attachment SHA-256 -->
@@ -230,7 +230,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --release-json &quot;$work_dir/downloads/release.json&quot;
 </code></pre>
 <p><code>incfinder example</code> prints a Run summary and writes the result to the <code>--output</code> directory just given; do not look for the output path inside the summary. The bundled comparison checks this Run's <code>run_summary.json</code>, <code>probabilities.npz</code> (including the Stage 2 missing-value mask) and <code>inc_label_predictions.csv</code> against the frozen Linux <code>ct</code> arrays in the packaged <code>raw_cpu.json</code>. It names the field and exits non-zero on a difference; only a zero exit followed by <code>2/2 OK</code> is a pass. Raw inputs need no opt-in. A successful run records <code>execution_status=PASS</code> and <code>scientific_equivalence=NOT_ESTABLISHED</code>. Release eligibility requires two independent runs under the declared conditions. Historical equivalence and predictive performance require separate evidence. <a href="docs/PACKAGE-TABLES.en.md#outputs">See the output fields and the three decision examples</a>.</p>
-<p><a id="weighted"></a></p>
+<p><a id="current-en-weighted"></a></p>
 <h2>Run the full-length weighted mode</h2>
 <p>Add <code>--length-mode weighted</code> to the same entry point to route records by original length. The example input is the packaged official FASTA; the output directory additionally contains <code>sequence_results.csv</code>, <code>fragment_scores.tsv</code> and <code>aggregation.json</code>.</p>
 <!-- step:weighted-run needs:conda-install expect:length_mode weighted -->
@@ -248,7 +248,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --output &quot;$run_dir/weighted-recompute&quot;
 </code></pre>
 <p>Length rules: shorter than 200 bp is skipped with a recorded reason; 200–10,000 bp (inclusive) is predicted whole; longer records are split contiguously from the start. For a tail of 1–199 bp, split the preceding full fragment in half, then append the entire tail to the second half. Earlier fragments keep their coordinates. For example, <code>10,001 → 5,000 + 5,001</code>. A tail of exactly 200 bp forms a separate fragment. Exact same-strand, normalized <strong>whole original sequences</strong> are predicted once and backfilled to every record; identical fragments at different coordinates keep their own weights. Any required fragment that cannot be scored makes the original record and its duplicate records <code>incomplete/NA</code>; a fragment that is scored but fails the gate is not an unscorable fragment.</p>
-<p><a id="native-archive"></a></p>
+<p><a id="current-en-native-archive"></a></p>
 <h2>Earlier versions and the native launcher</h2>
 <p>This release has no native launcher attachment. The last version with a native launcher is <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4"><code>v0.5.0rc2-linux.4</code></a>:</p>
 <ul>
@@ -286,7 +286,9 @@ function followBookmark() {
   let name;
   try { name = decodeURIComponent(location.hash.slice(1)); } catch { return; }
   if (!name) return;
-  const target = document.getElementById(name) || document.getElementById(lang + "-" + name);
+  const target = document.getElementById(name)
+    || document.getElementById("current-" + lang + "-" + name)
+    || document.getElementById(lang + "-" + name);
   if (target?.dataset.legacyHref) location.replace(target.dataset.legacyHref);
   else if (target) target.scrollIntoView();
 }
