@@ -16,6 +16,23 @@ spec.loader.exec_module(builder)
 RELEASE_VERSION = builder.VERSION
 
 
+class InstallerLinkTests(unittest.TestCase):
+    def test_links_must_resolve_in_installer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            doc = Path(directory) / 'notice.md'
+            doc.write_text('[ok](../two%20words.txt#section) [anchor](#local) '
+                           '[online](https://example.org/notes)\n```\n[example](missing)\n```\n',
+                           encoding='utf-8')
+            paths = {'docs/notice.md': doc, 'two words.txt': Path(directory) / 'two words.txt'}
+            paths['two words.txt'].touch()
+            builder.check_bundle_links(paths)
+            for href in ('../tests/fixtures/README.md', '../provenance/README.md', '../../outside.md'):
+                with self.subTest(href=href):
+                    doc.write_text(f'[broken]({href})', encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, 'missing installer link target'):
+                        builder.check_bundle_links(paths)
+
+
 class SourceReleaseTests(unittest.TestCase):
     def setUp(self):
         # This synthetic checkout represents the legacy integrated-source format.

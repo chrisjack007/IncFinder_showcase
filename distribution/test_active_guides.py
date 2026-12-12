@@ -149,7 +149,13 @@ class ActiveGuideTests(unittest.TestCase):
                         self.assertIn(f'<a id="{anchor}">', read(ROOT / "docs" / name))
                         self.assertIn(f"'docs/{name}'", builder)
                     for name in ("IncFinder_Test.md", "RELEASE.md"):
-                        self.assertIn(f"`distribution/{name}`", home)
+                        anchor = "#where-to-start" if name == "IncFinder_Test.md" else ""
+                        self.assertRegex(
+                            home,
+                            rf"\[`distribution/{re.escape(name)}`\]\("
+                            rf"https://github.com/chrisjack007/IncFinder_showcase/blob/"
+                            rf"[0-9a-f]{{40}}/distribution/{re.escape(name)}{anchor}\)",
+                        )
                         self.assertTrue((ROOT / "distribution" / name).is_file())
                     self.assertIn("`Where to start`", home)
                     self.assertIn("## Where to start", read(ROOT / "distribution/IncFinder_Test.md"))

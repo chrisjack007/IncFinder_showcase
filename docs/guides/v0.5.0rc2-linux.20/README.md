@@ -148,7 +148,7 @@ Start with `incfinder results inspect saved`, replacing `saved` with the result 
 
 ## For maintainers
 
-Check the [splitting and weighting rules](../../sequence-splitting.md#en) and [output fields](../../PACKAGE-TABLES.en.md#outputs) in the installer or repository. In the matching source checkout, open `distribution/IncFinder_Test.md` and start with `Where to start` to find the code and Linux tests. Follow `distribution/RELEASE.md` for release checks.
+Check the [splitting and weighting rules](../../sequence-splitting.md#en) and [output fields](../../PACKAGE-TABLES.en.md#outputs) in the installer or repository. In the matching source checkout, open [`distribution/IncFinder_Test.md`](https://github.com/chrisjack007/IncFinder_showcase/blob/d5c107360cccbd63762f9365491c31995b7ee234/distribution/IncFinder_Test.md#where-to-start) and start with `Where to start` to find the code and Linux tests. Follow [`distribution/RELEASE.md`](https://github.com/chrisjack007/IncFinder_showcase/blob/d5c107360cccbd63762f9365491c31995b7ee234/distribution/RELEASE.md) for release checks.
 
 <a id="native-archive"></a>
 

@@ -96,7 +96,7 @@ Implementation references for the file formats: [NumPy loading](https://numpy.or
 | ct | 5 | 1 | 5 | 6 |
 | u05 | 5 | 3 | 3 | 8 |
 
-These selected 11 records test behavior, not population accuracy. See [independent V2 expectations](../tests/fixtures/expected_output_v2.json) and [immutable fixture identities](../tests/fixtures/README.md).
+These 11 selected records check software behavior. Population accuracy requires separate evidence. See [independent V2 expectations](https://github.com/chrisjack007/IncFinder_showcase/blob/d5c107360cccbd63762f9365491c31995b7ee234/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_v2.json) and [immutable fixture identities](https://github.com/chrisjack007/IncFinder_showcase/blob/d5c107360cccbd63762f9365491c31995b7ee234/NT_V3_650M_TSRF_SW/tests/fixtures/README.md) in the source repository.
 
 ## Reviewing a saved directory
 

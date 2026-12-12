@@ -123,8 +123,8 @@
     },
     {
       "path": "docs/output_policy.md",
-      "size_bytes": 14391,
-      "sha256": "b86e13c9fc8bcb4bad4f88f966f1f9673504cdb734f768aed0c937aa17b81253"
+      "size_bytes": 14675,
+      "sha256": "9066c68082770f94f7763de9b26ad867153d997dede43d5ff4be041fd566bc5c"
     },
     {
       "path": "docs/per_class_metrics.tsv",
@@ -599,8 +599,8 @@
     },
     {
       "path": "packaging/build_release.py",
-      "size_bytes": 15481,
-      "sha256": "cb0d9f5301fe0cf2ad145e84f7b3aff8bdc45955b42bab99968697d9dbb9ee79"
+      "size_bytes": 16550,
+      "sha256": "2ff43365c9d394b463590b99a15567e35cda078b2a8a8f0c1aed720c8106520d"
     },
     {
       "path": "packaging/conda/build.py",
@@ -849,8 +849,8 @@
     },
     {
       "path": "tests/test_release_manifest.py",
-      "size_bytes": 17121,
-      "sha256": "2f5caee11d0827a38f8cdde501009edb50c908db1d1cad4b6f1e69634ac8fa5f"
+      "size_bytes": 18109,
+      "sha256": "cef67fab62ed99915163aadfb8ba252e8546bff95feaaea877cd491a5e5719d6"
     },
     {
       "path": "tests/test_report_delivery.py",

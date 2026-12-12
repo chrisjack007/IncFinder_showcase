@@ -148,7 +148,7 @@ incfinder weighted-recompute "$run_dir/weighted" \
 
 ## 维护入口
 
-安装包和仓库均提供[拆分与加权规则](../../sequence-splitting.md#zh-cn)和[输出字段说明](../../PACKAGE-TABLES.zh-CN.md#outputs)。在对应版本的源码仓库中，打开 `distribution/IncFinder_Test.md`，从 `Where to start` 一节定位代码与 Linux 测试。发布前按 `distribution/RELEASE.md` 核验。
+安装包和仓库均提供[拆分与加权规则](../../sequence-splitting.md#zh-cn)和[输出字段说明](../../PACKAGE-TABLES.zh-CN.md#outputs)。在对应版本的源码仓库中，打开 [`distribution/IncFinder_Test.md`](https://github.com/chrisjack007/IncFinder_showcase/blob/d5c107360cccbd63762f9365491c31995b7ee234/distribution/IncFinder_Test.md#where-to-start)，从 `Where to start` 一节定位代码与 Linux 测试。发布前按 [`distribution/RELEASE.md`](https://github.com/chrisjack007/IncFinder_showcase/blob/d5c107360cccbd63762f9365491c31995b7ee234/distribution/RELEASE.md) 核验。
 
 <a id="native-archive"></a>
 

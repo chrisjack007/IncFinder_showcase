@@ -5,12 +5,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import tomllib
+from urllib.parse import unquote, urlsplit
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -145,6 +148,27 @@ def verify_conda_build(channel, temporary):
         raise ValueError('Missing Linux runtime constraint in the Conda package')
 
 
+def check_bundle_links(paths):
+    """Check inline Markdown file links against the installer inventory, including rendered guides."""
+    for name, path in paths.items():
+        if not name.endswith('.md'):
+            continue
+        fenced = False
+        for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+            if line.lstrip().startswith('```'):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            for href in re.findall(r'\[[^\]]*\]\(([^)]+)\)', line):
+                url = urlsplit(href.strip('<>'))
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+                if target not in paths:
+                    raise ValueError(f'{name}:{number}: missing installer link target: {href}')
+
+
 def conda_archive(dist):
     """Package the exact noarch build, its local channel, Linux lock and user examples."""
     artifact = f'incfinder-{VERSION}-py_0.conda'
@@ -196,7 +220,7 @@ def conda_archive(dist):
         tool = repository / 'distribution' / name
         paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
-    with tempfile.TemporaryDirectory() as readme_dir, (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
+    with tempfile.TemporaryDirectory() as readme_dir:
         if release.get('homepage_tag', release['tag']) != release['tag']:
             # Keep the bundle's root links on its own tag while the site serves an earlier release.
             sys.path.insert(0, str(repository / 'distribution'))
@@ -208,7 +232,9 @@ def conda_archive(dist):
                 path = Path(readme_dir) / filename
                 path.write_bytes(render_home(language).encode('utf-8'))
                 paths[filename] = path
-        with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
+        check_bundle_links(paths)
+        with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw, \
+                gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode='w') as archive:
                 for name, path in sorted(paths.items()):
                     info = tarfile.TarInfo(prefix + '/' + name)
