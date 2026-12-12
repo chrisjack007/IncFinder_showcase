@@ -45,8 +45,6 @@ def run_one(args, source, task, row, labels):
         command = [*incfinder, "predict", "--input", str(source), "--output", str(result),
                                   "--model-dir", str(args.model_dir), "--device", args.device,
                                   "--length-mode", "weighted"]
-        if args.allow_encoder_drift:
-            command.append("--allow-encoder-drift")
         process = subprocess.run(command,
                                  env=env, stdout=out, stderr=log)
     row["predict_exit"] = process.returncode
@@ -113,7 +111,6 @@ def main():
     for name in ("inputs", "output", "model-dir", "package-dir"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
-    parser.add_argument("--allow-encoder-drift", action="store_true", help="Explicitly accept the raw-sequence research preview")
     parser.add_argument("--pattern", help="Select one filename pattern, for example '*.fasta.gz'")
     args = parser.parse_args()
     for name in ("inputs", "output", "model_dir", "package_dir"):

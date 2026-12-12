@@ -104,7 +104,7 @@ class WeightedCliTests(unittest.TestCase):
         output = self.root / 'api-never'
         report = api.predict(
             input=source, output=output, length_mode='weighted',
-            model_dir=self.root / 'missing-models', allow_encoder_drift=True,
+            model_dir=self.root / 'missing-models',
         )
         self.assertEqual(report['status'], 'SKIPPED_NO_PREDICTABLE_FRAGMENTS')
         self.assertEqual(report['length_mode'], 'weighted')

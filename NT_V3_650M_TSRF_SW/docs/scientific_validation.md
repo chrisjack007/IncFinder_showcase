@@ -1,6 +1,6 @@
 # Scientific scope and portability
 
-The independent 0.5.0rc2 RF evaluation is documented in the [model card](MODEL_CARD.en.md). The experiments below describe the historical encoder and V2 engineering baseline. The installed CLI recognizes the bundled c11 regression as FROZEN_REFERENCE. For c82 or the verified full holdout, pass both `--features-dir` and `--allow-encoder-drift`. The CLI reads those frozen features without invoking the encoder. Compare the results to the rc2 archived arrays.
+The independent 0.5.0rc2 RF evaluation is documented in the [model card](MODEL_CARD.en.md). The experiments below describe the historical encoder and V2 engineering baseline. The installed CLI recognizes the bundled c11 regression as FROZEN_REFERENCE. For c82 or the verified full holdout, pass `--features-dir`. The CLI reads those frozen features without invoking the encoder. Compare the results to the rc2 archived arrays.
 
 ## Frozen inference contract
 
@@ -10,15 +10,15 @@ Encoding uses FP32 tensors, one token per base, no added special tokens, right N
 
 Both RFs are frozen grid_0001 forests with 500 trees. Stage 1 uses >= 0.5; Stage 2 uses fixed training-OOF label thresholds in config/thresholds.tsv (ct), or the explicitly selected u05 mode. No retraining or test-driven threshold selection occurs.
 
-## Research-preview boundary
+## Release repeatability and historical equivalence
 
-New-sequence scientific equivalence is NOT_ESTABLISHED. The original reference tolerance is atol=1e-4 and rtol=1e-5. Existing CPU and GPU re-encoding evidence did not pass that tolerance; these limits are not relaxed by this release. Raw-sequence predictions require --allow-encoder-drift and preserve the preview state.
+New-sequence scientific equivalence is NOT_ESTABLISHED. The original reference tolerance is atol=1e-4 and rtol=1e-5. Existing CPU and GPU re-encoding evidence did not pass that tolerance; these limits are not relaxed by this release. Raw-sequence prediction requires no opt-in. After every functional change, run the same build twice independently on the fixed input. Require elementwise equality of embeddings and both probability layers (including missing positions) and identical fragment and sequence decisions. The release report covers the tested conditions only. Report historical changes separately, without treating them as a release failure. Assess predictive performance independently.
 
 The 11 frozen reference rows are an engineering set. Exact frozen-feature RF probabilities, gates, NA masks, and labels test preservation of the deployed decision pipeline. New encoder differences, cross-platform agreement, and label agreement must be reported separately. None establishes population accuracy, sensitivity, specificity, or performance on real metagenomic reads.
 
 ## Independent CPU encoder validation
 
-The research-preview validation version `ntv3_650m_cpu_fp32_v1` specifies CPU FP32, batch size 1, four encoder threads, and RF jobs 1. The [version contract](../config/encoder_versions/ntv3_650m_cpu_fp32_v1.json) records the platform locks, reference digest, and acceptance scope. Current CLI and API entry points retain the existing research-preview flag and output policy.
+The research-preview validation version `ntv3_650m_cpu_fp32_v1` specifies CPU FP32, batch size 1, four encoder threads, and RF jobs 1. The [version contract](../config/encoder_versions/ntv3_650m_cpu_fp32_v1.json) records the platform locks, reference digest, and acceptance scope. This historical profile is separate from the current release checks.
 
 On the locked retrospective subset of 82 records, Windows and Linux each produced exactly repeatable features. The cross-platform maximum absolute difference was 0.000610351562, with zero elements outside the existing tolerance. Against the paired frozen features, the two RF models gave the same gates, Stage 2 NA masks, and all 21 calls in both ct and u05. The two probability layers varied by up to 0.00400000811 and 0.00999999046, respectively. The independent version retains its own reference digest. The original 11-record benchmark and its scientific-equivalence status retain their existing scope.
 

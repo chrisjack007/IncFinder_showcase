@@ -107,7 +107,7 @@ def _validate_context(prediction, version, *, output_contract=None):
     if type(count) is not int or count <= 0:
         raise ValueError('record_count must be a positive integer')
     scientific_status = prediction.get('scientific_status')
-    if scientific_status not in ('UNVERIFIED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'):
+    if scientific_status not in ('UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'):
         raise ValueError('Missing or invalid scientific status')
     schema = prediction.get('output_schema_version', 1)
     if type(schema) is not int or schema != version:

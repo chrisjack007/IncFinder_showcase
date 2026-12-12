@@ -83,7 +83,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     require(prediction["threshold_mode"] == "ct", "prediction.threshold_mode")
     require(prediction["stage1_threshold"] == 0.5, "prediction.stage1_threshold")
     require(prediction["stage2_thresholds"] == thresholds, "prediction.stage2_thresholds")
-    require(prediction["scientific_status"] == "RESEARCH_PREVIEW", "prediction.scientific_status")
+    require(prediction["scientific_status"] in ("NOT_ESTABLISHED", "RESEARCH_PREVIEW"), "prediction.scientific_status")
     require(prediction["label_order"] == labels, "prediction.label_order")
 
     with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
@@ -122,7 +122,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
                 "gate_pass": str(int(gate)), "Result": joined or "Inc Unclassified",
                 "predicted_labels": joined, "predicted_label_count": str(len(names)),
                 "final_status": "Inc_classified" if names else "Inc_unclassified",
-                "internal_status": status, "Scientific_status": "RESEARCH_PREVIEW",
+                "internal_status": status, "Scientific_status": prediction["scientific_status"],
             }
             require(None not in row, f"inc_results.csv extra field in row {index}")
             for field, value in fields.items():

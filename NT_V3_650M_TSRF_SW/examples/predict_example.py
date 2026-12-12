@@ -12,8 +12,7 @@ def main():
     parser.add_argument('--model-dir', help='External models directory; relative to caller CWD')
     args = parser.parse_args()
     try:
-        summary = predict(input=args.input, output=args.output, model_dir=args.model_dir, device='cpu',
-                          allow_encoder_drift=True)
+        summary = predict(input=args.input, output=args.output, model_dir=args.model_dir, device='cpu')
     except IncFinderError as exc:
         parser.exit(2, f'{exc}\n')
     print(json.dumps(summary, ensure_ascii=False, indent=2))

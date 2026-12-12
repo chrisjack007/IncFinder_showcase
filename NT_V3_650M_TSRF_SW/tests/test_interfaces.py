@@ -112,11 +112,13 @@ printf '%s\\n' "$@" > "$CAPTURE"
             self.assertFalse(output.exists())
             self.assertEqual(len(list(Path(directory).glob('.ntv3-run-*/failure.json'))), 1)
 
-    def test_new_encoding_requires_explicit_preview(self):
+    def test_new_encoding_needs_no_consent(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(api, 'model_location', return_value={'path': str(ROOT/'models'), 'source': 'test'}), \
-                 patch.object(api, 'environment', return_value={}), patch.object(api, 'verify_package', return_value={}):
-                with self.assertRaisesRegex(IncFinderError, 'allow-encoder-drift'):
+                 patch.object(api, 'environment', return_value={}), patch.object(api, 'verify_package', return_value={}), \
+                 patch.object(api, 'verify_assets', return_value={'manifest_sha256': 'a' * 64}), \
+                 patch.object(api, 'worker', side_effect=RuntimeError('encoder started')):
+                with self.assertRaisesRegex(IncFinderError, 'encoder started'):
                     predict(input=ROOT/'tests/fixtures/reference.fasta', output=Path(directory)/'new', device='cpu')
 
 

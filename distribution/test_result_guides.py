@@ -13,12 +13,8 @@ class ResultGuideTests(unittest.TestCase):
         scope = json.loads((engine / "config/deployment_status.json").read_bytes())
         status = scope["release_status"]
         equivalence = scope["new_sequence_scientific_equivalence"]
-        flag = scope["raw_input_requires_flag"]
-        launcher = (ROOT / "launcher/incfinder-start").read_text(encoding="utf-8")
-        result_text = launcher.split("Incomplete export.", 1)[1].split("case ", 1)[0]
-        for token in (flag, status, equivalence, "run_summary.json"):
-            self.assertIn(token, result_text)
-
+        self.assertIsNone(scope["raw_input_requires_flag"])
+        self.assertEqual(status, "VERSION_REPEATABILITY_CHECK")
         for lang in LANGUAGES:
             dictionary = ROOT / f"docs/PACKAGE-TABLES.{lang}.md"
             self.assertIn('<a id="outputs"></a>', dictionary.read_text(encoding="utf-8"))
@@ -26,7 +22,9 @@ class ResultGuideTests(unittest.TestCase):
                 with self.subTest(lang=lang, versioned=versioned):
                     home = guide(lang, versioned=versioned)
                     result = home.split("2/2 OK", 1)[1].split('<a id="weighted">', 1)[0]
-                    for token in (flag, status, equivalence, "execution_status=PASS", "run_summary.json"):
+                    self.assertNotIn("--allow-encoder-drift", home)
+                    self.assertNotIn("RESEARCH_PREVIEW", home)
+                    for token in (equivalence, "execution_status=PASS", "run_summary.json"):
                         self.assertIn(token, result)
                     link = re.search(r"\]\(([^)]+)#outputs\)", result)
                     self.assertIsNotNone(link)

@@ -287,7 +287,7 @@ def verified_run(directory, expected_digest, expected_id):
 def _sealed_scientific_status(prediction, summary):
     """A producer's classification status must agree with its sealed Run summary."""
     status = prediction.get("scientific_status")
-    equivalences = {"RESEARCH_PREVIEW": "NOT_ESTABLISHED", "FROZEN_REFERENCE": "FROZEN_REFERENCE"}
+    equivalences = {"NOT_ESTABLISHED": "NOT_ESTABLISHED", "RESEARCH_PREVIEW": "NOT_ESTABLISHED", "FROZEN_REFERENCE": "FROZEN_REFERENCE"}
     recorded = summary.get("prediction")
     if (not isinstance(status, str) or status not in equivalences or not isinstance(recorded, dict)
             or recorded.get("scientific_status") != status

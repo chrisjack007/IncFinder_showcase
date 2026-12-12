@@ -104,9 +104,9 @@ class RunRecordTests(unittest.TestCase):
         first = load_run_record(self.run_api(self.base / 'first')['run_id'])['parameters']
         second = load_run_record(self.run_api(self.base / 'second', device='cuda', batch_size=1, threads=4, jobs=1,
                                              threshold_mode='ct', max_length=10000,
-                                             allow_encoder_drift=False, allow_out_of_domain=False)['run_id'])['parameters']
+                                             allow_out_of_domain=False)['run_id'])['parameters']
         names = ('device', 'batch_size', 'threads', 'jobs', 'threshold_mode',
-                 'max_length', 'allow_encoder_drift', 'allow_out_of_domain')
+                 'max_length', 'allow_out_of_domain')
         self.assertEqual({name: first[name]['value'] for name in names}, {name: second[name]['value'] for name in names})
         self.assertTrue(all(first[name]['source'] == 'default' for name in names))
         self.assertTrue(all(second[name]['source'] == 'explicit' for name in names))
@@ -258,7 +258,7 @@ class RunRecordTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, 0)
         self.assertFalse(self.state.exists())
 
-    def test_preview_and_out_of_domain_flags_are_snapshotted(self):
+    def test_live_encoding_preserves_independent_out_of_domain_policy(self):
         features = self.base / 'preview-features'
         features.mkdir()
         metadata = read_json(FROZEN / 'features.json')
@@ -271,16 +271,15 @@ class RunRecordTests(unittest.TestCase):
                 result['validated_length_bp'] = [10000, 10000]
             return result
         with patch.object(api, 'read_json', side_effect=contents):
-            denied = self.assert_failure(self.base / 'denied', 'input_policy', features_dir=features,
-                                         allow_encoder_drift=True)
-            summary = self.run_api(features_dir=features, allow_encoder_drift=True, allow_out_of_domain=True)
+            denied = self.assert_failure(self.base / 'denied', 'input_policy', features_dir=features)
+            summary = self.run_api(features_dir=features, allow_out_of_domain=True)
         record = load_run_record(summary['run_id'])
-        self.assertEqual(summary['status'], 'RESEARCH_PREVIEW')
-        self.assertTrue(record['research_preview'])
+        self.assertEqual(summary['status'], 'PASS')
+        self.assertEqual(summary['scientific_equivalence'], 'NOT_ESTABLISHED')
+        self.assertNotIn('allow_encoder_drift', record['parameters'])
         self.assertGreater(record['out_of_domain_count'], 0)
         self.assertEqual(record['out_of_domain_count'], denied['out_of_domain_count'])
-        for name in ('allow_encoder_drift', 'allow_out_of_domain'):
-            self.assertEqual(record['parameters'][name], {'value': True, 'source': 'explicit'})
+        self.assertEqual(record['parameters']['allow_out_of_domain'], {'value': True, 'source': 'explicit'})
 
     def test_independent_runs_and_replay_keep_distinct_ids(self):
         first = self.run_api(self.base / 'first')['run_id']

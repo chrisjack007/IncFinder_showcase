@@ -30,8 +30,7 @@ The printed study directory collects this prediction, replay, comparison and rec
 incfinder predict "$input" \
   --model-dir "$models" \
   --output "$study/source" \
-  --device cpu \
-  --allow-encoder-drift
+  --device cpu
 python - "$study" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
@@ -94,9 +93,9 @@ incfinder compare "$study/source" "$study/replay" \
   --output "$study/comparison"
 ```
 
-The replay gets its own Run ID. Read `comparison/comparison.json` and `comparison/comparison.md` for probabilities, gates, missing-value masks, labels and export comparisons. Exit code 1 signals a difference or incomparable inputs. Preserve the report when investigating a difference. Raw-sequence predictions retain research-preview status.
+The replay gets its own Run ID. Read `comparison/comparison.json` and `comparison/comparison.md` for probabilities, gates, missing-value masks, labels and export comparisons. Exit code 1 signals a difference or incomparable inputs. Preserve the report when investigating a difference. A replay alone does not establish release repeatability, historical equivalence or predictive accuracy.
 
-复算产生新的运行 ID。在 `comparison/comparison.json` 和 `comparison/comparison.md` 中核对概率、门控、缺失掩码、标签及导出结果。退出码 1 表示有差异或无法比较，保留报告以便调查。原始序列预测继续使用研究预览状态。
+复算产生新的运行 ID。在 `comparison/comparison.json` 和 `comparison/comparison.md` 中核对概率、门控、缺失掩码、标签及导出结果。退出码 1 表示有差异或无法比较，保留报告以便调查。复算结果不能单独证明发布验收通过、历史等价或预测性能。
 
 ## Verify a portable research archive / 验证科研归档
 

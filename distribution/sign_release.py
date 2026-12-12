@@ -33,6 +33,7 @@ def main():
     mode.add_argument("--key", type=Path, help="Registered signing identity or public key backed by the agent; omit to verify only")
     mode.add_argument("--verify-release", nargs=2, metavar=("TAG", "ENGINE_VERSION"),
                       help="Verify against the identity read from the published tag's commit")
+    parser.add_argument("--repeatability", type=Path, help="Complete exact double-run evidence for new signatures")
     args = parser.parse_args()
     directory = args.directory.resolve()
     tag, version = args.verify_release or (TAG, VERSION)
@@ -46,6 +47,11 @@ def main():
                            stdin=source, check=True)
 
     if args.key and not signature.exists():
+        if not args.repeatability:
+            parser.error("Signing a new build requires --repeatability DIRECTORY")
+        from repeatability import verify_receipt
+
+        verify_receipt(args.repeatability, directory / f"incfinder-{version}-conda-linux-64.tar.gz")
         with tempfile.TemporaryDirectory(dir=directory) as tmp:
             signing_input = Path(tmp) / "SHA256SUMS"
             shutil.copyfile(sums, signing_input)

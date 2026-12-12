@@ -10,7 +10,7 @@
 
 Generated from the CLI parser and the public prediction API. An em dash means no explicit default value. 下表来自实际 CLI 声明与预测 API 的签名。横线表示没有显式默认值。
 
-[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.16/docs/guides/v0.5.0rc2-linux.16/research.md)
+[Research workflow / 科研结果与复现](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.17/docs/guides/v0.5.0rc2-linux.17/research.md)
 
 ### `incfinder`
 
@@ -40,7 +40,6 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 | `--dry-run` | — | False | Survey resources without creating a run or outputs |
 | `--output-formats` | — | csv,npz,xlsx | csv,npz for calculation only; default csv,npz,xlsx |
 | `--features-dir` | — | — | Directory containing features.npy and identity-bound features.json |
-| `--allow-encoder-drift` | — | False | Accept unestablished encoder equivalence for research preview |
 | `--max-length` | — | 10000 | Maximum accepted sequence length in bases |
 | `--allow-out-of-domain` | — | False | Explicitly allow lengths outside the validated range |
 | `--parent-run-id` | — | — | Link this prediction to a completed local run |
@@ -267,9 +266,9 @@ incfinder models install --model-dir ./models --parts-dir ./model_assets --ntv3-
 ## predict
 
 ```bash
-incfinder predict examples/sample.fasta -o results/run1 --model-dir models --allow-encoder-drift
-incfinder predict -i examples/sample.fastq -o results/run2 --model-dir models --allow-encoder-drift
-incfinder --i examples/sample.fasta --o results/run3 --allow-encoder-drift
+incfinder predict examples/sample.fasta -o results/run1 --model-dir models
+incfinder predict -i examples/sample.fastq -o results/run2 --model-dir models
+incfinder --i examples/sample.fasta --o results/run3
 ```
 
 所有参数、别名、可选值和实际默认值见本页开头的命令参考。
@@ -316,7 +315,7 @@ print(state['status'], len(events))
 ```python
 from incfinder import predict
 
-predict(input="input.fasta", output="resumed", allow_encoder_drift=True,
+predict(input="input.fasta", output="resumed",
         resume_run_id="previous-run-id")
 ```
 
@@ -388,10 +387,10 @@ incfinder check --quick --model-dir models
 
 ```python
 from incfinder import predict
-summary = predict(input="examples/sample.fasta", output="results/api", model_dir="models", allow_encoder_drift=True)
+summary = predict(input="examples/sample.fasta", output="results/api", model_dir="models")
 ```
 
-Python 参数与 CLI 对应，使用下划线；`predict()` 返回摘要并以 `IncFinderError` 表达操作错误。`python -m incfinder` 与控制台命令相同。旧 `python run.py predict --input examples/sample.fasta --output results/legacy --allow-encoder-drift` 仍按软件根目录解析相对路径。
+Python 参数与 CLI 对应，使用下划线；`predict()` 返回摘要并以 `IncFinderError` 表达操作错误。`python -m incfinder` 与控制台命令相同。旧 `python run.py predict --input examples/sample.fasta --output results/legacy` 仍按软件根目录解析相对路径。
 
 ## V2 输出口径
 

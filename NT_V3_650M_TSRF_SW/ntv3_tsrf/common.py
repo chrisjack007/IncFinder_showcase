@@ -180,7 +180,7 @@ def doctor(model_dir=None):
     result = runtime_diagnostics()
     result.update(software_root=str(ROOT), executable=sys.executable,
                   model_loaded=False, gpu_probed=False,
-                  scientific_equivalence='NOT_ESTABLISHED', deployment='RESEARCH_PREVIEW')
+                  scientific_equivalence='NOT_ESTABLISHED', deployment='VERSION_REPEATABILITY_CHECK')
     try:
         result['models'] = model_location(model_dir)
         result['package'] = verify_package(model_dir)

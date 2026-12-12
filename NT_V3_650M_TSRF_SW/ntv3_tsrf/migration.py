@@ -103,7 +103,7 @@ def _load_source(raw):
     fields = _legacy_fields(identity['label_order'])
     if prediction.get('tables') != fields:
         raise ValueError('V1 CSV field definitions do not match the supported version')
-    if prediction.get('scientific_status') not in ('UNVERIFIED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'):
+    if prediction.get('scientific_status') not in ('UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'):
         raise ValueError('Missing or invalid V1 scientific status')
     return prediction, summary, arrays, decisions, statuses, fields
 

@@ -64,7 +64,7 @@ class WorkflowGuideTests(unittest.TestCase):
         chinese = comparable_steps(tutorial_steps(guide("zh-CN"), TAG))
         self.assertEqual(english, chinese)
         self.assertIn("2/2 OK", english["conda-example"][1])
-        self.assertIn("--allow-encoder-drift", english["weighted-run"][2])
+        self.assertNotIn("--allow-encoder-drift", english["weighted-run"][2])
 
     def test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor(self):
         for lang in LANGUAGES:

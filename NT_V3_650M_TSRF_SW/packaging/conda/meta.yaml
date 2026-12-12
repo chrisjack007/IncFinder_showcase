@@ -1,6 +1,6 @@
 package:
   name: incfinder
-  version: "0.5.0rc2.post17"
+  version: "0.5.0rc2.post18"
 source:
   path: ../..
 build:
@@ -43,4 +43,4 @@ test:
     - incfinder --help
     - incfinder version
 about:
-  summary: Offline NT-v3 650M two-stage RF Inc typing; research preview
+  summary: Offline NT-v3 650M two-stage RF Inc typing

@@ -33,7 +33,6 @@ def prediction_arguments(parser, legacy=False):
     parser.add_argument('--dry-run', action='store_true', help='Survey resources without creating a run or outputs')
     parser.add_argument('--output-formats', help='csv,npz for calculation only; default csv,npz,xlsx')
     parser.add_argument('--features-dir', help='Directory containing features.npy and identity-bound features.json')
-    parser.add_argument('--allow-encoder-drift', action='store_true', help='Accept unestablished encoder equivalence for research preview')
     parser.add_argument('--max-length', type=int, help='Maximum accepted sequence length in bases')
     parser.add_argument('--allow-out-of-domain', action='store_true', help='Explicitly allow lengths outside the validated range')
     parser.add_argument('--parent-run-id', help='Link this prediction to a completed local run')

@@ -119,8 +119,7 @@ class InstallationTests(unittest.TestCase):
             manifest.write_text("a/same name.fa\nbad.fa\nb/same name.fa\na/same name.fa\n")
             tag = json.loads((ROOT / "distribution/native_release.json").read_bytes())["tag"]
             argv = [sys.executable, "-B", ROOT / "docs/guides" / tag / "batch_predict.py",
-                    manifest, "--output", home / "out", "--model-dir", home,
-                    "--allow-encoder-drift"]
+                    manifest, "--output", home / "out", "--model-dir", home]
             env = {**os.environ, "PYTHONPATH": str(home)}
             self.assertEqual(subprocess.run(argv, env=env, cwd=home, capture_output=True).returncode, 1)
             evidence = home / "out/runs.tsv"
