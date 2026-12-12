@@ -26,6 +26,7 @@ class Evidence:
     manifest_evidence: list
     inputs: dict
     unavailable: dict | None = None
+    weighted: object | None = None
 
 
 def _journal_evidence(root, manifest, digest):
@@ -42,21 +43,27 @@ def _journal_evidence(root, manifest, digest):
 def _verify_rows(root, records, arrays, context, prediction):
     import numpy as np
 
-    from .classify import _table_fields, _table_row, decide
+    from .classify import _table_fields, _table_row, block_decisions
 
     fields = _table_fields(context['label_order'])
     if prediction.get('tables') != fields:
         raise ValueError('Declared result table columns differ from Schema 2')
-    decisions = decide(arrays['stage1'], arrays['stage2'], context['stage2_thresholds'])
-    if any(not np.array_equal(arrays[name], expected) for name, expected in decisions.items()):
+    failed = np.zeros(len(records), dtype=bool)
+    failed[prediction.get('failed_rows', [])] = True
+    decisions = block_decisions(arrays['stage1'], arrays['stage2'], context['stage2_thresholds'], failed)
+    if any(not np.array_equal(arrays[name], expected, equal_nan=name != 'internal_status')
+           for name, expected in decisions.items()):
         raise ValueError('Recorded probabilities, gate, labels and statuses disagree')
     statuses = decisions['internal_status']
     counts = {name: int((statuses == name).sum()) for name in ('Unclassified', 'Inc_no_call', 'Inc_called')}
-    passed = int(decisions['gate'].sum())
-    expected_counts = {'Inc_unclassified': int(decisions['external_unclassified'].sum()),
+    gate = decisions['gate']
+    gates = {'passed': int((gate == 1).sum()), 'rejected': int((gate == 0).sum())}
+    if np.isnan(gate).any():
+        gates['missing'] = int(np.isnan(gate).sum())
+    expected_counts = {'Inc_unclassified': int((decisions['external_unclassified'] == 1).sum()),
                        'Inc_classified': counts['Inc_called']}
     if (prediction.get('internal_counts') != counts or prediction.get('counts') != expected_counts
-            or prediction.get('gate_counts') != {'passed': passed, 'rejected': len(records) - passed}):
+            or prediction.get('gate_counts') != gates):
         raise ValueError('Prediction counts disagree with the verified arrays')
 
     with ExitStack() as stack:
@@ -115,10 +122,19 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
     source, feature_array, feature_json = (paths[identity] for identity in required_ids)
     if feature_json.name != 'features.json' or feature_array != feature_json.with_name('features.npy'):
         raise ValueError('Verified features do not form a canonical metadata and array pair')
-    records = read_records(source)
+    weighted = None
+    if summary.get('length_mode') == 'weighted':
+        from .weighted_lineage import verified_plan
+
+        weighted = verified_plan(root, source, summary, prediction)
+        records = read_records(root / 'prepared/fragments.fasta')
+        original_count = len(weighted.plan.records)
+    else:
+        records = read_records(source)
+        original_count = len(records)
     validate_features(feature_array.parent, records)
     declared_count = context['record_count']
-    if len(records) != declared_count or summary['input'].get('record_count') != declared_count:
+    if len(records) != declared_count or summary['input'].get('record_count') != original_count:
         raise ValueError('Record count differs between input, features and prediction')
     feature_meta = read_json(feature_json)
     if feature_meta.get('shape') != [declared_count, 1536] or feature_meta.get('dtype') != 'float32':
@@ -134,12 +150,19 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         arrays = {name: data[name] for name in data.files}
     records = feature_meta['records']
     status_counts = _verify_rows(root, records, arrays, context, prediction)
+    if weighted is not None:
+        weighted.verify_features(records)
+        records = weighted.rows
+        status_counts = weighted.status_counts()
     identity = {
         'run_id': manifest['run_id'], 'manifest_kind': manifest['kind'], 'manifest_sha256': digest,
         'model_manifest_sha256': manifest['model_manifest_sha256'], 'contract_sha256': summary['contract_sha256'],
         'runtime_policy_sha256': summary['runtime_policy_sha256'], **{name: context[name] for name in summary_keys},
         'threshold_mode': context['threshold_mode'], 'scientific_status': context['scientific_status'],
     }
+    if weighted is not None:
+        identity.update(length_mode='weighted', fragment_count=declared_count,
+                        planned_fragment_count=len(weighted.plan.representative_fragments))
     if 'model_lineage' in summary:
         from .model_lineage import training_jobs
         identity['model_lineage'] = summary['model_lineage']
@@ -151,4 +174,4 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
     if manifest['kind'] == 'archive':
         identity['source_manifest_sha256'] = manifest['source_manifest_sha256']
     return Evidence(root, identity, manifest, records, arrays, context, status_counts, assets, stages, binding, inputs,
-                    view.missing if view else None)
+                    view.missing if view else None, weighted)

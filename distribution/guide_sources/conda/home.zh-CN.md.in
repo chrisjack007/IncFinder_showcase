@@ -47,6 +47,8 @@ incfinder version
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
 - 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物重放本包的加权计算。
 
+加权主表的末三列分别显示未入选候选、全长未完成时的片段支持和原因。未完成或跳过时，全长命中数为 `NA`。用 `lineage --row` 按主表原始行号查询，离线页可展开片段。
+
 <a id="conda-install"></a>
 
 ## 安装到兼容的 Conda 环境

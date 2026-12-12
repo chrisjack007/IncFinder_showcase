@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "incfinder-ntv3-tsrf"
-version = "0.5.0rc2.post19"
+version = "0.5.0rc2.post20"
 description = "Offline NT-v3 650M two-stage random forest Inc typing"
 readme = "README.md"
 classifiers = ["Operating System :: POSIX :: Linux"]

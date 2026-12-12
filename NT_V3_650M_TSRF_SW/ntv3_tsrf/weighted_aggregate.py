@@ -10,6 +10,7 @@ of contributing zero.
 """
 
 import csv
+from itertools import zip_longest
 from pathlib import Path
 
 import numpy as np
@@ -222,24 +223,25 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         record['representative_id'] for record in records if record['status'] != STATUS_SKIPPED
     }:
         planned = by_representative[representative]
-        if any(fragment['predicted'] != '1' for fragment in planned):
-            results[representative] = {
-                'status': STATUS_INCOMPLETE,
-                'stage1': None,
-                'scores': None,
-                'labels': None,
-                'ratio': None,
-                'gate': None,
-                'reason': 'all_n_fragment',
-                'failed': [],
-            }
-            continue
+        unscored = any(fragment['predicted'] != '1' for fragment in planned)
         failed = [
             fragment['fragment_id']
             for fragment in planned
             if states.get(fragment['fragment_id']) == 'failed'
         ]
-        if failed:
+        # Support requires a successful Stage 2 label call. Partial evidence
+        # survives even when a different fragment could not be scored.
+        valid = [
+            positions[f['fragment_id']] for f in planned if states.get(f['fragment_id']) == 'scored'
+        ]
+        supported = label_calls(stage2[valid], thresholds).any(axis=0)
+        evidence = [name for name, hit in zip(labels, supported) if hit]
+        if unscored or failed:
+            reasons = []
+            if unscored:
+                reasons.append('all_n_fragment')
+            if failed:
+                reasons.append('fragment_inference_failed')
             results[representative] = {
                 'status': STATUS_INCOMPLETE,
                 'stage1': None,
@@ -247,7 +249,8 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
                 'labels': None,
                 'ratio': None,
                 'gate': None,
-                'reason': 'fragment_inference_failed',
+                'reason': ';'.join(reasons),
+                'supported': evidence,
                 'failed': failed,
             }
             continue
@@ -258,6 +261,7 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         if not passes_gate(weighted):
             results[representative] = {
                 'status': 'Unclassified',
+                'supported': evidence,
                 'stage1': weighted,
                 'scores': [None] * len(labels),
                 'labels': [0] * len(labels),
@@ -273,6 +277,7 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
         calls = [int(value) for value in label_calls(support, thresholds)]
         results[representative] = {
             'status': called_status(any(calls)),
+            'supported': evidence,
             'stage1': weighted,
             'scores': [float(value) for value in support],
             'labels': calls,
@@ -297,11 +302,23 @@ def _sequence_row(row_index, record, result, labels, scientific_status):
         'NA' if result['scores'] is None else (calls if classified else 'Inc Unclassified')
     )
     scores = [_flat(value) for value in (result['scores'] or [None] * len(labels))]
-    status = (
-        STATUS_INCOMPLETE
-        if result.get('reason') == 'fragment_inference_failed'
-        else record['status']
-    )
+    complete = result['labels'] is not None
+    status = STATUS_INCOMPLETE if result['status'] == STATUS_INCOMPLETE else record['status']
+    candidates, partial, reason = 'NA', '', ''
+    if complete:
+        selected = {name for name, hit in zip(labels, result['labels']) if hit}
+        candidates = ';'.join(name for name in result['supported'] if name not in selected)
+        if candidates:
+            reason = (
+                'below_full_length_label_threshold'
+                if result['gate']
+                else 'full_length_gate_rejected'
+            )
+    elif status == STATUS_INCOMPLETE:
+        partial = ';'.join(result['supported']) or 'NA'
+        reason = 'full_length_incomplete'
+    else:
+        reason = 'below_minimum_length'
     return [
         row_index,
         record['record_id'],
@@ -316,17 +333,20 @@ def _sequence_row(row_index, record, result, labels, scientific_status):
         result_label,
         final_status,
         internal,
-        int(sum(result['labels'] or [0] * len(labels))),
+        int(sum(result['labels'])) if complete else 'NA',
         calls,
         *scores,
         result.get('reason', ''),
         ';'.join(result.get('failed', [])),
         scientific_status,
+        candidates,
+        partial,
+        reason,
     ]
 
 
-def write_sequence_results(path, records, results, labels, scientific_status):
-    fields = [
+def _sequence_fields(labels):
+    return [
         'row_index',
         'record_id',
         'header',
@@ -346,27 +366,36 @@ def write_sequence_results(path, records, results, labels, scientific_status):
         'unscoreable_reason',
         'failed_fragment_id',
         'scientific_status',
+        'candidate_labels',
+        'incomplete_fragment_labels',
+        'fragment_support_reason',
     ]
+
+
+def _sequence_rows(records, results, labels, scientific_status):
+    skipped = {
+        'status': STATUS_SKIPPED,
+        'stage1': None,
+        'scores': None,
+        'labels': None,
+        'ratio': None,
+        'gate': None,
+        'reason': 'below_minimum_length',
+        'failed': [],
+    }
+    for record in records:
+        result = (
+            skipped if record['status'] == STATUS_SKIPPED else results[record['representative_id']]
+        )
+        yield _sequence_row(int(record['row_index']), record, result, labels, scientific_status)
+
+
+def write_sequence_results(path, records, results, labels, scientific_status):
+    fields = _sequence_fields(labels)
     with Path(path).open('w', encoding='utf-8-sig', newline='') as stream:
         writer = csv.writer(stream, lineterminator='\n')
         writer.writerow(fields)
-        for record in records:
-            if record['status'] == STATUS_SKIPPED:
-                result = {
-                    'status': STATUS_SKIPPED,
-                    'stage1': None,
-                    'scores': None,
-                    'labels': None,
-                    'ratio': None,
-                    'gate': None,
-                    'reason': 'below_minimum_length',
-                    'failed': [],
-                }
-            else:
-                result = results[record['representative_id']]
-            writer.writerow(
-                _sequence_row(int(record['row_index']), record, result, labels, scientific_status)
-            )
+        writer.writerows(_sequence_rows(records, results, labels, scientific_status))
     return fields
 
 
@@ -524,12 +553,11 @@ def aggregate(
             if results[r['representative_id']]['gate']
             and not any(results[r['representative_id']]['labels'])
         ),
-        'fragment_failures': sum(
-            len(results[r['representative_id']].get('failed', [])) for r in scored
-        ),
+        'fragment_failures': sum(len(result['failed']) for result in results.values()),
     }
     aggregation = {
         'schema': 2,
+        'scientific_status': scientific_status,
         'method': prepare['method'],
         'length_mode': 'weighted',
         'length_range_bp': prepare['length_range_bp'],
@@ -561,6 +589,8 @@ def aggregate(
             'gate_rejected': 'contributes zero; raw score stays NA',
             'unscoreable_fragment': 'any required fragment unscorable => original sequence and duplicates incomplete; scores NA',
             'fragment_failure': 'a locatable fragment failure => affected original sequence and duplicates incomplete; other records continue',
+            'candidate_labels': 'called fragment labels minus full-length calls, in model order',
+            'incomplete_fragment_labels': 'known fragment calls when full length is incomplete',
             'operator': '>=',
             'rounding': 'none',
         },
@@ -605,52 +635,32 @@ def recompute(run_dir, output=None, *, verify=True, expected_manifest_sha256=Non
     )
     results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
     mismatches = []
-    expected = {}
+    fields = _sequence_fields(labels)
+    numeric = {'stage1_weighted', 'scored_length_ratio', *labels}
+    expected_rows = _sequence_rows(records, results, labels, aggregation['scientific_status'])
     with (run_dir / SEQUENCE_RESULTS).open(encoding='utf-8-sig', newline='') as stream:
-        for row in csv.DictReader(stream):
-            expected[row['record_id']] = row
-    for record in records:
-        row = expected.get(record['record_id'])
-        if row is None:
-            mismatches.append({'record_id': record['record_id'], 'reason': 'missing result row'})
-            continue
-        if record['status'] == STATUS_SKIPPED:
-            if row['final_status'] != 'NA':
+        reader = csv.reader(stream)
+        if next(reader, None) != fields or aggregation.get('sequence_results_fields') != fields:
+            mismatches.append({'record_id': '', 'reason': 'sequence result fields mismatch'})
+        for expected, actual in zip_longest(expected_rows, reader):
+            if expected is None or actual is None or len(actual) != len(fields):
                 mismatches.append(
-                    {'record_id': record['record_id'], 'reason': 'skipped row has a result'}
+                    {
+                        'record_id': expected[1] if expected else '',
+                        'reason': 'missing, extra or malformed result row',
+                    }
                 )
-            continue
-        result = results[record['representative_id']]
-        if result['scores'] is None:
-            if row['final_status'] != 'NA':
-                mismatches.append(
-                    {'record_id': record['record_id'], 'reason': 'incomplete row has a result'}
-                )
-            continue
-        if row['final_status'] == 'NA':
-            mismatches.append(
-                {'record_id': record['record_id'], 'reason': 'predicted row is incomplete'}
-            )
-            continue
-        if abs(float(row['stage1_weighted']) - result['stage1']) > TOLERANCE:
-            mismatches.append({'record_id': record['record_id'], 'reason': 'stage1 mismatch'})
-            continue
-        if abs(float(row['scored_length_ratio']) - result['ratio']) > TOLERANCE:
-            mismatches.append({'record_id': record['record_id'], 'reason': 'coverage mismatch'})
-            continue
-        stored = [_number(row[label]) for label in labels]
-        for label, actual, candidate in zip(labels, stored, result['scores']):
-            if (actual is None) != (candidate is None) or (
-                actual is not None and abs(actual - candidate) > TOLERANCE
-            ):
-                mismatches.append(
-                    {'record_id': record['record_id'], 'reason': f'support mismatch: {label}'}
-                )
-                break
-        calls = ';'.join(label for label, active in zip(labels, result['labels']) if active)
-        stored_calls = row['predicted_labels']
-        if calls != stored_calls:
-            mismatches.append({'record_id': record['record_id'], 'reason': 'label call mismatch'})
+                continue
+            for name, value, stored in zip(fields, expected, actual):
+                if str(value) == stored:
+                    continue
+                if name in numeric and value != 'NA' and stored != 'NA':
+                    try:
+                        if abs(float(value) - float(stored)) <= TOLERANCE:
+                            continue
+                    except ValueError:
+                        pass
+                mismatches.append({'record_id': expected[1], 'reason': f'{name} mismatch'})
     report = {
         'status': 'PASS' if not mismatches else 'FAIL',
         'run_id': aggregation['fragment_run'].get('run_id'),

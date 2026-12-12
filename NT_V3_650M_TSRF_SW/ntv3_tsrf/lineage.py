@@ -130,7 +130,11 @@ def file_graph(evidence):
         if stage == 'classification':
             graph.use(activity, graph.gate_threshold())
             graph.use(activity, graph.policy('output'))
-            if evidence.status_counts['Unclassified'] < len(evidence.records):
+            stage2_used = (
+                (evidence.arrays['gate'] == 1).any() if evidence.weighted is not None
+                else evidence.status_counts['Unclassified'] < len(evidence.records)
+            )
+            if stage2_used:
                 graph.use(activity, graph.model('stage2'))
                 graph.use(activity, graph.label_thresholds())
     return graph.result(record_count=len(evidence.records), status_counts=evidence.status_counts)
@@ -140,6 +144,10 @@ def record_graph(evidence, row_index):
     if type(row_index) is not int or not 0 <= row_index < len(evidence.records):
         raise ValueError('row_index must identify a zero-based record in the verified result')
     graph = _Graph(evidence, 'record_lineage')
+    if evidence.weighted is not None:
+        from .weighted_lineage import weighted_record_graph
+
+        return weighted_record_graph(graph, evidence, row_index)
     data, context, record = evidence.arrays, evidence.context, evidence.records[row_index]
     inputs = evidence.inputs
     prefix = f'row/{row_index}'
