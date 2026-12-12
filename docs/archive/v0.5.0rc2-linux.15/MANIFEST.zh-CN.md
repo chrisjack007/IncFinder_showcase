@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.15（当前版本）
+# v0.5.0rc2-linux.15（归档）
 
-- 状态: 当前版本
+- 状态: 归档
 - 提交: `ac207ee21be000126c74b0ac3577327cdc2fa417`
 - 树: `7197d725950306640677789f957bd3804863e6d6`
 - 发行: [v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15) (release, 2026-12-09)
-- 代码: [v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.15)
+- 归档分支: [archive/v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.15)
 
 ## 附件
 
