@@ -23,7 +23,7 @@ tag=v0.5.0rc2-linux.17
 engine=0.5.0rc2.post18
 curl -fsSLo prepare-release.sh \
   "https://chrisjack007.github.io/IncFinder_showcase/docs/guides/$tag/prepare-release.sh"
-printf '%s  %s\n' 7155ca38f1fd80679fdd4837c6398562f7ced4292e2976839acaaf164ab741f2 prepare-release.sh | sha256sum --check -
+printf '%s  %s\n' dc88190a71893503832723bd9a1a831c5aa2c1241621d652d964e2644ee099b0 prepare-release.sh | sha256sum --check -
 bash prepare-release.sh --output ./release
 export BUNDLE_ROOT="$PWD/release/incfinder-$engine"
 guide="$BUNDLE_ROOT/docs/guides/$tag"
@@ -32,7 +32,7 @@ cp "$BUNDLE_ROOT/examples/sample.fasta" "$BUNDLE_ROOT/examples/sample.fastq" ./i
 cp -R "$guide/examples/tutorial/." ./inputs/
 ```
 
-After the signature passes and all three checksums report `OK`, create a dedicated Python 3.12 environment. The fixed HTTPS lock covers the dependencies and released Conda engine. The default environment name is `IncFinder`. If it is taken, first set `export INCFINDER_ENV_NAME=IncFinder16` to an unused name.
+After the signature passes and all three checksums report `OK`, create a dedicated Python 3.12 environment. The fixed HTTPS lock covers the dependencies and released Conda engine. The default environment name is `IncFinder`. If it is taken, first set `export INCFINDER_ENV_NAME=IncFinder17` to an unused name.
 
 <!-- run:environment -->
 
