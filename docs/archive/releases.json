@@ -1,4 +1,59 @@
 {
+  "v0.5.0rc2-linux.19": {
+    "release_id": 479412915,
+    "commit": "ed72f1380934e4403d2550abc03031ae41a20601",
+    "tree": "ff63edbb9cd162442206f989a9b10403f584a130",
+    "name": "IncFinder v0.5.0rc2-linux.19 · Linux Conda post20",
+    "engine_version": "0.5.0rc2.post20",
+    "model_version": "0.5.0rc2",
+    "prerelease": false,
+    "published_at": "2026-12-12T11:26:39Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19",
+    "assets": [
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz",
+        "size": 373843,
+        "digest": "sha256:e0150e09903edb778311ec00f705975ed0301821d6a35189a202fce59299bda2"
+      },
+      {
+        "name": "release.json",
+        "size": 12829,
+        "digest": "sha256:cae0a8f69d997c584376d4c68b3a40a419680888f5601bd7135859b09580f18f"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 275,
+        "digest": "sha256:0c9a130af634c13cf0f49a5a644bdc4e912a1798de44d8c390f64e117b8b8b2c"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:b5b5901d564631f7628d691af05f3995d6a943c144daa9674cb4c800ac74fce2"
+      }
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.19/README.md",
+        "docs/guides/v0.5.0rc2-linux.19/README.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.19/quickstart.en.md",
+        "docs/guides/v0.5.0rc2-linux.19/quickstart.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.19/install.en.md",
+        "docs/guides/v0.5.0rc2-linux.19/install.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.19/cli.md",
+        "docs/guides/v0.5.0rc2-linux.19/operating.en.md",
+        "docs/guides/v0.5.0rc2-linux.19/operating.zh-CN.md",
+        "docs/guides/v0.5.0rc2-linux.19/research.md"
+      ],
+      "cli_sha256": "6caa5ca1827eb9793d92c5aa22d3f201d40db60a7b38d9fa9022624e9167f52f"
+    }
+  },
   "v0.5.0rc2-linux.18": {
     "release_id": 479175288,
     "commit": "812b528954c0c8b3591626078edf30af44334ba5",

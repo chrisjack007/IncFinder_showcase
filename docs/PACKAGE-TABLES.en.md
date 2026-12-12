@@ -38,7 +38,7 @@ The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a
 
 <!-- sidecars:start -->
 
-Engine 0.5.0rc2.post19 uses output schema 2.
+Engine 0.5.0rc2.post20 uses output schema 2.
 
 | Result file | Companion when exported |
 |---|---|
@@ -55,6 +55,18 @@ Engine 0.5.0rc2.post19 uses output schema 2.
 
 <a id="install"></a>
 
+### The 42-column weighted table
+
+`sequence_results.csv` and the workbook sheet `Sequence_results` follow original input order. The first 39 columns keep their positions. A completed record with no calls has a `predicted_label_count` of 0. Incomplete and skipped records have `NA`. Fragment support requires both a passed gate and a label call. The two lists below use model order, omit duplicates and separate names with semicolons. Neither affects the full-length count.
+
+| Appended column | Meaning |
+|---|---|
+| `candidate_labels` | Fragment calls missing from the completed full-length call. Blank means none, `NA` means undetermined. |
+| `incomplete_fragment_labels` | Known support for an `incomplete` row. `NA` if no supported label is available. Blank for other states. |
+| `fragment_support_reason` | `full_length_gate_rejected` for a rejected full-length gate, `below_full_length_label_threshold` for labels below their full-length thresholds, `full_length_incomplete` for incomplete records or `below_minimum_length` for skipped records. |
+
+Use `unscoreable_reason` and `failed_fragment_id` for missing evidence. A weighted `lineage --row` query uses the zero-based original row. Expand fragments to see their feature indices. Duplicates refer to their representative.
+
 ## Installation commands
 
 [Install the native Linux launcher](../README.md#native-archive) or [install into a compatible Conda environment](../README.md#conda-install). [Original rc2 installation table](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/docs/history/v0.5.0rc2/install.en.md).
@@ -63,7 +75,7 @@ Engine 0.5.0rc2.post19 uses output schema 2.
 
 ## Selected prediction options
 
-[Complete CLI reference](guides/v0.5.0rc2-linux.18/cli.md) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[Complete CLI reference](guides/v0.5.0rc2-linux.19/cli.md) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 Each row is an input or option for `incfinder predict`. The left column preserves the command-line spelling. The right gives its meaning and default where applicable. `--threads` counts encoder threads, `--jobs` counts RF jobs and `--batch-size` counts records per encoder batch.
 

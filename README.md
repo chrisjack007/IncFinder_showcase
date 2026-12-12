@@ -1,14 +1,14 @@
 # IncFinder
 
-[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18)
+[简体中文](README.zh-CN.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [Release files for this tag](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19)
 
-IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.18`, engine `0.5.0rc2.post19`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
+IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.19`, engine `0.5.0rc2.post20`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
-[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.18/cli.md#cli-reference) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
+[Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/MODEL_CARD.en.md) · [Output tables](docs/PACKAGE-TABLES.en.md) · [Full CLI reference](docs/guides/v0.5.0rc2-linux.19/cli.md#cli-reference) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
 
-[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.18.md)
+[Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](docs/errata/v0.5.0rc2-linux.19.md)
 
-[English GPU quickstart](docs/guides/v0.5.0rc2-linux.18/quickstart.en.md) · [中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.18/quickstart.zh-CN.md) · [Install into a new or existing Conda environment](docs/guides/v0.5.0rc2-linux.18/install.en.md)
+[English GPU quickstart](docs/guides/v0.5.0rc2-linux.19/quickstart.en.md) · [中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.19/quickstart.zh-CN.md) · [Install into a new or existing Conda environment](docs/guides/v0.5.0rc2-linux.19/install.en.md)
 
 ## Local installation and verification
 
@@ -36,7 +36,7 @@ bash install.sh
 incfinder version
 ```
 
-Each installation must report `incfinder 0.5.0rc2.post19`. Choose an unused environment name for each run. Verify the actual package and model directory separately. Keep each environment’s output and Run records separate.
+Each installation must report `incfinder 0.5.0rc2.post20`. Choose an unused environment name for each run. Verify the actual package and model directory separately. Keep each environment’s output and Run records separate.
 
 Weighted recovery keeps successful rows. A failed fragment has `NA` calls and marks the affected sequence and duplicates as `incomplete`. In a partial NPZ, `failed_rows` in the sidecar indexes failed fragments from zero. Missing calls are floating-point NaN. An ordinary gate rejection remains a valid observation. Replay checks the effective CUDA precision. Older GPU results remain readable when this information is missing, but an exact replay cannot be confirmed.
 
@@ -46,6 +46,8 @@ Weighted recovery keeps successful rows. A failed fragment has `NA` calls and ma
 - This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; `--device cpu` selects CPU computation on a driver-equipped host.
 - An optional full-length weighted mode: `incfinder predict --length-mode weighted`. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.
 - New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` replays the package aggregation from sealed artifacts.
+
+The last three weighted columns list unselected candidates, fragment support on incomplete records and the reason. Incomplete or skipped records have an `NA` call count. Use `lineage --row` with the original row index and expand fragments in the offline view.
 
 <a id="conda-install"></a>
 
@@ -64,9 +66,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.18
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.19
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -82,8 +84,8 @@ Choose the lock for your Python version. The command below uses `environments/li
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post19" &&
+tar -xzf incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post20" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
