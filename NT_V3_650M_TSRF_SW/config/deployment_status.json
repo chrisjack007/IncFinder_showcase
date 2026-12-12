@@ -1,5 +1,5 @@
 {
-  "release_status": "RESEARCH_PREVIEW",
+  "release_status": "VERSION_REPEATABILITY_CHECK",
   "new_sequence_scientific_equivalence": "NOT_ESTABLISHED",
   "cpu_embedding_strict_tolerance": "FAIL",
   "gpu_embedding_strict_tolerance": "FAIL",
@@ -8,6 +8,6 @@
   "predeclared_atol": 0.0001,
   "predeclared_rtol": 1e-05,
   "reference_rows": 11,
-  "raw_input_requires_flag": "--allow-encoder-drift",
+  "raw_input_requires_flag": null,
   "details": "docs/scientific_validation.md"
 }

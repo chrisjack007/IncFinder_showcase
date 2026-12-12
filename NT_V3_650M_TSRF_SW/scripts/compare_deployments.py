@@ -137,7 +137,6 @@ def run(args):
                  '--model-dir',str(args.model_dir.resolve()),'--threads','4','--jobs','1','--batch-size','1','--device','cpu',
                  '--threshold-mode',args.threshold_mode]
         if case=='frozen': command += ['--features-dir',str(getattr(args, 'frozen_features', fixture))]
-        else: command += ['--allow-encoder-drift']
         print('START '+args.label+' '+case,flush=True)
         result=measured(command,output,output/(case+'.log'))
         receipt['cases'][case]=result
@@ -193,7 +192,7 @@ def compare(args):
                 tolerance['embedding_atol'],tolerance['embedding_rtol'])
             pairs[left+'__'+right]=result
     payload={'scope':'11 fixed sequences; engineering acceptance, not population accuracy or throughput benchmark',
-             'scientific_state':'RESEARCH_PREVIEW','receipts':receipts,'pairwise':pairs}
+             'scientific_state':'NOT_ESTABLISHED','receipts':receipts,'pairwise':pairs}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     write_json(args.output,payload)
     print(json.dumps({'output':str(args.output),'pairwise':pairs},ensure_ascii=False,indent=2))

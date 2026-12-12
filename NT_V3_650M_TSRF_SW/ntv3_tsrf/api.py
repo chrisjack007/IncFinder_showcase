@@ -94,7 +94,6 @@ def _prediction_parameters(
     threshold_mode: Literal['ct', 'u05'] = 'ct',
     features_dir: str | PathLike[str] | None = None,
     model_dir: str | PathLike[str] | None = None,
-    allow_encoder_drift: bool = False,
     max_length: int = 10000,
     allow_out_of_domain: bool = False,
     parent_run_id: str | None = None,
@@ -106,7 +105,7 @@ def _prediction_parameters(
 
 
 _P = ParamSpec('_P')
-_SCIENTIFIC_SWITCHES = ('allow_encoder_drift', 'allow_out_of_domain')
+_SCIENTIFIC_SWITCHES = ('allow_out_of_domain',)
 
 
 def _prediction_signature(
@@ -123,8 +122,8 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     Supply a FASTA/FASTQ input (optionally gzip-compressed) and a new output directory.
     Input/output/features paths are relative to the caller's working directory.
     The output directory must not exist, even if empty. Missing parents are created.
-    New encodings require allow_encoder_drift=True (research preview).
-    allow_encoder_drift and allow_out_of_domain accept only Python True or False.
+    New encodings do not establish equivalence to frozen reference features.
+    allow_out_of_domain accepts only Python True or False.
     Precomputed features bind the input IDs, row order and sequence digests.
     jobs is a positive integer controlling random forest workers for this input (default 1).
     Workers use this interpreter. The host CWD and environment are unchanged.
@@ -313,7 +312,14 @@ def worker(executable, module, arguments, log, device='cpu'):
 
 
 def _classify_with_recovery(
-    args, fragment_source, features, temporary, model_dir, index_options, preview, weighted
+    args,
+    fragment_source,
+    features,
+    temporary,
+    model_dir,
+    index_options,
+    scientific_status,
+    weighted,
 ):
     """Run the normal classifier; recover failed weighted fragments one at a time."""
     arguments = [
@@ -325,7 +331,7 @@ def _classify_with_recovery(
         '--jobs',
         args.jobs,
         '--scientific-status',
-        'RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE',
+        scientific_status,
         '--model-dir',
         model_dir,
         *index_options,
@@ -506,13 +512,7 @@ def _prepare_prediction(args, data, stage, run=None):
             or feature_info['features_sha256'] != replay['features_sha256']
         ):
             raise ValueError('Replayed feature SHA-256 differs from the sealed source')
-    preview = not frozen_reference
     stage('input_policy')
-    data['research_preview'] = preview
-    if preview and not args.allow_encoder_drift:
-        raise ValueError(
-            'New encodings have not passed frozen embedding equivalence checks. For research preview, explicitly use --allow-encoder-drift; see docs/scientific_validation.md'
-        )
     data['out_of_domain_count'] = facts['outside_count']
     if plan is None:
         check_input_range(facts, limits, args.max_length, args.allow_out_of_domain)
@@ -533,7 +533,7 @@ def _prepare_prediction(args, data, stage, run=None):
         contract_hash=contract_hash,
         runtime_hash=runtime_hash,
         features_metadata_sha256=features_metadata_sha256,
-        preview=preview,
+        scientific_status='FROZEN_REFERENCE' if frozen_reference else 'NOT_ESTABLISHED',
     )
 
 
@@ -578,7 +578,7 @@ def _run(args, run):
     output, source = prepared.output, prepared.source
     model_dir, formats = prepared.model_dir, prepared.formats
     external_features, output_contract = prepared.external_features, prepared.output_contract
-    preview, survey = prepared.preview, prepared.survey
+    scientific_status, survey = prepared.scientific_status, prepared.survey
     input_facts = survey.facts
     input_hash = input_facts['sha256']
     parameters = run.data['parameters']
@@ -647,7 +647,6 @@ def _run(args, run):
                                 'threads',
                                 'jobs',
                                 'threshold_mode',
-                                'allow_encoder_drift',
                                 'max_length',
                                 'allow_out_of_domain',
                             )
@@ -688,12 +687,11 @@ def _run(args, run):
                 temporary,
                 model_dir,
                 index_options,
-                preview,
+                scientific_status,
                 weighted,
             )
             timings['rf_seconds'] = time.perf_counter() - tick
             prediction = read_json(temporary / 'prediction.json')
-            scientific_status = 'RESEARCH_PREVIEW' if preview else 'FROZEN_REFERENCE'
             if prediction.get('scientific_status') != scientific_status:
                 raise ValueError(
                     'Classifier scientific status differs from the verified input evidence'
@@ -753,9 +751,9 @@ def _run(args, run):
                 'software': 'NT_V3_650M_TSRF_SW',
                 'version': __version__,
                 'run_id': run.run_id,
-                'status': 'RESEARCH_PREVIEW' if preview else 'PASS',
+                'status': 'PASS',
                 'execution_status': 'PASS',
-                'scientific_equivalence': 'NOT_ESTABLISHED' if preview else 'FROZEN_REFERENCE',
+                'scientific_equivalence': scientific_status,
                 'started_utc': run.data['started_utc'],
                 'completed_utc': utc_now(),
                 'input': {

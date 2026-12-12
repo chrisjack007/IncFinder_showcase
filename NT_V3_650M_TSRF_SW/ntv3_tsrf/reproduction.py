@@ -14,7 +14,8 @@ from .run_events import canonical_uuid
 from .run_record import _recorded_output, load_run_record, output_path, require_new_output
 
 INTEGER_SETTINGS = ('batch_size', 'threads', 'jobs', 'max_length')
-FLAG_SETTINGS = ('allow_encoder_drift', 'allow_out_of_domain')
+FLAG_SETTINGS = ('allow_out_of_domain',)
+LEGACY_FLAG = 'allow_encoder_drift'
 SETTINGS = ('device', 'threshold_mode', *INTEGER_SETTINGS, *FLAG_SETTINGS, 'output_formats')
 
 
@@ -49,6 +50,8 @@ def _snapshot(view):
     state = view.publication[2]
     settings = {key: state['parameters'].get(key, {}).get('value') for key in SETTINGS}
     settings['length_mode'] = state['parameters'].get('length_mode', {}).get('value') or 'direct'
+    if LEGACY_FLAG in state['parameters']:
+        settings[LEGACY_FLAG] = state['parameters'][LEGACY_FLAG].get('value')
     model = state.get('model', {})
     if (model.get('manifest_sha256') != view.manifest['model_manifest_sha256']
             or state.get('input_sha256') != _artifact(view, 'input')['sha256']
@@ -66,7 +69,8 @@ def _validate_snapshot(view, snapshot):
     if not isinstance(snapshot, dict) or set(snapshot) != {'parameters', 'parent_run_id', 'entry'}:
         raise ValueError('Historical Run lacks the required recorded replay parameters')
     settings = snapshot['parameters']
-    if (not isinstance(settings, dict) or set(settings) != set(SETTINGS) | {'length_mode'}
+    if (not isinstance(settings, dict) or set(settings) - {LEGACY_FLAG} != set(SETTINGS) | {'length_mode'}
+            or (LEGACY_FLAG in settings and type(settings[LEGACY_FLAG]) is not bool)
             or settings['device'] not in ('cpu', 'cuda')
             or settings['threshold_mode'] not in ('ct', 'u05')
             or settings['length_mode'] not in ('direct', 'weighted')
@@ -86,8 +90,10 @@ def _validate_snapshot(view, snapshot):
                    for role in ('features', 'feature_metadata'))):
         raise ValueError('Replay parameters disagree with the sealed output policy or feature origin')
     if snapshot['entry'] == 'sequence':
-        if not settings['allow_encoder_drift'] or summary.get('embedding_device') != settings['device']:
-            raise ValueError('Recorded encoding entry conflicts with the research-preview policy')
+        if settings.get(LEGACY_FLAG) is False:
+            raise ValueError('Historical raw encoding conflicts with its recorded consent')
+        if summary.get('embedding_device') != settings['device']:
+            raise ValueError('Recorded encoding device conflicts with the Run summary')
         feature_info = view.paths.get(_artifact(view, 'feature_metadata')['artifact_id'])
         if feature_info is not None:
             from .feature_metadata import read_feature_metadata
@@ -205,6 +211,7 @@ def reproduce(source, destination, *, reference_paths=None, model_dir=None, expe
     if snapshot is None:
         raise ValueError('Historical archive lacks a verified replay parameter snapshot')
     settings = dict(snapshot['parameters'])
+    settings.pop(LEGACY_FLAG, None)  # Preserve legacy evidence, never forward it.
     _compatible(view, settings)
     target = output_path(destination, None)
     if target.is_relative_to(directory) or (not local and parent_id and target.is_relative_to(original)):

@@ -125,7 +125,7 @@ class ResourceTests(unittest.TestCase):
         self.assertEqual(len(warnings), 2)
 
     def test_internal_encoding_accounts_for_checkpoint_and_assembled_matrix(self):
-        report = api._dry_run(**self.options(features_dir=None, allow_encoder_drift=True))
+        report = api._dry_run(**self.options(features_dir=None))
         self.assertEqual(report['retained_feature_data_bytes'], FEATURE_BYTES_PER_ROW * 11)
         phase = [v['phases']['encoding'] for v in report['volumes'] if 'encoding' in v['phases']]
         self.assertGreaterEqual(sum(v['required_bytes'] for v in phase), 2 * FEATURE_BYTES_PER_ROW * 11)

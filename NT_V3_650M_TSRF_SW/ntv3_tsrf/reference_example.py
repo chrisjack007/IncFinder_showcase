@@ -38,5 +38,5 @@ def run_example(input_format, output, model_dir=None, device='cuda', encoder_pyt
                          'Select a CUDA encoder environment or explicitly rerun with --device cpu.')
     return _predict(input=source, output=output, model_dir=model_dir, device=device,
                     embedding_python=executable if encoder_python else None, entry_point='cli',
-                    reference_gpu_fp32=(device == 'cuda'), allow_encoder_drift=True,
+                    reference_gpu_fp32=(device == 'cuda'),
                     progress=lambda msg: print(msg, file=sys.stderr, flush=True))

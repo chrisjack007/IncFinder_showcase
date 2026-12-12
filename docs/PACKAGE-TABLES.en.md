@@ -17,7 +17,7 @@ Open `inc_results.csv` or the `Inc_result` worksheet in `inc_predictions.xlsx`. 
 | `inc_label_predictions.csv` | `Inc_prediction` | `threshold_mode` selects per-label `ct` thresholds or a uniform 0.5 (`u05`). Each of the 21 label columns is 0 or 1. `Inc_classified` is 1 when any label is called. `Inc_unclassified` is its complement. `gate_pass` and `internal_status` preserve the reason. Both stages include equality at the threshold. |
 | `inc_results.csv` | `Inc_result` | `Result` displays the labels separated by semicolons or `Inc Unclassified`. `final_status` is `Inc_classified` or `Inc_unclassified`. `predicted_labels` is empty when `predicted_label_count` is zero. `gate_pass` and `internal_status` distinguish the three outcomes below. |
 
-All four tables use zero-based `row_index`, the input `Header` and `Scientific_status`. For raw sequences, the last field reads `RESEARCH_PREVIEW`. Excel displays scores rounded for reading. Use the saved probabilities and frozen thresholds for numerical comparisons.
+All four tables use zero-based `row_index`, the input `Header` and `Scientific_status`. For raw sequences, the last field reads `NOT_ESTABLISHED`. Excel displays scores rounded for reading. Use the saved probabilities and frozen thresholds for numerical comparisons.
 
 These examples use the [frozen rc2 feature fixture](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json). With `Unclassified`, Stage 1 rejects the row and Stage 2 has no scores. With `Inc_no_call`, Stage 2 has finite scores and every one is below its threshold. With `Inc_called`, one or more scores reach threshold.
 
@@ -32,7 +32,7 @@ These examples use the [frozen rc2 feature fixture](https://github.com/chrisjack
 | `input_annotations.tsv` | Each tab-separated data row links the zero-based `row_index` to `sequence_sha256` and `length_bp`. `length_domain` is `in_domain` for 200–10,000 bp inclusive and `out_of_domain` otherwise. Join on `row_index` within the same run. |
 | `probabilities.npz` | For N records, `stage1` is float32 (N,), `stage2` is float32 (N, 21), `gate` is bool (N,), and `labels` is uint8 (N, 21). Rejected Stage 2 rows are all `NaN` with all calls zero. The length-N arrays `internal_status` (Unicode), `external_unclassified` and `external_classified` (bool) give the same distinctions as the CSV. |
 | `prediction.json` | `label_order`, `stage1_threshold`, `stage2_thresholds` and `threshold_mode` identify the columns and cutoffs. `counts`, `internal_counts` and `gate_counts` summarize final calls, internal states and gate decisions respectively. |
-| `run_summary.json` | `run_id` identifies the run. `execution_status=PASS` records completed computation. For raw sequences, `status=RESEARCH_PREVIEW` and `scientific_equivalence=NOT_ESTABLISHED` apply even when the example passes. Check `delivery.produced_formats` and `delivery.report_status` for the actual exports, `input.sha256` for input identity, and `outputs` for file hashes. |
+| `run_summary.json` | `run_id` identifies the run. `execution_status=PASS` records completed computation. For raw sequences, `status=PASS` and `scientific_equivalence=NOT_ESTABLISHED` apply even when the example passes. Check `delivery.produced_formats` and `delivery.report_status` for the actual exports, `input.sha256` for input identity, and `outputs` for file hashes. |
 
 The [output contract](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/config/output_contract.json) defines these states.
 
@@ -78,7 +78,6 @@ Each row is an input or option for `incfinder predict`. The left column preserve
 | `--batch-size` | Records per encoder batch, default 1. |
 | `--threshold-mode` | Defaults to `ct`. Select `u05` for the other frozen threshold mode. |
 | `--features-dir` | Directory containing `features.npy` and its `features.json`. IDs, order, format, sequence digests and the model contract must match. |
-| `--allow-encoder-drift` | Required preview opt-in for raw sequences because encoder equivalence remains unestablished. |
 | `--max-length` | Length limit in bp, default 10000. Overlong inputs are never silently truncated. |
 | `--allow-out-of-domain` | Explicitly accepts extrapolation outside the training length range. Performance there remains unvalidated. |
 | `--parent-run-id` | Optional ID of a completed parent run in the same run-record directory. |

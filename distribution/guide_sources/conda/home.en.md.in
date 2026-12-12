@@ -79,7 +79,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
   --release-json "$work_dir/downloads/release.json"
 ```
 
-`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The bundled comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw sequences use `--allow-encoder-drift`. In `run_summary.json`, `execution_status=PASS` means the computation completed, `status=RESEARCH_PREVIEW` means the result is a research preview, and `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence of the new sequence encoding is not established. [See the output fields and the three decision examples]({{docs}}/PACKAGE-TABLES.en.md#outputs).
+`incfinder example` prints a Run summary and writes the result to the `--output` directory just given; do not look for the output path inside the summary. The bundled comparison checks this Run's `run_summary.json`, `probabilities.npz` (including the Stage 2 missing-value mask) and `inc_label_predictions.csv` against the frozen Linux `ct` arrays in the packaged `raw_cpu.json`. It names the field and exits non-zero on a difference; only a zero exit followed by `2/2 OK` is a pass. Raw inputs need no opt-in. A successful run records `execution_status=PASS` and `scientific_equivalence=NOT_ESTABLISHED`. Release eligibility requires two independent runs under the declared conditions. Historical equivalence and predictive performance require separate evidence. [See the output fields and the three decision examples]({{docs}}/PACKAGE-TABLES.en.md#outputs).
 
 <a id="weighted"></a>
 
@@ -94,8 +94,7 @@ incfinder predict "examples/sample.fasta" \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cpu \
-  --allow-encoder-drift
+  --device cpu
 ```
 
 Replay the package aggregation from the read-only sealed artifacts. The final section of the quickstart shows the independent class-by-class check. The check passes only when `mismatches` is empty and `status` is `PASS`.
@@ -113,7 +112,7 @@ Length rules: shorter than 200 bp is skipped with a recorded reason; 200–10,00
 
 ## Earlier versions and the native launcher
 
-linux.6 has no native launcher attachment. The last version with a native launcher is [`v0.5.0rc2-linux.4`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4):
+This release has no native launcher attachment. The last version with a native launcher is [`v0.5.0rc2-linux.4`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4):
 
 - [linux.4 launcher guide](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.4/docs/guides/v0.5.0rc2-linux.4/README.md)
 - [linux.4 release files](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4)

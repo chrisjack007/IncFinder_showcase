@@ -1,6 +1,40 @@
 # Building the native Linux release
 
-The Linux x86-64 CPU distribution and the activated-Conda installer target engine `0.5.0rc2.post8`. The Linux FASTA reference and model files belong to the frozen `0.5.0rc2` scientific contract. The public version tag is `v0.5.0rc2-linux.7`, a Conda installer. The native launcher was last published as `v0.5.0rc2-linux.4` and stays archived; linux.7 does not ship a native archive, so it is built Conda-only.
+The release tag and engine are defined in `distribution/native_release.json`. The model remains frozen at `0.5.0rc2`. Current builds ship the Conda installer. The last native launcher belongs to `v0.5.0rc2-linux.4`.
+
+## Acceptance after each functional update
+
+Use the candidate's installed Python in a Linux CUDA environment and a new output path outside the checkout. Set `CONDA_INSTALLER` to the exact archive intended for distribution, `INCFINDER_MODEL_DIR` to the verified model directory, and `EVIDENCE` to the new path. Run from the repository root.
+
+```bash
+export PYTHONNOUSERSITE=1
+unset PYTHONPATH
+python -I -B distribution/repeatability.py \
+  --bundle "$CONDA_INSTALLER" \
+  --models "$INCFINDER_MODEL_DIR" \
+  --output "$EVIDENCE"
+```
+
+The two shell settings keep user-installed packages and other checkouts from shadowing the locked environment. Use the same settings when replaying the run. Confirm the launcher, encoder and classifier versions in the receipt.
+
+The versioned policy in `distribution/repeatability.json` pins the two official examples and demo_10001 in that order. The publisher records the installed package, environment, thresholds, fixed input and commands before launching two new processes. Neither process may reuse features. Preserve the complete directory including the two Run records, ordered mappings and unrounded arrays.
+
+Only a complete `PASS` in the evidence directory's `repeatability.json` qualifies this build. Both runs must cover four scored fragments and three originals. Embeddings and valid Stage 1 and Stage 2 probabilities must be elementwise equal with zero absolute and relative tolerance. Missing positions, gates and label decisions must match. Missing arrays or a broken mapping are incomparable. Export differences, a successful CLI call, or a general-purpose comparison exit code cannot substitute for these checks. New signatures require a matching receipt. Verification of existing signatures is unchanged.
+
+## Historical report
+
+Set `HISTORY_ARCHIVE` to the local post16+cli.2 archive identified by the policy. The report can be generated separately on the machine holding that archive.
+
+```bash
+python -B distribution/history_difference.py \
+  --evidence "$EVIDENCE" \
+  --bundle "$CONDA_INSTALLER" \
+  --archive "$HISTORY_ARCHIVE"
+```
+
+`history.json` pairs originals by sequence SHA-256. Count each changed gate or label set once over matched originals. Report both gate directions, gained and lost labels and IDs, conflicts, missing rows and any predeclared criterion. No applicable historical criterion has been established for this cohort. Record unconfirmed causes explicitly. Historical differences do not determine release eligibility. Repeatability under tested conditions alone establishes neither historical equivalence nor predictive performance.
+
+## Package and website
 
 The repository keeps one active version and freezes every earlier software tag on an `archive/<tag>` branch, in its original GitHub release and at its original `docs/guides/<tag>/` path. `docs/versions.md` is the version index, `docs/archive/<tag>/MANIFEST.md` records each tag's commit, tree, assets and digests, and `distribution/versions.py --write` regenerates both from the committed `docs/archive/releases.json` snapshot.
 
@@ -31,10 +65,11 @@ Sign the candidate through the registered release identity. Supply the public-ke
 
 ```bash
 python -B distribution/sign_release.py "$RELEASE_OUTPUT" \
+  --repeatability "$EVIDENCE" \
   --key "$INCFINDER_RELEASE_PUBLIC_KEY"
 ```
 
-Run the same command without `--key` for read-only verification. Before public use, install from an independent Linux working directory and run the official FASTA and archived `own-reads.fastq` through each promised route. Compare the printed CSV paths, the full workbook cells, record order, labels and model digests against the frozen reference. Record clean-model and reused-model trials separately. Use `INCFINDER_RELEASE_ASSETS` for a local directory of signed release files and `INCFINDER_OFFLINE=1` for a deliberately disconnected trial with a complete cache.
+Omit both `--key` and `--repeatability` for read-only verification. Before public use, install from an independent Linux working directory and run the official FASTA and archived `own-reads.fastq` through each promised route. Compare the printed CSV paths, the full workbook cells, record order, labels and model digests against the frozen reference. Record clean-model and reused-model trials separately. Use `INCFINDER_RELEASE_ASSETS` for a local directory of signed release files and `INCFINDER_OFFLINE=1` for a deliberately disconnected trial with a complete cache.
 
 ## Signed Linux install evidence
 

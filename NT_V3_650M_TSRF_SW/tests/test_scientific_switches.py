@@ -19,7 +19,7 @@ class ScientificSwitchTests(unittest.TestCase):
         valid_input = Path(__file__).resolve().parents[1] / 'examples/sample.fasta'
         self.assertTrue(valid_input.is_file())
         worker = self.enterContext(patch('ntv3_tsrf.api.worker', side_effect=AssertionError('worker started')))
-        for name in ('allow_encoder_drift', 'allow_out_of_domain'):
+        for name in ('allow_out_of_domain',):
             for value in ('false', 'true', 0, 1, None, []):
                 with self.subTest(name=name, value=value):
                     with self.assertRaises(IncFinderError) as caught:
@@ -35,15 +35,18 @@ class ScientificSwitchTests(unittest.TestCase):
                     worker.assert_not_called()
 
     def test_boolean_values_and_defaults_reach_input_validation(self):
-        for options in ({}, {'allow_encoder_drift': False, 'allow_out_of_domain': True},
-                        {'allow_encoder_drift': True, 'allow_out_of_domain': False}):
+        for options in ({}, {'allow_out_of_domain': True}, {'allow_out_of_domain': False}):
             with self.subTest(options=options):
                 with self.assertRaises(IncFinderError) as caught:
                     predict(input=self.root / 'missing.fa', output=self.output, device='cpu', **options)
                 record = load_run_record(caught.exception.run_id)
                 self.assertEqual(record['error']['stage'], 'input')
-                for name in ('allow_encoder_drift', 'allow_out_of_domain'):
+                for name in ('allow_out_of_domain',):
                     self.assertEqual(record['parameters'][name], {
                         'value': options.get(name, False),
                         'source': 'explicit' if name in options else 'default',
                     })
+
+    def test_retired_keyword_is_not_an_option(self):
+        with self.assertRaises(TypeError):
+            predict(input='sample.fa', output=self.output, allow_encoder_drift=True)

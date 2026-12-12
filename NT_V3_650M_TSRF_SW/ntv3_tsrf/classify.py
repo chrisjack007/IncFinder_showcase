@@ -326,7 +326,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--threshold-mode', choices=['ct', 'u05'], default='ct')
     parser.add_argument('--jobs', type=int, default=1)
-    parser.add_argument('--scientific-status', choices=['UNVERIFIED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'], default='UNVERIFIED')
+    parser.add_argument('--scientific-status', choices=['UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'], default='UNVERIFIED')
     parser.add_argument('--model-dir', type=Path)
     parser.add_argument('--record-index', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--index-sha256', help=argparse.SUPPRESS)

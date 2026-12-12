@@ -44,8 +44,7 @@ incfinder predict reads.fastq \
   --model-dir "$INCFINDER_MODEL_DIR" \
   --output "$run_dir/weighted" \
   --length-mode weighted \
-  --device cuda \
-  --allow-encoder-drift
+  --device cuda
 ```
 
 Drop `--length-mode weighted` for ordinary mode; its output contract matches earlier versions.

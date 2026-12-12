@@ -1,4 +1,4 @@
-# IncFinder 0.5.0rc2 research preview model card
+# IncFinder 0.5.0rc2 model card
 
 IncFinder assigns 21 candidate incompatibility labels per sequenced FASTA/FASTQ record. Training lengths were 200–10,000 bp. Stage 1 gates at 0.5. Rejected records remain in the evaluation denominator and have NA stage-2 probabilities. The default ct selects label thresholds from training out-of-fold predictions. The u05 mode uses 0.5 throughout.
 
@@ -9,7 +9,7 @@ The holdout has 200,095 records in 9,236 plasmid groups disjoint from training. 
 | ct | 54.87% | 61.21% | 0.579 (0.568–0.589) | 0.445 (0.429–0.460) |
 | u05 | 69.83% | 41.54% | 0.521 (0.509–0.532) | 0.351 (0.336–0.367) |
 
-Percentile intervals resample whole plasmid groups 1,000 times with seed 20261123. Both modes detect only 1 of 326 reference-positive Inc18 records. A negative result cannot exclude Inc18. Raw-sequence embeddings vary between platforms and require `--allow-encoder-drift`.
+Percentile intervals resample whole plasmid groups 1,000 times with seed 20261123. Both modes detect only 1 of 326 reference-positive Inc18 records. A negative result cannot exclude Inc18. Raw-sequence embeddings vary between platforms. Release repeatability is assessed within the specified build, inputs and environment.
 
 The earlier version-comparison readout reported group-bootstrap intervals of 0.569–0.589 and 0.429–0.461 for ct micro- and macro-F1, and 0.510–0.532 and 0.336–0.366 for u05. The table above reports an independently seeded resampling. The point estimates agree.
 

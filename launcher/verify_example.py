@@ -7,9 +7,6 @@ import sys
 from pathlib import Path
 from zipfile import BadZipFile
 
-import numpy as np
-from ntv3_tsrf import __version__
-
 # Frozen cell-value digests from the native Linux FASTA/FASTQ qualification.
 # Hash the ordered, typed JSON rows; XLSX container metadata may differ.
 SHEET_DIGESTS = {
@@ -33,7 +30,19 @@ def require(matches, field):
         raise ValueError(f"Mismatch / 不一致: {field}")
 
 
-def verify_workbook(path, input_format):
+def reference_rows(rows, scientific_status):
+    """Check the actual status first. Only that column changed since the frozen rc2 workbooks."""
+    require(scientific_status in ("RESEARCH_PREVIEW", "NOT_ESTABLISHED"), "XLSX status policy")
+    require(len(rows) == 3 and rows[0].count("Scientific_status") == 1, "XLSX status column")
+    index = rows[0].index("Scientific_status")
+    result = [rows[0]]
+    for row in rows[1:]:
+        require(len(row) == len(rows[0]) and row[index] == scientific_status, "XLSX Scientific_status")
+        result.append((*row[:index], "RESEARCH_PREVIEW", *row[index + 1:]))
+    return result
+
+
+def verify_workbook(path, input_format, scientific_status="RESEARCH_PREVIEW"):
     from openpyxl import load_workbook
 
     digests = SHEET_DIGESTS[input_format]
@@ -41,7 +50,7 @@ def verify_workbook(path, input_format):
     try:
         require(workbook.sheetnames == list(digests), "XLSX worksheet names and order")
         for sheet in workbook:
-            rows = list(sheet.values)
+            rows = reference_rows(list(sheet.values), scientific_status)
             body = json.dumps(rows, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
             require(hashlib.sha256(body.encode()).hexdigest() == digests[sheet.title],
                     f"XLSX {sheet.title}: cell values, types or row order")
@@ -51,6 +60,9 @@ def verify_workbook(path, input_format):
 
 def verify_example(directory, reference_path, reference_digest, platform, labels, thresholds,
                    run_id=None, practice_fastq=False):
+    import numpy as np
+    from ntv3_tsrf import __version__
+
     raw = reference_path.read_bytes()
     require(hashlib.sha256(raw).hexdigest() == reference_digest, "example-reference.json SHA-256")
     reference = json.loads(raw)
@@ -83,7 +95,7 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     require(prediction["threshold_mode"] == "ct", "prediction.threshold_mode")
     require(prediction["stage1_threshold"] == 0.5, "prediction.stage1_threshold")
     require(prediction["stage2_thresholds"] == thresholds, "prediction.stage2_thresholds")
-    require(prediction["scientific_status"] == "RESEARCH_PREVIEW", "prediction.scientific_status")
+    require(prediction["scientific_status"] in ("NOT_ESTABLISHED", "RESEARCH_PREVIEW"), "prediction.scientific_status")
     require(prediction["label_order"] == labels, "prediction.label_order")
 
     with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
@@ -122,13 +134,16 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
                 "gate_pass": str(int(gate)), "Result": joined or "Inc Unclassified",
                 "predicted_labels": joined, "predicted_label_count": str(len(names)),
                 "final_status": "Inc_classified" if names else "Inc_unclassified",
-                "internal_status": status, "Scientific_status": "RESEARCH_PREVIEW",
+                "internal_status": status, "Scientific_status": prediction["scientific_status"],
             }
             require(None not in row, f"inc_results.csv extra field in row {index}")
             for field, value in fields.items():
                 require(row.get(field) == value, f"inc_results.csv row {index} {field}")
         require(next(reader, None) is None, "inc_results.csv extra row")
-    verify_workbook(directory / "inc_predictions.xlsx", input_format)
+    verify_workbook(directory / "inc_predictions.xlsx", input_format, prediction["scientific_status"])
+    if prediction["scientific_status"] == "NOT_ESTABLISHED":
+        print("Scientific_status differs from rc2 (RESEARCH_PREVIEW -> NOT_ESTABLISHED). "
+              "The status matches this Run. All other workbook cells match the frozen example.", file=sys.stderr)
 
 
 def main():

@@ -19,6 +19,15 @@ from pages import GUIDES, LANGUAGES, ROOT, TAG, comparable_steps, guide
 
 
 class WorkflowGuideTests(unittest.TestCase):
+    def test_quickstart_verifies_the_shipped_release_helper(self):
+        helper = ROOT / GUIDES / "prepare-release.sh"
+        checksum = hashlib.sha256(helper.read_bytes()).hexdigest()
+        for lang in LANGUAGES:
+            with self.subTest(language=lang):
+                guide_text = (helper.parent / f"quickstart.{lang}.md").read_text(encoding="utf-8")
+                hashes = re.findall(r"\b([a-f0-9]{64}) prepare-release\.sh \| sha256sum --check -", guide_text)
+                self.assertEqual(hashes, [checksum])
+
     def test_cli_reference_matches_the_current_parser_and_effective_defaults(self):
         source = (ENGINE / "docs/usage.md").read_text(encoding="utf-8")
         actual = source.split("<!-- cli-reference:start -->", 1)[1].split("<!-- cli-reference:end -->", 1)[0]
@@ -64,7 +73,7 @@ class WorkflowGuideTests(unittest.TestCase):
         chinese = comparable_steps(tutorial_steps(guide("zh-CN"), TAG))
         self.assertEqual(english, chinese)
         self.assertIn("2/2 OK", english["conda-example"][1])
-        self.assertIn("--allow-encoder-drift", english["weighted-run"][2])
+        self.assertNotIn("--allow-encoder-drift", english["weighted-run"][2])
 
     def test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor(self):
         for lang in LANGUAGES:

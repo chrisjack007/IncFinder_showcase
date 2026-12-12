@@ -20,6 +20,5 @@ incfinder predict \
   "$input" \
   --output "$output" \
   "${models[@]}" \
-  --device cpu \
-  --allow-encoder-drift
+  --device cpu
 printf 'Results: %s\nCSV: %s\nExcel: %s\n' "$output" "$output/inc_results.csv" "$output/inc_predictions.xlsx"

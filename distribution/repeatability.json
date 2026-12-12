@@ -1,0 +1,122 @@
+{
+  "policy": "linux-cuda-exact-v1",
+  "atol": 0,
+  "rtol": 0,
+  "baseline": {
+    "repository": "chrisjack007/IncFinder_showcase",
+    "release_id": 478786551,
+    "tag": "v0.5.0rc2-linux.16",
+    "commit": "879dcd21debff2ca9f63064a90aa6bb7700a6687",
+    "tree": "90e0790570958d1b439502206bb86cdf148d77ff",
+    "version": "0.5.0rc2.post17",
+    "build": "py_0",
+    "model": "0.5.0rc2",
+    "release_json_sha256": "1070e14747f51953489506e4aab03220072f18205abe7566814de242096f0342",
+    "bundle_sha256": "85bb91306d118a4c33baf2ac6a0718164d7d3f5403397ff9fa8b6bcfb8b4211e",
+    "conda_sha256": "e4e56278768086a7ef07fc15fe40b472d580b9bf3e8e9f9039da8806246e08f2"
+  },
+  "settings": {
+    "device": "cuda",
+    "length_mode": "weighted",
+    "batch_size": 1,
+    "jobs": 1,
+    "threads": 4,
+    "threshold_mode": "ct",
+    "max_length": 10000
+  },
+  "method": "full_length_weighted_v2",
+  "precision": "float32",
+  "width": 1536,
+  "sources": [
+    {
+      "member": "examples/sample.fasta",
+      "sha256": "60711fabe9ad3911a43637e0a8a6b8fb074996a7507f2dfa3007866786b1d956",
+      "ids": [
+        "test_frag_000000001",
+        "test_frag_000000002"
+      ]
+    },
+    {
+      "member": "examples/tutorial/02_lengths.fasta",
+      "sha256": "cef99a9a0252b70e86c2a027a1668f5a8ce52875dc4eb71b2c7a039cd6b40d48",
+      "ids": [
+        "demo_10001"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "id": "test_frag_000000001",
+      "length": 889,
+      "sha256": "cbe2b3a6fb02ca808d2511c3e99e40be70d4d05b682bb6874f43a9bb86406bd4",
+      "coordinates": [
+        [
+          1,
+          889
+        ]
+      ],
+      "fragment_sha256": [
+        "cbe2b3a6fb02ca808d2511c3e99e40be70d4d05b682bb6874f43a9bb86406bd4"
+      ]
+    },
+    {
+      "id": "test_frag_000000002",
+      "length": 901,
+      "sha256": "1fcdd59984bebe105aca8ff8d35ecc2ad21b4c91374df5968667ba3142c1c516",
+      "coordinates": [
+        [
+          1,
+          901
+        ]
+      ],
+      "fragment_sha256": [
+        "1fcdd59984bebe105aca8ff8d35ecc2ad21b4c91374df5968667ba3142c1c516"
+      ]
+    },
+    {
+      "id": "demo_10001",
+      "length": 10001,
+      "sha256": "915a2f803fbd74032744c440039d34933212ec41d1f54d95fa6328de2a90f700",
+      "coordinates": [
+        [
+          1,
+          5000
+        ],
+        [
+          5001,
+          10001
+        ]
+      ],
+      "fragment_sha256": [
+        "c7abfd3de71f7ec6f084df6d06f7985a07dff9ac8c3fdd3d934dd5e58c0e79a4",
+        "68284601ecd98b1718f17866142d54f1da70078fcedb5b19e6f32f13dc609bbe"
+      ]
+    }
+  ],
+  "history": {
+    "version": "0.5.0rc2.post16+cli.2",
+    "archive_sha256": "93a834ed750c3d5b20f505f58761de52673129747f367663bd15d0154ab3d668",
+    "batches": [
+      {
+        "name": "official-weighted",
+        "run_id": "6bef4970-1c60-47ed-9805-b28c88cfd3c3",
+        "sha256": {
+          "run_summary.json": "f8776661fa84539c0cb1fcfc9a5364a65b086325c57f2b724ec6b3b0dfbd68b4",
+          "prepared/records.tsv": "7828511efdbbecf8b1e28a76e4a2affe13f28dd0d87197257dd064f17595fc75",
+          "sequence_results.csv": "1f69da99d4bfe88795811d684e339b52f901ceb379750e55ee44d812cdc69a46"
+        }
+      },
+      {
+        "name": "lengths-weighted",
+        "run_id": "d8834614-f997-41a0-8736-7f4b502fd9b6",
+        "sha256": {
+          "run_summary.json": "a4b745d385da7069fbeb09813fc41ae0b4af0198477bdc1abba2236e26c33bcf",
+          "prepared/records.tsv": "4b0263b4729a977f8ea42f40f32ae3915f3b03e3a8009a67839c4d262938cfe7",
+          "sequence_results.csv": "d3863928b1532965aa440ae3b8d09cae4698761854d00a11d6f571cb1405897a"
+        }
+      }
+    ],
+    "criterion": null
+  },
+  "fasta_sha256": "d7d238775221630501d7f70d52653aede350133b427d3ac786dd1b079e7cfbfa"
+}
