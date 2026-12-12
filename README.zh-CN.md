@@ -1,14 +1,14 @@
 # IncFinder
 
-[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18)
+[English](README.md) · [GitHub Latest](https://github.com/chrisjack007/IncFinder_showcase/releases/latest) · [本版发行附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19)
 
-IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.18`，引擎 `0.5.0rc2.post19`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
+IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.19`，引擎 `0.5.0rc2.post20`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
-[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.18/cli.md#cli-reference) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
+[模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/MODEL_CARD.zh-CN.md) · [输出表说明](docs/PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](docs/guides/v0.5.0rc2-linux.19/cli.md#cli-reference) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
 
-[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.18.zh-CN.md)
+[安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](docs/errata/v0.5.0rc2-linux.19.zh-CN.md)
 
-[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.18/quickstart.zh-CN.md) · [English GPU quickstart](docs/guides/v0.5.0rc2-linux.18/quickstart.en.md) · [安装到新建或已有的 Conda 环境](docs/guides/v0.5.0rc2-linux.18/install.zh-CN.md)
+[中文 GPU 入门教程](docs/guides/v0.5.0rc2-linux.19/quickstart.zh-CN.md) · [English GPU quickstart](docs/guides/v0.5.0rc2-linux.19/quickstart.en.md) · [安装到新建或已有的 Conda 环境](docs/guides/v0.5.0rc2-linux.19/install.zh-CN.md)
 
 ## 从本地安装包安装与核验
 
@@ -36,7 +36,7 @@ bash install.sh
 incfinder version
 ```
 
-两套环境都应显示 `incfinder 0.5.0rc2.post19`。环境名如已占用，请分别改用新名称。核对安装包和模型目录，分开保留两套输出和运行记录。
+两套环境都应显示 `incfinder 0.5.0rc2.post20`。环境名如已占用，请分别改用新名称。核对安装包和模型目录，分开保留两套输出和运行记录。
 
 加权模式恢复后保留成功行。失败片段的判定为 `NA`，受影响的原记录及其重复记录标为 `incomplete`。部分失败时，NPZ 配套元数据的 `failed_rows` 从 0 开始标记失败行，缺失判定在浮点数组中记为 NaN。正常未通过门控的行仍是有效结果。回放时核对实际 CUDA 精度。缺少该字段的旧 GPU 结果仍可读取，不能据此确认精确回放。
 
@@ -46,6 +46,8 @@ incfinder version
 - 本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；`--device cpu` 用于有驱动的主机改用 CPU 计算。
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
 - 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物重放本包的加权计算。
+
+加权主表的末三列分别显示未入选候选、全长未完成时的片段支持和原因。未完成或跳过时，全长命中数为 `NA`。用 `lineage --row` 按主表原始行号查询，离线页可展开片段。
 
 <a id="conda-install"></a>
 
@@ -64,9 +66,9 @@ prefix="$work_dir/env"
 run_dir="$work_dir/results"
 mkdir "$work_dir/downloads" "$run_dir"
 cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.18
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.19
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output "$file" "$release/$file"
 done
@@ -82,8 +84,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post19" &&
+tar -xzf incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz &&
+  cd "incfinder-0.5.0rc2.post20" &&
   conda create --yes --prefix "$prefix" \
     --file environments/linux-64.lock &&
   conda activate "$prefix" &&
