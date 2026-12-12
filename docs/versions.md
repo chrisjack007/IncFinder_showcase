@@ -1,12 +1,12 @@
 # Versions and archive
 
-The current version is **v0.5.0rc2-linux.18** (Conda installer), engine `0.5.0rc2.post19`, frozen models `0.5.0rc2`.
+The current version is **v0.5.0rc2-linux.19** (Conda installer), engine `0.5.0rc2.post20`, frozen models `0.5.0rc2`.
 
 Earlier software versions link to their source snapshots, the signed software in its original GitHub release, and the original `docs/guides/<tag>/` documentation. Old paths stay stable for reproduction.
 
 | Version | Status | Code | Release | Docs |
 |---|---|---|---|---|
-| `v0.5.0rc2-linux.18` | Current | [v0.5.0rc2-linux.18](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.18) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18) | [manifest](archive/v0.5.0rc2-linux.18/MANIFEST.md) |
+| `v0.5.0rc2-linux.19` | Current | [v0.5.0rc2-linux.19](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.19) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19) | [manifest](archive/v0.5.0rc2-linux.19/MANIFEST.md) |
 | `rf-0.5.0rc2.1` | Archived | [archive/rf-0.5.0rc2.1](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/rf-0.5.0rc2.1) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/rf-0.5.0rc2.1) | [manifest](archive/rf-0.5.0rc2.1/MANIFEST.md) |
 | `v0.5.0rc2` | Archived | [archive/v0.5.0rc2](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2) | [manifest](archive/v0.5.0rc2/MANIFEST.md) |
 | `v0.5.0rc2-dist.1` | Archived | [archive/v0.5.0rc2-dist.1](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-dist.1) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-dist.1) | [manifest](archive/v0.5.0rc2-dist.1/MANIFEST.md) |
@@ -20,6 +20,7 @@ Earlier software versions link to their source snapshots, the signed software in
 | `v0.5.0rc2-linux.15` | Archived | [archive/v0.5.0rc2-linux.15](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.15) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.15) | [manifest](archive/v0.5.0rc2-linux.15/MANIFEST.md) |
 | `v0.5.0rc2-linux.16` | Archived | [archive/v0.5.0rc2-linux.16](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.16) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.16) | [manifest](archive/v0.5.0rc2-linux.16/MANIFEST.md) |
 | `v0.5.0rc2-linux.17` | Archived | [archive/v0.5.0rc2-linux.17](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.17) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.17) | [manifest](archive/v0.5.0rc2-linux.17/MANIFEST.md) |
+| `v0.5.0rc2-linux.18` | Archived | [archive/v0.5.0rc2-linux.18](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.18) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18) | [manifest](archive/v0.5.0rc2-linux.18/MANIFEST.md) |
 | `v0.5.0rc2-linux.2` | Archived | [archive/v0.5.0rc2-linux.2](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.2) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.2) | [manifest](archive/v0.5.0rc2-linux.2/MANIFEST.md) |
 | `v0.5.0rc2-linux.3` | Archived | [archive/v0.5.0rc2-linux.3](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.3) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.3) | [manifest](archive/v0.5.0rc2-linux.3/MANIFEST.md) |
 | `v0.5.0rc2-linux.4` | Archived | [archive/v0.5.0rc2-linux.4](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.4) | [release](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.4) | [manifest](archive/v0.5.0rc2-linux.4/MANIFEST.md) |

@@ -16,11 +16,11 @@
 <main id="platform-guides">
 <article lang="zh-CN" id="zh-guide">
 <h1>IncFinder</h1>
-<p><a href="README.md">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18">本版发行附件</a></p>
-<p>IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 <strong>Conda 安装包</strong>（<code>v0.5.0rc2-linux.18</code>，引擎 <code>0.5.0rc2.post19</code>，冻结模型 <code>0.5.0rc2</code>），适用于 Linux x86-64 上已有的 Conda 环境。</p>
-<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/docs/MODEL_CARD.zh-CN.md">模型卡与适用范围</a> · <a href="docs/PACKAGE-TABLES.zh-CN.md">输出表说明</a> · <a href="docs/guides/v0.5.0rc2-linux.18/cli.md#cli-reference">完整 CLI 参考</a> · <a href="https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md">版本与归档</a></p>
-<p><a href="#current-zh-CN-conda-install">安装到 Conda 环境</a> · <a href="#current-zh-CN-weighted">长序列加权分型</a> · <a href="#current-zh-CN-native-archive">历史版本与原生启动器</a> · <a href="docs/errata/v0.5.0rc2-linux.18.zh-CN.md">已知问题与勘误</a></p>
-<p><a href="docs/guides/v0.5.0rc2-linux.18/quickstart.zh-CN.md">中文 GPU 入门教程</a> · <a href="docs/guides/v0.5.0rc2-linux.18/quickstart.en.md">English GPU quickstart</a> · <a href="docs/guides/v0.5.0rc2-linux.18/install.zh-CN.md">安装到新建或已有的 Conda 环境</a></p>
+<p><a href="README.md">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19">本版发行附件</a></p>
+<p>IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 <strong>Conda 安装包</strong>（<code>v0.5.0rc2-linux.19</code>，引擎 <code>0.5.0rc2.post20</code>，冻结模型 <code>0.5.0rc2</code>），适用于 Linux x86-64 上已有的 Conda 环境。</p>
+<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/MODEL_CARD.zh-CN.md">模型卡与适用范围</a> · <a href="docs/PACKAGE-TABLES.zh-CN.md">输出表说明</a> · <a href="docs/guides/v0.5.0rc2-linux.19/cli.md#cli-reference">完整 CLI 参考</a> · <a href="https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md">版本与归档</a></p>
+<p><a href="#current-zh-CN-conda-install">安装到 Conda 环境</a> · <a href="#current-zh-CN-weighted">长序列加权分型</a> · <a href="#current-zh-CN-native-archive">历史版本与原生启动器</a> · <a href="docs/errata/v0.5.0rc2-linux.19.zh-CN.md">已知问题与勘误</a></p>
+<p><a href="docs/guides/v0.5.0rc2-linux.19/quickstart.zh-CN.md">中文 GPU 入门教程</a> · <a href="docs/guides/v0.5.0rc2-linux.19/quickstart.en.md">English GPU quickstart</a> · <a href="docs/guides/v0.5.0rc2-linux.19/install.zh-CN.md">安装到新建或已有的 Conda 环境</a></p>
 <h2>从本地安装包安装与核验</h2>
 <p>验收候选版时，解压收到的本地安装包，在解压目录内打开终端。公开下载和签名验证步骤适用于已签发的版本。</p>
 <!-- step:local-install needs:setup expect:engine version in both prefixes -->
@@ -43,7 +43,7 @@ bash install.sh --check
 bash install.sh
 incfinder version
 </code></pre>
-<p>两套环境都应显示 <code>incfinder 0.5.0rc2.post19</code>。环境名如已占用，请分别改用新名称。核对安装包和模型目录，分开保留两套输出和运行记录。</p>
+<p>两套环境都应显示 <code>incfinder 0.5.0rc2.post20</code>。环境名如已占用，请分别改用新名称。核对安装包和模型目录，分开保留两套输出和运行记录。</p>
 <p>加权模式恢复后保留成功行。失败片段的判定为 <code>NA</code>，受影响的原记录及其重复记录标为 <code>incomplete</code>。部分失败时，NPZ 配套元数据的 <code>failed_rows</code> 从 0 开始标记失败行，缺失判定在浮点数组中记为 NaN。正常未通过门控的行仍是有效结果。回放时核对实际 CUDA 精度。缺少该字段的旧 GPU 结果仍可读取，不能据此确认精确回放。</p>
 <h2>本版内容</h2>
 <ul>
@@ -52,6 +52,7 @@ incfinder version
 <li>新增可选的长序列全长加权分型：<code>incfinder predict --length-mode weighted</code>。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。</li>
 <li>新增 <code>sequence_results.csv</code>、<code>fragment_scores.tsv</code> 和 <code>aggregation.json</code>；<code>incfinder weighted-recompute</code> 可从封存产物重放本包的加权计算。</li>
 </ul>
+<p>加权主表的末三列分别显示未入选候选、全长未完成时的片段支持和原因。未完成或跳过时，全长命中数为 <code>NA</code>。用 <code>lineage --row</code> 按主表原始行号查询，离线页可展开片段。</p>
 <p><a id="current-zh-CN-conda-install"></a></p>
 <h2>安装到兼容的 Conda 环境</h2>
 <p>准备 Bash、curl、OpenSSH（支持 <code>ssh-keygen -Y</code>）、tar 和 sha256sum。新建下载目录，从本标签下载签名的 Conda 安装包并核对摘要与签名。</p>
@@ -65,9 +66,9 @@ prefix=&quot;$work_dir/env&quot;
 run_dir=&quot;$work_dir/results&quot;
 mkdir &quot;$work_dir/downloads&quot; &quot;$run_dir&quot;
 cd &quot;$work_dir/downloads&quot;
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.18
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.19
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output &quot;$file&quot; &quot;$release/$file&quot;
 done
@@ -79,8 +80,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <p>解压后按 Python 版本选择包内锁文件。下方命令用 <code>environments/linux-64.lock</code> 安装 Python 3.12。如需 Python 3.11，把同一行的文件名改为 <code>environments/linux-64-py311.lock</code>。<code>install.sh --check</code> 先做只读兼容检查，<code>install.sh</code> 再安装引擎。</p>
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
-<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz &amp;&amp;
-  cd &quot;incfinder-0.5.0rc2.post19&quot; &amp;&amp;
+<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz &amp;&amp;
+  cd &quot;incfinder-0.5.0rc2.post20&quot; &amp;&amp;
   conda create --yes --prefix &quot;$prefix&quot; \
     --file environments/linux-64.lock &amp;&amp;
   conda activate &quot;$prefix&quot; &amp;&amp;
@@ -144,11 +145,11 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
 </article>
 <article lang="en" id="en-guide">
 <h1>IncFinder</h1>
-<p><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.18">Release files for this tag</a></p>
-<p>IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a <strong>Conda installer</strong> (<code>v0.5.0rc2-linux.18</code>, engine <code>0.5.0rc2.post19</code>, frozen models <code>0.5.0rc2</code>) for an existing Conda environment on Linux x86-64.</p>
-<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.18/docs/MODEL_CARD.en.md">Model card and scope</a> · <a href="docs/PACKAGE-TABLES.en.md">Output tables</a> · <a href="docs/guides/v0.5.0rc2-linux.18/cli.md#cli-reference">Full CLI reference</a> · <a href="https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md">Versions and archive</a></p>
-<p><a href="#current-en-conda-install">Install into Conda</a> · <a href="#current-en-weighted">Full-length weighted mode</a> · <a href="#current-en-native-archive">Earlier versions and the native launcher</a> · <a href="docs/errata/v0.5.0rc2-linux.18.md">Known issues and errata</a></p>
-<p><a href="docs/guides/v0.5.0rc2-linux.18/quickstart.en.md">English GPU quickstart</a> · <a href="docs/guides/v0.5.0rc2-linux.18/quickstart.zh-CN.md">中文 GPU 入门教程</a> · <a href="docs/guides/v0.5.0rc2-linux.18/install.en.md">Install into a new or existing Conda environment</a></p>
+<p><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/latest">GitHub Latest</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19">Release files for this tag</a></p>
+<p>IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a <strong>Conda installer</strong> (<code>v0.5.0rc2-linux.19</code>, engine <code>0.5.0rc2.post20</code>, frozen models <code>0.5.0rc2</code>) for an existing Conda environment on Linux x86-64.</p>
+<p><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/MODEL_CARD.en.md">Model card and scope</a> · <a href="docs/PACKAGE-TABLES.en.md">Output tables</a> · <a href="docs/guides/v0.5.0rc2-linux.19/cli.md#cli-reference">Full CLI reference</a> · <a href="https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md">Versions and archive</a></p>
+<p><a href="#current-en-conda-install">Install into Conda</a> · <a href="#current-en-weighted">Full-length weighted mode</a> · <a href="#current-en-native-archive">Earlier versions and the native launcher</a> · <a href="docs/errata/v0.5.0rc2-linux.19.md">Known issues and errata</a></p>
+<p><a href="docs/guides/v0.5.0rc2-linux.19/quickstart.en.md">English GPU quickstart</a> · <a href="docs/guides/v0.5.0rc2-linux.19/quickstart.zh-CN.md">中文 GPU 入门教程</a> · <a href="docs/guides/v0.5.0rc2-linux.19/install.en.md">Install into a new or existing Conda environment</a></p>
 <h2>Local installation and verification</h2>
 <p>Use the <strong>local archive</strong> for a candidate build. Extract it and open a shell in its root. Public download and signature checks apply only to published releases.</p>
 <!-- step:local-install needs:setup expect:engine version in both prefixes -->
@@ -171,7 +172,7 @@ bash install.sh --check
 bash install.sh
 incfinder version
 </code></pre>
-<p>Each installation must report <code>incfinder 0.5.0rc2.post19</code>. Choose an unused environment name for each run. Verify the actual package and model directory separately. Keep each environment’s output and Run records separate.</p>
+<p>Each installation must report <code>incfinder 0.5.0rc2.post20</code>. Choose an unused environment name for each run. Verify the actual package and model directory separately. Keep each environment’s output and Run records separate.</p>
 <p>Weighted recovery keeps successful rows. A failed fragment has <code>NA</code> calls and marks the affected sequence and duplicates as <code>incomplete</code>. In a partial NPZ, <code>failed_rows</code> in the sidecar indexes failed fragments from zero. Missing calls are floating-point NaN. An ordinary gate rejection remains a valid observation. Replay checks the effective CUDA precision. Older GPU results remain readable when this information is missing, but an exact replay cannot be confirmed.</p>
 <h2>What is in this version</h2>
 <ul>
@@ -180,6 +181,7 @@ incfinder version
 <li>An optional full-length weighted mode: <code>incfinder predict --length-mode weighted</code>. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.</li>
 <li>New <code>sequence_results.csv</code>, <code>fragment_scores.tsv</code> and <code>aggregation.json</code> outputs; <code>incfinder weighted-recompute</code> replays the package aggregation from sealed artifacts.</li>
 </ul>
+<p>The last three weighted columns list unselected candidates, fragment support on incomplete records and the reason. Incomplete or skipped records have an <code>NA</code> call count. Use <code>lineage --row</code> with the original row index and expand fragments in the offline view.</p>
 <p><a id="current-en-conda-install"></a></p>
 <h2>Install into a compatible Conda environment</h2>
 <p>Prepare Bash, curl, OpenSSH (with <code>ssh-keygen -Y</code>), tar and sha256sum. Create a download directory and fetch the signed Conda installer for this tag, then check its digest and signature.</p>
@@ -193,9 +195,9 @@ prefix=&quot;$work_dir/env&quot;
 run_dir=&quot;$work_dir/results&quot;
 mkdir &quot;$work_dir/downloads&quot; &quot;$run_dir&quot;
 cd &quot;$work_dir/downloads&quot;
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.18
+release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.19
 for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz; do
+    incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz; do
   curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
     --output &quot;$file&quot; &quot;$release/$file&quot;
 done
@@ -207,8 +209,8 @@ ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
 <p>Choose the lock for your Python version. The command below uses <code>environments/linux-64.lock</code> for Python 3.12. For Python 3.11, use <code>environments/linux-64-py311.lock</code> in the same command. Extract the archive, then create and activate the environment. <code>install.sh --check</code> performs the read-only compatibility check, then <code>install.sh</code> installs the engine.</p>
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
-<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post19-conda-linux-64.tar.gz &amp;&amp;
-  cd &quot;incfinder-0.5.0rc2.post19&quot; &amp;&amp;
+<pre><code class="language-bash">tar -xzf incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz &amp;&amp;
+  cd &quot;incfinder-0.5.0rc2.post20&quot; &amp;&amp;
   conda create --yes --prefix &quot;$prefix&quot; \
     --file environments/linux-64.lock &amp;&amp;
   conda activate &quot;$prefix&quot; &amp;&amp;
@@ -270,7 +272,7 @@ python3 share/incfinder-launcher/tools/verify_gpu_example.py \
 <li><a id="en-release-history" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--release-history"></a><a id="en-rc2-architecture" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--rc2-architecture"></a><a id="en-rc2-workflow" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--rc2-workflow"></a><a id="en-linux" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--linux"></a><a id="en-first-install" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--first-install"></a><a id="en-sample-results" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--sample-results"></a><a id="en-single-file" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--single-file"></a><a id="en-conda-install" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--conda-install"></a><a id="en-other-platforms" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--other-platforms"></a><a id="en-windows" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--windows"></a><a id="en-docker" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--docker"></a><a id="en-quick-start" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--quick-start"></a><a id="en-first-run" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--first-run"></a><a id="en-manual-installation-and-use" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--manual-installation-and-use"></a><a id="en-before-installing" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--before-installing"></a><a id="en-from-download-to-results" data-legacy-href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home--from-download-to-results"></a><a href="https://chrisjack007.github.io/IncFinder_showcase/docs/history/v0.5.0rc2-dist.1/guide.en.html#home">dist.1 · Overview</a></li>
 </ul>
 </article>
-<noscript><a href="docs/guides/v0.5.0rc2-linux.18/README.md">English guide on this site</a></noscript>
+<noscript><a href="docs/guides/v0.5.0rc2-linux.19/README.md">English guide on this site</a></noscript>
 </main>
 <script>
 const query = new URLSearchParams(location.search);
