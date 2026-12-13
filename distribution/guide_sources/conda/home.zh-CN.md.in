@@ -66,6 +66,8 @@ bash tutorial.sh example
 output/official/inc_results.csv
 ```
 
+`run_summary.json` 中的 `execution_status=PASS` 表示程序完成了这次运行。`scientific_equivalence=NOT_ESTABLISHED` 表示尚未证实与历史结果科学等价。模型表现需独立评价。[查看输出字段]({{docs}}/PACKAGE-TABLES.zh-CN.md#outputs)。
+
 <a id="weighted"></a>
 
 ## 运行长序列加权分型

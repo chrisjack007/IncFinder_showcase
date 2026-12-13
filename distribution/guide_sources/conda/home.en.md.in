@@ -66,6 +66,8 @@ bash tutorial.sh example
 output/official/inc_results.csv
 ```
 
+In `run_summary.json`, `execution_status=PASS` records successful execution. `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence to past results has not been established. Performance needs an independent evaluation. [Output fields]({{docs}}/PACKAGE-TABLES.en.md#outputs).
+
 <a id="weighted"></a>
 
 ## Run the full-length weighted mode
