@@ -1,5 +1,7 @@
 # 运行、设备与结果
 
+[短指令和原生命令](quickstart.zh-CN.md#predict) · [下载与校验](install.zh-CN.md)
+
 [安装](README.zh-CN.md) · [CLI 参考](cli.md) · [科研与复现](research.md) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
 
 本指南适用于已安装的 `v0.5.0rc2-linux.20`（引擎 `0.5.0rc2.post21`）。先用版本命令确认入口。

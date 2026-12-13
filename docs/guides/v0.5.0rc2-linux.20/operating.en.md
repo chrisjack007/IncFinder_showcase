@@ -1,5 +1,7 @@
 # Running, devices and results
 
+[Helper and native CLI](quickstart.en.md#predict) · [Download and verify](install.en.md)
+
 [Install](README.md) · [CLI reference](cli.md) · [Research and reproduction](research.md) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
 
 This guide covers an installed `v0.5.0rc2-linux.20` (engine `0.5.0rc2.post21`). Check the entry point first.

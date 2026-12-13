@@ -8,37 +8,9 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 [安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](../../errata/v0.5.0rc2-linux.20.zh-CN.md)
 
-[中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md) · [English GPU quickstart](../../guides/v0.5.0rc2-linux.20/quickstart.en.md) · [安装到新建或已有的 Conda 环境](../../guides/v0.5.0rc2-linux.20/install.zh-CN.md)
+[中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md) · [English GPU quickstart](../../guides/v0.5.0rc2-linux.20/quickstart.en.md) · [下载和安装](../../guides/v0.5.0rc2-linux.20/install.zh-CN.md)
 
-## 从本地安装包安装与核验
-
-验收候选版时，解压收到的本地安装包，在解压目录内打开终端。公开下载和签名验证步骤适用于已签发的版本。
-
-<!-- step:local-install needs:setup expect:engine version in both prefixes -->
-
-```bash
-export PYTHONNOUSERSITE=1
-unset PYTHONPATH
-conda create \
-  --name incfinder-5s-311 \
-  --file environments/linux-64-py311.lock
-conda activate incfinder-5s-311
-bash install.sh --check
-bash install.sh
-incfinder version
-
-conda create \
-  --name incfinder-5s-312 \
-  --file environments/linux-64.lock
-conda activate incfinder-5s-312
-bash install.sh --check
-bash install.sh
-incfinder version
-```
-
-两套环境都应显示 `incfinder 0.5.0rc2.post21`。环境名如已占用，请分别改用新名称。核对安装包和模型目录，分开保留两套输出和运行记录。
-
-加权模式恢复后保留成功行。失败片段的判定为 `NA`，受影响的原记录及其重复记录标为 `incomplete`。部分失败时，NPZ 配套元数据的 `failed_rows` 从 0 开始标记失败行，缺失判定在浮点数组中记为 NaN。正常未通过门控的行仍是有效结果。回放时核对实际 CUDA 精度。缺少该字段的旧 GPU 结果仍可读取，不能据此确认精确回放。
+验收候选版时请使用交付的私有验收指南。下方下载步骤适用于正式签发的版本。
 
 ## 本版内容
 
@@ -51,93 +23,96 @@ incfinder version
 
 <a id="conda-install"></a>
 
-## 安装到兼容的 Conda 环境
+## 首次安装
 
-本节供正式签发后使用。未签发的候选版请按上文从本地安装包开始。
+在空的 `IncFinder/` 中，任选[官方下载助手](../../guides/v0.5.0rc2-linux.20/install.zh-CN.md#auto)或[手动下载与校验](../../guides/v0.5.0rc2-linux.20/install.zh-CN.md#manual)，核对[本版附件](https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20/SHA256SUMS)。已按自动版说明校验过助手的用户，执行下面这条即可下载、验签和解压。手动版用户直接跳到安装。
 
-准备 Bash、curl、OpenSSH（支持 `ssh-keygen -Y`）、tar 和 sha256sum。新建下载目录，从本标签下载签名的 Conda 安装包并核对摘要与签名。
+`bash` 启动助手，`--output` 指定尚不存在的目录。若已经解压，请跳过。
 
 <!-- step:conda-download needs:setup expect:signed Conda attachment SHA-256 -->
 
 ```bash
-set -e
-set -o pipefail
-tutorial_lang=zh-CN
-work_dir=$(mktemp -d "${TMPDIR:-/tmp}/incfinder-${tutorial_lang}.XXXXXXXX")
-prefix="$work_dir/env"
-run_dir="$work_dir/results"
-mkdir "$work_dir/downloads" "$run_dir"
-cd "$work_dir/downloads"
-release=https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20
-for file in allowed_signers SHA256SUMS SHA256SUMS.sig release.json \
-    incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz; do
-  curl --fail --location --show-error --retry 3 --retry-delay 2 --connect-timeout 15 \
-    --output "$file" "$release/$file"
-done
-sha256sum --check SHA256SUMS
-ssh-keygen -Y verify -f allowed_signers -I incfinder-release \
-  -n incfinder-release -s SHA256SUMS.sig < SHA256SUMS
+bash prepare-release.sh --output release
 ```
 
-清单列出三个文件；`sha256sum --check` 必须三项均为 `OK`，验签必须退出 0。
+```text
+Good "incfinder-release" signature …
+Release directory: …/release
+```
 
-解压后按 Python 版本选择包内锁文件。下方命令用 `environments/linux-64.lock` 安装 Python 3.12。如需 Python 3.11，把同一行的文件名改为 `environments/linux-64-py311.lock`。`install.sh --check` 先做只读兼容检查，`install.sh` 再安装引擎。
+`setup` 从已核对的包安装到新环境 `env/`。默认 Python 3.12，追加 `--py311` 可用 3.11。
 
 <!-- step:conda-install needs:conda-download expect:engine version -->
 
 ```bash
-tar -xzf incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz &&
-  cd "incfinder-0.5.0rc2.post21" &&
-  conda create --yes --prefix "$prefix" \
-    --file environments/linux-64.lock &&
-  conda activate "$prefix" &&
-  bash install.sh --check &&
-  bash install.sh &&
-  command -v incfinder &&
-  incfinder version
+bash release/incfinder-0.5.0rc2.post21/tutorial.sh setup
 ```
 
-每种语言各用独立的全新前缀。克隆旧环境只算替代检查，不算首次安装通过。`incfinder` 必须解析到本次前缀内。
+```text
+Installed 0.5.0rc2.post21 …
+Ready: env/  tutorial.sh
+```
 
-模型不随安装包分发。按安装提示在获准的 Hugging Face 账号下下载 27.36 GB 权重，或把 `INCFINDER_MODEL_DIR` 指向完整缓存。
+接着按[快速入门](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md#setup)激活环境、授权并核验模型。模型单独下载。回到这里执行 `example`，它核对两条官方记录。
 
 <!-- step:conda-example needs:conda-install expect:2/2 OK -->
 
 ```bash
-export INCFINDER_MODEL_DIR=${INCFINDER_MODEL_DIR:-$HOME/IncFinder/models}
-incfinder example --model-dir "$INCFINDER_MODEL_DIR" --output "$run_dir/official" \
-  --device cuda | tee "$run_dir/example.json"
-python3 share/incfinder-launcher/tools/verify_gpu_example.py \
-  --result "$run_dir/official" \
-  --summary "$run_dir/example.json" \
-  --release-json "$work_dir/downloads/release.json"
+bash tutorial.sh example
 ```
 
-`incfinder example` 打印 Run 摘要，结果写在刚传入的 `--output` 目录；不要在摘要里找输出路径。随包脚本把本次 `run_summary.json`、`probabilities.npz`（含 Stage 2 缺失掩码）和 `inc_label_predictions.csv` 与包内冻结的 Linux `ct` 数组 `raw_cpu.json` 逐项比较；有差异时指出字段并非零退出，只有退出 0 且输出 `2/2 OK` 才算通过。原始序列可直接预测。单次运行的 `execution_status=PASS` 表示计算完成，`scientific_equivalence=NOT_ESTABLISHED` 表示与历史参考的等价性尚未确立。正式交付以本版的两次独立运行验收为准。预测性能需单独评估。[当前输出字段与三种判定示例](../../PACKAGE-TABLES.zh-CN.md#outputs)。
+```text
+2/2 OK
+output/official/inc_results.csv
+```
+
+`run_summary.json` 中的 `execution_status=PASS` 表示程序完成了这次运行。`scientific_equivalence=NOT_ESTABLISHED` 表示尚未证实与历史结果科学等价。模型表现需独立评价。[查看输出字段](../../PACKAGE-TABLES.zh-CN.md#outputs)。
 
 <a id="weighted"></a>
 
 ## 运行长序列加权分型
 
-同一入口加 `--length-mode weighted` 即启用按原序列长度分流。示例输入是包内官方 FASTA；结果目录会新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`。
+在同一终端运行。`inputs` 复制随包示例，不覆盖同名文件。
 
-<!-- step:weighted-run needs:conda-install expect:length_mode weighted -->
+<!-- step:prepare-input needs:conda-example expect:input digest -->
 
 ```bash
-incfinder predict "examples/sample.fasta" \
-  --model-dir "$INCFINDER_MODEL_DIR" \
-  --output "$run_dir/weighted" \
-  --length-mode weighted \
-  --device cpu
+bash tutorial.sh inputs
 ```
 
-用只读封存产物重放本包的计算。独立逐类核验见入门教程末节。`mismatches` 为空且 `status` 为 `PASS` 才算通过。
+```text
+inputs/02_lengths.fasta …
+```
+
+`predict` 读取 `--input` 指定的示例。`--model` 选择模型，`--device` 使用 GPU，`--length-mode weighted` 按原始记录汇总，`--output` 指定新目录。
+
+<!-- step:weighted-run needs:prepare-input expect:length_mode weighted -->
+
+```bash
+incfinder predict \
+  --input inputs/02_lengths.fasta \
+  --model NT_V3 \
+  --device cuda \
+  --length-mode weighted \
+  --output output/native
+```
+
+```text
+Main table: …/output/native/sequence_results.csv
+```
+
+`weighted-recompute` 读取已保存的结果，`--output` 另存复核报告。参见[独立复算](../../guides/v0.5.0rc2-linux.20/practice.zh-CN.md)。
 
 <!-- step:weighted-recompute needs:weighted-run expect:weighted-recompute PASS -->
 
 ```bash
-incfinder weighted-recompute "$run_dir/weighted" \
-  --output "$run_dir/weighted-recompute"
+incfinder weighted-recompute output/native \
+  --output output/recomputed
+```
+
+```text
+"status": "PASS"
+"mismatches": []
 ```
 
 长度规则：短于 200 bp 跳过并保留原因；200–10,000 bp（含端点）整条预测；更长记录从起点连续拆分。末尾剩 1–199 bp 时，先将前一个完整片段拆成两半，再将全部余段追加到后半段。更早的片段保留原坐标。例如 `10,001 → 5,000 + 5,001`。余段恰好 200 bp 时独立成段。去重对象是同向、规范化后完全相同的**整条原序列**；不同坐标上的相同片段各自保留权重。任一必需片段不可评分，原记录及其重复记录均为 `incomplete/NA`；片段正常评分但未过门控不属于不可评分。
