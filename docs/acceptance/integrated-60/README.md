@@ -2,6 +2,8 @@
 
 [60 项检查清单](checklist.tsv)保留 22 项发行回归、23 项跨版本跟踪和 15 项 5S 改进的原编号。每一行定义验收条件。实际结论取自目标构建的回执。
 
+[本轮候选技术复验（65ea4ed）](linux20-reuse-review.md) · [上一候选记录（b0bdcbc）](linux20-review.md)
+
 ## 记录方法
 
 - `id` 是原编号，导入表格时按文本读取。按 `group` 分别核对 `release` 22 行、`tracking` 23 行、`5S` 15 行。
