@@ -57,7 +57,8 @@ base="https://github.com/chrisjack007/IncFinder_showcase/releases/download/$tag"
   cd -- "$stage"
   for asset in allowed_signers SHA256SUMS SHA256SUMS.sig release.json "$archive"; do
     printf 'Downloading %s\n' "$asset"
-    curl --fail --location --silent --show-error --retry 3 \
+    curl --fail --location --progress-bar --show-error --retry 3 \
+      --write-out "Received %{size_download} B\n" \
       --output "$asset" "$base/$asset"
   done
   printf '%s  %s\n' 25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b allowed_signers | sha256sum --check -
@@ -78,9 +79,11 @@ release = json.loads(Path("release.json").read_bytes())
 if [release["tag"], release["version"]] != [tag, engine]:
     raise SystemExit("Signed release identity differs from the requested version.")
 PY
-  sha256sum --check SHA256SUMS
+  sha256sum --strict --check SHA256SUMS
   tar -xzf "$archive"
-  test -f "incfinder-$engine/docs/guides/$tag/quickstart.zh-CN.md"
+  for member in tutorial.sh tutorial.py "docs/guides/$tag/quickstart.zh-CN.md"; do
+    test -f "incfinder-$engine/$member" || die "Missing member: $member"
+  done
 )
 mv -Tn -- "$stage" "$destination"
 [[ ! -d "$stage" ]] || die "Output was created by another process: $destination"

@@ -27,7 +27,7 @@ tag=v0.5.0rc2-linux.20
 engine=0.5.0rc2.post21
 curl -fsSLo prepare-release.sh \
   "https://chrisjack007.github.io/IncFinder_showcase/docs/guides/$tag/prepare-release.sh"
-printf '%s  %s\n' a4d17118a192c9c4f0a3abf3165ac6df3dc0c1268332553c0a34fe97bcd6259d prepare-release.sh | sha256sum --check -
+printf '%s  %s\n' a091ace89a22c91a9ef62caab12004583a2d987076614470c4497ae546cf8fc5 prepare-release.sh | sha256sum --check -
 bash prepare-release.sh --output ./release
 export BUNDLE_ROOT="$PWD/release/incfinder-$engine"
 guide="$BUNDLE_ROOT/docs/guides/$tag"

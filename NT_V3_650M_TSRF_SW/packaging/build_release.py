@@ -192,6 +192,9 @@ def conda_archive(dist):
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
               f'{guide}/quickstart.en.md', f'{guide}/install.en.md', f'{guide}/install.zh-CN.md', f'{guide}/prepare-release.sh',
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
+    # The tutorial runs from the unpacked installer, including before Conda exists in the workspace.
+    for name in ('tutorial.sh', 'tutorial.py'):
+        paths[name] = repository / guide / name
     for example in ('01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
                     'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
                     'batch-demo/fastq/02 all short.fq.gz'):
