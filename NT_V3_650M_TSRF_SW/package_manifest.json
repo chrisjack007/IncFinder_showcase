@@ -539,8 +539,8 @@
     },
     {
       "path": "ntv3_tsrf/result_choice.py",
-      "size_bytes": 12563,
-      "sha256": "68e88bcb75c5e04077d992ee857dbbf51f12e31766ebf82408dba5092bf1b5d9"
+      "size_bytes": 12584,
+      "sha256": "f5d88f3799c50d5e680002034ccf6a77b90ede70f645bed756329515eee17c59"
     },
     {
       "path": "ntv3_tsrf/result_review.py",
@@ -884,8 +884,8 @@
     },
     {
       "path": "tests/test_run_records.py",
-      "size_bytes": 24294,
-      "sha256": "7f40ee36c430bd26430b36e76be16d3861322a57e002ec9cd8ea4c68b96fd51a"
+      "size_bytes": 26573,
+      "sha256": "60069afd29ffad4c55870d1b267a4e3101b04ba1b4c6a007e4db5d3f3d948419"
     },
     {
       "path": "tests/test_runtime.py",
