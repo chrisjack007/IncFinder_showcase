@@ -5,13 +5,18 @@ if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
         printf 'Open the prepared IncFinder directory first.\n' >&2
         return 2
     fi
+    bash tutorial.sh verify-setup || return 2
     conda activate "$PWD/env" || return 2
+    export INCFINDER_TUTORIAL_ROOT="$PWD"
     export PYTHONNOUSERSITE=1 INCFINDER_RUN_DIR="$PWD/run-records" INCFINDER_HOME="$PWD"
     unset PYTHONPATH
+    if [[ -n ${INCFINDER_TUTORIAL_OFFLINE:-} ]]; then
+        unset HF_HUB_OFFLINE INCFINDER_OFFLINE INCFINDER_TUTORIAL_OFFLINE
+    fi
     export INCFINDER_MODEL_DIR="$PWD/models"
     if [[ -f .tutorial-cache ]]; then
         IFS= read -r INCFINDER_MODEL_DIR < .tutorial-cache || return 2
-        export HF_HUB_OFFLINE=1 INCFINDER_OFFLINE=1
+        export HF_HUB_OFFLINE=1 INCFINDER_OFFLINE=1 INCFINDER_TUTORIAL_OFFLINE=1
     fi
     incfinder version
     return
@@ -25,6 +30,10 @@ pkg="$PWD/release/incfinder-$version"
     die 'Start in IncFinder/ with the verified package in release/.'
 export PYTHONNOUSERSITE=1 INCFINDER_RUN_DIR="$PWD/run-records" INCFINDER_HOME="$PWD"
 unset PYTHONPATH
+export INCFINDER_TUTORIAL_ROOT="$PWD"
+for name in env run-records output inputs models tutorial.sh .tutorial-cache .tutorial-ready .tutorial-install.json; do
+    [[ ! -L "$name" ]] || die "Unexpected link: $name. Use a separate workspace."
+done
 if [[ ${1:-} == setup ]]; then
     shift
     lock=linux-64.lock
@@ -37,7 +46,15 @@ if [[ ${1:-} == setup ]]; then
         esac
         shift
     done
-    for file in env tutorial.sh .tutorial-cache .tutorial-ready run-records inputs output; do
+    if [[ -e env ]]; then
+        [[ -x env/bin/python && -x env/bin/incfinder && -f .tutorial-ready && -f tutorial.sh ]] ||
+            die 'Incomplete installation in env/. Keep it and prepare a new workspace.'
+        [[ $(<.tutorial-ready) == "$version" ]] || die 'Version mismatch. Use a new workspace.'
+        "$PWD/env/bin/python" -I "$pkg/tutorial.py" verify-setup "$lock" "$reuse"
+        printf 'Reused verified env/. Next: source tutorial.sh\n'
+        exit 0
+    fi
+    for file in tutorial.sh .tutorial-cache .tutorial-ready .tutorial-install.json run-records inputs output; do
         [[ ! -e "$file" && ! -L "$file" ]] || die "Already exists: $file. Start in a fresh directory."
     done
     opts=()
@@ -54,14 +71,15 @@ if [[ ${1:-} == setup ]]; then
     # Activate only inside this process. The native route sources the verified copy below.
     source "$(conda info --base)/etc/profile.d/conda.sh"
     conda activate "$PWD/env"
+    export CONDA_ALWAYS_YES=true
     bash "$pkg/install.sh" --check
     bash "$pkg/install.sh"
-    "$PWD/env/bin/python" -I "$pkg/tutorial.py" identity
     if (( reuse )); then
         ( set -C; printf '%s\n' "${cache[0]}" > .tutorial-cache )
     fi
     ( set -C; cat "$pkg/tutorial.sh" > tutorial.sh )
     mkdir run-records output
+    "$PWD/env/bin/python" -I "$pkg/tutorial.py" record-setup "$lock" "$reuse"
     ( set -C; printf '%s\n' "$version" > .tutorial-ready )
     printf 'Ready: env/  tutorial.sh\n'
     exit 0
@@ -69,9 +87,9 @@ fi
 [[ -f .tutorial-ready && $(<.tutorial-ready) == "$version" && -x env/bin/incfinder ]] ||
     die 'Run setup in a fresh directory first.'
 cmp -s tutorial.sh "$pkg/tutorial.sh" || die 'Tutorial copy differs from the unpacked release.'
-for name in env run-records output inputs models .tutorial-cache; do
-    [[ ! -L "$name" ]] || die "Unexpected link: $name"
-done
+if [[ ${1:-} == verify-setup ]]; then
+    exec "$PWD/env/bin/python" -I "$pkg/tutorial.py" verify-setup
+fi
 export PATH="$PWD/env/bin:$PATH" INCFINDER_MODEL_DIR="$PWD/models"
 if [[ -f .tutorial-cache ]]; then
     IFS= read -r INCFINDER_MODEL_DIR < .tutorial-cache

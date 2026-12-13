@@ -5,16 +5,20 @@ The static checks run everywhere.  The execution check needs Bash, curl with
 Linux CI/GX2 hosts.
 """
 
+import contextlib
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from pages import ROOT, TAG, guide
 from guide_reference import tutorial_steps
@@ -49,6 +53,92 @@ def _workflow_assets():
         token = token.strip('"')
         names.add(token.replace("$version", ENGINE_VERSION))
     return names
+
+
+class TutorialCheckTests(unittest.TestCase):
+    """Exercise the real check entry point without a GPU, network or model download."""
+
+    def exercise(self, downloaded, reused, *, cached, fail=None):
+        transfer = {"downloaded_bytes": downloaded, "verified_model_reused_bytes": reused}
+        model = {"status": "PASS", "manifest_sha256": "a" * 64}
+        trace = []
+
+        def run(command, *, stdout, stderr, text):
+            action = command[1] if command[1] != "models" else command[2]
+            trace.append(action)
+            if action == fail:
+                return subprocess.CompletedProcess(command, 2, "", "check failed\n")
+            result = {"status": "PASS"}
+            progress = ""
+            if action == "install":
+                result.update(models=model, transfer_summary=transfer)
+                if stderr == subprocess.PIPE:
+                    progress = "progress\n"
+                else:
+                    print("progress", file=sys.stderr)
+            return subprocess.CompletedProcess(command, 0, json.dumps(result), progress)
+
+        out, err = io.StringIO(), io.StringIO()
+        cuda = mock.Mock()
+        cuda.is_available.return_value = True
+        cuda.get_device_name.return_value = "Tesla V100-SXM2-16GB"
+        with (tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp),
+              mock.patch.dict(sys.modules, {"torch": mock.Mock(cuda=cuda)}),
+              mock.patch.dict(os.environ, INCFINDER_MODEL_DIR=tmp, INCFINDER_TUTORIAL_ROOT=""),
+              mock.patch.object(sys, "argv", ["tutorial.py", "check"]),
+              mock.patch.object(subprocess, "run", run),
+              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
+            Path("output").mkdir()
+            if cached:
+                Path(".tutorial-cache").touch()
+            try:
+                runpy.run_path(str(GUIDES / "tutorial.py"), run_name="__main__")
+            except SystemExit as error:
+                self.assertEqual(error.code, 2)
+                self.assertEqual(out.getvalue(), "")
+                self.assertEqual(list(Path("output").iterdir()), [])
+                return err.getvalue()
+            self.assertEqual(trace, (["verify"] if cached else []) + ["install", "doctor"])
+            self.assertEqual(err.getvalue(), "" if cached else "progress\n")
+            receipt, = Path("output").glob("self-check-*.json")
+            report = json.loads(receipt.read_bytes())
+            self.assertEqual(report["transfer_summary"], transfer)
+            self.assertEqual(report["model_manifest_sha256"], model["manifest_sha256"])
+        return out.getvalue()
+
+    def test_check_summaries_match_both_quickstarts(self):
+        for cached in (True, False):
+            total = 27_355_546_503
+            summary = self.exercise(0 if cached else total, total if cached else 0, cached=cached)
+            self.assertEqual(len(summary.splitlines()), 5)
+            self.assertTrue(summary.endswith("IncFinder self-check: PASS\n"))
+            for lang in ("zh-CN", "en"):
+                markdown = (GUIDES / f"quickstart.{lang}.md").read_text(encoding="utf-8")
+                self.assertIn("```text\n" + summary + "```", markdown)
+
+    def test_repeat_input_checks_bytes_and_preserves_user_edits(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            ns = runpy.run_path(str(GUIDES / "tutorial.py"))
+            fixture = Path("fixed.txt")
+            fixture.write_bytes(b"placeholder")
+            ns["inputs"].__globals__["example_input"] = lambda: fixture
+            with contextlib.redirect_stdout(io.StringIO()) as log:
+                ns["inputs"]()
+                target = ns["INPUT"]
+                original = target.stat().st_mtime_ns
+                ns["inputs"]()
+                self.assertEqual(target.stat().st_mtime_ns, original)
+                self.assertIn("Reused verified input", log.getvalue())
+                target.write_bytes(b"keep my file")
+                with self.assertRaisesRegex(ValueError, "Input differs"):
+                    ns["inputs"]()
+                self.assertEqual(target.read_bytes(), b"keep my file")
+
+    def test_check_preserves_failures_and_rejects_unexpected_downloads(self):
+        for action in ("verify", "install", "doctor"):
+            with self.subTest(action=action):
+                self.assertIn("check failed", self.exercise(0, 100, cached=True, fail=action))
+        self.assertIn("Unexpected download.", self.exercise(1, 100, cached=True))
 
 
 class TutorialDownloadTests(unittest.TestCase):

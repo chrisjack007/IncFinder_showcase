@@ -12,7 +12,7 @@ Response blocks show key lines. Paths, times, IDs and digests vary. Stop on unex
 
 ### Install in a new environment
 
-`bash` calls the bundled helper. `setup` creates `env/` from the Python 3.12 lock, checks the installation and puts a shortcut here. If Conda prompts, check the destination and confirm with `y`. Append `--py311` for Python 3.11.
+`bash` calls the bundled helper. `setup` creates `env/` from the Python 3.12 lock, checks the installation and puts a shortcut here. Append `--py311` for Python 3.11. Repeat setup with the same options. The helper reuses the environment only after checking its archive, installation and dependencies.
 
 <!-- run:setup -->
 
@@ -55,7 +55,7 @@ Follow the hidden token prompt. Continue after login succeeds.
 
 ### Download and check the model files
 
-`check` checks the GPU first, prepares `models/`, verifies model digests and runs diagnostics. Keep this directory and repeat the command after interruptions. Expect about 27.36 GB for this version.
+`check` checks the GPU, verifies the model files and runs the IncFinder self-check. During the first download, the live progress indicator runs from `任务 0/5` to `任务 5/5`. This summary shows an uninterrupted download into an empty cache. Your GPU name may differ.
 
 <!-- run:check -->
 
@@ -64,20 +64,30 @@ bash tutorial.sh check
 ```
 
 ```text
-GPU Tesla V100-SXM2-16GB
-… 0/5 …
-… 5/5 …
-Downloaded 27355546503 B
-Reused 0 B
-Model SHA-256 …
-Doctor PASS
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 27.36 GB
+Reused: 0 B
+Model integrity: PASS
+IncFinder self-check: PASS
 ```
 
-An intact cache shows `Downloaded 0 B` and `Reused 27355546503 B`. A resumed transfer has different totals.
+With a complete, verified model cache, the summary looks like this.
+
+```text
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 0 B
+Reused: 27.36 GB
+Model integrity: PASS
+IncFinder self-check: PASS
+```
+
+Continue when both checks show `PASS`. If interrupted, retry in the same directory. `Downloaded` counts new bytes in this attempt. `Reused` counts verified model files. Resumed transfer bytes are recorded separately.
+
+Each successful check saves the full model manifest SHA-256 and exact byte counts in `output/self-check-*.json`. The terminal uses decimal units (1 GB = 1,000,000,000 bytes).
 
 ### Verify the official example
 
-`example` runs the bundled example, verifies both records and prints this run’s CSV path.
+`example` checks both records and prints the CSV path. Repeating this step verifies the example again and shows `Reused verified official example` with the original run ID.
 
 <!-- run:example -->
 
@@ -87,6 +97,7 @@ bash tutorial.sh example
 
 ```text
 2/2 OK
+Official run …
 output/official/inc_results.csv
 ```
 
@@ -98,12 +109,13 @@ Relevant paths before setup.
 IncFinder/
 ├── env/
 ├── tutorial.sh
+├── output/self-check-….json
 └── output/official/
 ```
 
 ### Copy the fixed example
 
-`inputs` copies the exercise and compares the source and destination SHA-256. It stops on a name collision.
+`inputs` copies the exercise and compares the source and destination SHA-256. It prints `Reused verified input` for identical bytes. A different file with the same name is preserved and the command stops.
 
 <!-- run:inputs -->
 
@@ -122,6 +134,7 @@ IncFinder/
 ├── inputs/
 │   └── 02_lengths.fasta
 └── output/
+    ├── self-check-….json
     └── official/
 ```
 
@@ -166,13 +179,14 @@ Main table: …/output/native/sequence_results.csv
 … "run_id": "…"
 ```
 
-After A the tree looks like this. For B the directory is `native/` and the final argument below becomes `native`. Use this run’s `Main table:` or `Output:` path. Start in a fresh workspace if results already exist.
+After A the tree looks like this. For B the directory is `native/` and the final argument below becomes `native`. Use this run’s `Main table:` or `Output:` path. Both routes share the same setup. Switch directly between A and B.
 
 ```text
 IncFinder/
 ├── inputs/02_lengths.fasta
 ├── run-records/…/run.json
 └── output/
+    ├── self-check-….json
     ├── official/
     └── script/
         ├── sequence_results.csv
@@ -180,6 +194,22 @@ IncFinder/
         ├── run_summary.json
         └── artifact_manifest.json
 ```
+
+### Repeat a prediction
+
+Only the requested output directory is checked. Type `1` to keep the original result and ID, `2` to compute in a new directory or `q` to cancel.
+
+```text
+Verified output: …/output/script
+ID: …
+1  Reuse verified results / 复用原结果
+2  Recalculate in a new directory / 重新计算并另存
+Choose [1/2] or q to cancel:
+```
+
+After option `2`, use the new path and ID shown on screen. The original remains available. Running the same command again checks its specified directory. Omitting `--output` in the native command creates a fresh directory every time without searching for previous results.
+
+For non-interactive runs, append `--if-exists reuse` or `--if-exists rerun` to handle verified matching results. Without a choice, the job stops. If verification fails, keep the existing files and check the input and installation, or use a separate destination for a new run.
 
 ## 4　Review the results
 

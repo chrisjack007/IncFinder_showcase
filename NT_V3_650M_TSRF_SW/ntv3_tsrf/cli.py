@@ -26,11 +26,15 @@ def prediction_arguments(parser, legacy=False):
         help=(
             'New output directory'
             if legacy
-            else 'New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'
+            else 'Result directory. Omit to create a new $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'
         ),
     )
     parser.add_argument('--model-dir', help='Model directory containing ntv3/ and rf/')
     if not legacy:
+        parser.add_argument(
+            '--if-exists', choices=('reuse', 'rerun'),
+            help='Verified matching output only: reuse, or rerun beside it. Otherwise prompt in a terminal or stop in a non-interactive job.',
+        )
         parser.add_argument(
             '--model', choices=[MODEL_NAME], help='Frozen NTv3 encoder and two-stage RF model'
         )
@@ -509,7 +513,17 @@ def main(argv=None, *, legacy=False):
         if legacy:
             summary, code = run_one(options), 0
         else:
-            summary, code = prediction_request(options, run_one, dry_run=dry_run)
+            from .result_choice import remember_selection
+
+            summary, code = prediction_request(options, run_one, dry_run=dry_run, interactive=True)
+            if not dry_run and not code and summary.get('output_directory'):
+                remember_selection(options.get('output'), summary)
+                if summary.get('reused'):
+                    print('Reused verified results. No new prediction.', file=sys.stderr)
+                    if not summary.get('index'):
+                        _print_result_tables(summary, options, base)
+                if summary.get('run_id'):
+                    print(f'Run: {summary["run_id"]}', file=sys.stderr)
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         if summary.get('output_directory'):
             print(f'Output: {summary["output_directory"]}', file=sys.stderr, flush=True)

@@ -12,7 +12,7 @@
 
 ### 安装到新环境
 
-`bash` 调用包内助手。`setup` 用 Python 3.12 锁创建 `env/`，核对安装来源并将快捷入口放在当前目录。若 Conda 提示确认，检查目标后输入 `y`。选择 3.11 时，在末尾加 `--py311`。
+`bash` 调用包内助手。`setup` 用 Python 3.12 锁创建 `env/`，核对安装来源并将快捷入口放在当前目录。使用 Python 3.11 时，在末尾加 `--py311`。在同一目录重复执行时，沿用原来的参数。只有安装包、环境和依赖都通过核验才会复用。
 
 <!-- run:setup -->
 
@@ -55,7 +55,7 @@ hf auth login
 
 ### 下载并校验模型
 
-`check` 先检查 GPU，再准备 `models/`、验证模型摘要并自检。中断后保留同一目录并重试本条。总量约 27.36 GB，下方为此版本的关键进度行。
+`check` 检查 GPU、校验模型文件并运行 IncFinder 自检。首次下载时，任务进度从 `任务 0/5` 更新到 `任务 5/5`。下方是空缓存一次下载完成后的摘要，GPU 型号以本机为准。
 
 <!-- run:check -->
 
@@ -64,20 +64,30 @@ bash tutorial.sh check
 ```
 
 ```text
-GPU Tesla V100-SXM2-16GB
-… 0/5 …
-… 5/5 …
-Downloaded 27355546503 B
-Reused 0 B
-Model SHA-256 …
-Doctor PASS
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 27.36 GB
+Reused: 0 B
+Model integrity: PASS
+IncFinder self-check: PASS
 ```
 
-缓存完整时看 `Downloaded 0 B` 和 `Reused 27355546503 B`。补传时按实际字节数核对。
+完整复用已核验的模型时，摘要如下。
+
+```text
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 0 B
+Reused: 27.36 GB
+Model integrity: PASS
+IncFinder self-check: PASS
+```
+
+两项均显示 `PASS` 再继续。中断后在原目录重试。`Downloaded` 只算本次新增下载，`Reused` 只算已核验的模型文件。续传缓存单独计入记录。
+
+每次成功自检都会在 `output/self-check-*.json` 保存模型清单的完整 SHA-256 和精确字节数。终端按十进制显示，1 GB 等于 10 亿字节。
 
 ### 验证官方示例
 
-`example` 运行随包示例，校验两条记录并显示本次 CSV。
+`example` 运行随包示例，校验两条记录并显示本次 CSV。再次执行会重新校验，通过后显示 `Reused verified official example` 和原运行编号。
 
 <!-- run:example -->
 
@@ -87,6 +97,7 @@ bash tutorial.sh example
 
 ```text
 2/2 OK
+Official run …
 output/official/inc_results.csv
 ```
 
@@ -98,12 +109,13 @@ output/official/inc_results.csv
 IncFinder/
 ├── env/
 ├── tutorial.sh
+├── output/self-check-….json
 └── output/official/
 ```
 
 ### 复制固定示例
 
-`inputs` 只复制随包练习，并核对两份文件的 SHA-256。已有同名文件时停止。
+`inputs` 只复制随包练习，并核对两份文件的 SHA-256。同名且内容一致时显示 `Reused verified input`。内容不同时停止并保留原件。
 
 <!-- run:inputs -->
 
@@ -122,6 +134,7 @@ IncFinder/
 ├── inputs/
 │   └── 02_lengths.fasta
 └── output/
+    ├── self-check-….json
     └── official/
 ```
 
@@ -166,13 +179,14 @@ Main table: …/output/native/sequence_results.csv
 … "run_id": "…"
 ```
 
-运行后示例为 A。选择 B 时目录名为 `native/`，后续命令的最后一个参数也改为 `native`。每次只看本次 `Main table:` 或 `Output:` 对应的目录。已有结果时换新工作目录。
+运行后示例为 A。选择 B 时目录名为 `native/`，后续命令的最后一个参数也改为 `native`。每次只看本次 `Main table:` 或 `Output:` 对应的目录。两种入口共用前面的准备步骤，切换时直接执行 A 或 B。
 
 ```text
 IncFinder/
 ├── inputs/02_lengths.fasta
 ├── run-records/…/run.json
 └── output/
+    ├── self-check-….json
     ├── official/
     └── script/
         ├── sequence_results.csv
@@ -180,6 +194,22 @@ IncFinder/
         ├── run_summary.json
         └── artifact_manifest.json
 ```
+
+### 再次运行同一条命令
+
+程序只检查你指定的输出目录。看到下方提示，输入 `1` 复用原结果，输入 `2` 重新计算并另存，输入 `q` 取消。
+
+```text
+Verified output: …/output/script
+ID: …
+1  Reuse verified results / 复用原结果
+2  Recalculate in a new directory / 重新计算并另存
+Choose [1/2] or q to cancel:
+```
+
+选 `1` 后保留原编号。选 `2` 后按新路径和新编号查看，原件仍在。下次再执行原命令，仍检查原来指定的目录。省略原生命令的 `--output` 时每次新建目录，不查找旧结果。
+
+后台运行且已存在匹配结果时，需提前加 `--if-exists reuse` 或 `--if-exists rerun`。未指定时任务停止。校验失败时请保留原目录，核对输入和安装包，或为新任务指定另一个输出位置。
 
 ## 4　核对结果
 
@@ -241,7 +271,7 @@ Exit 2
 
 ### 换新目录重试
 
-`recover` 为 A 另存工作簿，不改动旧目录。
+`recover` 为选定的结果另存工作簿。重复恢复时使用新的目录，以屏幕输出为准。
 
 <!-- run:recover -->
 

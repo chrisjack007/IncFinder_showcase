@@ -303,6 +303,66 @@ class RunRecordTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_run_record('..')
 
+    def test_matching_output_needs_an_explicit_noninteractive_choice(self):
+        first = self.run_api()
+        before = len(self.records())
+        command = ['predict', str(SAMPLE), '--output', str(self.base / 'result'),
+                   '--model-dir', str(self.models), '--features-dir', str(FROZEN)]
+        out, error = io.StringIO(), io.StringIO()
+        with patch('sys.stdin', io.StringIO('1\n')), redirect_stderr(error), redirect_stdout(out):
+            self.assertEqual(cli.main(command), 2)
+        self.assertEqual(out.getvalue(), '')
+        self.assertIn('--if-exists reuse', error.getvalue())
+        self.assertIn('--if-exists rerun', error.getvalue())
+        with self.assertRaisesRegex(IncFinderError, 'if_exists'):
+            self.run_api()
+        with patch.object(api, 'worker', side_effect=AssertionError('recomputed')):
+            reused = self.run_api(if_exists='reuse')
+        self.assertEqual(first['run_id'], reused['run_id'])
+        self.assertTrue(reused['reused'])
+        self.assertEqual(len(self.records()), before)
+        fresh = self.run_api(if_exists='rerun')
+        self.assertNotEqual(first['run_id'], fresh['run_id'])
+        self.assertTrue(Path(fresh['output_directory']).is_dir())
+        self.assertEqual(self.run_api(if_exists='reuse')['run_id'], first['run_id'])
+
+    def test_explicit_target_choice_does_not_scan_siblings(self):
+        first = self.run_api()
+        second = self.run_api(self.base / 'elsewhere', if_exists='reuse')
+        self.assertNotEqual(first['run_id'], second['run_id'])
+        command = ['predict', str(SAMPLE), '--output', str(self.base / 'result'),
+                   '--model-dir', str(self.models), '--features-dir', str(FROZEN)]
+        for answer, code in [('q\n', 2), ('', 2), ('bad\n1\n', 0), ('2\n', 0)]:
+            with self.subTest(answer=answer):
+                stream, err, out = io.StringIO(answer), io.StringIO(), io.StringIO()
+                with (patch('sys.stdin', stream), patch.object(stream, 'isatty', return_value=True),
+                      patch.object(err, 'isatty', return_value=True),
+                      redirect_stderr(err), redirect_stdout(out)):
+                    self.assertEqual(cli.main(command), code)
+                self.assertIn('Choose [1/2]', err.getvalue())
+                if code:
+                    self.assertEqual(out.getvalue(), '')
+                else:
+                    data = json.loads(out.getvalue())
+                    self.assertEqual(data['run_id'] == first['run_id'], '1' in answer)
+                    self.assertEqual(read_json(Path(data['output_directory']) /
+                                               'run_summary.json')['run_id'], data['run_id'])
+
+    def test_reuse_rejects_changed_request_build_and_corrupt_members(self):
+        self.run_api()
+        dest = self.base / 'result'
+        for policy in ('reuse', 'rerun'):
+            with self.assertRaisesRegex(IncFinderError, 'jobs'):
+                self.run_api(if_exists=policy, jobs=2)
+            with patch('ntv3_tsrf.result_choice.build_identity', return_value={'manifest': 'changed'}):
+                with self.assertRaisesRegex(IncFinderError, 'build'):
+                    self.run_api(if_exists=policy)
+        (dest / WORKBOOK).write_bytes(b'damaged')
+        with self.assertRaises(IncFinderError):
+            self.run_api(if_exists='reuse')
+        self.assertEqual((dest / WORKBOOK).read_bytes(), b'damaged')
+        self.assertEqual(len(self.records()), 1)
+
     def test_every_existing_destination_is_rejected(self):
         output = self.base / 'existing'
         output.mkdir()

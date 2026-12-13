@@ -22,9 +22,13 @@ def workspace():
     )
 
 
-def prediction_request(options, run_one, *, dry_run=False):
+def prediction_request(options, run_one, *, dry_run=False, interactive=False):
     """Keep model verification and input-dependent skipping inside the predictor."""
+    from .result_choice import select_output, seal_batch
+
     options = options.copy()
+    policy = options.pop('if_exists', None)
+    explicit = bool(options.get('output'))
     name = options.pop('model', None)
     if (
         name == MODEL_NAME
@@ -38,6 +42,11 @@ def prediction_request(options, run_one, *, dry_run=False):
         options['output'] = str(workspace() / 'output' / ('run-' + uuid.uuid4().hex))
     destination = output_path(options['output'], None)
     if not source.is_dir():
+        if explicit and not dry_run:
+            existing = select_output(options, policy, interactive=interactive)
+            if existing is not None:
+                return existing, 0
+            destination = output_path(options['output'], None)
         summary = run_one(options)
         if not dry_run and summary.get('execution_status') == 'PASS':
             summary = {**summary, 'output_directory': str(destination)}
@@ -65,6 +74,11 @@ def prediction_request(options, run_one, *, dry_run=False):
             'status': 'DRY_RUN',
             'files': [run_one(arguments(i, p)) for i, p in enumerate(files, 1)],
         }, 0
+    if explicit:
+        existing = select_output(options, policy, files=files, interactive=interactive)
+        if existing is not None:
+            return existing, 0
+        destination = output_path(options['output'], None)
     require_new_output(destination)
     destination.mkdir(parents=True, exist_ok=False)
     batch_id = uuid.uuid4().hex
@@ -111,6 +125,8 @@ def prediction_request(options, run_one, *, dry_run=False):
                 counts[row['status']] += 1
         report = {**header, 'status': 'FAIL' if counts['FAIL'] else 'PASS', 'counts': counts}
         _publish_receipt(destination / 'batch_summary.json', report)
+        if not counts['FAIL'] and all(row.get('receipt') for row in rows):
+            seal_batch(destination, options, batch_id)
     except KeyboardInterrupt as exc:
         # No final success claim. The separate snapshot covers files absent from runs.tsv.
         interrupted = {key: 0 for key in (*counts, 'CANCELLED', 'NOT_STARTED')}

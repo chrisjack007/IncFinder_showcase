@@ -85,7 +85,8 @@ class IncFinderError(RuntimeError):
 def _prediction_parameters(
     *,
     input: str | PathLike[str],
-    output: str | PathLike[str],
+    output: str | PathLike[str] | None = None,
+    if_exists: Literal['reuse', 'rerun'] | None = None,
     device: Literal['cpu', 'cuda'] = 'cuda',
     length_mode: Literal['direct', 'weighted'] = 'direct',
     batch_size: int = 1,
@@ -101,7 +102,9 @@ def _prediction_parameters(
     output_formats: str | list[str] | tuple[str, ...] = OUTPUT_FORMATS,
 ) -> dict[str, object]:
     """Bind explicit keywords and fill defaults for validation and the run record."""
-    return locals()
+    values = locals().copy()
+    values.pop('if_exists')
+    return values
 
 
 _P = ParamSpec('_P')
@@ -119,9 +122,10 @@ def _prediction_signature(
 def predict(*args: object, **kwargs: object) -> dict[str, object]:
     """Return the run summary dictionary after offline per-record Inc typing.
 
-    Supply a FASTA/FASTQ input (optionally gzip-compressed) and a new output directory.
+    Supply a FASTA/FASTQ input (optionally gzip-compressed). Omit output for a fresh directory.
     Input/output/features paths are relative to the caller's working directory.
-    The output directory must not exist, even if empty. Missing parents are created.
+    A verified matching output requires if_exists='reuse' or 'rerun' (a new sibling).
+    An empty or unverified directory is never overwritten. The API never prompts.
     New encodings do not establish equivalence to frozen reference features.
     allow_out_of_domain accepts only Python True or False.
     Precomputed features bind the input IDs, row order and sequence digests.
@@ -150,7 +154,31 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     A weighted input with no predictable fragment returns SKIPPED_NO_PREDICTABLE_FRAGMENTS
     with every original ID, length and reason, without a Run record, output or model load.
     """
-    return _predict(api_call=(args, kwargs))
+    from .prediction_inputs import workspace
+    from .result_choice import select_output
+    from uuid import uuid4
+
+    policy = kwargs.pop('if_exists', None)
+    explicit = kwargs.get('output') is not None
+    if not explicit:
+        kwargs['output'] = workspace() / 'output' / ('run-' + uuid4().hex)
+    requested = kwargs['output']
+    if policy is not None or (
+        isinstance(requested, (str, PathLike))
+        and (Path(requested).expanduser() / 'run_summary.json').is_file()
+    ):
+        try:
+            if args:
+                raise TypeError('predict requires keyword arguments')
+            existing = select_output(kwargs, policy)
+            if existing is not None:
+                return existing
+        except (OSError, RuntimeError, ValueError, KeyError) as exc:
+            raise IncFinderError(str(exc)) from exc
+    result = _predict(api_call=(args, kwargs))
+    if (not explicit or policy is not None) and result.get('execution_status') == 'PASS':
+        result = {**result, 'output_directory': str(output_path(kwargs['output'], None))}
+    return result
 
 
 def _parameter_snapshot(values, supplied):
@@ -513,6 +541,10 @@ def _prepare_prediction(args, data, stage, run=None):
     stage('package')
     package_check = verify_package(model_dir) if run is not None else None
     data['package'] = package_check
+    if run is not None:
+        from .result_choice import build_identity
+
+        data['software']['build'] = build_identity()
 
     stage('scientific_contract')
     contract_hash = data['contract_sha256'] = sha256(contract_path)
