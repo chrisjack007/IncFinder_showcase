@@ -224,25 +224,35 @@ class ActiveGuideTests(unittest.TestCase):
     def test_quickstart_commands_and_helper_digest(self):
         helper = GUIDES / "prepare-release.sh"
         digest = hashlib.sha256(helper.read_bytes()).hexdigest()
-        blocks = {}
+        routes = {}
         for lang in LANGUAGES:
-            with self.subTest(lang=lang):
-                # The optional archive exercise has distinct per-language historical IDs.
-                current = read(GUIDES / f"quickstart.{lang}.md").split("<!-- run:archive -->", 1)[0]
-                self.check_versions(current)
-                blocks[lang] = quickstart_blocks(current)
-                scripts = dict(blocks[lang])
-                self.assertTrue(
-                    {"prepare", "environment", "open-whole", "replay"} <= scripts.keys()
-                )
-                for script in (scripts["prepare"], read(helper)):
-                    self.assertEqual(re.findall(r"^tag=(.*)$", script, re.M), [TAG])
-                    self.assertEqual(re.findall(r"^engine=(.*)$", script, re.M), [VERSION])
-                self.assertIn(
-                    f"{digest} prepare-release.sh | sha256sum --check", scripts["prepare"]
-                )
-                self.assertIn("docs/guides/$tag/prepare-release.sh", scripts["prepare"])
-        self.assertEqual(blocks["zh-CN"], blocks["en"])
+            downloaded = read(GUIDES / f"install.{lang}.md")
+            quick = read(GUIDES / f"quickstart.{lang}.md")
+            extended = read(GUIDES / f"practice.{lang}.md").split("<!-- run:archive -->", 1)[0]
+            for section in (downloaded, quick, extended):
+                self.check_versions(section)
+            routes[lang] = [quickstart_blocks(md) for md in (downloaded, quick, extended)]
+            download, commands, practice = [dict(entries) for entries in routes[lang]]
+            self.assertTrue({"setup", "environment", "inputs", "check", "script", "native",
+                             "view", "trace", "conflict", "recover", "receipt"} <= commands.keys())
+            self.assertTrue({"prepare", "environment", "open-whole", "replay"} <= practice.keys())
+            for script in (practice["prepare"], read(helper)):
+                self.assertEqual(re.findall(r"^tag=(.*)$", script, re.M), [TAG])
+                self.assertEqual(re.findall(r"^engine=(.*)$", script, re.M), [VERSION])
+            self.assertIn(f"{digest} prepare-release.sh | sha256sum --check", practice["prepare"])
+            self.assertIn("docs/guides/$tag/prepare-release.sh", practice["prepare"])
+            self.assertIn(f"{digest}  prepare-release.sh' | sha256sum --check", download["helper-check"])
+            self.assertIn(f"docs/guides/{TAG}/prepare-release.sh", download["helper"])
+            self.assertIn("--progress-bar", read(helper))
+            self.assertIn("--progress-bar", download["assets"])
+            for text in (downloaded, quick):
+                for match in BASH.finditer(text):
+                    self.assertTrue(text[match.end():].startswith("\n\n```text\n"))
+                    command = match[1].replace("\\\n", " ")
+                    self.assertLessEqual(len(command.splitlines()), 2)
+                    self.assertNotIn("<<", command)
+                    self.assertNotIn("read -r", command)
+        self.assertEqual(routes["zh-CN"], routes["en"])
 
     def test_bundled_reference_and_guide_sources(self):
         reference = pages.cli_reference(TAG)
@@ -263,6 +273,7 @@ class ActiveGuideTests(unittest.TestCase):
                 for name in (
                     filename,
                     f"operating.{lang}.md",
+                    f"practice.{lang}.md",
                     f"install.{lang}.md",
                     f"quickstart.{lang}.md",
                     "cli.md",

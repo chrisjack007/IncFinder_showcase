@@ -1,67 +1,331 @@
-# 安装 IncFinder linux.20
+# 下载并校验 IncFinder
 
-## 从本地安装包安装与核验
+[English](install.en.md) · `v0.5.0rc2-linux.20` · `0.5.0rc2.post21`
 
-验收候选版时，解压收到的本地安装包，在解压目录内打开终端。公开下载和签名验证步骤适用于已签发的版本。
+正式发布后任选 A 或 B。两种方式都在 Linux 的 Bash 中执行。准备好 curl、OpenSSH、SHA-256 工具、GNU tar 和 Python 3。任何报错或核对不符都应停在当前步。未签发的候选包请从私有验收指南开始。
+
+返回块只摘录关键行。进度、字节数、签名指纹和绝对路径随下载而变。示例来自受控下载演练，正式版以你拿到的签名和摘要为准。
+
+[A　官方下载助手](#auto) · [B　手动下载校验](#manual) · [仅安装 Conda 引擎](#channel)
+
+<a id="auto"></a>
+
+## A　官方下载助手
+
+### 建立工作目录
+
+在空闲位置运行。`mkdir` 新建目录，成功后 `cd` 进入。若重名，请换一个位置。
+
+<!-- run:auto-enter -->
 
 ```bash
-export PYTHONNOUSERSITE=1
-unset PYTHONPATH
-conda create \
-  --name incfinder-5s-311 \
-  --file environments/linux-64-py311.lock
-conda activate incfinder-5s-311
-bash install.sh --check
-bash install.sh
-incfinder version
-
-conda create \
-  --name incfinder-5s-312 \
-  --file environments/linux-64.lock
-conda activate incfinder-5s-312
-bash install.sh --check
-bash install.sh
-incfinder version
+mkdir IncFinder && cd IncFinder
 ```
 
-两套环境都应显示 `incfinder 0.5.0rc2.post21`。环境名如已占用，请分别改用新名称。核对安装包和模型目录，分开保留两套输出和运行记录。
+```text
+成功时无回显。
+```
 
-加权模式恢复后保留成功行。失败片段的判定为 `NA`，受影响的原记录及其重复记录标为 `incomplete`。部分失败时，NPZ 配套元数据的 `failed_rows` 从 0 开始标记失败行，缺失判定在浮点数组中记为 NaN。正常未通过门控的行仍是有效结果。回放时核对实际 CUDA 精度。缺少该字段的旧 GPU 结果仍可读取，不能据此确认精确回放。
+下载前
 
-## 签发后通过公开渠道安装
+```text
+IncFinder/  （空目录）
+```
 
-[English](install.en.md)
+### 下载助手
 
-在 Linux x86-64 的 Bash 中运行。需要 Conda 和兼容 CUDA 12.9 的 NVIDIA 驱动。签发并发布后，使用固定链接安装引擎 `0.5.0rc2.post21` 和 Python 3.12 的锁定依赖。
+`--fail` 遇到 HTTP 错误就失败，`--location` 跟随跳转，`--progress-bar` 显示进度，`--output` 指定保存名。
 
-## 创建新环境
+<!-- run:helper -->
+
+```bash
+curl \
+  --fail --location --progress-bar \
+  --output prepare-release.sh \
+  https://chrisjack007.github.io/IncFinder_showcase/docs/guides/v0.5.0rc2-linux.20/prepare-release.sh
+```
+
+```text
+… 100.0%
+```
+
+### 确认助手未变
+
+`echo` 给出本版摘要和文件名，`--check -` 从标准输入读取并核对。只有显示 `OK` 才能运行。
+
+<!-- run:helper-check -->
+
+```bash
+echo 'a091ace89a22c91a9ef62caab12004583a2d987076614470c4497ae546cf8fc5  prepare-release.sh' | sha256sum --check -
+```
+
+```text
+prepare-release.sh: OK
+```
+
+### 下载、验签并解压
+
+`bash` 运行已核对的助手。`--output` 指定新目录。助手检查签名者、清单签名、三个文件摘要和版本。
+
+<!-- run:fetch -->
+
+```bash
+bash prepare-release.sh --output release
+```
+
+```text
+Downloading incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz
+… 100.0%
+Received … B
+Good "incfinder-release" signature …
+allowed_signers: OK
+incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz: OK
+release.json: OK
+Release directory: …/IncFinder/release
+```
+
+下载后只列关键文件。
+
+```text
+IncFinder/
+├── prepare-release.sh
+└── release/
+    ├── allowed_signers
+    ├── SHA256SUMS
+    ├── SHA256SUMS.sig
+    ├── release.json
+    ├── incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz
+    └── incfinder-0.5.0rc2.post21/
+        ├── install.sh
+        ├── tutorial.sh
+        ├── tutorial.py
+        └── docs/
+```
+
+[继续安装和配置](quickstart.zh-CN.md#setup)。
+
+<a id="manual"></a>
+
+## B　手动下载和校验
+
+### 建立工作目录
+
+在空闲位置运行。`mkdir` 新建目录，成功后 `cd` 进入。若重名，请换一个位置。
+
+<!-- run:manual-enter -->
+
+```bash
+mkdir IncFinder && cd IncFinder
+```
+
+```text
+成功时无回显。
+```
+
+下载前
+
+```text
+IncFinder/  （空目录）
+```
+
+### 单独存放未核验附件
+
+新建并进入 `pending/`。所有检查通过后才会把它改名为 `release/`。
+
+<!-- run:staging -->
+
+```bash
+mkdir pending && cd pending
+```
+
+```text
+成功时无回显。
+```
+
+### 下载五件附件
+
+`--fail-early` 和 `--fail` 遇到错误就停止。`--location` 跟随跳转，`--remote-name-all` 保留原名，`--progress-bar` 显示进度，`--write-out` 逐件打印字节数。
+
+<!-- run:assets -->
+
+```bash
+curl --fail-early --fail --location --progress-bar \
+  --remote-name-all \
+  --write-out 'Received %{size_download} B\n' \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20/allowed_signers \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20/SHA256SUMS \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20/SHA256SUMS.sig \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20/release.json \
+  https://github.com/chrisjack007/IncFinder_showcase/releases/download/v0.5.0rc2-linux.20/incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz
+```
+
+```text
+… 100.0%
+Received … B
+```
+
+### 核对受信任的签名者
+
+`--check -` 把下载的签名者文件与此版本预先登记的摘要比较。
+
+<!-- run:signer -->
+
+```bash
+echo '25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b  allowed_signers' | sha256sum --check -
+```
+
+```text
+allowed_signers: OK
+```
+
+### 验证清单签名
+
+`-Y verify` 验签，`-f` 选受信任名单，`-I` 和 `-n` 指定身份和命名空间，`-s` 选签名，`<` 读入清单。
+
+<!-- run:signature -->
+
+```bash
+ssh-keygen -Y verify \
+  -f allowed_signers \
+  -I incfinder-release \
+  -n incfinder-release \
+  -s SHA256SUMS.sig < SHA256SUMS
+```
+
+```text
+Good "incfinder-release" signature …
+```
+
+### 检查清单只有这三个文件
+
+`cut` 提取文件名，`sort` 排序，`diff` 和预期三行比较。出现任何差异都要停止。
+
+<!-- run:members -->
+
+```bash
+diff -u \
+  <(printf '%s\n' allowed_signers incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz release.json) \
+  <(cut -c 67- SHA256SUMS | LC_ALL=C sort)
+```
+
+```text
+一致时无回显。
+```
+
+### 核对文件内容
+
+`--strict` 拒绝格式错误的行，`--check` 按签名清单重算三个文件的摘要。
+
+<!-- run:digests -->
+
+```bash
+sha256sum --strict --check SHA256SUMS
+```
+
+```text
+allowed_signers: OK
+incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz: OK
+release.json: OK
+```
+
+### 确认标签和引擎
+
+`json.tool` 展开元数据，`grep -E` 只显示顶层标签和版本。两项都必须与下面相同，行序和行末逗号可不同。
+
+<!-- run:version -->
+
+```bash
+python3 -m json.tool release.json | grep -E '^    "(tag|version)":'
+```
+
+```text
+    "tag": "v0.5.0rc2-linux.20",
+    "version": "0.5.0rc2.post21"
+```
+
+### 确认两项完全一致
+
+`diff` 检查前一步的两个值。`sed` 去掉行末逗号，`sort` 固定行序。若打印差异，请勿解压。
+
+<!-- run:match -->
+
+```bash
+diff -u \
+  <(printf '%s\n' '    "tag": "v0.5.0rc2-linux.20"' '    "version": "0.5.0rc2.post21"') \
+  <(python3 -m json.tool release.json | grep -E '^    "(tag|version)":' | sed 's/,$//' | LC_ALL=C sort)
+```
+
+```text
+一致时无回显。
+```
+
+### 解压到当前目录
+
+三项 `OK` 且版本匹配后再解压。`-x` 解包，`-z` 解 gzip，`-f` 指定文件。
+
+<!-- run:extract -->
+
+```bash
+tar -xzf incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz
+```
+
+```text
+成功时无回显。
+```
+
+### 回到工作根目录
+
+`cd ..` 返回上级。`mv -T` 按目标名改名，`-n` 保留已有目标。若仍有 `pending/`，请停止并检查目录冲突。
+
+<!-- run:finish -->
+
+```bash
+cd .. && mv -Tn pending release
+```
+
+```text
+成功时无回显。
+```
+
+下载后只列关键文件。
+
+```text
+IncFinder/
+└── release/
+    ├── allowed_signers
+    ├── SHA256SUMS
+    ├── SHA256SUMS.sig
+    ├── release.json
+    ├── incfinder-0.5.0rc2.post21-conda-linux-64.tar.gz
+    └── incfinder-0.5.0rc2.post21/
+        ├── install.sh
+        ├── tutorial.sh
+        ├── tutorial.py
+        └── docs/
+```
+
+[继续安装和配置](quickstart.zh-CN.md#setup)。
+
+<a id="channel"></a>
+
+## 仅安装 Conda 引擎
+
+完整教程需上面的安装包。只需引擎时，用 `--name` 指定新环境，`--file` 指定公开的 Python 3.12 锁。
+
+### 从固定版本渠道创建环境
+
+Python 3.11 可换用[对应锁文件](https://chrisjack007.github.io/IncFinder_showcase/channels/v0.5.0rc2-linux.20/linux-64-py311.lock)。
+
+<!-- run:channel -->
 
 ```bash
 conda create \
   --name incfinder-linux20 \
-  --file "https://chrisjack007.github.io/IncFinder_showcase/channels/v0.5.0rc2-linux.20/linux-64.lock"
+  --file https://chrisjack007.github.io/IncFinder_showcase/channels/v0.5.0rc2-linux.20/linux-64.lock
 ```
 
-```bash
-conda activate incfinder-linux20
-incfinder version
+```text
+Executing transaction: done
 ```
 
-如果用户目录中另装了 Python 包，激活环境后可在当前终端执行 `export PYTHONNOUSERSITE=1` 和 `unset PYTHONPATH`。预测和回放使用同一环境，避免用户目录中的 NumPy 覆盖锁定版本。
-
-版本回显应包含 `0.5.0rc2.post21`。下次分析前执行 `conda activate incfinder-linux20`。
-
-## 安装到已有环境
-
-先激活用于 IncFinder 的兼容环境。该命令将环境依赖对齐到同一份锁。
-
-```bash
-conda install \
-  --prefix "$CONDA_PREFIX" \
-  --file "https://chrisjack007.github.io/IncFinder_showcase/channels/v0.5.0rc2-linux.20/linux-64.lock"
-incfinder version
-```
-
-已有 Python 3.11 环境请把命令中的锁文件名换成 [`linux-64-py311.lock`](https://chrisjack007.github.io/IncFinder_showcase/channels/v0.5.0rc2-linux.20/linux-64-py311.lock)。
-
-模型单独准备。复现完整教程时，从[正式附件](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.20)取得示例、合同和四个辅助脚本，按[中文指南](README.zh-CN.md#conda-install)验签并解压。安装来源和摘要见[渠道清单](https://chrisjack007.github.io/IncFinder_showcase/channels/v0.5.0rc2-linux.20/channel-manifest.json)。
+参数参考  [curl](https://curl.se/docs/manpage.html#-progress-bar) · [OpenSSH](https://man.openbsd.org/ssh-keygen) · [Conda](https://docs.conda.io/projects/conda/en/stable/commands/create.html)

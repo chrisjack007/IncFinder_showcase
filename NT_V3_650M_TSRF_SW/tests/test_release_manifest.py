@@ -251,6 +251,7 @@ class SourceReleaseTests(unittest.TestCase):
                 'docs/sequence-splitting.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
                 f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md',
                 f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq',
+                f'{guides}/practice.zh-CN.md', f'{guides}/practice.en.md',
                 f'{guides}/quickstart.zh-CN.md', f'{guides}/quickstart.en.md', f'{guides}/install.en.md',
                 f'{guides}/install.zh-CN.md', f'{guides}/prepare-release.sh', f'{guides}/examples/batch/01_mixed.fasta',
                 f'{guides}/examples/batch/02_all_short.fa',
@@ -259,7 +260,7 @@ class SourceReleaseTests(unittest.TestCase):
                 'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
                 'batch-demo/fastq/02 all short.fq.gz',
             ))
-            for name in (*guide_files, *(f'distribution/{tool}' for tool in builder.USER_TOOLS)):
+            for name in (*guide_files, f'{guides}/tutorial.sh', f'{guides}/tutorial.py', *(f'distribution/{tool}' for tool in builder.USER_TOOLS)):
                 path = repository / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
@@ -287,6 +288,10 @@ class SourceReleaseTests(unittest.TestCase):
             with tarfile.open(dist / f'{prefix}-conda-linux-64.tar.gz') as arc:
                 for name in ('install.sh', f'dist/channel/noarch/{package.name}', f'{guides}/examples/own-reads.fastq'):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
+                for tool in ('tutorial.sh', 'tutorial.py'):
+                    self.assertEqual(arc.extractfile(f'{prefix}/{tool}').read(),
+                                     (repository / guides / tool).read_bytes())
+                self.assertEqual(arc.getmember(f'{prefix}/tutorial.sh').mode, 0o755)
                 for name in guide_files:
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
                 for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):

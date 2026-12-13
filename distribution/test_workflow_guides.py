@@ -24,8 +24,8 @@ class WorkflowGuideTests(unittest.TestCase):
         checksum = hashlib.sha256(helper.read_bytes()).hexdigest()
         for lang in LANGUAGES:
             with self.subTest(language=lang):
-                guide_text = (helper.parent / f"quickstart.{lang}.md").read_text(encoding="utf-8")
-                hashes = re.findall(r"\b([a-f0-9]{64}) prepare-release\.sh \| sha256sum --check -", guide_text)
+                guide_text = (helper.parent / f"install.{lang}.md").read_text(encoding="utf-8")
+                hashes = re.findall(r"\b([a-f0-9]{64})  prepare-release\.sh' \| sha256sum --check -", guide_text)
                 self.assertEqual(hashes, [checksum])
 
     def test_cli_reference_matches_the_current_parser_and_effective_defaults(self):

@@ -190,6 +190,7 @@ def conda_archive(dist):
               f'{guide}/README.md', f'{guide}/README.zh-CN.md',
               f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
               f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
+              f'{guide}/practice.zh-CN.md', f'{guide}/practice.en.md',
               f'{guide}/quickstart.en.md', f'{guide}/install.en.md', f'{guide}/install.zh-CN.md', f'{guide}/prepare-release.sh',
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
     # The tutorial runs from the unpacked installer, including before Conda exists in the workspace.

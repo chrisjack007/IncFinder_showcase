@@ -24,16 +24,19 @@ TARBALL = f"incfinder-{ENGINE_VERSION}-conda-linux-64.tar.gz"
 SIGNED_ASSETS = {"allowed_signers", "SHA256SUMS", "SHA256SUMS.sig", "release.json", TARBALL}
 
 
-def _download_script(lang):
-    return tutorial_steps(guide(lang), TAG)["conda-download"][2]
+GUIDES = ROOT / "docs/guides" / TAG
+SIGNER = json.loads((ROOT / "distribution/native_release.json").read_bytes())["allowed_signers_sha256"]
+PUBLISH = f"https://github.com/chrisjack007/IncFinder_showcase/releases/download/{TAG}"
+HELPER = f"https://chrisjack007.github.io/IncFinder_showcase/docs/guides/{TAG}/prepare-release.sh"
+
+
+def _steps(lang):
+    text = (GUIDES / f"install.{lang}.md").read_text(encoding="utf-8")
+    return dict(re.findall(r"<!-- run:([\w-]+) -->\n\n```bash\n(.*?)\n```", text, re.S))
 
 
 def _downloaded_names(lang):
-    script = _download_script(lang)
-    match = re.search(r"for file in (.*?); do", script, re.DOTALL)
-    if match is None:
-        raise AssertionError("The download step has no file loop")
-    return set(match.group(1).replace("\\\n", " ").split())
+    return set(re.findall(re.escape(PUBLISH) + r"/([^\s]+)", _steps(lang)["assets"]))
 
 
 def _workflow_assets():
@@ -62,16 +65,19 @@ class TutorialDownloadTests(unittest.TestCase):
         for lang in ("en", "zh-CN"):
             with self.subTest(lang=lang):
                 script = tutorial_steps(guide(lang), TAG)["weighted-run"][2]
-                match = re.search(r'incfinder predict "([^"]+)"', script)
-                self.assertIsNotNone(match)
-                self.assertEqual(match.group(1), "examples/sample.fasta")
-                self.assertTrue((ROOT / "NT_V3_650M_TSRF_SW" / match.group(1)).is_file())
+                self.assertIn("--input inputs/02_lengths.fasta", script)
+                self.assertTrue((GUIDES / "examples/tutorial/02_lengths.fasta").is_file())
+                self.assertTrue((ROOT / "NT_V3_650M_TSRF_SW/examples/sample.fasta").is_file())
+                self.assertEqual(tutorial_steps(guide(lang), TAG)["prepare-input"][2],
+                                 "bash tutorial.sh inputs")
 
     def test_example_check_requires_two_rows_and_both_tables(self):
         for lang in ("en", "zh-CN"):
             with self.subTest(lang=lang):
                 script = tutorial_steps(guide(lang), TAG)["conda-example"][2]
-                self.assertIn("share/incfinder-launcher/tools/verify_gpu_example.py", script)
+                self.assertEqual(script, "bash tutorial.sh example")
+                self.assertIn("share/incfinder-launcher/tools/verify_gpu_example.py",
+                              (GUIDES / "tutorial.py").read_text(encoding="utf-8"))
                 script = (ROOT / "distribution/verify_gpu_example.py").read_text(encoding="utf-8")
                 self.assertIn('run / "inc_label_predictions.csv"', script)
                 self.assertIn('run / "inc_results.csv"', script)
@@ -94,14 +100,16 @@ class TutorialDownloadTests(unittest.TestCase):
             self.assertNotIn(f"blob/{tag}/README", english, tag)
             self.assertNotIn(f"blob/{tag}/README", chinese, tag)
 
-    def test_install_step_changes_directory_once(self):
+    def test_install_step_uses_the_checked_workspace(self):
         for lang in ("en", "zh-CN"):
             with self.subTest(lang=lang):
                 script = tutorial_steps(guide(lang), TAG)["conda-install"][2]
-                self.assertEqual(script.count("cd "), 1)
-                self.assertIn(f'cd "incfinder-{ENGINE_VERSION}"', script)
-                self.assertIn("conda create --yes --prefix", script)
-                self.assertIn("command -v incfinder", script)
+                self.assertEqual(script, f"bash release/incfinder-{ENGINE_VERSION}/tutorial.sh setup")
+                helper = (GUIDES / "tutorial.sh").read_text(encoding="utf-8")
+                self.assertIn('conda create --yes --prefix "$PWD/env"', helper)
+                self.assertIn('bash "$pkg/install.sh" --check', helper)
+                self.assertIn('bash "$pkg/install.sh"', helper)
+                self.assertIn('"$pkg/tutorial.py" identity', helper)
 
 
 @unittest.skipUnless(
@@ -110,49 +118,91 @@ class TutorialDownloadTests(unittest.TestCase):
     "The empty-directory download check needs Bash, curl, tar, sha256sum and ssh-keygen -Y",
 )
 class EmptyDirectoryDownloadTests(unittest.TestCase):
-    def _fake_release(self, directory):
+    def _fake_release(self, directory, fault):
         directory.mkdir()
-        (directory / "release.json").write_text(
-            json.dumps({"tag": TAG, "version": ENGINE_VERSION}) + "\n", encoding="utf-8"
-        )
-        (directory / "payload.txt").write_text("incfinder tutorial fixture\n", encoding="utf-8")
-        subprocess.run(["tar", "-czf", str(directory / TARBALL), "-C", str(directory), "payload.txt"], check=True)
-        key = directory / "signing-key"
+        data = {"tag": "wrong" if fault == "tag" else TAG, "version": ENGINE_VERSION}
+        (directory / "release.json").write_text(json.dumps(data) + "\n", encoding="utf-8")
+        package = directory / f"incfinder-{ENGINE_VERSION}"
+        (package / "docs/guides" / TAG).mkdir(parents=True)
+        for member in ["tutorial.sh", "tutorial.py", f"docs/guides/{TAG}/quickstart.zh-CN.md"]:
+            shutil.copyfile(GUIDES / Path(member).name, package / member)
+        subprocess.run(["tar", "-czf", str(directory / TARBALL), "-C", str(directory),
+                        package.name], check=True)
+        key = directory / "temporary-test-key"
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
         public = key.with_suffix(".pub").read_text(encoding="ascii").strip()
         (directory / "allowed_signers").write_text(f"incfinder-release {public}\n", encoding="ascii")
-        members = [TARBALL, "release.json", "allowed_signers"]
+        members = sorted([TARBALL, "release.json", "allowed_signers"])
+        if fault == "list":
+            members.append("release.json")
         sums = "".join(
             f"{hashlib.sha256((directory / name).read_bytes()).hexdigest()}  {name}\n" for name in members
         )
         (directory / "SHA256SUMS").write_text(sums, encoding="ascii")
         subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", "incfinder-release",
                         str(directory / "SHA256SUMS")], check=True, capture_output=True)
-        return directory
+        pin = hashlib.sha256((directory / "allowed_signers").read_bytes()).hexdigest()
+        if fault == "signer":
+            pin = "0" * 64
+        if fault == "signature":
+            (directory / "SHA256SUMS.sig").write_text("bad signature")
+        if fault == "digest":
+            (directory / TARBALL).write_bytes(b"truncated")
+        if fault == "missing":
+            (directory / TARBALL).unlink()
+        return pin
 
-    def test_download_block_passes_from_an_empty_directory(self):
+    def _exercise(self, fault):
         with tempfile.TemporaryDirectory(prefix="incfinder-tutorial-") as temporary:
             root = Path(temporary)
-            home = root / "home"
-            home.mkdir()
-            release = self._fake_release(root / "release")
-            script = _download_script("en").replace(
-                "https://github.com/chrisjack007/IncFinder_showcase/releases/download/" + TAG,
-                "file://" + release.as_posix(),
-            )
-            temporary_root = root / "tmp"
-            temporary_root.mkdir()
-            env = dict(os.environ, HOME=str(home), TMPDIR=str(temporary_root))
-            result = subprocess.run(["bash", "-c", script], cwd=root, env=env,
-                                    capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            work_dirs = list(temporary_root.glob("incfinder-en.*"))
-            self.assertEqual(len(work_dirs), 1, result.stdout + result.stderr)
-            downloaded = work_dirs[0] / "downloads"
-            self.assertEqual({path.name for path in downloaded.iterdir()}, SIGNED_ASSETS)
-            ok_lines = [line for line in result.stdout.splitlines() if line.endswith(": OK")]
-            self.assertEqual(len(ok_lines), 3, result.stdout)
-            self.assertIn('Good "incfinder-release" signature', result.stdout)
+            release = root / "assets"
+            pin = self._fake_release(release, fault)
+            script = GUIDES / "prepare-release.sh"
+            helper = root / script.name
+            helper.write_text(script.read_text().replace(SIGNER, pin).replace(
+                PUBLISH.replace(TAG, "$tag"), release.as_uri()), encoding="utf-8")
+            for lang in ("en", "zh-CN"):
+                for route in ("auto", "manual"):
+                    with self.subTest(lang=lang, route=route, fault=fault):
+                        work = root / (lang + route)
+                        work.mkdir()
+                        steps = _steps(lang)
+                        end = list(steps).index("manual-enter")
+                        sequence = list(steps.values())
+                        commands = sequence[:end] if route == "auto" else sequence[end:-1]
+                        script_text = "\n".join(commands).replace(PUBLISH, release.as_uri())
+                        script_text = script_text.replace(HELPER, helper.as_uri()).replace(SIGNER, pin)
+                        script_text = script_text.replace(hashlib.sha256(script.read_bytes()).hexdigest(),
+                                                          hashlib.sha256(helper.read_bytes()).hexdigest())
+                        self.assertNotIn("https://", script_text)
+                        result = subprocess.run(["bash", "-eo", "pipefail", "-c", script_text],
+                                                cwd=work, env=dict(os.environ, HOME=str(work)),
+                                                capture_output=True, text=True, timeout=45)
+                        download = work / "IncFinder/release"
+                        detail = result.stdout + result.stderr
+                        if fault:
+                            self.assertNotEqual(result.returncode, 0, detail)
+                            self.assertFalse(download.exists(), detail)
+                        else:
+                            self.assertEqual(result.returncode, 0, detail)
+                            self.assertEqual({p.name for p in download.iterdir() if p.is_file()}, SIGNED_ASSETS)
+                            self.assertEqual((release / TARBALL).read_bytes(), (download / TARBALL).read_bytes())
+                            self.assertTrue((download / f"incfinder-{ENGINE_VERSION}/tutorial.sh").is_file())
+                            self.assertIn('Good "incfinder-release" signature', detail)
+                            for name in ("allowed_signers", "release.json", TARBALL):
+                                self.assertIn(f"{name}: OK", result.stdout)
+                            self.assertEqual(result.stdout.count("Received "), 5)
+                            again = subprocess.run(["bash", "-eo", "pipefail", "-c", commands[0]],
+                                                   cwd=work, capture_output=True, text=True)
+                            self.assertNotEqual(again.returncode, 0)
+                            self.assertEqual((release / TARBALL).read_bytes(), (download / TARBALL).read_bytes())
+
+    def test_download_block_passes_from_an_empty_directory(self):
+        self._exercise(None)
+
+    def test_rejects_incomplete_or_untrusted_download_before_extraction(self):
+        for fault in ("missing", "signature", "digest", "tag", "list", "signer"):
+            self._exercise(fault)
 
 
 if __name__ == "__main__":
