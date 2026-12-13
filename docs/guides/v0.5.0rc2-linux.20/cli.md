@@ -22,8 +22,9 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 | `-h, --help` | — | — | show this help message and exit |
 | `input_file` | — | — | FASTA/FASTQ file or directory (non-recursive), optionally gzip-compressed |
 | `--input, --i, -i` | — | — | FASTA/FASTQ file or directory (non-recursive); choose this option or the positional input |
-| `--output, --o, -o` | — | — | New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder) |
+| `--output, --o, -o` | — | — | Result directory. Omit to create a new $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder) |
 | `--model-dir` | — | — | Model directory containing ntv3/ and rf/ |
+| `--if-exists` | reuse, rerun | — | Verified matching output only: reuse, or rerun beside it. Otherwise prompt in a terminal or stop in a non-interactive job. |
 | `--model` | NT_V3 | — | Frozen NTv3 encoder and two-stage RF model |
 | `--device` | cpu, cuda | cuda | NT_V3 device (default: cuda). Pass --device cpu for an explicit CPU run. |
 | `--length-mode` | direct, weighted | direct | direct: one record per prediction (default); weighted: split long records and aggregate over the full length |

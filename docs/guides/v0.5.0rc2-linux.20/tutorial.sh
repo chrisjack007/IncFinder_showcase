@@ -71,7 +71,10 @@ if [[ ${1:-} == setup ]]; then
     # Activate only inside this process. The native route sources the verified copy below.
     source "$(conda info --base)/etc/profile.d/conda.sh"
     conda activate "$PWD/env"
-    export CONDA_ALWAYS_YES=true
+    # Dependencies may use shared caches. Isolate the release itself so an older
+    # build with the same Conda name, version and build string cannot win.
+    mkdir "$PWD/env/.incfinder-pkgs"
+    export CONDA_PKGS_DIRS="$PWD/env/.incfinder-pkgs" CONDA_ALWAYS_YES=true
     bash "$pkg/install.sh" --check
     bash "$pkg/install.sh"
     if (( reuse )); then

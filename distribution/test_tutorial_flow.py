@@ -197,9 +197,13 @@ class TutorialDownloadTests(unittest.TestCase):
                 self.assertEqual(script, f"bash release/incfinder-{ENGINE_VERSION}/tutorial.sh setup")
                 helper = (GUIDES / "tutorial.sh").read_text(encoding="utf-8")
                 self.assertIn('conda create --yes --prefix "$PWD/env"', helper)
-                self.assertIn('bash "$pkg/install.sh" --check', helper)
+                isolate = helper.index('CONDA_PKGS_DIRS="$PWD/env/.incfinder-pkgs"')
+                self.assertLess(helper.index("conda create --yes"), isolate)
+                self.assertLess(isolate, helper.index('bash "$pkg/install.sh" --check'))
                 self.assertIn('bash "$pkg/install.sh"', helper)
-                self.assertIn('"$pkg/tutorial.py" identity', helper)
+                self.assertIn('"$pkg/tutorial.py" record-setup "$lock" "$reuse"', helper)
+                self.assertIn('"$pkg/tutorial.py" verify-setup "$lock" "$reuse"', helper)
+                self.assertIn('bash tutorial.sh verify-setup || return 2', helper)
 
 
 @unittest.skipUnless(

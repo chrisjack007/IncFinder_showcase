@@ -32,7 +32,8 @@ def prediction_arguments(parser, legacy=False):
     parser.add_argument('--model-dir', help='Model directory containing ntv3/ and rf/')
     if not legacy:
         parser.add_argument(
-            '--if-exists', choices=('reuse', 'rerun'),
+            '--if-exists',
+            choices=('reuse', 'rerun'),
             help='Verified matching output only: reuse, or rerun beside it. Otherwise prompt in a terminal or stop in a non-interactive job.',
         )
         parser.add_argument(

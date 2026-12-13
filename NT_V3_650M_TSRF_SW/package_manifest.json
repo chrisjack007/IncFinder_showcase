@@ -143,8 +143,8 @@
     },
     {
       "path": "docs/usage.md",
-      "size_bytes": 26887,
-      "sha256": "8155f1719f87757c7cea6efa64188eafa454c840e0c0c47991fd80ad949ea593"
+      "size_bytes": 27059,
+      "sha256": "91837e66c427a9f3d0b76768042e213442aa251ef16056b8f726b177ec9fa862"
     },
     {
       "path": "environment.yml",
@@ -364,8 +364,8 @@
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 42016,
-      "sha256": "14bfb1940526046333bd9b7990e0747c0002ff5802304db9f0684daf181dbd22"
+      "size_bytes": 43404,
+      "sha256": "eaadac919cd4903dc6bfe94b06fdc6c3e7559af256e1b79f77d911d73b8c3de8"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
@@ -394,8 +394,8 @@
     },
     {
       "path": "ntv3_tsrf/cli.py",
-      "size_bytes": 30505,
-      "sha256": "be70e5967e937a40e04efa853f6813e0f93f4c3186009cecb0b8b3472f07d95f"
+      "size_bytes": 31347,
+      "sha256": "60dcae5d944f23f82cc98ddd643a6547bc0dc7dcc935328eb23fbc3da8a7a136"
     },
     {
       "path": "ntv3_tsrf/common.py",
@@ -489,8 +489,8 @@
     },
     {
       "path": "ntv3_tsrf/prediction_inputs.py",
-      "size_bytes": 9984,
-      "sha256": "abdd05751805a8b599ba46deeaad228eab5b4891c31679a71726f31e0f70892d"
+      "size_bytes": 10757,
+      "sha256": "974458d80e29048a752a87dea357df5a3da353c50765ec2469803dd2aafc281a"
     },
     {
       "path": "ntv3_tsrf/py.typed",
@@ -536,6 +536,11 @@
       "path": "ntv3_tsrf/resources.py",
       "size_bytes": 4490,
       "sha256": "b851fefbef84d5d4232813f2e5f440b4a1b34fc1bfe3458bf44d241430599449"
+    },
+    {
+      "path": "ntv3_tsrf/result_choice.py",
+      "size_bytes": 12435,
+      "sha256": "0c6299521ff0a08983a548293d200b8cb8e5331bbba960e67dc5c473021bcf5b"
     },
     {
       "path": "ntv3_tsrf/result_review.py",
@@ -879,8 +884,8 @@
     },
     {
       "path": "tests/test_run_records.py",
-      "size_bytes": 20795,
-      "sha256": "9b0dd472860bc9abb057b4dec6d7d6fee230484af5c488c2bf0ff5280fce2254"
+      "size_bytes": 24294,
+      "sha256": "7f40ee36c430bd26430b36e76be16d3861322a57e002ec9cd8ea4c68b96fd51a"
     },
     {
       "path": "tests/test_runtime.py",

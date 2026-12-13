@@ -10,8 +10,8 @@ import uuid
 
 from . import __version__
 from .artifact_manifest import artifact_path, verify_published_artifacts
-from .common import ROOT, read_json, sha256
-from .resources import INSTALLED, model_location, protect_output
+from .common import INSTALLED, ROOT, read_json, sha256
+from .resources import model_location, protect_output
 from .run_record import _record_root, load_run_record, require_new_output
 
 
@@ -45,7 +45,6 @@ def _effective(options):
     from types import SimpleNamespace
 
     values = _prediction_parameters(**options)
-    values.pop('if_exists', None)
     values['output_formats'] = list(_validate_arguments(SimpleNamespace(**values)))
     for key in ('input', 'output', 'model_dir', 'features_dir'):
         values.pop(key)
@@ -61,22 +60,36 @@ def verify_run(folder, *, input_digest, options=None, checked_models=None):
     run_id = summary.get('run_id')
     _check(isinstance(run_id, str), 'Missing run ID')
     record = load_run_record(run_id)
-    _check(record['status'] == 'succeeded' and record['run_id'] == run_id
-           and summary.get('execution_status') == 'PASS'
-           and summary.get('status') != 'FAIL', 'Prediction is incomplete')
-    _check(record['software'].get('build') == build_identity()
-           and summary['version'] == __version__, 'Software build mismatch')
+    _check(
+        record['status'] == 'succeeded'
+        and record['run_id'] == run_id
+        and summary.get('execution_status') == 'PASS'
+        and summary.get('status') != 'FAIL',
+        'Prediction is incomplete',
+    )
+    _check(
+        record['software'].get('build') == build_identity() and summary['version'] == __version__,
+        'Software build mismatch',
+    )
     params = {k: v['value'] for k, v in record['parameters'].items()}
     _check(params['output'] == str(folder), 'Run belongs to another output path')
-    _check(record['input_sha256'] == summary['input']['sha256'] == input_digest,
-           'Input SHA-256 mismatch')
+    _check(
+        record['input_sha256'] == summary['input']['sha256'] == input_digest,
+        'Input SHA-256 mismatch',
+    )
     publication = record['publication']
     digest = publication['artifact_manifest_sha256']
-    _check(bool(digest) and publication['summary_sha256'] == sha256(folder / 'run_summary.json'),
-           'Publication summary mismatch')
+    _check(
+        bool(digest) and publication['summary_sha256'] == sha256(folder / 'run_summary.json'),
+        'Publication summary mismatch',
+    )
     manifest = verify_published_artifacts(folder, run_id=run_id, manifest_sha256=digest)
-    _check(record['model']['manifest_sha256'] == manifest['model_manifest_sha256']
-           == sha256(ROOT / 'config/assets.json'), 'Model manifest mismatch')
+    _check(
+        record['model']['manifest_sha256']
+        == manifest['model_manifest_sha256']
+        == sha256(ROOT / 'config/assets.json'),
+        'Model manifest mismatch',
+    )
     if options is not None:
         from . import api
 
@@ -87,33 +100,45 @@ def verify_run(folder, *, input_digest, options=None, checked_models=None):
         if features:
             location = artifact_path(features)
             _check(str(location) == params['features_dir'], 'Feature directory differs')
-            _check(sha256(artifact_path(location / 'features.npy')) == summary['features_sha256'],
-                   'Feature matrix mismatch')
-            _check(any(item['role'] == 'feature_metadata'
-                       and item['sha256'] == sha256(artifact_path(location / 'features.json'))
-                       for item in manifest['artifacts']), 'Feature metadata mismatch')
+            _check(
+                sha256(artifact_path(location / 'features.npy')) == summary['features_sha256'],
+                'Feature matrix mismatch',
+            )
+            _check(
+                any(
+                    item['role'] == 'feature_metadata'
+                    and item['sha256'] == sha256(artifact_path(location / 'features.json'))
+                    for item in manifest['artifacts']
+                ),
+                'Feature metadata mismatch',
+            )
         models = Path(model_location(options.get('model_dir'))['path'])
         _check(params['model_dir'] == str(models), 'Model directory differs')
         if checked_models is None or models not in checked_models:
             api.verify_package(models)
             assets = api.verify_assets(model_dir=models)
-            _check(assets['manifest_sha256'] == record['model']['manifest_sha256'],
-                   'Model identity mismatch')
+            _check(
+                assets['manifest_sha256'] == record['model']['manifest_sha256'],
+                'Model identity mismatch',
+            )
             if checked_models is not None:
                 checked_models.add(models)
     return summary, digest
 
 
 def _batch_file(batch_id):
-    _check(isinstance(batch_id, str) and re.fullmatch('[a-f0-9]{32}', batch_id),
-           'Invalid batch ID')
+    _check(isinstance(batch_id, str) and re.fullmatch('[a-f0-9]{32}', batch_id), 'Invalid batch ID')
     return artifact_path(_record_root() / 'batch-receipts' / (batch_id + '.json'))
 
 
 def _batch_seal(folder, options):
-    return {'build': build_identity(), 'output': str(folder),
-            'parameters': _effective(options), 'index': sha256(artifact_path(folder / 'runs.tsv')),
-            'summary': sha256(artifact_path(folder / 'batch_summary.json'))}
+    return {
+        'build': build_identity(),
+        'output': str(folder),
+        'parameters': _effective(options),
+        'index': sha256(artifact_path(folder / 'runs.tsv')),
+        'summary': sha256(artifact_path(folder / 'batch_summary.json')),
+    }
 
 
 def seal_batch(folder, options, batch_id):
@@ -126,10 +151,16 @@ def seal_batch(folder, options, batch_id):
 
 def _verify_batch(folder, files, options):
     report = _read(folder / 'batch_summary.json')
-    _check(report.get('status') == 'PASS' and report.get('output_directory') == str(folder)
-           and not os.path.lexists(folder / 'batch_interrupted.json'), 'Incomplete batch')
-    _check(_read(_batch_file(report['batch_id'])) == _batch_seal(folder, options),
-           'Batch receipt mismatch')
+    _check(
+        report.get('status') == 'PASS'
+        and report.get('output_directory') == str(folder)
+        and not os.path.lexists(folder / 'batch_interrupted.json'),
+        'Incomplete batch',
+    )
+    _check(
+        _read(_batch_file(report['batch_id'])) == _batch_seal(folder, options),
+        'Batch receipt mismatch',
+    )
     with (folder / 'runs.tsv').open(encoding='utf-8', newline='') as stream:
         rows = list(csv.DictReader(stream, delimiter='\t'))
     _check(len(rows) == len(files), 'Input file count differs')
@@ -138,22 +169,33 @@ def _verify_batch(folder, files, options):
     for i, (row, path) in enumerate(zip(rows, files), 1):
         name = f'{i:06d}'
         sha = sha256(artifact_path(path))
-        _check(row['index'] == str(i) and row['input'] == path.name
-               and row['batch_id'] == report['batch_id'] and row['input_sha256'] == sha,
-               f'Batch input differs at row {i}')
+        _check(
+            row['index'] == str(i)
+            and row['input'] == path.name
+            and row['batch_id'] == report['batch_id']
+            and row['input_sha256'] == sha,
+            f'Batch input differs at row {i}',
+        )
         if row['status'] == 'PASS':
-            result, _ = verify_run(folder / name, input_digest=sha, options=options,
-                                   checked_models=models)
-            _check(row['run_id'] == result['run_id'] and row['output'] == name,
-                   f'Child run mismatch at row {i}')
+            result, _ = verify_run(
+                folder / name, input_digest=sha, options=options, checked_models=models
+            )
+            _check(
+                row['run_id'] == result['run_id'] and row['output'] == name,
+                f'Child run mismatch at row {i}',
+            )
             receipt = name + '/run_summary.json'
         else:
-            _check(row['status'] == 'SKIPPED' and not os.path.lexists(folder / name),
-                   f'Incomplete batch at row {i}')
+            _check(
+                row['status'] == 'SKIPPED' and not os.path.lexists(folder / name),
+                f'Incomplete batch at row {i}',
+            )
             receipt = name + '.skipped.json'
-        _check(row['receipt'] == receipt
-               and row['receipt_sha256'] == sha256(artifact_path(folder / receipt)),
-               f'Child receipt mismatch at row {i}')
+        _check(
+            row['receipt'] == receipt
+            and row['receipt_sha256'] == sha256(artifact_path(folder / receipt)),
+            f'Child receipt mismatch at row {i}',
+        )
         counts[row['status']] += 1
     _check(counts == report['counts'], 'Batch counts differ')
     return report
@@ -162,11 +204,15 @@ def _verify_batch(folder, files, options):
 def _ask(folder, identifier):
     stream = sys.stderr
     if not (sys.stdin and sys.stdin.isatty() and stream and stream.isatty()):
-        raise ValueError('Verified output already exists. Specify --if-exists reuse or '
-                         '--if-exists rerun. Nothing was calculated.')
+        raise ValueError(
+            'Verified output already exists. Specify --if-exists reuse or '
+            '--if-exists rerun. Nothing was calculated.'
+        )
     print(f'Verified output: {folder}\nID: {identifier}', file=stream)
-    print('1  Reuse verified results / 复用原结果\n2  Recalculate in a new directory / 重新计算并另存',
-          file=stream)
+    print(
+        '1  Reuse verified results / 复用原结果\n2  Recalculate in a new directory / 重新计算并另存',
+        file=stream,
+    )
     while True:
         print('Choose [1/2] or q to cancel: ', file=stream, end='', flush=True)
         answer = sys.stdin.readline()
@@ -181,19 +227,24 @@ def select_output(options, policy, *, files=None, interactive=False):
     if policy not in (None, 'reuse', 'rerun'):
         raise ValueError('if_exists must be reuse or rerun')
     folder = artifact_path(options['output'])
-    protect_output(folder, options.get('model_dir'))
     if not os.path.lexists(folder):
         return None
+    protect_output(folder, options.get('model_dir'))
 
     def verify():
-        _check(artifact_path(options['output']) == folder and folder.is_dir(),
-               'Expected a regular result directory')
+        _check(
+            artifact_path(options['output']) == folder and folder.is_dir(),
+            'Expected a regular result directory',
+        )
         if files is not None:
             return _verify_batch(folder, files, options)
-        return verify_run(folder, input_digest=sha256(artifact_path(options['input'])),
-                          options=options)[0]
+        return verify_run(
+            folder, input_digest=sha256(artifact_path(options['input'])), options=options
+        )[0]
 
     try:
+        if interactive and sys.stderr and sys.stderr.isatty():
+            print('Checking the selected output and its evidence...', file=sys.stderr, flush=True)
         result = verify()
         if policy is None:
             identifier = result['batch_id' if files is not None else 'run_id']
@@ -202,8 +253,10 @@ def select_output(options, policy, *, files=None, interactive=False):
             policy = _ask(folder, identifier)
             _check(verify() == result, 'Output changed while awaiting a choice')
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
-        raise ValueError(f'Output directory already exists: {folder}. {exc} '
-                         'Original retained. To start separately, specify a new output path.') from exc
+        raise ValueError(
+            f'Output directory already exists: {folder}. {exc} '
+            'Original retained. To start separately, specify a new output path.'
+        ) from exc
     if policy == 'reuse':
         return {**result, 'output_directory': str(folder), 'reused': True}
     other = folder.with_name(f'{folder.name}-rerun-{uuid.uuid4().hex}')
@@ -231,11 +284,16 @@ def remember_selection(requested, summary):
     folder = artifact_path(summary['output_directory'])
     run_id = summary['run_id']
     record = load_run_record(run_id)
-    _check(record['status'] == 'succeeded' and
-           record['parameters']['output']['value'] == str(folder), 'Unconfirmed tutorial result')
-    saved = {'output': str(folder), 'run_id': run_id,
-             'manifest': record['publication']['artifact_manifest_sha256'],
-             'reused': summary.get('reused', False)}
+    _check(
+        record['status'] == 'succeeded' and record['parameters']['output']['value'] == str(folder),
+        'Unconfirmed tutorial result',
+    )
+    saved = {
+        'output': str(folder),
+        'run_id': run_id,
+        'manifest': record['publication']['artifact_manifest_sha256'],
+        'reused': summary.get('reused', False),
+    }
     path = _selection_path(target.name)
     temp = path.with_suffix(f'.{uuid.uuid4().hex}.tmp')
     with temp.open('x', encoding='utf-8') as stream:
@@ -246,10 +304,14 @@ def remember_selection(requested, summary):
 def current_selection(route, input_digest):
     saved = _read(_selection_path(route))
     folder = artifact_path(saved['output'])
-    _check(folder.parent == Path.cwd() / 'output' and
-           re.fullmatch(route + r'(?:-rerun-[0-9a-f]{32})?', folder.name),
-           'Selection points to a different tutorial entry')
+    _check(
+        folder.parent == Path.cwd() / 'output'
+        and re.fullmatch(route + r'(?:-rerun-[0-9a-f]{32})?', folder.name),
+        'Selection points to a different tutorial entry',
+    )
     summary, digest = verify_run(folder, input_digest=input_digest)
-    _check(summary['run_id'] == saved['run_id'] and digest == saved['manifest'],
-           'Selected result has changed')
+    _check(
+        summary['run_id'] == saved['run_id'] and digest == saved['manifest'],
+        'Selected result has changed',
+    )
     return folder, summary['run_id'], digest
