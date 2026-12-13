@@ -202,8 +202,8 @@ IncFinder/
 ```text
 Verified output: …/output/script
 ID: …
-1  Reuse verified results / 复用原结果
-2  Recalculate in a new directory / 重新计算并另存
+1  Reuse verified results
+2  Recalculate in a new directory
 Choose [1/2] or q to cancel:
 ```
 

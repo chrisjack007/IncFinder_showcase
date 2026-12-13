@@ -340,6 +340,8 @@ class RunRecordTests(unittest.TestCase):
                       redirect_stderr(err), redirect_stdout(out)):
                     self.assertEqual(cli.main(command), code)
                 self.assertIn('Choose [1/2]', err.getvalue())
+                if answer.startswith('bad'):
+                    self.assertIn('Invalid choice', err.getvalue())
                 if code:
                     self.assertEqual(out.getvalue(), '')
                 else:
@@ -362,6 +364,49 @@ class RunRecordTests(unittest.TestCase):
             self.run_api(if_exists='reuse')
         self.assertEqual((dest / WORKBOOK).read_bytes(), b'damaged')
         self.assertEqual(len(self.records()), 1)
+
+    def test_changed_publication_during_prompt_cannot_be_selected(self):
+        root = self.base / 'result'
+        self.run_api(root)
+        from ntv3_tsrf import result_choice
+
+        def modified(folder, identifier):
+            (folder / WORKBOOK).write_bytes(b'changed during choice')
+            return 'rerun'
+
+        out, err = io.StringIO(), io.StringIO()
+        with (patch.object(result_choice, '_ask', modified), redirect_stderr(err),
+              redirect_stdout(out)):
+            code = cli.main(['predict', str(SAMPLE), '--output', str(root),
+                             '--model-dir', str(self.models), '--features-dir', str(FROZEN)])
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), '')
+        self.assertEqual((root / WORKBOOK).read_bytes(), b'changed during choice')
+        self.assertEqual(len(self.records()), 1)
+        self.assertFalse(list(self.base.glob('result-rerun-*')))
+
+    def test_implicit_output_is_always_fresh_and_explicit_targets_ignore_siblings(self):
+        with patch.dict(os.environ, INCFINDER_HOME=str(self.base)):
+            old = self.run_api(self.base / 'output' / 'earlier')
+            options = dict(input=SAMPLE, model_dir=self.models, features_dir=FROZEN)
+            first = predict(**options)
+            second = predict(**options)
+            self.assertEqual(len({old['run_id'], first['run_id'], second['run_id']}), 3)
+            self.assertNotEqual(first['output_directory'], second['output_directory'])
+            opened = []
+            original_open = Path.open
+
+            def observed(path, *args, **kwargs):
+                opened.append(path)
+                return original_open(path, *args, **kwargs)
+
+            with patch.object(Path, 'open', observed):
+                selected = predict(**options, output=first['output_directory'], if_exists='reuse')
+            self.assertEqual(selected['run_id'], first['run_id'])
+            self.assertTrue(opened)
+            for path in opened:
+                self.assertFalse(path.is_relative_to(self.base / 'output' / 'earlier'))
+                self.assertFalse(path.is_relative_to(second['output_directory']))
 
     def test_every_existing_destination_is_rejected(self):
         output = self.base / 'existing'

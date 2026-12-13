@@ -210,7 +210,7 @@ def _ask(folder, identifier):
         )
     print(f'Verified output: {folder}\nID: {identifier}', file=stream)
     print(
-        '1  Reuse verified results / 复用原结果\n2  Recalculate in a new directory / 重新计算并另存',
+        '1  Reuse verified results\n2  Recalculate in a new directory',
         file=stream,
     )
     while True:
@@ -220,6 +220,7 @@ def _ask(folder, identifier):
             raise ValueError('Cancelled. Existing results are unchanged.')
         if answer.strip() in ('1', '2'):
             return 'reuse' if answer.strip() == '1' else 'rerun'
+        print('Invalid choice. Enter 1, 2 or q.', file=stream)
 
 
 def select_output(options, policy, *, files=None, interactive=False):
