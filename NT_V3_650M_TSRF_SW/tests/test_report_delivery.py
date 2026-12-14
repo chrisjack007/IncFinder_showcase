@@ -173,6 +173,20 @@ class ReportDeliveryTests(unittest.TestCase):
         self.assertEqual(workbook_cells(self.output / WORKBOOK), workbook_cells(self.samples['ct'] / WORKBOOK))
         self.assertEqual(load_run_record(summary['run_id'])['status'], 'succeeded')
 
+    def test_direct_review_reports_the_original_table_without_weighted_files(self):
+        import csv
+        from incfinder import inspect_results, recompute_results
+
+        self.run_prediction()
+        with (self.output / 'sequence_results.csv').open(encoding='utf-8-sig', newline='') as handle:
+            fields = next(csv.reader(handle))
+        self.assertEqual(len(fields), 42)
+        for receipt in (inspect_results(self.output), recompute_results(self.output)):
+            self.assertEqual(receipt['sequence_results_fields'], fields)
+            self.assertEqual(receipt['length_mode'], 'direct')
+            self.assertEqual(receipt['prediction_row_unit'], 'record')
+            self.assertEqual(receipt['weighted_columns'], 0)
+
     def test_lightweight_run_never_invokes_report(self):
         summary = self.run_prediction(output_formats=('npz', 'csv'))
         self.assert_delivery(summary, 'not_requested')

@@ -554,8 +554,8 @@
     },
     {
       "path": "ntv3_tsrf/result_review.py",
-      "size_bytes": 13620,
-      "sha256": "3d54abcfcb21be3bef8ce6f33278e96d78961f1e9c0b57cd54ec8dd1ce3d8e3f"
+      "size_bytes": 13799,
+      "sha256": "22109188a45a99b1278a729c12e27d19a8449c51046cb8efac6f620172d05dcc"
     },
     {
       "path": "ntv3_tsrf/retention.py",
@@ -579,8 +579,8 @@
     },
     {
       "path": "ntv3_tsrf/sequence_table.py",
-      "size_bytes": 6285,
-      "sha256": "4c9554426bcc0158236099be10fdf635ce29bd89727f6c3b4cec530ce7f37e62"
+      "size_bytes": 6469,
+      "sha256": "898728c5bee5de45f9072a64f7f7cb8e12b3cde8ce6d494e8b928c10404421c2"
     },
     {
       "path": "ntv3_tsrf/sharing.py",
@@ -589,8 +589,8 @@
     },
     {
       "path": "ntv3_tsrf/weighted_aggregate.py",
-      "size_bytes": 38469,
-      "sha256": "602bdc18e158db4e05726c9e4818ea83e22868f75e8beb1ca4e80f8a16ca5da9"
+      "size_bytes": 38501,
+      "sha256": "2dc2a13039c41999010e62aea5f94ef2738d7c7a2cf36434b52d5f63b09d8895"
     },
     {
       "path": "ntv3_tsrf/weighted_lineage.py",
@@ -874,8 +874,8 @@
     },
     {
       "path": "tests/test_report_delivery.py",
-      "size_bytes": 25857,
-      "sha256": "5265232ea2784d042ada1a94b66620db9ec3286257bdab669aa8bb6196a5aa75"
+      "size_bytes": 26602,
+      "sha256": "478d9729027cf19094699431935f1ee5687b7ad9baff0dc8df40899604239b81"
     },
     {
       "path": "tests/test_reproduction_workflow.py",
@@ -934,8 +934,8 @@
     },
     {
       "path": "tests/test_weighted_aggregate.py",
-      "size_bytes": 31680,
-      "sha256": "14cf8370a051753e6bc219b7d002a3fee5cfce1727e1e4151afc5f7895c21820"
+      "size_bytes": 32463,
+      "sha256": "7a9bc16f12c23d8ab3d805e97947607452e9b4621d35944ed7676791fc0def3b"
     },
     {
       "path": "tests/test_weighted_cli.py",

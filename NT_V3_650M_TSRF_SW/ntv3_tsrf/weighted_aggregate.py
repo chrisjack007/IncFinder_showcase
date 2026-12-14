@@ -10,7 +10,7 @@ of contributing zero.
 """
 
 import csv
-from .sequence_table import columns, reject_obsolete
+from .sequence_table import columns, reject_obsolete, review_columns
 from .result_layout import member
 from itertools import zip_longest
 from math import isfinite
@@ -890,7 +890,7 @@ def _compare_saved(run_dir, output=None):
         'status': 'PASS' if not mismatches else 'FAIL',
         'run_id': aggregation['fragment_run'].get('run_id'),
         'method': prepare['method'],
-        'sequence_results_fields': fields,
+        'sequence_results_fields': review_columns(fields),
         'tolerance': TOLERANCE,
         'record_count': len(records),
         'mismatches': mismatches,

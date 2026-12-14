@@ -190,6 +190,20 @@ class WeightedAggregateTests(unittest.TestCase):
         (self.root / wa.AGGREGATION).write_text(json.dumps(aggregation), encoding='utf-8')
         return fields
 
+    def test_review_receipt_keeps_legacy_source_intact(self):
+        plan, _ = self._plan()
+        fields = self._historical_table(self._aggregate(plan), 19)
+        source = self.root / wa.SEQUENCE_RESULTS
+        before = sha256(source)
+        target = self.root / 'review'
+        report = wa.recompute(self.root, target, verify=False)
+        self.assertEqual(report, read_json(target / 'recompute.json'))
+        self.assertEqual(report['status'], 'PASS')
+        self.assertNotIn('scientific_status', json.dumps(report))
+        self.assertEqual(report['sequence_results_fields'], fields[:-1])
+        self.assertEqual(sha256(source), before)
+        self.assertEqual(wa.verify_weighted_layout(self.root), fields)
+
     def test_39_column_v1_preserves_split_and_rejects_relabelled_coordinates(self):
         plan = self._legacy_tail_plan()
         self._run(
@@ -204,7 +218,7 @@ class WeightedAggregateTests(unittest.TestCase):
         self.assertEqual(wa.verify_weighted_layout(self.root), fields)
         report = wa.recompute(self.root, verify=False)
         self.assertEqual((report['status'], report['method']), ('PASS', 'full_length_weighted_v1'))
-        self.assertEqual(report['sequence_results_fields'], fields)
+        self.assertEqual(report['sequence_results_fields'], fields[:-1])
         self.assertAlmostEqual(float(self._rows()['legacy'][self.labels[0]]), 5100 / 10199)
         # Relabel both manifests while keeping the sealed v1 coordinates.
         path = self.root / 'prepared/prepare.json'
@@ -230,7 +244,8 @@ class WeightedAggregateTests(unittest.TestCase):
                 report = wa.recompute(self.root, verify=False)
                 self.assertEqual(report['status'], 'PASS')
                 self.assertEqual(report['method'], 'full_length_weighted_v2')
-                self.assertEqual(len(report['sequence_results_fields']), 39)
+                self.assertEqual(len(fields), 39)
+                self.assertEqual(report['sequence_results_fields'], fields[:-1])
                 rows = self._rows()
                 self.assertEqual(rows['tiny']['status'], 'skipped_below_minimum')
                 self.assertEqual(rows['mixed']['status'], 'incomplete')

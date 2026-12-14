@@ -40,6 +40,11 @@ def scoring_columns(names):
     return tables
 
 
+def review_columns(fields):
+    """Keep the source order without reissuing retired columns in new receipts."""
+    return [field for field in fields if field != 'scientific_status']
+
+
 def columns(labels):
     return [
         'row_index', 'record_id', 'length_mode', 'header', 'length_bp', 'status',

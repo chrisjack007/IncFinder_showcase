@@ -13,6 +13,7 @@ from .common import read_json, sha256, write_json
 from .output_metadata import WEIGHTED_RESULT_FILES, verify_result_metadata
 from .resources import CODE_ROOT, INSTALLED, ROOT
 from .run_record import publish_output, reserve_output
+from .sequence_table import columns as main_columns, review_columns
 
 
 @dataclass(frozen=True)
@@ -206,6 +207,11 @@ def _read(
         'trusted_manifest_checked': expected is not None,
         'inference_performed': False,
     }
+    if schema == 4:
+        receipt['length_mode'] = summary['length_mode']
+        receipt['sequence_results_fields'] = main_columns(context['label_order'])
+    else:
+        receipt['sequence_results_fields'] = review_columns(columns)
     return ResultSource(root, summary, context, receipt, columns)
 
 
@@ -228,9 +234,6 @@ def inspect_results(
     }
     return {
         **result.receipt,
-        'sequence_results_fields': [
-            field for field in result.columns if field != 'scientific_status'
-        ],
         'operations': ['verify', 'report', 'recompute'],
         'required_external_checks': requirements,
     }
