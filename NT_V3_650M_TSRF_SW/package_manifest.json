@@ -369,8 +369,8 @@
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 43299,
-      "sha256": "7f27f5b96f1de1dcb7ffa3d37443a3b93ef08d95a600ab74c376a32f59fda10a"
+      "size_bytes": 43443,
+      "sha256": "19c1b63b82d52d8e3dcb6a1254ed95bb76452c1e17d127ff317d6b7db4067807"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
@@ -929,8 +929,8 @@
     },
     {
       "path": "tests/test_v4_delivery.py",
-      "size_bytes": 7190,
-      "sha256": "093193dfbe9f2a0693304dad48a45d41fef166648921ea2759986728d766e088"
+      "size_bytes": 7554,
+      "sha256": "1a24584b73f763a2e38643f33444d0361d462def671056553db82ea2b4320780"
     },
     {
       "path": "tests/test_weighted_aggregate.py",

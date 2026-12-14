@@ -145,9 +145,11 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     In weighted mode inc_results.csv has one row per processed fragment (fragment_count).
     The detailed fragment_scores.tsv expands fragments for each non-skipped original,
     including duplicates, so its row count may differ from fragment_count.
-    When delivered, inc_predictions.xlsx has a weighted-only Sequence_results sheet
-    by original record. Stage1, Stage2_probability, Inc_prediction and Inc_result use
-    the same row unit as inc_results.csv. Large sheets can continue in numbered parts.
+    When requested, inc_predictions.xlsx starts with Sequence_results in both direct
+    and weighted modes. Its columns and row order match sequence_results.csv.
+    Stage1, Stage2_probability, Inc_prediction and Inc_result follow scoring/inc_results.csv
+    with one row per original record in direct mode or per processed fragment in
+    weighted mode. Large sheets can continue in numbered parts.
     Invalid call signatures raise TypeError. Interrupts propagate as KeyboardInterrupt.
     Once a record exists, both exceptions carry its run_id and record_path.
     Operational failures raise IncFinderError with run_id and record_path when available.

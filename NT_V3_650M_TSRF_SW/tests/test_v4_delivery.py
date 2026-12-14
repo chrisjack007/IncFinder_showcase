@@ -15,6 +15,14 @@ from ntv3_tsrf.sequence_table import reject_obsolete, verify_main
 
 
 class TerminalTests(unittest.TestCase):
+    def test_public_predict_help_describes_both_workbook_modes(self):
+        from incfinder import predict
+
+        help_text = ' '.join(predict.__doc__.split())
+        self.assertIn('Sequence_results in both direct and weighted modes', help_text)
+        self.assertIn('scoring/inc_results.csv', help_text)
+        self.assertNotIn('weighted-only', help_text)
+
     def test_help_tree(self):
         def walk(parser, command=()):
             for flag in ('-h', '--h', '--help'):
