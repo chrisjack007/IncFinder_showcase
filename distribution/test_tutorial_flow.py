@@ -116,6 +116,20 @@ class TutorialCheckTests(unittest.TestCase):
                 markdown = (GUIDES / f"quickstart.{lang}.md").read_text(encoding="utf-8")
                 self.assertIn("```text\n" + summary + "```", markdown)
 
+    def test_both_quickstarts_distinguish_missing_and_blank_fragment_labels(self):
+        expected = [
+            ["demo_10001", "weighted", "predicted", "0", "", "", ""],
+            ["demo_120", "weighted", "skipped_below_minimum", "NA", "NA", "", "below_minimum_length"],
+            ["demo_11000_tailN", "weighted", "incomplete", "NA", "NA", "NA", "full_length_incomplete"],
+            ["demo_10001_copy", "weighted", "predicted_duplicate", "0", "", "", ""],
+        ]
+        for lang in ("zh-CN", "en"):
+            with self.subTest(lang=lang):
+                text = (GUIDES / f"quickstart.{lang}.md").read_text(encoding="utf-8")
+                view = text.split("<!-- run:view -->", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+                rows = [line for line in view.splitlines() if line.startswith("demo_")]
+                self.assertEqual([[cell.strip() for cell in row.split("|")] for row in rows], expected)
+
     def test_repeat_input_checks_bytes_and_preserves_user_edits(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
             ns = runpy.run_path(str(GUIDES / "tutorial.py"))

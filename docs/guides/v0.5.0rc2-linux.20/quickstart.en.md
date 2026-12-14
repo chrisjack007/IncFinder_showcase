@@ -247,12 +247,12 @@ output/script/inc_predictions.xlsx Sequence_results
 record_id | length_mode | status | predicted_label_count | candidate_labels | incomplete_fragment_labels | fragment_support_reason
 demo_10001 | weighted | predicted | 0 |  |  |
 demo_120 | weighted | skipped_below_minimum | NA | NA |  | below_minimum_length
-demo_11000_tailN | weighted | incomplete | NA | NA |  | full_length_incomplete
+demo_11000_tailN | weighted | incomplete | NA | NA | NA | full_length_incomplete
 demo_10001_copy | weighted | predicted_duplicate | 0 |  |  |
 Matching rows 4
 ```
 
-In `predicted_label_count`, `0` means a completed call with no matches. `NA` means no complete call. `candidate_labels` lists unselected candidates and `incomplete_fragment_labels` records support for incomplete calls. Neither adds to the count.
+In `predicted_label_count`, `0` means a completed call with no matches. `NA` means no complete call. `candidate_labels` lists unselected candidates and `incomplete_fragment_labels` records support for incomplete calls. Neither adds to the count. In this example, `demo_11000_tailN` has no complete call and no supporting fragment labels to list, so `incomplete_fragment_labels` reads `NA`. The skipped record `demo_120` leaves that field blank.
 
 ### Trace the first record
 

@@ -249,12 +249,12 @@ output/script/inc_predictions.xlsx Sequence_results
 record_id | length_mode | status | predicted_label_count | candidate_labels | incomplete_fragment_labels | fragment_support_reason
 demo_10001 | weighted | predicted | 0 |  |  |
 demo_120 | weighted | skipped_below_minimum | NA | NA |  | below_minimum_length
-demo_11000_tailN | weighted | incomplete | NA | NA |  | full_length_incomplete
+demo_11000_tailN | weighted | incomplete | NA | NA | NA | full_length_incomplete
 demo_10001_copy | weighted | predicted_duplicate | 0 |  |  |
 Matching rows 4
 ```
 
-`predicted_label_count` 为 `0` 表示本次判定没有命中，`NA` 表示没有完整判定。`candidate_labels` 保存未入选候选，`incomplete_fragment_labels` 保存全长未完成时的片段支持。两列均不增加命中数。
+`predicted_label_count` 为 `0` 表示本次判定没有命中，`NA` 表示没有完整判定。`candidate_labels` 保存未入选候选，`incomplete_fragment_labels` 保存全长未完成时的片段支持。两列均不增加命中数。这里的 `demo_11000_tailN` 未完成全长判定，也没有可列出的片段支持，故 `incomplete_fragment_labels` 显示 `NA`。跳过的 `demo_120` 在这一列留空。
 
 ### 回查第一条记录
 
