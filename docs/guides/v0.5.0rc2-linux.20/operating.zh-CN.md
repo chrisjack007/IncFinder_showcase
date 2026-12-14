@@ -118,6 +118,8 @@ incfinder predict reads.fastq \
 | `weighted_batch.py` | 指定 `--inputs`、`--output`、`--model-dir`、`--package-dir`，可选 `--device`、`--pattern`。默认 CUDA，生成批次索引及分文件核验结果。 |
 | `prepare_inc_fragments.py INPUT --output DIR` | 独立复核时生成准备表和片段文件。`--limits` 接受两个长度界限。 |
 | `aggregate_inc_scores.py` | 读取 `--prepared`、`--fragment-run`，在 `--output` 写复算结果。`--compare` 对照已有结果，`--contract` 选择合同。编号、摘要与迁移路径参数见该脚本的帮助。 |
+| `bash examples/run_example.sh [INPUT [NEW_OUTPUT [MODEL_DIR]]]` | 在解压目录中试用 CPU 示例。参数依次为输入文件、新结果目录和模型目录。省略输入时使用随包示例，省略输出时在当前目录的 `results/` 下另建目录。 |
+| `python examples/predict_example.py INPUT OUTPUT [--model-dir DIR]` | 查看 Python API 调用示例。输入文件和新结果目录必填，模型目录可选。两个示例都从当前目录解析相对路径，终端显示摘要，重定向时输出 JSON。打开回显目录中的 `sequence_results.csv` 或 `inc_predictions.xlsx`。 |
 | `tutorial.py`、`verify_gpu_example.py`、`verify_example.py` | 由教程或核验程序调用，分别处理练习、GPU 和 CPU 示例核对。日常无需单独运行。 |
 
 命令中出现意外错误时，保留输入、原结果、运行编号与错误输出，按提示核对路径或版本。练习中的 `receipt script` 对应脚本当前选择，`receipt native` 对应原生命令当前选择。想核对自己的数据时，对实际结果目录使用 `incfinder results inspect`。

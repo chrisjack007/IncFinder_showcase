@@ -2,8 +2,10 @@
 import contextlib
 import io
 import inspect
+import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -56,8 +58,9 @@ printf '%s\\n' "$@" > "$CAPTURE"
             env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
                        CAPTURE=str(capture))
             def example(*args):
-                subprocess.run(['bash', SOURCE_ROOT / 'examples/run_example.sh', *args],
-                               cwd=root, env=env, check=True, capture_output=True)
+                result = subprocess.run(['bash', SOURCE_ROOT / 'examples/run_example.sh', *args],
+                                        cwd=root, env=env, check=True, capture_output=True)
+                self.assertEqual(result.stdout, b"")  # Delegate all output to the CLI.
                 return capture.read_text().splitlines()
             first = example()
             second = example()
@@ -66,6 +69,26 @@ printf '%s\\n' "$@" > "$CAPTURE"
             self.assertEqual(first[1], str(SOURCE_ROOT / 'examples/sample.fasta'))
             custom = example('a file.fa', 'new output', 'model files')
             self.assertEqual(custom[1:6], ['a file.fa', '--output', 'new output', '--model-dir', 'model files'])
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Native Linux Bash entry points')
+    def test_example_help_and_captured_output(self):
+        examples = SOURCE_ROOT / 'examples'
+        python_example = examples / 'predict_example.py'
+        with tempfile.TemporaryDirectory() as directory:
+            for command in (['bash', examples / 'run_example.sh'], [sys.executable, python_example]):
+                for flag in ('-h', '--h', '--help'):
+                    report = subprocess.run([*command, flag], cwd=directory, check=True,
+                                            capture_output=True, text=True, timeout=30)
+                    self.assertIn('sequence_results.csv', report.stdout)
+                    self.assertIn('--help', report.stdout)
+                    self.assertFalse(report.stderr)
+            self.assertFalse(list(Path(directory).iterdir()))
+        example = {'status': 'PASS', 'run_id': 'demo', 'outputs': {'sequence_results.csv': 'digest'}}
+        stream = io.StringIO()
+        with patch.object(sys, 'argv', [str(python_example), 'input file', 'output dir']), \
+                patch('incfinder.predict', return_value=example), contextlib.redirect_stdout(stream):
+            runpy.run_path(str(python_example), run_name='__main__')
+        self.assertEqual(json.loads(stream.getvalue()), example)
 
     def test_legacy_path_contract(self):
         with patch.object(cli, '_predict', return_value={}) as run, contextlib.redirect_stdout(io.StringIO()):

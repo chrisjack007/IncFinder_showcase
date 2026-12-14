@@ -110,6 +110,8 @@ Use `incfinder --help`, `incfinder predict --h` or `incfinder results inspect -h
 | `weighted_batch.py` | Supply `--inputs`, `--output`, `--model-dir`, `--package-dir`. Optional `--device` defaults to CUDA. `--pattern` filters filenames. Check the batch index and verification for each file. |
 | `prepare_inc_fragments.py INPUT --output DIR` | Produce independent preparation tables and fragment files. Optional `--limits` accepts two length bounds. |
 | `aggregate_inc_scores.py` | Read `--prepared` and `--fragment-run` and write to `--output`. Use `--compare` for an existing run, `--contract` for the contract. See help for identity, digest and relocation options. |
+| `bash examples/run_example.sh [INPUT [NEW_OUTPUT [MODEL_DIR]]]` | Run the CPU example from the extracted directory. The optional arguments are an input file, a new output directory and a model directory, in that order. Defaults to the bundled sample and a new directory under `./results/`. |
+| `python examples/predict_example.py INPUT OUTPUT [--model-dir DIR]` | Try the Python API with an input file, a new output directory and an optional model directory. Both examples resolve relative paths from the current directory, print a summary on a terminal and emit JSON when redirected. Open `sequence_results.csv` or `inc_predictions.xlsx` in the reported directory. |
 | `tutorial.py`, `verify_gpu_example.py`, `verify_example.py` | Internal tutorial, GPU example and CPU example helpers. No separate user step. |
 
 On error retain the input, result folder, ID and diagnostic. For personal data, review the actual output with `incfinder results inspect`. The two practice receipts refer only to the selected tutorial runs.

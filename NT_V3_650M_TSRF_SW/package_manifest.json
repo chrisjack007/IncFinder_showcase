@@ -273,13 +273,13 @@
     },
     {
       "path": "examples/predict_example.py",
-      "size_bytes": 876,
-      "sha256": "51626bf868ae8f3a925924a8f7ff60f61c1c81a9085cd3cd1591834ce777892d"
+      "size_bytes": 1167,
+      "sha256": "b89315bc521bae1701990d8adf5000d8bc8babfbc1926684b50cc6e307cf419f"
     },
     {
       "path": "examples/run_example.sh",
-      "size_bytes": 733,
-      "sha256": "6c53cc43ec18957cbb2917f794a789537e22b110401ad3d65370715e45ac347e"
+      "size_bytes": 1094,
+      "sha256": "3aebd05978b18a103d742b91869cdb43a398c9588b0802f852f4996541620450"
     },
     {
       "path": "examples/sample.fasta",
@@ -804,8 +804,8 @@
     },
     {
       "path": "tests/test_interfaces.py",
-      "size_bytes": 7188,
-      "sha256": "faf1ed1123b1c4a6bba6dbfb87286ebaffac02b780b11580a7d461d081d40378"
+      "size_bytes": 8664,
+      "sha256": "68e31715fd524f2d2c81e6d6ef27208ef5694e14bd01e2c017137f81bd5d8da7"
     },
     {
       "path": "tests/test_length_mode.py",
