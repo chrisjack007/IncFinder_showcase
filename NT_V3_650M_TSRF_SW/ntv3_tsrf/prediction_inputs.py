@@ -1,6 +1,7 @@
 """Route files and directories to the same single-input predictor."""
 
 import csv
+from .result_layout import member
 import hashlib
 import json
 import os
@@ -258,7 +259,7 @@ def _skip_receipt(row, output, summary):
 
 
 def _completed_receipt(row, output, declared):
-    path = output / 'run_summary.json'
+    path = member(output, 'run_summary.json')
     if declared is None and not path.exists() and not path.is_symlink() and not output.is_symlink():
         # Older adapters only supply a Run ID. Do not invent a published summary.
         row.update(status='PASS', output=output.name, detail='RUN_ID_ONLY')
@@ -279,6 +280,6 @@ def _completed_receipt(row, output, declared):
     row.update(
         status='PASS',
         output=output.name,
-        receipt=f'{output.name}/run_summary.json',
+        receipt=path.relative_to(output.parent).as_posix(),
         receipt_sha256=hashlib.sha256(data).hexdigest(),
     )

@@ -35,7 +35,6 @@ def recover(
     output,
     mode='ct',
     jobs=1,
-    scientific_status='UNVERIFIED',
     model_dir=None,
     *,
     index_path=None,
@@ -53,7 +52,7 @@ def recover(
     contract = read_json(ROOT / 'config/contract.json')
     thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * 21
     with indexed_records(input_path, index_path=index_path, index_sha256=index_sha256) as records:
-        features = validate_features(features_dir, records, scientific_status=scientific_status)
+        features = validate_features(features_dir, records)
         count = len(records)
         stage1 = np.full(count, np.nan, dtype=np.float32)
         stage2 = np.full((count, 21), np.nan, dtype=np.float32)
@@ -113,7 +112,6 @@ def recover(
                     contract['labels'],
                     thresholds,
                     mode,
-                    scientific_status,
                     1024,
                     failures=failures,
                 )
@@ -136,7 +134,6 @@ def recover(
             output / 'prediction.json',
             {
                 'status': 'PASS',
-                'scientific_status': scientific_status,
                 'record_count': count,
                 'threshold_mode': mode,
                 **output_contract,
@@ -178,11 +175,6 @@ def main(argv=None):
     parser.add_argument('output', type=Path)
     parser.add_argument('--threshold-mode', choices=['ct', 'u05'], default='ct')
     parser.add_argument('--jobs', type=int, default=1)
-    parser.add_argument(
-        '--scientific-status',
-        choices=['UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'],
-        default='UNVERIFIED',
-    )
     parser.add_argument('--model-dir', type=Path)
     parser.add_argument('--record-index', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--index-sha256', help=argparse.SUPPRESS)
@@ -194,7 +186,6 @@ def main(argv=None):
             args.output,
             args.threshold_mode,
             jobs=args.jobs,
-            scientific_status=args.scientific_status,
             model_dir=args.model_dir,
             index_path=args.record_index,
             index_sha256=args.index_sha256,

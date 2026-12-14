@@ -66,7 +66,7 @@ class WeightedAggregateTests(unittest.TestCase):
                 stage2[position] = stage2_values[key]
         np.savez(self.root / 'probabilities.npz', stage1=stage1, stage2=stage2)
         prediction = {
-            'status': 'PASS', 'scientific_status': 'RESEARCH_PREVIEW',
+            'status': 'PASS', 'output_schema_version': 4,
             'record_count': len(plan.fragments), 'threshold_mode': 'u05',
             'stage1_threshold': 0.5, 'stage2_thresholds': self.thresholds,
             'label_order': self.labels, 'assets': {'manifest_sha256': '0' * 64},
@@ -99,7 +99,7 @@ class WeightedAggregateTests(unittest.TestCase):
         self._run(plan, stage1, scores)
         return wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                             thresholds=self.thresholds, threshold_mode='u05',
-                            scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+                            run_id='00000000-0000-4000-8000-000000000000')
 
     def _rows(self):
         with (self.root / wa.SEQUENCE_RESULTS).open(encoding='utf-8-sig', newline='') as stream:
@@ -168,8 +168,20 @@ class WeightedAggregateTests(unittest.TestCase):
                 if row['unscoreable_reason'] == 'all_n_fragment;fragment_inference_failed':
                     row.update(unscoreable_reason='all_n_fragment', failed_fragment_id='')
                     aggregation['counts']['fragment_failures'] -= 1
-                writer.writerow(row)
-        aggregation.pop('scientific_status')
+                writer.writerow(dict(row, scientific_status='RESEARCH_PREVIEW'))
+        aggregation.pop('output_schema_version')
+        pred = read_json(self.root / 'prediction.json')
+        pred.update(output_schema_version=2, scientific_status='RESEARCH_PREVIEW')
+        (self.root / 'prediction.json').write_text(json.dumps(pred), encoding='utf-8')
+        fragment_path = self.root / wa.FRAGMENT_SCORES
+        with fragment_path.open(encoding='utf-8-sig', newline='') as stream:
+            original = list(csv.reader(stream, delimiter='\t'))
+        with fragment_path.open('w', encoding='utf-8-sig', newline='') as stream:
+            writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+            writer.writerow([*original[0], 'scientific_status'])
+            writer.writerows([*row, 'RESEARCH_PREVIEW'] for row in original[1:])
+        aggregation['fragment_scores_fields'] = [*original[0], 'scientific_status']
+        aggregation['outputs'][wa.FRAGMENT_SCORES] = sha256(fragment_path)
         aggregation['rules'].pop('candidate_labels')
         aggregation['rules'].pop('incomplete_fragment_labels')
         aggregation['fragment_run']['software_version'] = f'0.5.0rc2.post{post}'
@@ -187,7 +199,7 @@ class WeightedAggregateTests(unittest.TestCase):
         )
         info = wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                             thresholds=self.thresholds, threshold_mode='u05',
-                            scientific_status='RESEARCH_PREVIEW')
+                            )
         fields = self._historical_table(info, 15)
         self.assertEqual(wa.verify_weighted_layout(self.root), fields)
         report = wa.recompute(self.root, verify=False)
@@ -292,7 +304,7 @@ class WeightedAggregateTests(unittest.TestCase):
             self._run(plan, first, second)
             wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                          thresholds=self.thresholds, threshold_mode='u05',
-                         scientific_status='RESEARCH_PREVIEW')
+                         )
             rows = self._rows()
             for item in ('long', 'dup'):
                 row = rows[item]
@@ -327,7 +339,7 @@ class WeightedAggregateTests(unittest.TestCase):
         self._run(plan, first, second, fragment_status=statuses, failed_keys=failed)
         meta = wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                             thresholds=self.thresholds, threshold_mode='u05',
-                            scientific_status='RESEARCH_PREVIEW')
+                            )
         self.assertEqual(meta['counts']['fragment_failures'], 2)
         self.assertEqual(meta['counts']['incomplete'], 3)
         rows = self._rows()
@@ -467,7 +479,7 @@ class WeightedAggregateTests(unittest.TestCase):
             labels=self.labels,
             thresholds=self.thresholds,
             threshold_mode='u05',
-            scientific_status='RESEARCH_PREVIEW',
+
         )
         self.assertEqual(aggregation['method'], 'full_length_weighted_v1')
         before = {
@@ -554,7 +566,7 @@ class WeightedAggregateTests(unittest.TestCase):
         )
         wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                      thresholds=self.thresholds, threshold_mode='u05',
-                     scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+                     run_id='00000000-0000-4000-8000-000000000000')
         rows = self._rows()
         for record_id in ('long', 'dup'):
             self.assertEqual(rows[record_id]['status'], lm.STATUS_INCOMPLETE)
@@ -585,7 +597,7 @@ class WeightedAggregateTests(unittest.TestCase):
                   failed_keys={('nine', 5)}, prepared_dir=self.root / 'prepared-nine')
         wa.aggregate(self.root / 'prepared-nine', self.root, self.root, labels=self.labels,
                      thresholds=self.thresholds, threshold_mode='u05',
-                     scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+                     run_id='00000000-0000-4000-8000-000000000000')
         rows = self._rows()
         self.assertEqual(rows['nine']['status'], lm.STATUS_INCOMPLETE)
         self.assertEqual(rows['ok']['status'], lm.STATUS_PREDICTED)
@@ -599,7 +611,7 @@ class WeightedAggregateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'differs from the fragment Run input'):
             wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                          thresholds=self.thresholds, threshold_mode='u05',
-                         scientific_status='RESEARCH_PREVIEW', fragment_input_sha256='f' * 64)
+                         fragment_input_sha256='f' * 64)
 
 
 if __name__ == '__main__':

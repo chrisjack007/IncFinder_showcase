@@ -28,11 +28,11 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 
 `incfinder predict` 接受一个文件或一个目录。两种输入都默认使用 `cuda`、`direct` 和 `ct`，输出 CSV、NPZ 和 XLSX。改用 CPU 需显式指定 `--device cpu`。只有传入 `--length-mode weighted` 才会启用加权模式。
 
-`--output` 指向新目录。省略时会在 `$INCFINDER_HOME/output/` 下选取新的 `run-<id>`，工作根默认为 `~/IncFinder`。以本次终端的 `Output:` 为准。旧发行包可能只显示目录，带有 `Main table:` 或 `Batch index:` 提示的版本还会给出文件路径。
+`--output` 指向本次结果目录。省略时会在 `$INCFINDER_HOME/output/` 创建新目录，工作根默认为 `~/IncFinder`。交互终端显示摘要，标准输出重定向或接到管道时写 JSON。用 `--summary` 或 `--json` 显式选择其一，进度与错误走标准错误。
 
 | 输入 | 打开本次输出 | 退出码 |
 |---|---|---|
-| 单文件 | 默认读 `inc_results.csv`，加权时读 `sequence_results.csv`。若整份输入跳过，查看 `SKIPPED_NO_PREDICTABLE_FRAGMENTS`，没有结果目录。 | 成功或整份跳过为 0，命令捕获的错误为 2。 |
+| 单文件 | 两种模式都读 `sequence_results.csv`。整份跳过时只看跳过说明，没有结果目录。 | 成功或整份跳过为 0，命令捕获的错误为 2。 |
 | 目录 | 先读 `runs.tsv`，按 `PASS` 行的 `output` 进入编号子目录。`SKIPPED` 和 `FAIL` 行查看 `detail`。完成遍历后 `batch_summary.json` 按文件汇总。 | 有 `FAIL` 为 1，没有失败项为 0。目录无匹配文件等批次错误为 2。 |
 
 目录只扫描当前层，按文件名字节顺序处理 `.fa`、`.fna`、`.fasta`、`.fq`、`.fastq`，忽略扩展名大小写，允许再加 `.gz`。单项失败后继续处理其余文件。命令捕获键盘中断时返回 130，未完成遍历的目录可能只有部分索引。退出码 0 也可能全部跳过。
@@ -43,7 +43,7 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 
 随教程提供的 [batch_predict.py](batch_predict.py) 接受 UTF-8 清单、`--output` 和 `--model-dir`。每行一个文件路径，空行忽略，相对路径以清单所在目录为准。按清单顺序处理，重复路径记为失败。
 
-脚本固定 `--device cpu`、`--threads 4`、`--jobs 1`、`--batch-size 1`、`--threshold-mode ct`，沿用 `direct` 默认值。它不提供设备和长度模式选项。成功项读 `000001/result/inc_results.csv` 这类路径。`runs.tsv` 记录 `PASS` 或 `FAILED`、退出码和路径。`failed.tsv` 列失败原因，已启动的任务可查看对应的 `predict.log`。全部通过返回 0，有失败项返回 1，参数、空清单或创建输出目录等启动错误返回 2。
+脚本固定 `--device cpu`、`--threads 4`、`--jobs 1`、`--batch-size 1`、`--threshold-mode ct`，沿用 `direct` 默认值。它不提供设备和长度模式选项。成功项读 `000001/result/sequence_results.csv` 这类路径。`runs.tsv` 记录 `PASS` 或 `FAILED`、退出码和路径。`failed.tsv` 列失败原因，已启动的任务可查看对应的 `predict.log`。全部通过返回 0，有失败项返回 1，参数、空清单或创建输出目录等启动错误返回 2。
 
 ## 长度分流
 
@@ -80,26 +80,47 @@ incfinder predict reads.fastq \
   --device cuda
 ```
 
-普通模式去掉 `--length-mode weighted` 即可；输出契约与早期版本一致。
+省略 `--length-mode weighted` 使用普通模式。两种模式的主表格式相同。
 
 ## 输出
 
-先看终端的 `Output:`，在本次输出目录中按下表选主表。若有 `Main table:` 提示，可直接打开所示路径。上例为 `$run_dir/weighted/sequence_results.csv`。目录批处理先查看 `runs.tsv`，再按成功行的 `output` 进入子目录。
+打开本次摘要列出的 `sequence_results.csv`，核对 `length_mode`。批处理先查看 `runs.tsv`，按成功行的 `output` 进入子目录。
 
 | 模式 | 每条原始记录一行的主表 | 若生成 `inc_predictions.xlsx`，对应的工作表 |
 |---|---|---|
-| `direct` | `inc_results.csv` | `Inc_result` |
+| `direct` | `sequence_results.csv` | `Sequence_results` |
 | `weighted` | `sequence_results.csv` | `Sequence_results` |
 
 `Stage1`、`Stage2_probability`、`Inc_prediction` 和 `Inc_result` 在直接模式下按原始记录排列，在加权模式下按片段排列。加权模式的 `inc_results.csv` 行数为 `fragment_count`，不能用作原始记录数。
 
-在 `run_summary.json` 的 `weighted.counts` 中，`record_count = predicted_records + incomplete + skipped_below_minimum`。重复行（`duplicates`）已计入各自状态。完成率的分母为全部原始记录，统计已完成记录中的命中比例时只用 `predicted_records` 做分母。分母为零时比例记为 `NA`。
+在 `details/07_provenance/run_summary.json` 的 `weighted.counts` 中，`record_count = predicted_records + incomplete + skipped_below_minimum`。重复行（`duplicates`）已计入各自状态。完成率的分母为全部原始记录，统计已完成记录中的命中比例时只用 `predicted_records` 做分母。分母为零时比例记为 `NA`。
 
 `predicted_label_count` 为 0 表示已完成但零命中，包括一级未通过。未完成或跳过时为 `NA`。未知参考不能计作阴性。若整个输入都没有可处理片段，只返回跳过说明，不生成主表。
 
-- `fragment_scores.tsv`、`aggregation.json`：片段明细与聚合血缘。
-- `run_summary.json`、`artifact_manifest.json`：运行身份、参数、输入与产物摘要。
-- `probabilities.npz`、`prepared/`：计算中间产物，复算只读依赖。
+评分文件位于 `scoring/`，分阶段记录位于 `details/`。请按 [文件与字段说明](../../PACKAGE-TABLES.zh-CN.md#outputs) 查找。
+
+## 按任务选命令
+
+输入 `incfinder --help` 查看入口，输入 `incfinder predict --h` 或 `incfinder results inspect -h` 查看对应参数。`-h`、`--h`、`--help` 都只显示帮助。各子命令参数见 [命令参考](cli.md)。
+
+| 入口及参数 | 何时使用和运行结果 |
+|---|---|
+| `bash prepare-release.sh --output DIR`，可加 `--verify-env PREFIX` | 下载和核对已签发附件，按需检查已有环境。使用本地候选包时跳过。 |
+| `bash install.sh`，可加 `--check`、`--model-dir DIR` | 将包安装到已激活的兼容环境，按需核对模型和环境。已用教程安装时不必重复。 |
+| `bash tutorial.sh setup`，可加 `--py311`、`--reuse` | 默认 Python 3.12。前者选择 3.11，后者读取 `cache-paths.txt` 指定的缓存。在当前目录准备 `env/` 与助手。重新连接后执行 `source tutorial.sh`。 |
+| `identity`、`check` | 这些动作接在 `bash tutorial.sh` 后。前者显示安装包身份，后者核对模型和软件，写入 `output/self-check-*.json`。 |
+| `example`、`inputs` | 分别核验 `output/official/` 官方示例与准备 `inputs/02_lengths.fasta` 练习文件。一致时沿用，内容不符时保留原件并提示。 |
+| `predict`，可加 `--if-exists reuse` 或 `--if-exists rerun` | 只处理固定练习，默认写入 `output/script/`。用自己的数据请直接运行 `incfinder predict`。 |
+| `view`、`trace` 加 `script` 或 `native` | 对照所选练习的主表和工作簿，或按原始第 0 行查看片段。当前选择分别记在 `run-records/tutorial-script.json` 和 `tutorial-native.json`。 |
+| `conflict`、`recover` 加入口名 | 练习拒绝覆盖已占用路径，再向另一个目录补建工作簿。冲突演示预期退出 2。 |
+| `receipt` 加入口名 | 仅用于验收和排障。打印候选包与输入摘要、官方编号、当前目录及编号。不会重跑、上传或代填结论。普通数据分析无需执行。 |
+| `batch_predict.py MANIFEST --output DIR --model-dir DIR` | 按清单顺序处理文件，写入任务子目录、`runs.tsv` 和 `failed.tsv`。目录批处理也可直接用 `predict`。 |
+| `weighted_batch.py` | 指定 `--inputs`、`--output`、`--model-dir`、`--package-dir`，可选 `--device`、`--pattern`。默认 CUDA，生成批次索引及分文件核验结果。 |
+| `prepare_inc_fragments.py INPUT --output DIR` | 独立复核时生成准备表和片段文件。`--limits` 接受两个长度界限。 |
+| `aggregate_inc_scores.py` | 读取 `--prepared`、`--fragment-run`，在 `--output` 写复算结果。`--compare` 对照已有结果，`--contract` 选择合同。编号、摘要与迁移路径参数见该脚本的帮助。 |
+| `tutorial.py`、`verify_gpu_example.py`、`verify_example.py` | 由教程或核验程序调用，分别处理练习、GPU 和 CPU 示例核对。日常无需单独运行。 |
+
+命令中出现意外错误时，保留输入、原结果、运行编号与错误输出，按提示核对路径或版本。练习中的 `receipt script` 对应脚本当前选择，`receipt native` 对应原生命令当前选择。想核对自己的数据时，对实际结果目录使用 `incfinder results inspect`。
 
 ## 内置重放与独立复算
 

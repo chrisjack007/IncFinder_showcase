@@ -8,18 +8,40 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 ## 阅读本次运行的输出
 
-在本次输出目录中查看 `run_summary.json` 的 `length_mode`。目录批处理先查 `runs.tsv`，按 `PASS` 行的 `output` 进入对应子目录。批次按文件计数。
+## 一次运行产生哪些文件
+
+先从本次摘要末尾进入结果目录，保存运行编号。直接模式与加权模式都先读 `sequence_results.csv`。用 WPS 或 Excel 查看时优先打开 `inc_predictions.xlsx` 的 `Sequence_results`，首行和前两列冻结。CSV 以 UTF-8 编码，导入时将标识列指定为文本，避免前导零丢失。请将个人标注另存，修改原表会使校验失败。
+
+| 所在位置 | 生成阶段和输入 | 内容及用途 |
+|---|---|---|
+| `sequence_results.csv` | 从输入顺序和评分结果生成 | 一条原始记录一行，含重复、跳过和未完成记录。先看第 3 列模式和第 6 列状态，再看命中数。 |
+| `inc_predictions.xlsx` | 报告阶段读取主表和四张评分表 | 第一页对应主表，后四页对应评分表。续页按工作表名追加编号。选择 `--output-formats csv,npz` 时没有工作簿。 |
+| `scoring/` | 评分阶段读取特征 | 四张 CSV。直接模式一行对应一条评分记录，加权模式一行对应实际参评片段。用评分行号关联四表。 |
+| `details/01_input/` | 输入检查与准备 | `input_annotations.tsv` 记录参与计算的标识和摘要。加权时 `prepared/records.tsv` 对应原始行，`fragments.tsv` 记录片段坐标，`fragments.fasta` 是实际评分输入，`prepare.json` 记录准备参数。 |
+| `details/02_features/` | 编码阶段读取评分输入 | 内部生成的 `features.npy` 为特征矩阵，`features.json` 记录顺序及校验信息，`encoder_hardware.json` 记录设备。外部特征按清单引用。 |
+| `details/03_prediction/` | 评分阶段读取特征矩阵 | `probabilities.npz` 保存数组，`prediction.json` 记录列顺序、表头、计数和处理状态。恢复时可能另有 `recovery.json`。 |
+| `details/04_aggregation/` | 加权汇总读取片段表和评分文件 | `fragment_scores.tsv` 对应片段，`aggregation.json` 记录方法、数量及摘要。直接模式无需这一阶段。 |
+| `details/05_report/` | 从结果表生成工作簿 | `report_environment.json` 记录报告所用软件版本，排查 Excel 差异时查看。 |
+| `details/06_logs/` | 各阶段运行时写入 | `embedding.log`、`rf.log`、`report.log` 分别记录编码、评分、报告。只查实际执行的阶段。 |
+| `details/07_provenance/` | 完成时整理本次结果 | `run_summary.json` 汇总输入、状态、路径和运行编号。按 `result_paths` 定位产物。用 `artifact_manifest.json` 和 `artifact_manifest.sha256` 对照独立记录。各表的 `*.metadata.json` 说明格式和内容摘要。 |
+| 工作目录的 `run-records/<run_id>/` | 创建任务后持续更新 | `run.json`、`run.sqlite3` 保存请求、进度及状态。按需保留 `encoding_request.json`、`checkpoints/` 中的索引和数据块，以及 `computation/` 中的独立计算摘要与清单。回查或恢复时请保留。 |
+
+阶段目录回答文件在哪里产生。`status` 列说明一条原始记录是否完成。定位问题时，先在主表按 `status` 筛选，再用 `row_index` 回查，避免在多个文件夹重复保存同一记录。
+
+新计算各有自己的目录和编号。指定 `--output output/native` 时，程序只检查该目录。校验成功后选 `1` 沿用原编号，选 `2` 另存到带后缀的新目录并得到新编号，选 `q` 取消。重算后按终端显示的实际目录查找。省略 `--output` 每次创建新目录。后台遇到已存在的匹配结果时，须预先指定 `--if-exists reuse` 或 `--if-exists rerun`，否则停止。
+
+目录批处理先查 `runs.tsv`，按 `PASS` 行的 `output` 进入对应子目录。批次按文件计数。
 
 | 模式 | 主表 | `inc_predictions.xlsx` 中的对应表 | 每行单位 |
 |---|---|---|---|
-| `direct` | `inc_results.csv` | `Inc_result` | 一条原始记录 |
+| `direct` | `sequence_results.csv` | `Sequence_results` | 一条原始记录 |
 | `weighted` | `sequence_results.csv` | `Sequence_results` | 一条原始记录，保留重复、未完成和跳过的行 |
 
 `input.record_count` 统计原始记录。`prediction.record_count` 统计下列四张表各自的数据行，在加权模式下等于摘要顶层的 `fragment_count`。整条主表的同名列 `fragment_count` 是每条记录的计划片段数，不能相加代替摘要中的实际处理量。
 
 工作簿按需生成。`Stage1`、`Stage2_probability`、`Inc_prediction`、`Inc_result` 与下列四个 CSV 一一对应。在直接模式下它们按原始记录排列，在加权模式下按实际送入分类器的片段排列。即使行数相同，也不能将片段表当作整条结果。大表可能有 `_2`、`_3` 等续表。
 
-在 V2 或 V3 已完成判定的行中，`Inc Unclassified` 表示这条记录在模型支持的 21 个标签中没有命中，不能据此判定生物学上不存在相应复制子。模型不使用 FASTQ 质量值。RF 分数未经生物学置信概率校准。
+在 V2、V3 或 V4 已完成判定的行中，`Inc Unclassified` 表示这条记录在模型支持的 21 个标签中没有命中，不能据此判定生物学上不存在相应复制子。模型不使用 FASTQ 质量值。RF 分数未经生物学置信概率校准。
 
 | CSV 文件 | Excel 工作表 | V2、V3 已完成判定行的字段与含义 |
 |---|---|---|
@@ -28,7 +50,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `inc_label_predictions.csv` | `Inc_prediction` | `threshold_mode` 指定逐类阈值 `ct` 或统一阈值 0.5（`u05`）。21 个标签列取 0 或 1。任一标签命中时 `Inc_classified` 为 1，`Inc_unclassified` 与其互补。`gate_pass` 和 `internal_status` 保留判定过程。两层判定都包含等于阈值的情况。 |
 | `inc_results.csv` | `Inc_result` | `Result` 显示以分号分隔的标签，或显示 `Inc Unclassified`。`final_status` 为 `Inc_classified` 或 `Inc_unclassified`。`predicted_label_count` 为 0 时，`predicted_labels` 为空。结合 `gate_pass` 和 `internal_status` 可区分下面三种情况。 |
 
-四张表均保留从 0 开始的评分单位行号 `row_index`、输入标识 `Header` 和科学状态 `Scientific_status`。原始序列预测的科学状态为 `NOT_ESTABLISHED`。Excel 按显示精度呈现分数。数值核对请使用保存的概率和冻结阈值。
+四张评分表位于 `scoring/`，均保留从 0 开始的评分行号 `row_index` 和输入标识 `Header`。Excel 按显示精度呈现分数。精确数值核对请使用保存的数组。
 
 下列记录来自 [rc2 冻结特征示例](https://github.com/chrisjack007/IncFinder_showcase/blob/2a6ae755ec58066bcb10aa05e2799a6fb32fdd01/NT_V3_650M_TSRF_SW/tests/fixtures/expected_output_rc2.json)。`Unclassified` 表示第一层拒绝，第二层没有分数。`Inc_no_call` 表示第二层已有有效分数，所有标签均低于各自阈值。`Inc_called` 表示至少一个标签达到阈值。
 
@@ -43,7 +65,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 | `input_annotations.tsv` | 每个评分单位对应一行，以制表符分列。`row_index` 从 0 开始，`sequence_sha256` 记录规范化序列的 SHA-256，`length_bp` 为长度。200 至 10,000 bp（含两端）的 `length_domain` 为 `in_domain`，超出范围为 `out_of_domain`。按 `row_index` 关联同一次运行的评分表。 |
 | `probabilities.npz` | N 取 `prediction.record_count`。`stage1` 为 float32 (N,)，`stage2` 为 float32 (N, 21)，`internal_status` 为长度 N 的 Unicode 数组。判定数组的类型取决于是否存在 `failed_rows`，见下表。 |
 | `prediction.json` | `label_order`、`stage1_threshold`、`stage2_thresholds` 和 `threshold_mode` 确定列顺序和阈值。`counts`、`internal_counts`、`gate_counts` 分别统计最终调用、内部判定和门控结果。 |
-| `run_summary.json` | `run_id` 标识本次运行。`execution_status=PASS` 表示计算完成。现场编码时记录 `status=PASS` 和 `scientific_equivalence=NOT_ESTABLISHED`。通过 `delivery.produced_formats` 和 `delivery.report_status` 核对本次实际产生的格式，通过 `input.sha256` 和 `outputs` 核对输入与产物摘要。 |
+| `run_summary.json` | `run_id` 标识本次运行。`execution_status=PASS` 表示计算完成。结合主表的 `status` 判断每行是否完成。 |
 
 ### 识别输出合同
 
@@ -53,7 +75,8 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 |---|---|
 | V1 | `Inc_classified` 表示第一层门控通过，即使没有标签命中也会出现。读取 0.3.0 的结果时显式声明 `--source-version v1`。显式迁移 V1 会保留原件并生成 V2。 |
 | V2 | [已签发的 linux.19 合同](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/NT_V3_650M_TSRF_SW/config/output_contract.json) 按最终 21 个标签的判定分类。历史部分失败结果也沿用原合同摘要。 |
-| V3 | 本源码新建的运行沿用 V2 的最终判定规则，并明确规定部分失败时的存储方式。下列每份导出文件都应连同配套的 `.metadata.json` 保存，并核对 `result_sha256`。 |
+| V3 | 沿用 V2 的最终判定，并约定部分失败的存储方式。导出时核对配套元数据中的 `result_sha256`。 |
+| V4 | 两种模式都写主表，`length_mode` 标明模式。按分阶段目录读取数据，旧版仍按原合同读取。 |
 
 单独读取历史文件时，如果原本就没有配套元数据，调用 `load_output_metadata` 要明确指定 `source_version="v1"` 或 `source_version="v2"`，并提供相互匹配的 `prediction.json` 和 `run_summary.json`。已声明的元数据文件丢失或版本冲突时，核验停止。
 
@@ -71,18 +94,18 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <!-- sidecars:start -->
 
-本源码对应的引擎 `0.5.0rc2.post21` 新建运行使用输出 schema 3。读取已有结果时，核对 `output_schema_version`、`classification_policy_id` 和 `output_contract_sha256`。`metadata_schema_version=1` 表示元数据文件自身的格式。
+本源码对应的引擎 `0.5.0rc2.post21` 新建运行使用输出 schema 4。读取已有结果时，核对 `output_schema_version`、`classification_policy_id` 和 `output_contract_sha256`。`metadata_schema_version=1` 表示元数据文件自身的格式。
 
 | 结果文件 | 导出时生成的元数据文件 |
 |---|---|
-| `layer1_decisions.csv` | `layer1_decisions.csv.metadata.json` |
-| `layer2_probabilities.csv` | `layer2_probabilities.csv.metadata.json` |
-| `inc_label_predictions.csv` | `inc_label_predictions.csv.metadata.json` |
-| `inc_results.csv` | `inc_results.csv.metadata.json` |
-| `inc_predictions.xlsx` | `inc_predictions.xlsx.metadata.json` |
-| `probabilities.npz` | `probabilities.npz.metadata.json` |
+| `scoring/layer1_decisions.csv` | `details/07_provenance/layer1_decisions.csv.metadata.json` |
+| `scoring/layer2_probabilities.csv` | `details/07_provenance/layer2_probabilities.csv.metadata.json` |
+| `scoring/inc_label_predictions.csv` | `details/07_provenance/inc_label_predictions.csv.metadata.json` |
+| `scoring/inc_results.csv` | `details/07_provenance/inc_results.csv.metadata.json` |
+| `inc_predictions.xlsx` | `details/07_provenance/inc_predictions.xlsx.metadata.json` |
+| `details/03_prediction/probabilities.npz` | `details/07_provenance/probabilities.npz.metadata.json` |
 
-`input_annotations.tsv` 的 SHA-256 记录在 `artifact_manifest.json`。核对摘要后，按同一次运行中从 0 开始的 `row_index` 连接上述四张 CSV。加权模式按送入评分的片段编号，包括失败行。工作簿发布成功时才有 XLSX 元数据文件。
+`details/01_input/input_annotations.tsv` 的 SHA-256 记录在 `details/07_provenance/artifact_manifest.json`。核对摘要后，按同一次运行中从 0 开始的 `row_index` 连接上述四张 CSV。加权模式按送入评分的片段编号，包括失败行。工作簿发布成功时才有 XLSX 元数据文件。
 
 | NPZ 判定数组 | 全部评分完成 | 部分评分失败 |
 |---|---|---|
@@ -93,11 +116,28 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <!-- sidecars:end -->
 
-### 加权模式下的 42 列整条主表
+### 如何读同一套 42 列主表
+
+| 列 | 含义与读法 |
+|---|---|
+| 1–5 | `row_index` 从 0 开始，按输入顺序定位。随后是记录标识 `record_id`、运行模式 `length_mode`、标题 `header` 和长度 `length_bp`。不同文件合并时还要保留运行编号。 |
+| 6–7 | `status` 标记已完成 `predicted`、沿用代表记录的 `predicted_duplicate`、过短跳过 `skipped_below_minimum` 或未完成 `incomplete`。用 `representative_id` 找到代表记录。 |
+| 8–10 | 加权模式中的 `fragment_count` 为计划片段数，`scored_length_ratio` 对应计分长度占比，`stage1_weighted` 是加权一级分数。直接模式这三列填 `NA`。 |
+| 11–14 | `gate_pass` 记录一级判定，`result` 是显示结果，`final_status` 是对外类别状态，`internal_status` 说明内部判定。先确认第 6 列是否完成。 |
+| 15–16 | `predicted_label_count` 是命中数，`predicted_labels` 为相应标签。完成且没有命中时为 0，未完成或跳过时为 `NA`。 |
+| 17–37 | 按 `prediction.json` 的 `label_order` 排列的 21 列加权分数。直接模式填 `NA`，直接评分见 `scoring/`。 |
+| 38–39 | `unscoreable_reason` 解释缺失原因，`failed_fragment_id` 标出失败片段。 |
+| 40–42 | `candidate_labels`、`incomplete_fragment_labels`、`fragment_support_reason` 是加权模式的补充信息，直接模式填 `NA`。三列都不改变已报告的命中数。 |
+
+V4 固定表头如下，Excel 续表也使用同一行。
+
+```text
+row_index,record_id,length_mode,header,length_bp,status,representative_id,fragment_count,scored_length_ratio,stage1_weighted,gate_pass,result,final_status,internal_status,predicted_label_count,predicted_labels,Inc18,IncC,IncFIA,IncFIB,IncFIC,IncFII,IncHI1,IncHI2,IncI,IncK,IncL,IncN,IncP,IncQ,IncR,IncU,IncX1,IncX3,IncX_other,IncY,Inc_other,unscoreable_reason,failed_fragment_id,candidate_labels,incomplete_fragment_labels,fragment_support_reason
+```
 
 历史 39 列主表没有以下三个支持字段。先查原表头和 `aggregation.json`。仅凭输出合同版本无法确定主表列数。
 
-`sequence_results.csv` 与工作簿的 `Sequence_results` 按原始行排列。前 39 列顺序不变。全长判定完成且没有命中时，`predicted_label_count` 为 0。跳过或未完成时为 `NA`。只有通过分片一级判定且达到相应标签阈值的片段才能提供支持。以下两列标签按模型顺序去重，以分号分隔，均不增加命中数。
+加权模式下，只有有效片段可提供支持。以下两列标签按模型顺序去重，以分号分隔，均不增加命中数。
 
 | 追加列 | 含义 |
 |---|---|
@@ -127,10 +167,12 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 | 参数 | 含义与默认值 |
 |---|---|
-| 位置输入或 `-i / --i / --input` | 输入一个文件，可用 gzip 压缩。位置参数和具名参数二选一。 |
-| `-o / --o / --output` | 选择尚不存在的结果目录。 |
+| 位置输入或 `-i / --i / --input` | 输入单个文件或目录，支持 gzip 压缩。位置参数和具名参数二选一。 |
+| `-o / --o / --output` | 只检查指定目录，省略时每次新建。 |
+| `--if-exists` | 一致时 `reuse` 沿用，`rerun` 另存。无人值守且未指定时遇到已有结果就停止。 |
+| `--summary`、`--json` | 显式输出摘要或单个 JSON 对象。默认按标准输出是否连接终端选择。 |
 | `--model-dir` | 包含 `ntv3/` 和 `rf/` 的模型目录。 |
-| `--device` | 默认 `cpu`。安装相应 GPU 依赖后可显式选择 `cuda`。原参数表记录的是 CPU 验证。 |
+| `--device` | `incfinder predict` 默认 `cuda`，可显式指定 `cpu`。 |
 | `--threads` | 编码使用的线程数，默认 4。 |
 | `--jobs` | 随机森林的任务数，默认 1。 |
 | `--batch-size` | 每批送入编码器的记录数，默认 1。 |

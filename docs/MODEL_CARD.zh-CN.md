@@ -61,7 +61,7 @@
 
 以下口径用于描述本次输出。上面的留出集指标沿用原有评价口径。
 
-- 按原始记录计数，直接模式读 `inc_results.csv`，加权模式读 `sequence_results.csv`。加权模式的 `inc_results.csv` 按片段计数。
+- 两种模式都读 `sequence_results.csv`，以 `length_mode` 区分。`scoring/` 下的 `inc_results.csv` 在加权模式按参评片段计数。
 - `predicted_label_count` 为 0 表示判定完成且零命中。一级未通过也算完成，此时二级分数为 `NA`。未完成（`incomplete`）或跳过（`skipped_below_minimum`）的整条记录命中数为 `NA`。
 - 加权模式下，以 `record_count` 为分母计算完成率。统计已完成记录中的命中比例时，分母用 `predicted_records`，包括零命中。`duplicates` 已计入所属状态。分母为零时比例记为 `NA`。
 - 未知参考标签不能记作阴性。独立评价应逐标签报告有合格真值且完成判定的记录数，另列未知、未完成和跳过的数量。重复记录不代表独立证据。

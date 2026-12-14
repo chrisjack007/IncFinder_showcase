@@ -304,7 +304,8 @@ def migrate_v1_results(source_dir, destination_dir):
                                        ('Unclassified', 'Inc_no_call', 'Inc_called')},
                    'gate_counts': {'passed': int(arrays['gate'].sum()), 'rejected': int((~arrays['gate']).sum())}}
         write_json(output / 'prediction.json', updated)
-        export_workbook(output)
+        # This explicit legacy migration preserves the historical V2 envelope.
+        export_workbook(output, historical_copy=True)
         write_output_metadata(output, output_contract=output_contract)
         write_json(output / 'migration_source_manifest.json', {
             'schema': 1, 'source_directory': str(source), 'storage': 'read-only physical copies',

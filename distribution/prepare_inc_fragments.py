@@ -38,10 +38,11 @@ def prepare(source, output, limits=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--limits", type=int, nargs=2, metavar=("LOWER", "UPPER"))
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False, allow_abbrev=False)
+    parser.add_argument("-h", "--h", "--help", action="help", help="Show help and exit")
+    parser.add_argument("input", type=Path, help="Original sequence file")
+    parser.add_argument("--output", type=Path, required=True, help="New directory for records, fragments and preparation metadata")
+    parser.add_argument("--limits", type=int, nargs=2, metavar=("LOWER", "UPPER"), help="Override the default length bounds in bp")
     args = parser.parse_args(argv)
     try:
         report = prepare(args.input, args.output, tuple(args.limits) if args.limits else None)

@@ -21,6 +21,31 @@ if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
     incfinder version
     return
 fi
+for option in "$@"; do
+    case "$option" in
+        -h|--h|--help)
+            cat <<'HELP'
+Usage: bash tutorial.sh ACTION [script|native] [options]
+  setup [--py311] [--reuse]   Install the package into env/ (default Python 3.12).
+                               --reuse uses verified caches listed in cache-paths.txt.
+  source tutorial.sh           Activate this workspace after setup or reconnecting.
+  identity                     Check package and environment identity.
+  check                        Verify models and software. Save output/self-check-*.json.
+  example                      Check two reference records under output/official/.
+  inputs                       Prepare the fixed inputs/02_lengths.fasta practice data.
+  predict [--if-exists reuse|rerun]
+                               Run the practice input and show the selected result path.
+                               Choose interactively or specify how to handle a matching run.
+  view script|native           Compare the selected main CSV with its Excel sheet.
+  trace script|native          Show the fragments for practice row zero.
+  conflict script|native       Test refusal to overwrite an occupied report directory.
+  recover script|native        Rebuild the workbook in a new directory.
+  receipt script|native        Print a practice acceptance record for this route only.
+For your own input, use incfinder predict --help. No tutorial receipt is needed.
+HELP
+            exit 0 ;;
+    esac
+done
 set -euo pipefail
 umask 077
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 2; }

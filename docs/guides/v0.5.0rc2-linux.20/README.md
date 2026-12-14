@@ -17,7 +17,7 @@ Follow your private guide for an unsigned candidate. Public download instruction
 - Ordinary prediction uses CUDA by default; without a usable GPU it prints a message and exits non-zero, and an explicit `--device cpu` retries on CPU.
 - This installer locks the CUDA 12.9 runtime (V100 build). A host without an NVIDIA driver cannot install it and needs a CPU build; `--device cpu` selects CPU computation on a driver-equipped host.
 - An optional full-length weighted mode: `incfinder predict --length-mode weighted`. Records of 200–10,000 bp are predicted whole; longer records are split contiguously; records below 200 bp are skipped with a recorded reason.
-- New `sequence_results.csv`, `fragment_scores.tsv` and `aggregation.json` outputs; `incfinder weighted-recompute` replays the package aggregation from sealed artifacts.
+- Both modes write `sequence_results.csv`. See `details/04_aggregation/` for weighted detail and `incfinder weighted-recompute` for replay.
 
 The last three weighted columns list unselected candidates, fragment support on incomplete records and the reason. Incomplete or skipped records have an `NA` call count. Use `lineage --row` with the original row index and expand fragments in the offline view.
 
@@ -63,10 +63,10 @@ bash tutorial.sh example
 
 ```text
 2/2 OK
-output/official/inc_results.csv
+output/official/sequence_results.csv
 ```
 
-In `run_summary.json`, `execution_status=PASS` records successful execution. `scientific_equivalence=NOT_ESTABLISHED` means scientific equivalence to past results has not been established. Performance needs an independent evaluation. [Output fields](../../PACKAGE-TABLES.en.md#outputs).
+In `details/07_provenance/run_summary.json`, `execution_status=PASS` means execution succeeded. Assessing performance requires independent data. See [output fields](../../PACKAGE-TABLES.en.md#outputs).
 
 <a id="weighted"></a>
 
@@ -98,7 +98,15 @@ incfinder predict \
 ```
 
 ```text
-Main table: …/output/native/sequence_results.csv
+IncFinder 0.5.0rc2.post21
+Run: …
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Elapsed: … min … sec
+…/output/native/sequence_results.csv
+…/output/native/inc_predictions.xlsx
 ```
 
 `weighted-recompute` reads saved results. `--output` selects a new report directory. See [independent replay](../../guides/v0.5.0rc2-linux.20/practice.en.md).

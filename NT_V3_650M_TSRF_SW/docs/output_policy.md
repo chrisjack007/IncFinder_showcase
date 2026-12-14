@@ -1,6 +1,6 @@
-# Output schema 3 and historical results
+# Output schema 4 and historical results
 
-New results use [output schema 3](../config/output_contract.json). The [preserved schema 2 contract](../config/output_contract.v2.json) applies to existing V2 files and explicit V1 migrations. Both use policy `external_unclassified_final21zero_v1` for completed records.
+New results use [output schema 4](../config/output_contract.json). Read historical results with the [schema 3 contract](../config/output_contract.v3.json) or [schema 2 contract](../config/output_contract.v2.json). Explicit V1 migrations still target V2. All three use policy `external_unclassified_final21zero_v1` for completed records.
 
 External Unclassified is true exactly when all 21 final Inc calls are zero. A prediction is not ground truth: no call can reflect detection failure or an unsupported sequence and does not establish biological absence.
 
@@ -18,7 +18,7 @@ Both comparisons retain `>=`, including equality. An ordinary rejection has zero
 - `layer2_probabilities.csv` / `Stage2_probability`: original 21 probabilities and gate flag.
 - `inc_label_predictions.csv` / `Inc_prediction`: final external flags, threshold mode, 21 unchanged calls, and appended `gate_pass` / `internal_status`.
 - `inc_results.csv` / `Inc_result`: labels or `Inc Unclassified`; `final_status` is `Inc_classified` or `Inc_unclassified`, with appended trace fields.
-- All four tables retain `Scientific_status`; exact thresholds remain in `prediction.json`.
+- Both modes publish `sequence_results.csv` with `length_mode` in column 3. The optional workbook opens on `Sequence_results`. The four scoring tables are in `scoring/`. Exact thresholds are in `details/03_prediction/prediction.json`.
 
 Normal outputs retain the original array types. With partial failures, `gate`, `labels`, `external_unclassified` and `external_classified` use float32 so missing decisions survive serialization. `internal_status` is Unicode and includes `failed`. See the table below for shapes.
 
@@ -38,18 +38,18 @@ Prediction and standalone classification validate the output contract before loa
 
 <!-- sidecars:start -->
 
-New runs from this source tree (engine `0.5.0rc2.post21`) use output schema 3. For existing files, read `output_schema_version`, `classification_policy_id` and `output_contract_sha256`. `metadata_schema_version=1` describes the companion file itself.
+New runs from this source tree (engine `0.5.0rc2.post21`) use output schema 4. For existing files, read `output_schema_version`, `classification_policy_id` and `output_contract_sha256`. `metadata_schema_version=1` describes the companion file itself.
 
 | Result file | Companion when exported |
 |---|---|
-| `layer1_decisions.csv` | `layer1_decisions.csv.metadata.json` |
-| `layer2_probabilities.csv` | `layer2_probabilities.csv.metadata.json` |
-| `inc_label_predictions.csv` | `inc_label_predictions.csv.metadata.json` |
-| `inc_results.csv` | `inc_results.csv.metadata.json` |
-| `inc_predictions.xlsx` | `inc_predictions.xlsx.metadata.json` |
-| `probabilities.npz` | `probabilities.npz.metadata.json` |
+| `scoring/layer1_decisions.csv` | `details/07_provenance/layer1_decisions.csv.metadata.json` |
+| `scoring/layer2_probabilities.csv` | `details/07_provenance/layer2_probabilities.csv.metadata.json` |
+| `scoring/inc_label_predictions.csv` | `details/07_provenance/inc_label_predictions.csv.metadata.json` |
+| `scoring/inc_results.csv` | `details/07_provenance/inc_results.csv.metadata.json` |
+| `inc_predictions.xlsx` | `details/07_provenance/inc_predictions.xlsx.metadata.json` |
+| `details/03_prediction/probabilities.npz` | `details/07_provenance/probabilities.npz.metadata.json` |
 
-`input_annotations.tsv` is bound by SHA-256 in `artifact_manifest.json`. Verify its digest. Join the four CSVs by zero-based `row_index` within the same run. Weighted runs index scored fragments here, including failed rows. An XLSX companion exists only when the workbook was published.
+`details/01_input/input_annotations.tsv` is bound by SHA-256 in `details/07_provenance/artifact_manifest.json`. Verify its digest. Join the four CSVs by zero-based `row_index` within the same run. Weighted runs index scored fragments here, including failed rows. An XLSX companion exists only when the workbook was published.
 
 | NPZ decision array | Complete run | Partial failure |
 |---|---|---|

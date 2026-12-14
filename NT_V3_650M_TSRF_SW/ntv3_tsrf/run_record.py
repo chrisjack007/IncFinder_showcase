@@ -1,5 +1,6 @@
 """Local, versioned prediction records and exclusive result publication."""
 from contextlib import ExitStack, contextmanager, nullcontext
+from .result_layout import member
 import errno
 import hashlib
 import json
@@ -144,7 +145,7 @@ def _verified_publication(state, directory=None):
     try:
         if not directory.is_dir() or directory.resolve() != directory:
             return False
-        summary_path = directory / 'run_summary.json'
+        summary_path = member(directory, 'run_summary.json')
         if _is_link(summary_path) or not summary_path.is_file():
             return False
         content = summary_path.read_bytes()
@@ -189,7 +190,7 @@ def publication_events(root, manifest, digest, *, include_state=False):
     terminal = next(event for event in reversed(events) if event['event_type'] not in RETENTION_EVENTS)
     if (terminal['event_type'] not in ('succeeded', 'publication_completed', 'publication_recovered')
             or prepared is None or prepared['payload'].get('artifact_manifest_sha256') != digest
-            or prepared['payload'].get('summary_sha256') != sha256(root / 'run_summary.json')):
+            or prepared['payload'].get('summary_sha256') != sha256(member(root, 'run_summary.json'))):
         raise ValueError('Local run event history does not bind a completed result')
     return (events, prepared, state) if include_state else (events, prepared)
 
@@ -305,7 +306,7 @@ class RunRecord:
         snapshot = self.path.parent / 'computation'
         snapshot.mkdir(mode=0o700, exist_ok=False)
         for name in ('run_summary.json', MANIFEST, SEAL):
-            (snapshot / name).write_bytes((staging / name).read_bytes())
+            (snapshot / name).write_bytes((member(staging, name)).read_bytes())
         self._append('computation_sealed', 'computation.seal', summary_sha256=sha256(snapshot / 'run_summary.json'),
                      artifact_manifest_sha256=manifest_sha256)
 

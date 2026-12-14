@@ -11,17 +11,19 @@ from zipfile import BadZipFile
 # Hash the ordered, typed JSON rows; XLSX container metadata may differ.
 SHEET_DIGESTS = {
     "fasta": {
-        "Stage1": "593763a2041f17de6d511f43c8dcef9fd39b32a8935e6d25b9e1e22a223d1acb",
-        "Stage2_probability": "69e4567ea886fd0e98cf6538142ae0e4d10373c5a808598745556d77cec0ccba",
-        "Inc_prediction": "b128ce1ff1ed6b744afb9dda36b9a4912f98410cf4614628a7730d530db6ac61",
-        "Inc_result": "71c3503c6436d4b19701c5d432c39269e0e0c94fe67d0d8f53865b383a4cc331",
+        "Sequence_results": "98f472b71c0848ae44d8ed60c424599c6774629bca5caba6dceed173227ddbca",
+        "Stage1": "c00a944e8e08d57dcfde04cf6c3e449bf6eb21681d9230ef5a79489dd5901926",
+        "Stage2_probability": "64225f5847b0a439ff1c5a0c9b98c0e66ecb2ab5476fd1ebe335310e405525ad",
+        "Inc_prediction": "d0b8b66cd3a0e5d38fc050bba94f8fd71de5f527917030c7c028ec9e9d31d0ec",
+        "Inc_result": "ad1025a4bc9c6c362baa55657b6134f81a2583a57341bea6ec6659f844f73a05"
     },
     "fastq": {
-        "Stage1": "a34106a21900dd74d1eaae1d5e6a0903c01fef8d8696e9e54982dbb75fd5fb1f",
-        "Stage2_probability": "153769a67e7544b5b24211ff11f29dd0d22f699cc6d32283b329e85c07ac78d8",
-        "Inc_prediction": "3d5a526e6b8444ae863c78e8db66d9d9736a5485b2fcfd9b75e1d46191eb1942",
-        "Inc_result": "2c9539f43de1e0a35e1c9d1f649d955e8d5ccc2b16897d232db6be769f1d55dc",
-    },
+        "Sequence_results": "19ac37e4f89cc1141a9fcc24dead77fd1a7a0582c86ff05ec350cec83eae0322",
+        "Stage1": "dbf20fece739c49c9199002c0dea0162993f115d9bb03e822eab5c75281e3a71",
+        "Stage2_probability": "c12ef7100fbc25f8dbae5f09d268824262a8cf2cfddbc24d643053a3a48f9822",
+        "Inc_prediction": "0d3f32dd3b4924af02849af03f96b92962d6bae28fd7ae7b34e399efca750000",
+        "Inc_result": "885a95df31b2868f34dd886636e6e5caf167af03f635b34892cd163196b9ab0a"
+    }
 }
 
 
@@ -30,27 +32,15 @@ def require(matches, field):
         raise ValueError(f"Mismatch / 不一致: {field}")
 
 
-def reference_rows(rows, scientific_status):
-    """Check the actual status first. Only that column changed since the frozen rc2 workbooks."""
-    require(scientific_status in ("RESEARCH_PREVIEW", "NOT_ESTABLISHED"), "XLSX status policy")
-    require(len(rows) == 3 and rows[0].count("Scientific_status") == 1, "XLSX status column")
-    index = rows[0].index("Scientific_status")
-    result = [rows[0]]
-    for row in rows[1:]:
-        require(len(row) == len(rows[0]) and row[index] == scientific_status, "XLSX Scientific_status")
-        result.append((*row[:index], "RESEARCH_PREVIEW", *row[index + 1:]))
-    return result
-
-
-def verify_workbook(path, input_format, scientific_status="RESEARCH_PREVIEW"):
+def verify_workbook(path, input_format):
     from openpyxl import load_workbook
 
     digests = SHEET_DIGESTS[input_format]
     workbook = load_workbook(path, read_only=True, data_only=False)
     try:
         require(workbook.sheetnames == list(digests), "XLSX worksheet names and order")
-        for sheet in workbook:
-            rows = reference_rows(list(sheet.values), scientific_status)
+        for sheet in workbook.worksheets:
+            rows = list(sheet.values)
             body = json.dumps(rows, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
             require(hashlib.sha256(body.encode()).hexdigest() == digests[sheet.title],
                     f"XLSX {sheet.title}: cell values, types or row order")
@@ -79,7 +69,10 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
         identifiers = ["read-z", "read-a"]
         expected = {name: values[::-1] for name, values in expected.items()}
 
-    summary = json.loads((directory / "run_summary.json").read_bytes())
+    from ntv3_tsrf.result_layout import member
+    from ntv3_tsrf.output_metadata import verify_result_metadata
+    summary = json.loads(member(directory, "run_summary.json").read_bytes())
+    verify_result_metadata(directory, summary, json.loads(member(directory, "prediction.json").read_bytes()))
     if run_id is not None:
         require(summary["run_id"] == run_id, "run_summary.run_id")
     require(summary["execution_status"] == "PASS", "run_summary.execution_status")
@@ -95,10 +88,9 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
     require(prediction["threshold_mode"] == "ct", "prediction.threshold_mode")
     require(prediction["stage1_threshold"] == 0.5, "prediction.stage1_threshold")
     require(prediction["stage2_thresholds"] == thresholds, "prediction.stage2_thresholds")
-    require(prediction["scientific_status"] in ("NOT_ESTABLISHED", "RESEARCH_PREVIEW"), "prediction.scientific_status")
     require(prediction["label_order"] == labels, "prediction.label_order")
 
-    with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
+    with np.load(member(directory, "probabilities.npz"), allow_pickle=False) as arrays:
         for name, dtype in (("stage1", "float32"), ("stage2", "float32"), ("gate", "bool"), ("labels", "uint8")):
             actual = arrays[name]
             target = np.asarray(expected[name], dtype=np.float64 if name in ("stage1", "stage2") else None)
@@ -117,10 +109,10 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
                 where = identifiers[idx[0]] + (f" / {labels[idx[1]]}" if len(idx) == 2 else "")
                 raise ValueError(f"{name}: {where}: {actual[idx]} != {target[idx]}")
 
-    with (directory / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with member(directory, "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
         require(reader.fieldnames == ["row_index", "Header", "Result", "final_status", "predicted_label_count",
-                                      "predicted_labels", "gate_pass", "internal_status", "Scientific_status"],
+                                      "predicted_labels", "gate_pass", "internal_status"],
                 "inc_results.csv header")
         for index, identifier in enumerate(identifiers):
             row = next(reader, None)
@@ -134,22 +126,20 @@ def verify_example(directory, reference_path, reference_digest, platform, labels
                 "gate_pass": str(int(gate)), "Result": joined or "Inc Unclassified",
                 "predicted_labels": joined, "predicted_label_count": str(len(names)),
                 "final_status": "Inc_classified" if names else "Inc_unclassified",
-                "internal_status": status, "Scientific_status": prediction["scientific_status"],
+                "internal_status": status,
             }
             require(None not in row, f"inc_results.csv extra field in row {index}")
             for field, value in fields.items():
                 require(row.get(field) == value, f"inc_results.csv row {index} {field}")
         require(next(reader, None) is None, "inc_results.csv extra row")
-    verify_workbook(directory / "inc_predictions.xlsx", input_format, prediction["scientific_status"])
-    if prediction["scientific_status"] == "NOT_ESTABLISHED":
-        print("Scientific_status differs from rc2 (RESEARCH_PREVIEW -> NOT_ESTABLISHED). "
-              "The status matches this Run. All other workbook cells match the frozen example.", file=sys.stderr)
+    verify_workbook(directory / "inc_predictions.xlsx", input_format)
 
 
 def main():
     from ntv3_tsrf.common import ROOT, load_thresholds, read_json
 
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False, allow_abbrev=False)
+    parser.add_argument("-h", "--h", "--help", action="help", help="Show options and exit")
     parser.add_argument("directory", type=Path)
     parser.add_argument("reference", type=Path)
     parser.add_argument("sha256")

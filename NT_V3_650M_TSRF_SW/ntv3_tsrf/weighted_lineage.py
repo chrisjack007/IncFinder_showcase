@@ -1,6 +1,7 @@
 """Bind whole-sequence rows to the verified fragment table and feature order."""
 
 import csv
+from .result_layout import member, logical
 from dataclasses import dataclass
 from math import isfinite
 
@@ -114,10 +115,10 @@ class WeightedEvidence:
 
 def verified_plan(root, source, summary, prediction):
     """Replan the authenticated original without writing over any run evidence."""
-    metadata = read_json(root / AGGREGATION)
+    metadata = read_json(member(root, AGGREGATION))
     if 'candidate_labels' not in (metadata.get('sequence_results_fields') or []):
         raise ValueError('Historical weighted layouts do not support row lineage')
-    prepared, records, fragments = load_prepared(root / 'prepared')
+    prepared, records, fragments = load_prepared(member(root, 'prepared'))
     plan = plan_input(source)
     bound = summary['weighted']
     if (
@@ -127,13 +128,14 @@ def verified_plan(root, source, summary, prediction):
         or summary['input']['sha256'] != plan.input_sha256
         or prepared['input_sha256'] != plan.input_sha256
         or metadata['input_sha256'] != plan.input_sha256
-        or metadata['scientific_status'] != prediction['scientific_status']
+        or (prediction.get('output_schema_version') != 4 and
+            metadata['scientific_status'] != prediction['scientific_status'])
         or metadata['threshold_mode'] != prediction['threshold_mode']
         or metadata['fragment_run']['run_id'] != summary['run_id']
         or summary['fragment_count'] != len(plan.fragments)
         or prediction['input']['sha256'] != prepared['outputs']['fragments.fasta']
-        or bound['aggregation_sha256'] != sha256(root / AGGREGATION)
-        or any(metadata['outputs'][name] != sha256(root / name)
+        or bound['aggregation_sha256'] != sha256(member(root, AGGREGATION))
+        or any(metadata['outputs'][name] != sha256(member(root, name))
                for name in (SEQUENCE_RESULTS, FRAGMENT_SCORES))
     ):
         raise ValueError('Weighted lineage input, run or aggregate identity mismatch')
@@ -154,8 +156,8 @@ def weighted_record_graph(graph, evidence, index):
     prefix = f'row/{index}'
     paths = {'prepared/records.tsv', 'prepared/fragments.tsv', 'probabilities.npz',
              'fragment_scores.tsv', 'aggregation.json', 'sequence_results.csv'}
-    files = {item['path']: graph.artifact(item) for item in evidence.manifest['artifacts']
-             if item['path'] in paths}
+    files = {logical(item['path']): graph.artifact(item) for item in evidence.manifest['artifacts']
+             if item['storage'] == 'retained' and logical(item['path']) in paths}
     source = graph.entity(graph.key(prefix + '/input'), 'Original record', kind='record',
                           row_index=index, record_id=row['record_id'],
                           sequence_sha256=plan.plan.records[index].sequence_sha256)

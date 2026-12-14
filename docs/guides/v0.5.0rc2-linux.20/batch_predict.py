@@ -52,7 +52,7 @@ def run_batch(manifest, output, model_dir):
                         run_id = records[0].parent.name
                     reason = f"Prediction failed; see {log.name}"
                 else:
-                    summary = json.loads((result / "run_summary.json").read_bytes())
+                    summary = json.loads((result / "details/07_provenance/run_summary.json").read_bytes())
                     run_id = summary["run_id"]
                     if summary["execution_status"] != "PASS" or summary["input"]["sha256"] != digest:
                         raise ValueError("Prediction status or input checksum mismatch")
@@ -71,7 +71,9 @@ def run_batch(manifest, output, model_dir):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False, allow_abbrev=False,
+                                     epilog="Each result has a main sequence_results.csv. See runs.tsv for all jobs.")
+    parser.add_argument("-h", "--h", "--help", action="help", help="Show help and exit")
     parser.add_argument("manifest", type=Path, help="UTF-8 text, one input path per line; relative to the list")
     parser.add_argument("--output", type=Path, required=True, help="New batch directory")
     parser.add_argument("--model-dir", type=Path, required=True, help="Verified model directory")

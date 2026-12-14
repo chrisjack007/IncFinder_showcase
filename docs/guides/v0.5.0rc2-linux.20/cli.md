@@ -10,7 +10,7 @@ Generated from the CLI parser and the public prediction API. An em dash means no
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `--version` | — | — | show program's version number and exit |
 
 Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `models`, `lineage`, `report`, `results`, `weighted-recompute`, `export-share`, `retention`, `reproduce`, `compare`, `archive`, `version`, `help`
@@ -19,7 +19,7 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `input_file` | — | — | FASTA/FASTQ file or directory (non-recursive), optionally gzip-compressed |
 | `--input, --i, -i` | — | — | FASTA/FASTQ file or directory (non-recursive); choose this option or the positional input |
 | `--output, --o, -o` | — | — | Result directory. Omit to create a new $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder) |
@@ -39,12 +39,14 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 | `--allow-out-of-domain` | — | False | Explicitly allow lengths outside the validated range |
 | `--parent-run-id` | — | — | Link this prediction to a completed local run |
 | `--resume-run-id` | — | — | Reuse verified encoding batches from a stopped local run |
+| `--json` | — | — | Write one JSON object to stdout. Send diagnostics to stderr. |
+| `--summary` | — | — | Write a human-readable summary even when redirected. |
 
 ### `incfinder input-qc`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `input` | — | — | FASTA/FASTQ file, optionally gzipped |
 | `--details` | — | False | Include original record order and verify reassembly |
 
@@ -52,7 +54,7 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `--format` | fasta, fastq | fasta | — |
 | `--output` | — | required | A new output directory |
 | `--model-dir` | — | — | Directory containing the frozen models |
@@ -63,14 +65,14 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `--model-dir` | — | — | — |
 
 ### `incfinder check`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `--model-dir` | — | — | — |
 | `--quick` | — | False | Check model sizes only; this is not full SHA-256 verification |
 
@@ -78,7 +80,7 @@ Subcommands / 子命令：`predict`, `input-qc`, `example`, `doctor`, `check`, `
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 
 Subcommands / 子命令：`verify`, `install`
 
@@ -86,7 +88,7 @@ Subcommands / 子命令：`verify`, `install`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `--model-dir` | — | — | Existing model directory with ntv3/ and rf/ |
 | `--parts-dir` | — | — | Optional directory of frozen RF volumes to verify |
 
@@ -94,7 +96,7 @@ Subcommands / 子命令：`verify`, `install`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `--model-dir` | — | required | Destination model directory |
 | `--parts-dir` | — | — | Read-only directory of local RF volumes |
 | `--ntv3-dir` | — | — | Read-only directory of local NTv3 files |
@@ -106,7 +108,7 @@ Subcommands / 子命令：`verify`, `install`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Completed prediction or verified archive directory |
 | `--row` | — | — | Inspect one zero-based result row |
 | `--output` | — | — | New directory for the JSON and offline HTML export |
@@ -120,17 +122,17 @@ Subcommands / 子命令：`verify`, `install`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Completed prediction or sealed archive directory |
 | `--output` | — | required | New derived report directory |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
-| `--source-version` | v1, v2, v3 | — | — |
+| `--source-version` | v1, v2, v3, v4 | — | — |
 
 ### `incfinder results`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 
 Subcommands / 子命令：`inspect`, `verify`, `recompute`
 
@@ -138,18 +140,18 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | — |
-| `--source-version` | v1, v2, v3 | — | — |
+| `--source-version` | v1, v2, v3, v4 | — | — |
 | `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
 
 ### `incfinder results verify`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | — |
-| `--source-version` | v1, v2, v3 | — | — |
+| `--source-version` | v1, v2, v3, v4 | — | — |
 | `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
 | `--input-file` | — | — | Relocated original input, checked by digest |
 | `--reference-map` | — | — | JSON mapping of external artifact IDs from results inspect to local paths |
@@ -158,9 +160,9 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | — |
-| `--source-version` | v1, v2, v3 | — | — |
+| `--source-version` | v1, v2, v3, v4 | — | — |
 | `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
 | `--input-file` | — | — | Relocated original input, checked by digest |
 | `--reference-map` | — | — | JSON mapping of external artifact IDs from results inspect to local paths |
@@ -171,7 +173,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Completed weighted prediction Run directory |
 | `--output` | — | — | New directory for recompute.json |
 | `--input-file` | — | — | Relocated original input, checked by digest |
@@ -183,7 +185,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Completed prediction or sealed archive directory |
 | `--output` | — | required | New directory for share_manifest.json and lineage.json |
 | `--replay-from` | sequence, features, report | features | — |
@@ -197,7 +199,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 
 Subcommands / 子命令：`plan`, `apply`
 
@@ -205,7 +207,7 @@ Subcommands / 子命令：`plan`, `apply`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Original locally published Run directory |
 | `--policy` | minimal, standard, full | required | — |
 
@@ -213,7 +215,7 @@ Subcommands / 子命令：`plan`, `apply`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Original locally published Run directory |
 | `--policy` | minimal, standard, full | required | — |
 | `--plan-sha256` | — | required | Digest returned by retention plan |
@@ -222,7 +224,7 @@ Subcommands / 子命令：`plan`, `apply`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `source` | — | required | Local Run ID or sealed archive directory |
 | `--output` | — | required | New prediction output directory |
 | `--model-dir` | — | — | Explicit model directory, required when replaying an archive |
@@ -234,7 +236,7 @@ Subcommands / 子命令：`plan`, `apply`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `baseline` | — | required | — |
 | `candidate` | — | required | — |
 | `--output` | — | required | New directory for comparison.json and comparison.md |
@@ -248,7 +250,7 @@ Subcommands / 子命令：`plan`, `apply`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 
 Subcommands / 子命令：`create`, `verify`
 
@@ -256,7 +258,7 @@ Subcommands / 子命令：`create`, `verify`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Completed Run result for create, or research archive for verify |
 | `--reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
 | `--manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
@@ -267,7 +269,7 @@ Subcommands / 子命令：`create`, `verify`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `directory` | — | required | Completed Run result for create, or research archive for verify |
 | `--reference-map` | — | — | JSON mapping of external artifact IDs to local paths |
 | `--manifest-sha256` | — | — | Trusted source manifest digest from a separate receipt |
@@ -277,11 +279,11 @@ Subcommands / 子命令：`create`, `verify`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 
 ### `incfinder help`
 
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
-| `-h, --help` | — | — | show this help message and exit |
+| `-h, --h, --help` | — | — | Show help and exit |
 | `topic` | predict, input-qc, example, doctor, check, models, lineage, report, results, weighted-recompute, export-share, retention, reproduce, compare, archive, version, help | — | — |

@@ -47,13 +47,12 @@ class PredictionInputsTest(unittest.TestCase):
 
     @staticmethod
     def summary(mode, workbook):
-        outputs = {'inc_results.csv': '0' * 64}
+        outputs = {'inc_results.csv': '0' * 64, 'sequence_results.csv': '1' * 64}
         result = {
             'execution_status': 'PASS', 'run_id': 'sample', 'length_mode': mode,
             'input': {'record_count': 5}, 'outputs': outputs,
         }
         if mode == 'weighted':
-            outputs['sequence_results.csv'] = '1' * 64
             result['fragment_count'] = 7
             result['weighted'] = {
                 'sequence_table': 'sequence_results.csv',
@@ -82,47 +81,36 @@ class PredictionInputsTest(unittest.TestCase):
                     self.assertEqual(
                         self.stdout.getvalue(), json.dumps(expected, ensure_ascii=False, indent=2) + '\n'
                     )
-                    message = self.stderr.getvalue()
-                    self.assertIn(f'Output: {out}', message)
-                    self.assertIn('(one row per original record, 5 total)', message)
+                    message = cli.prediction_summary(expected, 'sample.txt')
+                    self.assertIn(f'Mode: {mode}', message)
+                    self.assertIn(str(out / 'sequence_results.csv'), message)
+                    self.assertNotIn('inc_results.csv', message)
+                    self.assertEqual(str(out / 'inc_predictions.xlsx') in message, workbook)
+                    self.assertNotIn('Main table:', self.stderr.getvalue())
                     if mode == 'weighted':
-                        self.assertIn(f'Main table: {out / "sequence_results.csv"}', message)
-                        self.assertIn(f'Fragment table: {out / "inc_results.csv"}', message)
-                        self.assertIn('one row per processed fragment, 7 total', message)
-                        self.assertIn('3 completed, 1 incomplete, 1 skipped', message)
-                        self.assertIn('duplicates included in total: 1', message)
+                        self.assertIn('Completed: 3    Incomplete: 1    Skipped: 1', message)
+                        self.assertIn('Duplicates: 1 (included in total)', message)
                     else:
-                        self.assertIn(f'Main table: {out / "inc_results.csv"}', message)
-                        self.assertNotIn('fragment', message)
-                    if workbook:
-                        self.assertIn(f'Workbook: {out / "inc_predictions.xlsx"}', message)
-                        unit = 'fragment' if mode == 'weighted' else 'original record'
-                        self.assertIn(
-                            f'Stage1, Stage2_probability, Inc_prediction and Inc_result by {unit}', message
-                        )
-                        self.assertEqual('Sequence_results by original record' in message, mode == 'weighted')
-                    else:
-                        self.assertNotIn('Workbook:', message)
-                        self.assertNotIn('Inc_result', message)
+                        self.assertIn('Completed: 5    Incomplete: 0    Skipped: 0', message)
 
     def test_default_and_legacy_paths_follow_each_entry_point(self):
         result = self.summary('direct', False)
         code, report = self.invoke('sample.txt', backend=lambda **kwargs: result)
         self.assertEqual(code, 0)
-        self.assertIn(str(Path(report['output_directory']) / 'inc_results.csv'), self.stderr.getvalue())
+        self.assertIn(str(Path(report['output_directory']) / 'sequence_results.csv'),
+                      cli.prediction_summary(report, 'sample.txt'))
         with patch.object(cli, 'ROOT', self.root):
             code, report = self.invoke(
                 '-i', 'sample.txt', '-o', 'legacy', legacy=True, backend=lambda **kwargs: result
             )
         self.assertEqual((code, report), (0, result))
-        self.assertIn(str(self.root / 'legacy' / 'inc_results.csv'), self.stderr.getvalue())
+        self.assertNotIn('Main table:', self.stderr.getvalue())
 
     def test_skip_and_failure_never_announce_results(self):
         skipped = {'status': SKIPPED, 'record_count': 2}
         code, report = self.invoke('sample.txt', '--length-mode', 'weighted', backend=lambda **kw: skipped)
         self.assertEqual((code, report), (0, skipped))
-        self.assertIn('original records: 2', self.stderr.getvalue())
-        self.assertIn('No Run or output tables', self.stderr.getvalue())
+        self.assertIn('No run or output', cli.prediction_summary(report, 'sample.txt'))
         self.assertNotIn('Main table:', self.stderr.getvalue())
         code, report = self.invoke('sample.txt', backend=ValueError('placeholder'))
         self.assertEqual((code, report), (2, {}))
@@ -136,11 +124,10 @@ class PredictionInputsTest(unittest.TestCase):
         code, report = self.invoke(self.inputs, '-o', out, '--length-mode', 'weighted', backend=replies)
         self.assertEqual(code, 1)
         self.assertEqual(report, json.loads((out / 'batch_summary.json').read_bytes()))
-        message = self.stderr.getvalue()
-        self.assertIn(f'Batch index: {out / "runs.tsv"}', message)
-        self.assertIn('one row per input file, 1 passed, 1 skipped, 1 failed', message)
-        self.assertEqual(message.count('Main table:'), 1)
-        self.assertIn(f'Main table: {out / "000002" / "sequence_results.csv"}', message)
+        message = cli.prediction_summary(report, self.inputs, out)
+        self.assertIn(f'Index: {out / "runs.tsv"}', message)
+        self.assertIn('1 passed, 1 skipped, 1 failed', message)
+        self.assertNotIn('Main table:', message)
         self.assertNotIn(str(out / '000001'), message)
         self.assertNotIn(str(out / '000003'), message)
 

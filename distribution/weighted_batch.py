@@ -61,19 +61,21 @@ def run_one(args, source, task, row, labels):
         row["status"] = SKIPPED
         return
     row["run_id"] = summary["run_id"]
-    sealed = read_json(result / "run_summary.json")
+    from ntv3_tsrf.result_layout import member
+
+    sealed = read_json(member(result, "run_summary.json"))
     require(row["run_id"] and row["run_id"] == sealed["run_id"] and sealed["execution_status"] == "PASS"
             and sealed["length_mode"] == "weighted" and sealed["input"]["sha256"] == row["input_sha256"]
             and sealed["embedding_device"] == args.device, "unmatched prediction, device or input digest")
     for leaf in ("aggregation.json", "sequence_results.csv", "fragment_scores.tsv", "prediction.json",
                  "prepared/records.tsv", "prepared/fragments.tsv", "artifact_manifest.sha256"):
-        require((result / leaf).is_file(), "missing " + leaf)
-    row["matrix_sha256"] = sha256(result / "probabilities.npz")
+        require((member(result, leaf)).is_file(), "missing " + leaf)
+    row["matrix_sha256"] = sha256(member(result, "probabilities.npz"))
     # The external Run record was written at publication, before this comparison.
     state_record = read_json(state / row["run_id"] / "run.json")
     row["manifest_sha256"] = state_record["publication"]["artifact_manifest_sha256"]
     require(state_record["run_id"] == row["run_id"] and state_record["status"] == "succeeded"
-            and sha256(result / "artifact_manifest.json") == row["manifest_sha256"],
+            and sha256(member(result, "artifact_manifest.json")) == row["manifest_sha256"],
             "publication record does not identify the result manifest")
     independent = task / "independent"
     prepared = task / "independent-prepared"
@@ -107,10 +109,16 @@ def run_one(args, source, task, row, labels):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("inputs", "output", "model-dir", "package-dir"):
-        parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False, allow_abbrev=False)
+    parser.add_argument("-h", "--h", "--help", action="help", help="Show help and exit")
+    for name, help_text in (
+        ("inputs", "Directory of input files"),
+        ("output", "New batch directory containing the index, per-file results and verification"),
+        ("model-dir", "Verified model directory"),
+        ("package-dir", "IncFinder installation containing config/ and tools/"),
+    ):
+        parser.add_argument("--" + name, type=Path, required=True, help=help_text)
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="Encoder device (default cuda)")
     parser.add_argument("--pattern", help="Select one filename pattern, for example '*.fasta.gz'")
     args = parser.parse_args()
     for name in ("inputs", "output", "model_dir", "package_dir"):

@@ -56,7 +56,7 @@ curl \
 <!-- run:helper-check -->
 
 ```bash
-echo 'a091ace89a22c91a9ef62caab12004583a2d987076614470c4497ae546cf8fc5  prepare-release.sh' | sha256sum --check -
+echo '753c0d6631489964fdd75e95da3a22d7806d63ff43b4dad65e14593268771c81  prepare-release.sh' | sha256sum --check -
 ```
 
 ```text

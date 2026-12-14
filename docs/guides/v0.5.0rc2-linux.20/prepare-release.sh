@@ -3,7 +3,14 @@
 set -euo pipefail
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 2; }
-usage() { printf '%s\n' 'bash prepare-release.sh --output DIR [--verify-env PREFIX]'; }
+usage() {
+  cat <<'HELP'
+Usage: bash prepare-release.sh --output DIR [--verify-env PREFIX]
+  --output DIR         Fetch and verify the published release in a new directory.
+  --verify-env PREFIX  Check an installed environment against the existing verified DIR.
+  -h, --h, --help      Print help without downloading or installing files.
+HELP
+}
 destination=""
 prefix=""
 while (($#)); do
@@ -12,7 +19,7 @@ while (($#)); do
       (($# >= 2)) && [[ -n "$2" && "$2" != --* ]] || die "Missing path after $1"
       if [[ "$1" == --output ]]; then destination="$2"; else prefix="$2"; fi
       shift 2 ;;
-    --help|-h) usage; exit 0 ;;
+    --help|--h|-h) usage; exit 0 ;;
     *) die "Unknown argument $1" ;;
   esac
 done

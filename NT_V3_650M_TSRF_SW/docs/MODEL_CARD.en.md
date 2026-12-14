@@ -43,7 +43,7 @@ The training runs, input identities, RF digests and threshold identities are rec
 
 These counts describe the current output. The holdout metrics above retain their original definitions.
 
-- Count original records in `inc_results.csv` for direct mode or `sequence_results.csv` for weighted mode. Weighted `inc_results.csv` counts fragments.
+- Count original records in `sequence_results.csv` for both modes. Check `length_mode`. In weighted mode `inc_results.csv` in `scoring/` counts fragments.
 - A `predicted_label_count` of 0 means a completed decision with no calls. Rejection at Stage 1 counts as complete even though Stage 2 scores are `NA`. Incomplete (`incomplete`) and skipped (`skipped_below_minimum`) records have a call count of `NA`.
 - In weighted mode, divide completed records by `record_count` for the completion rate. For the fraction of completed records with calls, use `predicted_records` as the denominator, including zero-call records. Duplicate rows (`duplicates`) already count toward their respective statuses. Report `NA` for a zero denominator.
 - An unknown reference label cannot count as a negative. For each label in an independent evaluation, report how many completed records have eligible reference data. Report unknown, incomplete and skipped counts separately. Duplicates do not supply independent evidence.

@@ -16,6 +16,7 @@ sys.path.insert(0, str(ENGINE))
 from ntv3_tsrf import __version__
 from ntv3_tsrf.api import predict
 from ntv3_tsrf.cli import build_parser
+from ntv3_tsrf.result_layout import relative
 from ntv3_tsrf.output_metadata import CURRENT_SCHEMA_VERSION, INPUT_ANNOTATIONS, RESULT_FILES
 
 
@@ -163,17 +164,19 @@ def sidecar_table(lang):
         else "| 结果文件 | 导出时生成的元数据文件 |",
         "|---|---|",
     ]
-    lines.extend(f"| `{name}` | `{name}.metadata.json` |" for name in RESULT_FILES)
+    lines.extend(
+        f"| `{relative(name)}` | `{relative(name + '.metadata.json')}` |" for name in RESULT_FILES
+    )
     note = (
         (
-            f"`{INPUT_ANNOTATIONS}` is bound by SHA-256 in `artifact_manifest.json`. "
+            f"`{relative(INPUT_ANNOTATIONS)}` is bound by SHA-256 in `details/07_provenance/artifact_manifest.json`. "
             "Verify its digest. Join the four CSVs by zero-based `row_index` within the same run. "
             "Weighted runs index scored fragments here, including failed rows. "
             "An XLSX companion exists only when the workbook was published."
         )
         if english
         else (
-            f"`{INPUT_ANNOTATIONS}` 的 SHA-256 记录在 `artifact_manifest.json`。"
+            f"`{relative(INPUT_ANNOTATIONS)}` 的 SHA-256 记录在 `details/07_provenance/artifact_manifest.json`。"
             "核对摘要后，按同一次运行中从 0 开始的 `row_index` 连接上述四张 CSV。"
             "加权模式按送入评分的片段编号，包括失败行。工作簿发布成功时才有 XLSX 元数据文件。"
         )

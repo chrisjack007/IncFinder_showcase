@@ -1,6 +1,5 @@
 {
   "release_status": "VERSION_REPEATABILITY_CHECK",
-  "new_sequence_scientific_equivalence": "NOT_ESTABLISHED",
   "cpu_embedding_strict_tolerance": "FAIL",
   "gpu_embedding_strict_tolerance": "FAIL",
   "cpu_embedding_max_abs_difference": 0.1968994140625,

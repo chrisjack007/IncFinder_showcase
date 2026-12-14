@@ -21,8 +21,12 @@ while (($#)); do
             check_only=1
             shift
             ;;
-        -h | --help)
+        -h | --h | --help)
             printf '%s\n' 'Usage: bash install.sh [--check] [--model-dir MODELS]'
+            printf '%s\n' 'Install this local IncFinder package in the active Conda environment.' \
+                '  --check             Check compatibility and exit without installing.' \
+                '  --model-dir MODELS  Bind an existing local model directory after installation.' \
+                '  -h, --h, --help     Print help and exit.'
             exit 0
             ;;
         *) fail "Unknown argument: $1" ;;

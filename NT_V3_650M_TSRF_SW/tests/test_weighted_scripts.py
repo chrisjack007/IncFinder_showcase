@@ -376,9 +376,15 @@ class WeightedScriptTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "does not seal run_summary.json"):
                     agg.load_fragment_run(self.run)
 
-    def test_explicit_contract_and_scientific_status_must_match(self):
+    def test_removed_status_argument_is_rejected_before_work(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                      "--output", str(self.root / "rejected"), "--scientific-status", "FROZEN_REFERENCE"])
+        self.assertEqual(error.exception.code, 2)
+        self.assertFalse((self.root / "rejected").exists())
+
+    def test_explicit_contract_and_manifest_must_match(self):
         for option, value in (("--contract", str(self.root / "absent")),
-                              ("--scientific-status", "FROZEN_REFERENCE"),
                               ("--manifest-sha256", "0" * 64)):
             with self.subTest(option=option):
                 out = self.root / "rejected"
@@ -691,12 +697,25 @@ class WeightedScriptTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(agg.main([*base, "--output", str(old)]), 0)
         metadata = agg.read_json(old / "aggregation.json")
-        metadata.pop("scientific_status")
+        metadata.pop("output_schema_version")
+        current = list(metadata["sequence_results_fields"])
         metadata["counts"].pop("unique_predicted_records")
-        fields = metadata["sequence_results_fields"] = metadata["sequence_results_fields"][:-3]
+        fields = [name for name in current[:-3] if name != "length_mode"] + ["scientific_status"]
+        metadata["sequence_results_fields"] = fields
+        details = old / "fragment_scores.tsv"
+        with details.open(encoding="utf-8-sig", newline="") as stream:
+            saved = list(csv.reader(stream, delimiter="\t"))
+        with details.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+            writer.writerow([*saved[0], "scientific_status"])
+            writer.writerows([*row, prediction["scientific_status"]] for row in saved[1:])
+        metadata["fragment_scores_fields"].append("scientific_status")
+        metadata["outputs"]["fragment_scores.tsv"] = agg.sha256(details)
         self.assertEqual(len(fields), 39)
         table = old / "sequence_results.csv"
         rows = agg.read_tsv_csv(table)
+        for row in rows:
+            row["scientific_status"] = prediction["scientific_status"]
         for count, version, expected in (
             ("0", "0.5.0rc2.post18", 0), ("NA", "0.5.0rc2.post18", 1),
             ("0", "0.5.0rc2.post20", 2), ("0", "0.5.0rc2.post15", 2),
@@ -720,10 +739,11 @@ class WeightedScriptTests(unittest.TestCase):
                     self.assertFalse(output.exists())
                 else:
                     checked = agg.read_tsv_csv(output / "sequence_results.csv")
-                    self.assertEqual(list(checked[0]), fields)
-                    self.assertEqual(checked[1]["predicted_label_count"], "0")
+                    self.assertEqual(list(checked[0]), current)
+                    self.assertEqual(checked[1]["length_mode"], "weighted")
+                    self.assertEqual(checked[1]["predicted_label_count"], "NA")
                     self.assertEqual(checked[1]["status"], "skipped_below_minimum")
-                    self.assertEqual(agg.read_json(output / "aggregation.json")["sequence_results_fields"], fields)
+                    self.assertEqual(agg.read_json(output / "aggregation.json")["sequence_results_fields"], current)
 
     def test_cli_keeps_skipped_record_with_normal_records(self):
         mixed = self.root / "mixed.fasta"

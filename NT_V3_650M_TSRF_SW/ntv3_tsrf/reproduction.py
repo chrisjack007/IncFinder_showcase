@@ -1,6 +1,7 @@
 """Replay a verified prediction into a new Run using recorded settings."""
 
 from collections.abc import Mapping
+from .result_layout import member
 import os
 
 from . import __version__
@@ -278,7 +279,7 @@ def reproduce(
             pass
         else:
             if recorded == source_digest and local_state['publication']['summary_sha256'] == sha256(
-                view.root / 'run_summary.json'
+                member(view.root, 'run_summary.json')
             ):
                 parent_id = view.manifest['run_id']
                 if snapshot is None and original.is_dir():

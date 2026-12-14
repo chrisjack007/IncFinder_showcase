@@ -48,10 +48,10 @@ class RunRecordTests(unittest.TestCase):
         if module == 'ntv3_tsrf.classify':
             result = self.base / str(uuid4())
             mode = arguments[arguments.index('--threshold-mode') + 1]
-            status = arguments[arguments.index('--scientific-status') + 1]
-            make_result(result, mode=mode, scientific_status=status)
+            self.assertNotIn('--scientific-status', arguments)
+            make_result(result, mode=mode)
             for path in result.iterdir():
-                if path.name not in ('run_summary.json', 'report_environment.json', WORKBOOK):
+                if path.name not in ('sequence_results.csv', 'run_summary.json', 'report_environment.json', WORKBOOK):
                     shutil.copyfile(path, arguments[2] / path.name)
         elif module == 'ntv3_tsrf.report':
             export_workbook(arguments[0], arguments[-1])
@@ -84,20 +84,20 @@ class RunRecordTests(unittest.TestCase):
         output = self.base / 'result'
         summary = self.run_api(output)
         run_id = summary['run_id']
-        self.assertEqual(read_json(output / 'run_summary.json'), summary)
+        self.assertEqual(read_json(output / 'details/07_provenance/run_summary.json'), summary)
         self.assertEqual(UUID(run_id).version, 4)
         record = load_run_record(run_id)
         self.assertEqual((record['entry_point'], record['status'], record['stage']), ('api', 'succeeded', 'complete'))
         self.assertEqual(record['input_sha256'], sha256(SAMPLE))
         self.assertEqual(record['contract_sha256'], summary['contract_sha256'])
         self.assertEqual(record['runtime_policy_sha256'], summary['runtime_policy_sha256'])
-        self.assertEqual(record['output_contract']['output_schema_version'], 3)
+        self.assertEqual(record['output_contract']['output_schema_version'], 4)
         self.assertEqual(record['output_contract']['output_contract_sha256'], summary['output_contract_sha256'])
         self.assertEqual(record['model']['manifest_sha256'], self.manifest_hash)
         self.assertEqual(record['features'], {'external': True, 'sha256': sha256(FROZEN / 'features.npy')})
         self.assertEqual(record['interpreters']['launcher']['path'], sys.executable)
         self.assertFalse(record['interpreters']['embedding']['invoked'])
-        self.assertEqual(len(list(output.glob('*.metadata.json'))), len(RESULT_FILES))
+        self.assertEqual(len(list((output / 'details/07_provenance').glob('*.metadata.json'))), len(RESULT_FILES))
         self.assertEqual(list(self.base.glob('*.lock')), [])
 
     def test_api_explicit_default_values_keep_explicit_sources(self):
@@ -275,7 +275,7 @@ class RunRecordTests(unittest.TestCase):
             summary = self.run_api(features_dir=features, allow_out_of_domain=True)
         record = load_run_record(summary['run_id'])
         self.assertEqual(summary['status'], 'PASS')
-        self.assertEqual(summary['scientific_equivalence'], 'NOT_ESTABLISHED')
+        self.assertNotIn('scientific_equivalence', summary)
         self.assertNotIn('allow_encoder_drift', record['parameters'])
         self.assertGreater(record['out_of_domain_count'], 0)
         self.assertEqual(record['out_of_domain_count'], denied['out_of_domain_count'])
@@ -348,7 +348,7 @@ class RunRecordTests(unittest.TestCase):
                     data = json.loads(out.getvalue())
                     self.assertEqual(data['run_id'] == first['run_id'], '1' in answer)
                     self.assertEqual(read_json(Path(data['output_directory']) /
-                                               'run_summary.json')['run_id'], data['run_id'])
+                                               'details/07_provenance/run_summary.json')['run_id'], data['run_id'])
 
     def test_reuse_rejects_changed_request_build_and_corrupt_members(self):
         self.run_api()

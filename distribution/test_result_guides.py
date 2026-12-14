@@ -57,7 +57,7 @@ class ResultGuideTests(unittest.TestCase):
         engine = ROOT / "NT_V3_650M_TSRF_SW"
         scope = json.loads((engine / "config/deployment_status.json").read_bytes())
         status = scope["release_status"]
-        equivalence = scope["new_sequence_scientific_equivalence"]
+        self.assertNotIn("new_sequence_scientific_equivalence", scope)
         self.assertIsNone(scope["raw_input_requires_flag"])
         self.assertEqual(status, "VERSION_REPEATABILITY_CHECK")
         for lang in LANGUAGES:
@@ -69,7 +69,12 @@ class ResultGuideTests(unittest.TestCase):
                     result = home.split("2/2 OK", 1)[1].split('<a id="weighted">', 1)[0]
                     self.assertNotIn("--allow-encoder-drift", home)
                     self.assertNotIn("RESEARCH_PREVIEW", home)
-                    for token in (equivalence, "execution_status=PASS", "run_summary.json"):
+                    self.assertNotIn("NOT_ESTABLISHED", result)
+                    for token in (
+                        "sequence_results.csv",
+                        "execution_status=PASS",
+                        "details/07_provenance/run_summary.json",
+                    ):
                         self.assertIn(token, result)
                     link = re.search(r"\]\(([^)]+)#outputs\)", result)
                     self.assertIsNotNone(link)
@@ -107,12 +112,14 @@ class ResultGuideTests(unittest.TestCase):
                     tokens = set(" ".join(code).split())
                     self.assertFalse(required - tokens, required - tokens)
                     if path in (quickstart, operating):
-                        self.assertIn("Output:", code)
-                        self.assertIn("Main table:", code)
+                        self.assertIn("--summary", code)
+                        self.assertIn("--json", code)
                     if path not in cards:
                         self.assertFalse(sheets - tokens, sheets - tokens)
                     if path in (dictionary, operating):
-                        self.assertIn("| `direct` | `inc_results.csv` | `Inc_result` |", text)
+                        self.assertIn(
+                            "| `direct` | `sequence_results.csv` | `Sequence_results` |", text
+                        )
                         self.assertIn(
                             "| `weighted` | `sequence_results.csv` | `Sequence_results` |", text
                         )
@@ -123,6 +130,7 @@ class ResultGuideTests(unittest.TestCase):
 
     def test_sidecars_and_annotations_match_the_published_output_contract(self):
         from guide_reference import sidecar_table
+        from ntv3_tsrf.result_layout import relative
         from ntv3_tsrf.output_metadata import (
             CURRENT_SCHEMA_VERSION,
             INPUT_ANNOTATIONS,
@@ -139,7 +147,9 @@ class ResultGuideTests(unittest.TestCase):
             paired = dict(
                 re.findall(r"^\| `([^`]+)` \| `([^`]+\.metadata\.json)` \|$", dictionary, re.M)
             )
-            self.assertEqual(paired, {name: name + ".metadata.json" for name in RESULT_FILES})
+            self.assertEqual(
+                paired, {relative(name): relative(name + ".metadata.json") for name in RESULT_FILES}
+            )
             for value in (
                 RELEASE["engine_version"],
                 f"schema {CURRENT_SCHEMA_VERSION}",
@@ -166,6 +176,7 @@ class ResultGuideTests(unittest.TestCase):
                 self.assertIn("`--source-version v1`", versions["V1"])
                 self.assertIn("/blob/v0.5.0rc2-linux.19/", versions["V2"])
                 self.assertIn("`result_sha256`", versions["V3"])
+                self.assertIn("`length_mode`", versions["V4"])
                 for name in (
                     "failed_rows",
                     "internal_status=failed",

@@ -1,5 +1,6 @@
 """Read and verify the evidence used by the lineage viewer."""
 from contextlib import ExitStack
+from .result_layout import member
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +47,9 @@ def _verify_rows(root, records, arrays, context, prediction):
     from .classify import _table_fields, _table_row, block_decisions
 
     fields = _table_fields(context['label_order'])
+    historical = context['output_schema_version'] < 4
+    if historical:
+        fields = {name: cols + ['Scientific_status'] for name, cols in fields.items()}
     if prediction.get('tables') != fields:
         raise ValueError('Declared result table columns differ from the output schema')
     failed = np.zeros(len(records), dtype=bool)
@@ -104,13 +108,15 @@ def _verify_rows(root, records, arrays, context, prediction):
     with ExitStack() as stack:
         readers = {}
         for filename, columns in fields.items():
-            stream = stack.enter_context((root / filename).open(encoding='utf-8-sig', newline=''))
+            stream = stack.enter_context((member(root, filename)).open(encoding='utf-8-sig', newline=''))
             reader = readers[filename] = csv.reader(stream)
             if next(reader, None) != columns:
                 raise ValueError(f'Unexpected lineage table columns: {filename}')
         for index, record in enumerate(records):
             rows = _table_row(index, record['header'], record['length_bp'], first, second,
-                              decisions, context['label_order'], context['threshold_mode'], context['scientific_status'])
+                              decisions, context['label_order'], context['threshold_mode'])
+            if historical:
+                rows = [list(row) + [context['scientific_status']] for row in rows]
             for (filename, reader), expected in zip(readers.items(), rows):
                 observed = next(reader, None)
                 if observed is None:
@@ -156,8 +162,8 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         binding.append('caller_manifest_sha256')
     if has_journal:
         binding.append('publication_event_sha256')
-    summary = read_json(root / 'run_summary.json')
-    prediction = read_json(root / 'prediction.json')
+    summary = read_json(member(root, 'run_summary.json'))
+    prediction = read_json(member(root, 'prediction.json'))
     context = verify_result_metadata(root, summary, prediction)
     summary_keys = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256')
 
@@ -178,7 +184,7 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         from .weighted_lineage import verified_plan
 
         weighted = verified_plan(root, source, summary, prediction)
-        records = read_records(root / 'prepared/fragments.fasta')
+        records = read_records(member(root, 'prepared/fragments.fasta'))
         original_count = len(weighted.plan.records)
     else:
         records = read_records(source)
@@ -197,7 +203,7 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
     assets = {row['path']: row['sha256'] for row in read_json(model_manifest)['files']}
     if context['threshold_mode'] == 'ct' and assets['config/thresholds.tsv'] != sha256(ROOT / 'config/thresholds.tsv'):
         raise ValueError('Threshold table does not match the recorded asset identity')
-    with np.load(root / 'probabilities.npz', allow_pickle=False) as data:
+    with np.load(member(root, 'probabilities.npz'), allow_pickle=False) as data:
         arrays = {name: data[name] for name in data.files}
     records = feature_meta['records']
     status_counts = _verify_rows(root, records, arrays, context, prediction)
@@ -209,7 +215,7 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         'run_id': manifest['run_id'], 'manifest_kind': manifest['kind'], 'manifest_sha256': digest,
         'model_manifest_sha256': manifest['model_manifest_sha256'], 'contract_sha256': summary['contract_sha256'],
         'runtime_policy_sha256': summary['runtime_policy_sha256'], **{name: context[name] for name in summary_keys},
-        'threshold_mode': context['threshold_mode'], 'scientific_status': context['scientific_status'],
+        'threshold_mode': context['threshold_mode'],
     }
     if weighted is not None:
         identity.update(length_mode='weighted', fragment_count=declared_count,

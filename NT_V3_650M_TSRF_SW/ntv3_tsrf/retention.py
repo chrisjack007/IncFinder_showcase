@@ -1,5 +1,6 @@
 """Preview and apply an explicit, idempotent policy to a published local Run."""
 import hashlib
+from .result_layout import logical
 import json
 import os
 import stat
@@ -17,9 +18,9 @@ _REGENERABLE = {_ARRAY, _FEATURE_META}
 def _candidate(entry, policy):
     if entry['storage'] != 'retained' or policy == 'full':
         return None
-    if entry['role'] == 'log' and entry['path'] in _LOGS:
+    if entry['role'] == 'log' and logical(entry['path']) in _LOGS:
         return 'recreatable_worker_log'
-    if (policy == 'minimal' and entry['stage'] == 'embedding' and entry['path'] in _REGENERABLE
+    if (policy == 'minimal' and entry['stage'] == 'embedding' and logical(entry['path']) in _REGENERABLE
             and entry['role'] in ('features', 'feature_metadata')):
         return 'regenerable_encoded_feature'
     return None

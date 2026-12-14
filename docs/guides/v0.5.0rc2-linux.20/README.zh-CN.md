@@ -17,7 +17,7 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 - 普通预测默认使用 CUDA；无可用 GPU 时提示并以非零码退出，显式 `--device cpu` 可重跑。
 - 本安装包锁定 CUDA 12.9 运行时（V100 构建）。没有 NVIDIA 驱动的主机无法安装此包，需要另行准备 CPU 构建；`--device cpu` 用于有驱动的主机改用 CPU 计算。
 - 新增可选的长序列全长加权分型：`incfinder predict --length-mode weighted`。200–10,000 bp 整条预测，更长记录连续拆分，短于 200 bp 跳过并保留原因。
-- 新增 `sequence_results.csv`、`fragment_scores.tsv` 和 `aggregation.json`；`incfinder weighted-recompute` 可从封存产物重放本包的加权计算。
+- 两种模式共用 `sequence_results.csv`。加权明细在 `details/04_aggregation/`，可以用 `incfinder weighted-recompute` 复核。
 
 加权主表的末三列分别显示未入选候选、全长未完成时的片段支持和原因。未完成或跳过时，全长命中数为 `NA`。用 `lineage --row` 按主表原始行号查询，离线页可展开片段。
 
@@ -63,10 +63,10 @@ bash tutorial.sh example
 
 ```text
 2/2 OK
-output/official/inc_results.csv
+output/official/sequence_results.csv
 ```
 
-`run_summary.json` 中的 `execution_status=PASS` 表示程序完成了这次运行。`scientific_equivalence=NOT_ESTABLISHED` 表示尚未证实与历史结果科学等价。模型表现需独立评价。[查看输出字段](../../PACKAGE-TABLES.zh-CN.md#outputs)。
+`details/07_provenance/run_summary.json` 中的 `execution_status=PASS` 表示本次程序执行成功。评估模型表现还需独立参考数据。按原始记录阅读 [主表与字段说明](../../PACKAGE-TABLES.zh-CN.md#outputs)。
 
 <a id="weighted"></a>
 
@@ -98,7 +98,15 @@ incfinder predict \
 ```
 
 ```text
-Main table: …/output/native/sequence_results.csv
+IncFinder 0.5.0rc2.post21
+Run: …
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Elapsed: … min … sec
+…/output/native/sequence_results.csv
+…/output/native/inc_predictions.xlsx
 ```
 
 `weighted-recompute` 读取已保存的结果，`--output` 另存复核报告。参见[独立复算](../../guides/v0.5.0rc2-linux.20/practice.zh-CN.md)。

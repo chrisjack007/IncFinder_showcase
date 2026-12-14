@@ -208,7 +208,7 @@ def conda_archive(dist):
               'config/research_index.json', 'config/runtime.json',
               'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
-    for name in ('config/output_contract.json', 'config/output_contract.v2.json', 'config/result_review.json'):
+    for name in ('config/output_contract.json', 'config/output_contract.v2.json', 'config/output_contract.v3.json', 'config/result_review.json'):
         paths[name] = ROOT / name
     for name in ('config/contract.json', 'config/thresholds.tsv'):
         if (ROOT / name).is_file():

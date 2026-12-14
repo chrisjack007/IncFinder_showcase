@@ -112,7 +112,7 @@ class RepeatabilityIdentityTests(unittest.TestCase):
                     gate.verify_environments(self.root, self.bundle)
 
     def test_retained_file_from_another_run_cannot_substitute_for_the_original(self):
-        name = "run_summary.json"
+        name = "details/07_provenance/run_summary.json"
         other = self.first / "run1" / name
         (self.first / "run2" / name).write_bytes(other.read_bytes())
         with self.assertRaisesRegex(ValueError, "retained outputs changed"):

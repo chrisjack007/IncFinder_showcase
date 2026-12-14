@@ -1,6 +1,8 @@
 """Bind result files to an explicit, supported output policy."""
 
 import csv
+from .sequence_table import reject_obsolete, verify_main
+from .result_layout import MAIN, member, sidecar_for
 import hashlib
 import json
 from pathlib import Path
@@ -13,18 +15,23 @@ from .model_lineage import validate_binding
 
 POLICY_ID = 'external_unclassified_final21zero_v1'
 LEGACY_POLICY_ID = 'legacy_v1_native_gate_flags'
-CURRENT_SCHEMA_VERSION = 3
+CURRENT_SCHEMA_VERSION = 4
 _CONTRACT_DIGESTS = {
     2: '945662b7820a743b0830a26766d04ddb18597a05731abda55f9cc0d1a9e615ce',
     3: '98f52168eb25771f6031363f38f84767f312718b84ec5eba9ead60992f3d1c33',
+    4: '4fc45272e4d8aaca193fe36331480d412023c3e747ae7f7c917c49d9fcf029ef',
 }
 _V2_WRITERS = {'0.5.0rc2', *(f'0.5.0rc2.post{n}' for n in range(1, 21))}
-_V3_WRITERS = {'0.5.0rc2.post21', __version__}
+_V3_WRITERS = {'0.5.0rc2.post21'}
 _MIGRATION_WRITERS = {'0.4.0'} | _V2_WRITERS | _V3_WRITERS
 # The 0.3.0 release and 0.4.0 reference results contain a different CT table.
 # Pin its ordered JSON values without making them available for new predictions.
 _EARLY_CT_SHA256 = '56aeb617ebd46a606c6a6afc06a4ed2b763459fd841ba3898b2b6aa42ae5da5a'
-_CONTRACT_FILES = {2: 'output_contract.v2.json', 3: 'output_contract.json'}
+_CONTRACT_FILES = {
+    2: 'output_contract.v2.json',
+    3: 'output_contract.v3.json',
+    4: 'output_contract.json',
+}
 _CONTRACT_KEYS = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256')
 RESULT_FILES = (
     'layer1_decisions.csv',
@@ -41,7 +48,7 @@ CORE_RESULT_FILES = tuple(name for name in RESULT_FILES if name != WORKBOOK)
 CSV_RESULT_FILES = tuple(name for name in CORE_RESULT_FILES if name.endswith('.csv'))
 OUTPUT_FORMATS = ('csv', 'npz', 'xlsx')
 REPORT_STATES = frozenset({'not_requested', 'succeeded', 'failed', 'interrupted'})
-SOURCE_VERSIONS = {'v1': 1, 'v2': 2, 'v3': 3}
+SOURCE_VERSIONS = {'v1': 1, 'v2': 2, 'v3': 3, 'v4': 4}
 _NPZ_ADDITIONS = {
     'external_unclassified': 'bool (N,)',
     'external_classified': 'bool (N,)',
@@ -93,10 +100,10 @@ def load_output_contract(version=CURRENT_SCHEMA_VERSION):
     if type(schema) is not int or schema != version:
         raise ValueError(f'Unsupported output contract schema version: {schema!r}')
     digest = hashlib.sha256(payload).hexdigest()
-    if version == 2 and digest != _CONTRACT_DIGESTS[version]:
+    if version < 4 and digest != _CONTRACT_DIGESTS[version]:
         raise ValueError('Unsupported historical output contract SHA-256')
     expected_fields = dict(_SUPPORTED_OUTPUT_FIELDS, npz_additions=_NPZ_ADDITIONS)
-    if version == 3:
+    if version >= 3:
         expected_fields.update(
             internal_status_values=[*_SUPPORTED_OUTPUT_FIELDS['internal_status_values'], 'failed'],
             npz_additions={
@@ -144,7 +151,7 @@ def _declared_version(source_version):
     if source_version is not None and (
         not isinstance(source_version, str) or source_version not in SOURCE_VERSIONS
     ):
-        raise ValueError("source_version must be 'v1', 'v2' or 'v3'")
+        raise ValueError('source_version must be v1, v2, v3 or v4')
     return SOURCE_VERSIONS.get(source_version)
 
 
@@ -178,14 +185,14 @@ def _validate_context(prediction, version, *, output_contract=None, early=None):
     count = prediction.get('record_count')
     if type(count) is not int or count <= 0:
         raise ValueError('record_count must be a positive integer')
-    scientific_status = prediction.get('scientific_status')
-    if scientific_status not in (
-        'UNVERIFIED',
-        'NOT_ESTABLISHED',
-        'RESEARCH_PREVIEW',
-        'FROZEN_REFERENCE',
-    ):
-        raise ValueError('Missing or invalid scientific status')
+    historical = {}
+    if version == 4:
+        reject_obsolete(prediction)
+    else:
+        status = prediction.get('scientific_status')
+        if status not in ('UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'):
+            raise ValueError('Missing or invalid scientific status')
+        historical['scientific_status'] = status
     schema = prediction.get('output_schema_version', 1)
     if type(schema) is not int or schema != version:
         raise ValueError('Explicit source version conflicts with the result schema')
@@ -242,7 +249,7 @@ def _validate_context(prediction, version, *, output_contract=None, early=None):
         'stage2_thresholds': thresholds,
         'label_order': contract['labels'],
         'record_count': count,
-        'scientific_status': scientific_status,
+        **historical,
     }
 
 
@@ -268,6 +275,11 @@ def _check_structure(path, metadata):
             fields = next(reader, [])
             if not fields or len(fields) != len(set(fields)):
                 raise ValueError('Missing or duplicated CSV columns')
+            if version == 4:
+                from .sequence_table import scoring_columns
+
+                if fields != scoring_columns(metadata['label_order']).get(path.name):
+                    raise ValueError('Unexpected CSV columns or order')
             count = 0
             mode_column = fields.index('threshold_mode') if 'threshold_mode' in fields else None
             for row in reader:
@@ -292,6 +304,15 @@ def _check_structure(path, metadata):
         with path.open('rb') as stream:
             workbook = load_workbook(stream, read_only=True, data_only=False)
             try:
+                if version == 4:
+                    from .report import verify_sheet_columns
+
+                    source = (
+                        path.parent
+                        if (path.parent / MAIN).is_file() and (path.parent / 'details').is_dir()
+                        else None
+                    )
+                    verify_sheet_columns(workbook, metadata['label_order'], source)
                 for name in ('Inc_prediction', 'Inc_result'):
                     if name not in workbook.sheetnames:
                         raise ValueError('Missing version-bearing XLSX sheets')
@@ -422,13 +443,15 @@ def load_output_metadata(result_path, *, source_version=None):
     path = Path(result_path).expanduser().resolve()
     if not path.is_file():
         raise ValueError(f'Result file does not exist: {path}')
-    sidecar = path.with_name(path.name + '.metadata.json')
+    sidecar = sidecar_for(path)
     if sidecar.exists():
         return _validate_sidecar(path, read_json(sidecar), declared)
     if declared is None:
         raise ValueError("Missing output metadata; explicitly declare source_version='v1' or 'v2'")
-    if declared == 3:
-        raise ValueError("Missing mandatory V3 sidecar for source_version='v3'")
+    if declared >= 3:
+        raise ValueError(
+            f'Missing mandatory V{declared} sidecar for source_version={source_version!r}'
+        )
     prediction_path, summary_path = (
         path.parent / 'prediction.json',
         path.parent / 'run_summary.json',
@@ -488,13 +511,13 @@ def load_output_metadata(result_path, *, source_version=None):
 def _write_sidecars(directory, identity, files):
     pending = []
     for name in files:
-        path = directory / name
+        path = member(directory, name)
         if not path.is_file():
             raise ValueError(f'Missing required result file: {name}')
         metadata = dict(
             identity, metadata_schema_version=1, result_file=name, result_sha256=sha256(path)
         )
-        sidecar = directory / (name + '.metadata.json')
+        sidecar = sidecar_for(path)
         if sidecar.exists() and read_json(sidecar) != metadata:
             raise ValueError(f'Conflicting existing result metadata: {sidecar.name}')
         _check_structure(path, metadata)
@@ -503,7 +526,7 @@ def _write_sidecars(directory, identity, files):
         write_json(sidecar, metadata)
     for sidecar, metadata in pending:
         _validate_sidecar(
-            directory / metadata['result_file'],
+            member(directory, metadata['result_file']),
             read_json(sidecar),
             identity['output_schema_version'],
             output_contract=identity,
@@ -533,7 +556,9 @@ def result_inventory(files):
 def write_input_annotations(directory, identities, validated_length_bp):
     """Annotate the original rows in input order using the validated length range."""
     lower, upper = validated_length_bp
-    with (directory / INPUT_ANNOTATIONS).open('w', encoding='utf-8', newline='') as stream:
+    path = member(directory, INPUT_ANNOTATIONS)
+    path.parent.mkdir(exist_ok=True)
+    with path.open('w', encoding='utf-8', newline='') as stream:
         writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
         writer.writerow(('row_index', 'sequence_sha256', 'length_bp', 'length_domain'))
         for row in identities:
@@ -579,6 +604,8 @@ def delivered_result_files(summary):
 def required_result_files(summary):
     """Artifacts that must exist for the declared delivery, including weighted tables."""
     files = result_inventory(delivered_result_files(summary))
+    if summary.get('output_schema_version') == 4:
+        files.add(MAIN)
     if summary.get('length_mode') == 'weighted':
         files |= set(WEIGHTED_RESULT_FILES)
     return files
@@ -599,9 +626,19 @@ def verify_result_metadata(directory, summary, prediction):
         _check_legacy_layout(directory, summary)
         if migrated and software not in _MIGRATION_WRITERS:
             raise ValueError('Unsupported migration source identity')
-    elif software not in (_V2_WRITERS if version == 2 else _V3_WRITERS) or 'operation' in summary:
+    elif (
+        software not in {2: _V2_WRITERS, 3: _V3_WRITERS, 4: {__version__}}[version]
+        or 'operation' in summary
+    ):
         raise ValueError('Software version conflicts with the result schema')
     context = _validate_context(prediction, version, early=early)
+    if version == 4:
+        reject_obsolete(summary)
+        from .sequence_table import scoring_columns
+
+        if prediction.get('tables') != scoring_columns(context['label_order']):
+            raise ValueError('Unexpected V4 prediction tables')
+        verify_main(directory, summary, context)
     keys = _CONTRACT_KEYS
     if (
         summary.get('prediction') != prediction
@@ -619,7 +656,7 @@ def verify_result_metadata(directory, summary, prediction):
         ):
             raise ValueError('Model lineage belongs to a different prediction run or input')
     for name in delivered_result_files(summary):
-        sidecar = load_output_metadata(directory / name, source_version=f'v{version}')
+        sidecar = load_output_metadata(member(directory, name), source_version=f'v{version}')
         if sidecar.get('failed_rows') != context.get('failed_rows'):
             raise ValueError(f'Inconsistent failure indices in metadata: {name}')
         if sidecar.get('model_lineage') != lineage or any(
@@ -630,12 +667,12 @@ def verify_result_metadata(directory, summary, prediction):
 
 
 def verify_saved_decisions(directory, context):
-    """Recheck V2/V3 decisions using saved arrays and CSVs after source verification."""
+    """Recheck V2–V4 decisions using saved arrays and CSVs after source verification."""
     import numpy as np
     from .lineage_evidence import _verify_rows
 
     root = Path(directory)
-    prediction = read_json(root / 'prediction.json')
+    prediction = read_json(member(root, 'prediction.json'))
     _validate_current_context(context)
     identity = _validate_context(prediction, context['output_schema_version'])
     if any(context.get(k) != v for k, v in identity.items()) or (
@@ -643,14 +680,14 @@ def verify_saved_decisions(directory, context):
     ):
         raise ValueError('Prediction and verified decision context disagree')
     records = []
-    with (root / 'layer1_decisions.csv').open(encoding='utf-8-sig', newline='') as stream:
+    with member(root, 'layer1_decisions.csv').open(encoding='utf-8-sig', newline='') as stream:
         for row in csv.DictReader(stream):
             if not row.get('Header') or not row.get('Length_bp') or int(row['Length_bp']) <= 0:
                 raise ValueError('Invalid identity in saved Stage1 table')
             records.append({'header': row['Header'], 'length_bp': int(row['Length_bp'])})
     if len(records) != identity['record_count']:
         raise ValueError('Saved Stage1 row count disagrees with the verified context')
-    path = root / 'probabilities.npz'
+    path = member(root, 'probabilities.npz')
     _check_npz(path, identity, identity['output_schema_version'])
     with np.load(path, allow_pickle=False) as arrays:
         return _verify_rows(root, records, arrays, identity, prediction)
@@ -726,7 +763,7 @@ def verify_legacy_v2_results(source_dir):
 def _read_legacy_v2_results(source_dir):
     """Read the verified summary and context, including older migrations without input."""
     from .migration import _check_legacy_layout, _input_files, _unlinked_path, _validate_workbook
-    from .classify import _table_fields
+    from .sequence_table import scoring_columns
 
     root = _unlinked_path(source_dir)
     before = _input_files(root)
@@ -772,7 +809,11 @@ def _read_legacy_v2_results(source_dir):
             raise ValueError(f'Early V2 result SHA-256 mismatch: {name}')
     context = verify_result_metadata(root, summary, prediction)
     verify_saved_decisions(root, context)
-    _validate_workbook(root, _table_fields(context['label_order']), context['label_order'])
+    legacy_columns = {
+        name: [*fields, 'Scientific_status']
+        for name, fields in scoring_columns(context['label_order']).items()
+    }
+    _validate_workbook(root, legacy_columns, context['label_order'])
     if migrated:
         identity = _verify_migration_source(root, summary, context)
         if identity is not None:
@@ -788,7 +829,7 @@ def write_output_metadata(directory, *, output_contract=None, formats=OUTPUT_FOR
     directory = Path(directory)
     output_contract = load_output_contract() if output_contract is None else output_contract
     identity = _validate_context(
-        read_json(directory / 'prediction.json'),
+        read_json(member(directory, 'prediction.json')),
         output_contract['output_schema_version'],
         output_contract=output_contract,
     )

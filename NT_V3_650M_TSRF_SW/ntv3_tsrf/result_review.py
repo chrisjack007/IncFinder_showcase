@@ -1,6 +1,7 @@
 """Read, verify and review existing results without running a model or rewriting the source."""
 
 from dataclasses import dataclass
+from .result_layout import member
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -39,7 +40,7 @@ def derived_target(root: Path, destination: str | Path) -> Path:
 
 def has_seal(root: Path) -> bool:
     # A partial or broken seal must fail closed, never select the early-format reader.
-    return any(os.path.lexists(root / name) for name in (MANIFEST, SEAL))
+    return any(os.path.lexists(member(root, name)) for name in (MANIFEST, SEAL))
 
 
 def _early(root, version, expected, input_file):
@@ -49,8 +50,8 @@ def _early(root, version, expected, input_file):
     if expected is not None:
         raise ValueError('An expected manifest SHA-256 requires a sealed result')
     for name in ('prediction.json', 'run_summary.json'):
-        _facts(root / name, name, stored=True)
-    summary = read_json(root / 'run_summary.json')
+        _facts(member(root, name), name, stored=True)
+    summary = read_json(member(root, 'run_summary.json'))
     if not isinstance(summary, dict):
         raise ValueError('Invalid historical run summary')
     if summary.get('version') == '0.3.0':
@@ -125,7 +126,7 @@ def _sealed(root, expected, input_file, read_external, reference_paths=None):
     if read_external and any(references[key] != 'input' for key in missing):
         raise ValueError(f'Missing external dependencies other than the original input: {missing}')
     summary = view.summary
-    context = verify_result_metadata(root, summary, read_json(root / 'prediction.json'))
+    context = verify_result_metadata(root, summary, read_json(member(root, 'prediction.json')))
     return (
         summary,
         context,
@@ -150,7 +151,7 @@ def _read(
     reference_paths=None,
 ):
     root = artifact_path(directory)
-    if source_version not in (None, 'v1', 'v2', 'v3'):
+    if source_version not in (None, 'v1', 'v2', 'v3', 'v4'):
         raise ValueError('Unknown source version')
     sealed = has_seal(root)
     if sealed:
@@ -169,7 +170,8 @@ def _read(
     if source_version and source_version != f'v{schema}':
         raise ValueError('Declared source version conflicts with the result')
     columns: tuple[str, ...] = ()
-    if any(os.path.lexists(root / name) for name in WEIGHTED_RESULT_FILES) or summary.get(
+    weighted_files = WEIGHTED_RESULT_FILES[1:] if schema == 4 else WEIGHTED_RESULT_FILES
+    if any(os.path.lexists(member(root, name)) for name in weighted_files) or summary.get(
         'weighted'
     ):
         from .weighted_aggregate import verify_weighted_layout
@@ -185,8 +187,7 @@ def _read(
         **evidence,
         'run_id': summary.get('run_id'),
         'execution_status': summary.get('execution_status'),
-        'scientific_status': context.get('scientific_status'),
-        'summary_sha256': sha256(root / 'run_summary.json'),
+        'summary_sha256': sha256(member(root, 'run_summary.json')),
         'input_sha256': summary.get('input', {}).get('sha256'),
         'input_relocated': input_file is not None,
         'input_file_checked': str(artifact_path(input_file)) if input_file is not None else None,
@@ -227,7 +228,9 @@ def inspect_results(
     }
     return {
         **result.receipt,
-        'sequence_results_fields': list(result.columns),
+        'sequence_results_fields': [
+            field for field in result.columns if field != 'scientific_status'
+        ],
         'operations': ['verify', 'report', 'recompute'],
         'required_external_checks': requirements,
     }

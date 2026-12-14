@@ -98,7 +98,7 @@ bash tutorial.sh example
 ```text
 2/2 OK
 Official run …
-output/official/inc_results.csv
+output/official/sequence_results.csv
 ```
 
 ## 2　准备输入
@@ -154,9 +154,15 @@ bash tutorial.sh predict
 
 ```text
 $ incfinder predict --input inputs/02_lengths.fasta --model NT_V3 --device cuda --length-mode weighted --output output/script
-Run …
-Manifest SHA-256 …
+IncFinder 0.5.0rc2.post21
+Run: …
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Elapsed: … min … sec
 output/script/sequence_results.csv
+output/script/inc_predictions.xlsx
 ```
 
 ### B　原生命令
@@ -175,11 +181,20 @@ incfinder predict \
 ```
 
 ```text
-Main table: …/output/native/sequence_results.csv
-… "run_id": "…"
+IncFinder 0.5.0rc2.post21
+Run: …
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Elapsed: … min … sec
+…/output/native/sequence_results.csv
+…/output/native/inc_predictions.xlsx
 ```
 
-运行后示例为 A。选择 B 时目录名为 `native/`，后续命令的最后一个参数也改为 `native`。每次只看本次 `Main table:` 或 `Output:` 对应的目录。两种入口共用前面的准备步骤，切换时直接执行 A 或 B。
+两种入口共用准备步骤。选 B 后，后续练习把 `script` 换成 `native`。看本次摘要末尾的主表路径，确认它和上方的 `Run` 属于同一次运行。下方目录树展示 A 的首次结果。
+
+原生命令在终端显示短摘要，标准输出交给文件、管道或调用程序时自动返回一个 JSON 对象。可用 `--summary` 或 `--json` 指定一种显示方式。进度、交互提示和错误写入标准错误，保存 JSON 时请将两个输出流分开。脚本在内部读取 JSON，屏幕上只打印一次短摘要。
 
 ```text
 IncFinder/
@@ -191,8 +206,11 @@ IncFinder/
     └── script/
         ├── sequence_results.csv
         ├── inc_predictions.xlsx
-        ├── run_summary.json
-        └── artifact_manifest.json
+        ├── scoring/
+        └── details/
+            └── 07_provenance/
+                ├── run_summary.json
+                └── artifact_manifest.json
 ```
 
 ### 再次运行同一条命令
@@ -225,12 +243,14 @@ bash tutorial.sh view script
 
 ```text
 Run …
+Manifest SHA-256 …
 output/script/sequence_results.csv
 output/script/inc_predictions.xlsx Sequence_results
-demo_10001 | predicted | 0 | …
-demo_120 | skipped_below_minimum | NA | …
-demo_11000_tailN | incomplete | NA | …
-demo_10001_copy | predicted_duplicate | 0 | …
+record_id | length_mode | status | predicted_label_count | candidate_labels | incomplete_fragment_labels | fragment_support_reason
+demo_10001 | weighted | predicted | 0 |  |  |
+demo_120 | weighted | skipped_below_minimum | NA | NA |  | below_minimum_length
+demo_11000_tailN | weighted | incomplete | NA | NA |  | full_length_incomplete
+demo_10001_copy | weighted | predicted_duplicate | 0 |  |  |
 Matching rows 4
 ```
 
@@ -252,7 +272,9 @@ demo_10001 fragments 2
 … 5001 10001 …
 ```
 
-## 5　体验一次可恢复错误
+## 5　可选的验收与排障练习
+
+处理自己的输入时，到上一步找到结果就可以结束。下面用固定练习演示保护已有目录、另存工作簿和记录验收信息。
 
 ### 模拟目标已被占用
 
@@ -283,9 +305,9 @@ bash tutorial.sh recover script
 output/script-recovered/inc_predictions.xlsx
 ```
 
-### 留存本次标识
+### 仅验收或排障时打印练习回执
 
-`receipt` 打印 A 的版本、包摘要、输入摘要和运行标识。由你填写观察结果。
+`receipt` 读取已选中的练习运行，核对输入、安装包和运行记录，方便将问题与对应文件关联。A 用 `receipt script`，B 用 `receipt native`。想核对两种入口时才分别执行两条。该操作只打印信息，不预测、不上传、不替你填写结论。
 
 <!-- run:receipt -->
 
@@ -294,16 +316,27 @@ bash tutorial.sh receipt script
 ```
 
 ```text
+Run …
+Manifest SHA-256 …
+Unsigned candidate …
 Archive SHA-256 …
+Installed 0.5.0rc2.post21 …
+Practice acceptance and troubleshooting only. No prediction or submission.
 Entry script
 Input SHA-256 …
 Official run …
+Current output output/script
 Current run …
 Observations and decision: ____________________
 ```
+在 B 路径运行 `bash tutorial.sh receipt native`，查看 `Entry native` 和 `Current output output/native`。重算后路径会带新后缀。若校验中止，请保留错误和原目录。
+
+自己的数据用 `incfinder predict` 直接选择输入文件和输出目录。保留本次摘要显示的主表、整个结果目录和独立的运行记录。需要核对时对实际结果目录执行 `incfinder results inspect`。教程的 `receipt` 不接收自有文件路径。
 
 ## 进一步阅读
 
-普通结果看 `inc_results.csv` 和 `Inc_result`，加权主表看 `sequence_results.csv` 和 `Sequence_results`。工作簿另含 `Stage1`、`Stage2_probability` 和 `Inc_prediction`。汇总中的 `predicted_records`、`incomplete`、`skipped_below_minimum` 分别统计判定、未完成和过短记录。`duplicates` 标记重复数，避免重复计入总数。
+两种模式都从 `sequence_results.csv` 或工作簿的 `Sequence_results` 开始。`length_mode` 给出 `direct` 或 `weighted`。工作簿的 `Stage1`、`Stage2_probability`、`Inc_prediction`、`Inc_result` 对应 `scoring/` 下的四张评分表。第四张 `inc_results.csv` 在加权模式中按实际参评片段计行。
+
+`details/07_provenance/run_summary.json` 的 `weighted.counts` 给出完成数 `predicted_records`、未完成数 `incomplete` 和跳过数 `skipped_below_minimum`。重复数 `duplicates` 已计入对应状态。
 
 [更多练习与独立复算](practice.zh-CN.md) · [操作参考](operating.zh-CN.md)

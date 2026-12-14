@@ -1,5 +1,6 @@
 """Seal private research evidence and read it back without a network connection."""
 from datetime import datetime
+from .result_layout import member
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
@@ -64,7 +65,7 @@ def _crate(view, receipt, models):
         {'@id': '#permissions', '@type': 'CreativeWork', 'name': 'Component permission statements',
          'description': ' '.join(item['component'] + '. ' + item['scope'] for item in LICENSES)},
         *({'@id': name, '@type': 'File', 'name': name}
-          for name in (RECEIPT, CHECKSUM, ASSETS, f'{_PAYLOAD}/{MANIFEST}', f'{_PAYLOAD}/{SEAL}')),
+          for name in (RECEIPT, CHECKSUM, ASSETS, *(f'{_PAYLOAD}/{member(view.root, n).relative_to(view.root).as_posix()}' for n in (MANIFEST, SEAL)))),
     ]
     activity = {'@id': run, '@type': ['CreateAction', 'prov:Activity'], 'name': 'IncFinder prediction',
                 'prov:endedAtTime': date, 'prov:used': [], 'result': []}

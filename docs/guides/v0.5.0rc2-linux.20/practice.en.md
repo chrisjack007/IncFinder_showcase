@@ -29,7 +29,7 @@ tag=v0.5.0rc2-linux.20
 engine=0.5.0rc2.post21
 curl -fsSLo prepare-release.sh \
   "https://chrisjack007.github.io/IncFinder_showcase/docs/guides/$tag/prepare-release.sh"
-printf '%s  %s\n' a091ace89a22c91a9ef62caab12004583a2d987076614470c4497ae546cf8fc5 prepare-release.sh | sha256sum --check -
+printf '%s  %s\n' 753c0d6631489964fdd75e95da3a22d7806d63ff43b4dad65e14593268771c81 prepare-release.sh | sha256sum --check -
 bash prepare-release.sh --output ./release
 export BUNDLE_ROOT="$PWD/release/incfinder-$engine"
 guide="$BUNDLE_ROOT/docs/guides/$tag"
@@ -120,14 +120,14 @@ incfinder predict \
   --length-mode direct
 ```
 
-With the output argument omitted, the terminal shows the new directory after `Output:`. Paste the path from this run below to inspect the first two records. Section 6 opens the whole-record table.
+Omitting `--output` creates a new directory. Paste the directory containing this run's `sequence_results.csv` when prompted below. Keep it for section 6.
 
 <!-- run:open-direct -->
 
 ```bash
-read -r -p 'Paste the Output directory for this run and press Enter: ' direct_run
-ls "$direct_run/inc_results.csv"
-head -n 3 "$direct_run/inc_results.csv"
+read -r -p 'Paste the directory containing the main table and press Enter ' direct_run
+ls "$direct_run/sequence_results.csv"
+head -n 3 "$direct_run/sequence_results.csv"
 ```
 
 ## 4. Compare direct and weighted on the same input
@@ -147,7 +147,7 @@ incfinder predict \
 
 | Input and mode | Unit of one row | How to read this example |
 |---|---|---|
-| Official FASTA, direct | One row per original record in `inc_results.csv` | Each input record is in range and produces one row |
+| Official FASTA, direct | One original record per row in `sequence_results.csv` | `length_mode` is `direct`. |
 | The same FASTA, weighted | One original record in `sequence_results.csv` | Each record has one fragment of weight 1 |
 | `02_lengths.fasta`, direct | An out-of-range record raises a length error | The command reports exit code 2 |
 | The same length fixture, weighted | One row per original record plus a separate fragment table | `demo_10001` has one whole-record row and two fragment rows |
@@ -211,7 +211,7 @@ MANIFEST_SHA256=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))
 run=./output/lengths-weighted
 tools_root="$CONDA_PREFIX/share/incfinder-launcher"
 python "$tools_root/tools/aggregate_inc_scores.py" \
-  --prepared "$run/prepared" \
+  --prepared "$run/details/01_input/prepared" \
   --fragment-run "$run" \
   --source-input ./inputs/02_lengths.fasta \
   --run-id "$RUN_ID" \
@@ -325,15 +325,15 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 | File or directory | Contents |
 |---|---|
 | `sequence_results.csv` | Original-record length, Stage 1 score, coverage, 21 class scores and the final call |
-| `fragment_scores.tsv`, `prepared/` | Fragment coordinates, lengths, weights and record identities |
-| `inc_results.csv`, `inc_predictions.xlsx` | In weighted mode the CSV counts fragments. The workbook sheet `Sequence_results` counts original records |
-| `features/`, `probabilities.npz` | Ordered features and raw probability arrays |
-| `aggregation.json`, `run_summary.json` | Split method, thresholds, counts, Run ID and device |
-| `logs/`, `artifact_manifest.json`, `artifact_manifest.sha256` | Run logs, sealed file inventory and its local digest |
+| `details/04_aggregation/fragment_scores.tsv`, `details/01_input/prepared/` | Fragment coordinates and original records |
+| `scoring/inc_results.csv`, `inc_predictions.xlsx` | Weighted detail counts fragments. `Sequence_results` counts originals. |
+| `details/02_features/`, `details/03_prediction/probabilities.npz` | Ordered features and raw arrays |
+| `details/04_aggregation/aggregation.json`, `details/07_provenance/run_summary.json` | Method, counts, run ID and device |
+| `details/06_logs/`, `details/07_provenance/artifact_manifest.json` | Logs and artifact inventory |
 
-After `predict`, find this run’s directory after `Output:`. If `Main table:` is shown, open that path directly. Use `inc_results.csv` in direct mode and `sequence_results.csv` in weighted mode. In the optional workbook, `Stage1`, `Stage2_probability`, `Inc_prediction` and `Inc_result` use original records in direct mode and fragments in weighted mode.
+For both modes read the `sequence_results.csv` printed by this invocation, then check `length_mode`. In a directory batch follow the successful rows in `runs.tsv`.
 
-In weighted mode, `weighted.counts` in `run_summary.json` splits originals into completed (`predicted_records`), incomplete (`incomplete`) and skipped (`skipped_below_minimum`) records. Their sum equals `record_count`. It already includes `duplicates`. For the fraction of completed records with calls, use all completed records as the denominator, including zero-call records. Report `NA` for a zero denominator. The top-level `fragment_count` in the summary counts processed fragments. Unknown reference labels cannot count as negatives in an independent evaluation.
+In weighted mode, `weighted.counts` in `details/07_provenance/run_summary.json` splits originals into completed (`predicted_records`), incomplete (`incomplete`) and skipped (`skipped_below_minimum`) records. Their sum equals `record_count`. It already includes `duplicates`. For the fraction of completed records with calls, use all completed records as the denominator, including zero-call records. Report `NA` for a zero denominator. The top-level `fragment_count` in the summary counts processed fragments. Unknown reference labels cannot count as negatives in an independent evaluation.
 
 The table below gives reference values for the sealed teaching input. Open the newly generated `sequence_results.csv` for the values from your run. Direct and weighted predictions each have their own UUID in their current `run_summary.json`.
 
@@ -351,6 +351,7 @@ Each original record has one fragment. The first has 21 finite support values an
 |---|---|
 | `row_index` | Zero-based position in the original input. |
 | `record_id` | Record identifier derived from the first whitespace-delimited field of the header. |
+| `length_mode` | `direct` or `weighted` on every row. |
 | `header` | Full original header. |
 | `length_bp` | Length of the original record in base pairs. |
 | `status` | Processing state. Possible values include `predicted`, `skipped_below_minimum` and `incomplete`. |
@@ -387,7 +388,6 @@ Each original record has one fragment. The first has 21 finite support values an
 | `Inc_other` | Whole-record weighted support for the frozen Inc_other class. |
 | `unscoreable_reason` | Recorded reason a complete score is unavailable. |
 | `failed_fragment_id` | Fragment identifier to look up in fragment_scores.tsv. |
-| `scientific_status` | Scientific scope of this output. This live-encoding exercise records NOT_ESTABLISHED. |
 | `candidate_labels` | Labels called on successful fragments but absent from the completed full-length call. Blank means none. `NA` means undetermined. |
 | `incomplete_fragment_labels` | Known fragment calls on an incomplete record. `NA` when no supported label is available. Blank for other records. |
 | `fragment_support_reason` | Reason for an unselected label or an unavailable decision, explained below. |
@@ -396,7 +396,7 @@ Each original record has one fragment. The first has 21 finite support values an
 
 ### Read full-length results and fragment evidence
 
-Open this run's `sequence_results.csv` or the workbook sheet `Sequence_results`. The first 39 columns stay in order. The last three show fragment evidence. A fragment must pass the first gate and reach the label threshold in Stage 2. Both label lists use model order, omit duplicates and use semicolons as separators. Neither contributes to the full-length count.
+Open this run's `sequence_results.csv` or the workbook sheet `Sequence_results`. The last three show fragment evidence. A fragment must pass the first gate and reach the label threshold in Stage 2. Both label lists use model order, omit duplicates and use semicolons as separators. Neither contributes to the full-length count.
 
 Check `status` and `predicted_label_count` first. For completed results with `candidate_labels`, `full_length_gate_rejected` means the whole record failed the first gate. With `below_full_length_label_threshold`, the gate passed but these labels fell below their full-length thresholds. Other full-length calls may still be present.
 
@@ -440,7 +440,7 @@ def read_table(path):
         return reader.fieldnames, list(reader)
 
 run = Path(sys.argv[1])
-summary = json.loads((run / "run_summary.json").read_bytes())
+summary = json.loads((run / "details/07_provenance/run_summary.json").read_bytes())
 release_file = Path("release/release.json")
 signed = {name: digest for digest, name in (line.split() for line in Path("release/SHA256SUMS").read_text().splitlines())}
 check(hashlib.sha256(release_file.read_bytes()).hexdigest() == signed["release.json"], "signed release record")
@@ -454,7 +454,7 @@ check(summary["version"] == __version__ == release["version"] == "0.5.0rc2.post2
 check(summary["input"]["sha256"] == ref["input_sha256"]["fasta"], "official FASTA")
 check(summary["embedding_device"] == "cuda" and summary["execution_status"] == "PASS", "completed CUDA run")
 expected = ref["platforms"]["linux"]["ct"]["arrays"]
-with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
+with np.load(run / "details/03_prediction/probabilities.npz", allow_pickle=False) as arrays:
     for name in ("stage1", "stage2", "labels", "gate"):
         values = arrays[name]
         target = np.asarray(expected[name], dtype=float)
@@ -463,9 +463,11 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
         check(np.array_equal(np.isnan(values), np.isnan(target)), name + " missingness")
         match = np.allclose(values, target, rtol=1e-5, atol=1e-6, equal_nan=True) if name == "stage2" else np.array_equal(values, target)
         check(match, name)
-header, labels = read_table(run / "inc_label_predictions.csv")
-_, results = read_table(run / "inc_results.csv")
-check(len(set(classes)) == 21 and header[5:-3] == classes, "class order")
+header, labels = read_table(run / "scoring/inc_label_predictions.csv")
+_, results = read_table(run / "scoring/inc_results.csv")
+expected_header = ["row_index", "Header", "Inc_unclassified", "Inc_classified", "threshold_mode",
+                   *classes, "gate_pass", "internal_status"]
+check(len(set(classes)) == 21 and header == expected_header, "class order")
 for table in (labels, results):
     check(len(table) == 2 and [r["Header"] for r in table] == ref["record_ids"], "record IDs and order")
 for i, row in enumerate(results):

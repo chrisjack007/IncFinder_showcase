@@ -1,6 +1,7 @@
 """Shared inference logic. User paths resolve against the caller's working directory."""
 
 from contextlib import ExitStack
+from .result_layout import member, organize, relative
 from functools import wraps
 from os import PathLike, SEEK_END, environ
 from pathlib import Path
@@ -25,7 +26,7 @@ from .common import (
     verify_package,
     write_json,
 )
-from .feature_metadata import is_frozen_reference, matches_feature_contract, read_feature_metadata
+from .feature_metadata import matches_feature_contract, read_feature_metadata
 from .length_mode import fragment_facts, fragment_identities, plan_input, skip_report, write_plan
 from .model_lineage import prediction_binding
 from .record_index import identity_digest, indexed_records
@@ -135,9 +136,9 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     resume_run_id verifies and reuses encoding batches from a stopped run in the same environment.
     output_formats='csv,npz' skips the optional XLSX export.
     The returned mapping contains the run ID and the fields written to run_summary.json.
-    Read the main table under output for this call. In direct mode, inc_results.csv
-    has one row per original record. In weighted mode, start with sequence_results.csv,
-    also one row per original record. In both modes input.record_count counts these rows.
+    Start with sequence_results.csv, one row per original record in either mode.
+    length_mode identifies the mode. The four detailed tables live in scoring/.
+    input.record_count always counts original records.
     For weighted runs, weighted.counts.predicted_records counts completed records.
     Add incomplete and skipped_below_minimum to recover the original record total.
     Duplicates are already included. A missing result is distinct from a numeric zero.
@@ -165,7 +166,7 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     requested = kwargs['output']
     if policy is not None or (
         isinstance(requested, (str, PathLike))
-        and (Path(requested).expanduser() / 'run_summary.json').is_file()
+        and member(Path(requested).expanduser(), 'run_summary.json').is_file()
     ):
         try:
             if args:
@@ -403,7 +404,6 @@ def _classify_with_recovery(
     temporary,
     model_dir,
     index_options,
-    scientific_status,
     weighted,
 ):
     """Run the normal classifier; recover failed weighted fragments one at a time."""
@@ -415,8 +415,6 @@ def _classify_with_recovery(
         args.threshold_mode,
         '--jobs',
         args.jobs,
-        '--scientific-status',
-        scientific_status,
         '--model-dir',
         model_dir,
         *index_options,
@@ -552,7 +550,6 @@ def _prepare_prediction(args, data, stage, run=None):
 
     stage('features')
     features_metadata_sha256 = None
-    frozen_reference = False
     if external_features is not None:
         feature_metadata = artifact_path(external_features / 'features.json')
         feature_array = artifact_path(external_features / 'features.npy')
@@ -575,7 +572,6 @@ def _prepare_prediction(args, data, stage, run=None):
             feature_info, feature_metadata, ROOT, contract_hash, sha256(ROOT / 'config/assets.json')
         ):
             raise ValueError('Features are bound to a different encoder or model contract')
-        frozen_reference = is_frozen_reference(feature_info, records_sha256, ROOT)
     replay = data.get('reproduction')
     if replay:
         if facts['sha256'] != replay['input_sha256']:
@@ -606,7 +602,6 @@ def _prepare_prediction(args, data, stage, run=None):
         contract_hash=contract_hash,
         runtime_hash=runtime_hash,
         features_metadata_sha256=features_metadata_sha256,
-        scientific_status='FROZEN_REFERENCE' if frozen_reference else 'NOT_ESTABLISHED',
     )
 
 
@@ -654,7 +649,7 @@ def _run(args, run):
     output, source = prepared.output, prepared.source
     model_dir, formats = prepared.model_dir, prepared.formats
     external_features, output_contract = prepared.external_features, prepared.output_contract
-    scientific_status, survey = prepared.scientific_status, prepared.survey
+    survey = prepared.survey
     input_facts = survey.facts
     input_hash = input_facts['sha256']
     parameters = run.data['parameters']
@@ -768,15 +763,10 @@ def _run(args, run):
                 temporary,
                 model_dir,
                 index_options,
-                scientific_status,
                 weighted,
             )
             timings['rf_seconds'] = time.perf_counter() - tick
             prediction = read_json(temporary / 'prediction.json')
-            if prediction.get('scientific_status') != scientific_status:
-                raise ValueError(
-                    'Classifier scientific status differs from the verified input evidence'
-                )
             aggregation = None
             if weighted:
                 from .weighted_aggregate import aggregate
@@ -790,7 +780,6 @@ def _run(args, run):
                     labels=prediction['label_order'],
                     thresholds=prediction['stage2_thresholds'],
                     threshold_mode=args.threshold_mode,
-                    scientific_status=scientific_status,
                     run_id=run.run_id,
                     fragment_input_sha256=fragment_survey.facts['sha256'],
                     model_manifest_sha256=assets['manifest_sha256'],
@@ -802,6 +791,10 @@ def _run(args, run):
                 output_contract['output_schema_version'],
                 output_contract=output_contract,
             )
+            if not weighted:
+                from .sequence_table import write_direct
+
+                write_direct(temporary, records.identities(), prediction['label_order'])
             if sha256(source) != input_hash:
                 raise ValueError(
                     'The input file changed during inference; results were not published'
@@ -837,7 +830,6 @@ def _run(args, run):
                 'run_id': run.run_id,
                 'status': 'PASS',
                 'execution_status': 'PASS',
-                'scientific_equivalence': scientific_status,
                 'started_utc': run.data['started_utc'],
                 'completed_utc': utc_now(),
                 'input': {
@@ -897,7 +889,13 @@ def _run(args, run):
             # Its immutable envelope also describes the result after a hard interruption.
             report_status = 'interrupted' if 'xlsx' in formats else 'not_requested'
             summary['delivery'] = delivery_details(formats, report_status, summary['outputs'])
+            from .sequence_table import reject_obsolete, verify_main
+
+            reject_obsolete(summary)
+            verify_main(temporary, summary, identity)
+            summary['result_paths'] = {name: relative(name) for name in summary['outputs']}
             write_json(temporary / 'run_summary.json', summary)
+            organize(temporary)
             verify_assets(quick=True, model_dir=model_dir)
             manifest_sha256 = write_run_artifacts(
                 temporary, summary, source, external_features, features_metadata_sha256
@@ -908,16 +906,17 @@ def _run(args, run):
                 report_status, report_error = _add_report(args, run, temporary, identity, summary)
                 summary['delivery'] = delivery_details(formats, report_status, summary['outputs'])
                 summary['completed_utc'] = utc_now()
-                (temporary / MANIFEST).unlink()
-                (temporary / SEAL).unlink()
-                write_json(temporary / 'run_summary.json', summary)
+                member(temporary, MANIFEST).unlink()
+                member(temporary, SEAL).unlink()
+                summary['result_paths'] = {name: relative(name) for name in summary['outputs']}
+                write_json(member(temporary, 'run_summary.json'), summary)
                 manifest_sha256 = write_run_artifacts(
                     temporary, summary, source, external_features, features_metadata_sha256
                 )
 
             run.enter_stage('result_validation')
             run.prepare_publication(
-                temporary / 'run_summary.json',
+                member(temporary, 'run_summary.json'),
                 artifact_manifest_sha256=manifest_sha256,
                 report_status=report_status,
             )
@@ -964,10 +963,10 @@ def _add_report(args, run, core, identity, summary):
             summary['timings']['report_seconds'] = time.perf_counter() - tick
             return ('interrupted' if isinstance(exc, KeyboardInterrupt) else 'failed'), exc
         for name in (WORKBOOK, WORKBOOK + '.metadata.json', 'report_environment.json'):
-            (report / name).rename(core / name)
-            summary['outputs'][name] = sha256(core / name)
+            (report / name).rename(member(core, name))
+            summary['outputs'][name] = sha256(member(core, name))
         if (report / 'report.log').is_file():
-            (report / 'report.log').rename(core / 'logs/report.log')
+            (report / 'report.log').rename(member(core, 'logs/report.log'))
     summary['timings']['report_seconds'] = time.perf_counter() - tick
     summary['report_environment'] = versions
     run.data['interpreters']['report']['python_version'] = versions.get('python')

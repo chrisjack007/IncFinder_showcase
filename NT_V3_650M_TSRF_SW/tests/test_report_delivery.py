@@ -12,6 +12,7 @@ import tempfile
 from threading import Event
 import time
 import unittest
+from ntv3_tsrf.result_layout import member
 from unittest.mock import patch
 
 from incfinder import (IncFinderError, export_artifact_archive, inspect_lineage, load_run_events,
@@ -145,24 +146,24 @@ class ReportDeliveryTests(unittest.TestCase):
         files = RESULT_FILES if has_excel else CORE_RESULT_FILES
         self.assertEqual(summary['delivery']['report_status'], report_status)
         self.assertEqual(summary['delivery']['produced_formats'], ['csv', 'npz', 'xlsx'] if has_excel else ['csv', 'npz'])
-        self.assertEqual({path.name for path in self.output.glob('*.metadata.json')},
+        self.assertEqual({path.name for path in (self.output / 'details/07_provenance').glob('*.metadata.json')},
                          {name + '.metadata.json' for name in files})
         self.assertEqual((self.output / WORKBOOK).is_file(), has_excel)
-        self.assertEqual((self.output / 'report_environment.json').is_file(), has_excel)
+        self.assertEqual((member(self.output, 'report_environment.json')).is_file(), has_excel)
         verify_artifacts(self.output)
         mode = summary['prediction']['threshold_mode']
         for name in CORE_RESULT_FILES:
-            self.assertEqual(sha256(self.output / name), sha256(self.samples[mode] / name))
+            self.assertEqual(sha256(member(self.output, name)), sha256(self.samples[mode] / name))
 
     def test_default_report_starts_after_computation_event_and_core_files(self):
         def worker(executable, module, args, log, device='cpu'):
             if module == 'ntv3_tsrf.report':
                 core, report = args[0], args[-1]
                 self.assertNotEqual(core, report)
-                checkpoint = read_json(core / 'run_summary.json')
+                checkpoint = read_json(member(core, 'run_summary.json'))
                 events = load_run_events(checkpoint['run_id'])
                 self.assertEqual(events[-2]['event_type'], 'computation_sealed')
-                self.assertEqual(events[-2]['payload']['artifact_manifest_sha256'], sha256(core / 'artifact_manifest.json'))
+                self.assertEqual(events[-2]['payload']['artifact_manifest_sha256'], sha256(member(core, 'artifact_manifest.json')))
                 self.assertFalse(self.output.exists())
                 self.assertFalse((core / WORKBOOK).exists())
             return self.worker(executable, module, args, log, device)
@@ -231,7 +232,7 @@ class ReportDeliveryTests(unittest.TestCase):
             self.run_prediction(threshold_mode='u05')
         failure = caught.exception
         self.assertEqual(failure.computed_output, self.output)
-        summary = read_json(self.output / 'run_summary.json')
+        summary = read_json(member(self.output, 'run_summary.json'))
         self.assertEqual(summary['run_id'], failure.run_id)
         self.assert_delivery(summary, 'failed')
         record = load_run_record(failure.run_id)
@@ -253,7 +254,7 @@ class ReportDeliveryTests(unittest.TestCase):
                                '--model-dir', str(self.models), '--output', str(self.output)])
         self.assertEqual(status, 2)
         self.assertIn(str(self.output), stderr.getvalue())
-        summary = read_json(self.output / 'run_summary.json')
+        summary = read_json(member(self.output, 'run_summary.json'))
         self.assertIn(summary['run_id'], stderr.getvalue())
         self.assert_delivery(summary, 'failed')
 
@@ -267,7 +268,7 @@ class ReportDeliveryTests(unittest.TestCase):
             self.run_prediction()
         self.assertTrue(caught.exception.published)
         self.assertEqual(caught.exception.computed_output, self.output)
-        self.assert_delivery(read_json(self.output / 'run_summary.json'), 'interrupted')
+        self.assert_delivery(read_json(member(self.output, 'run_summary.json')), 'interrupted')
 
     def stop_run(self, point, corrupt=False):
         marker = self.base / 'waiting'
@@ -283,7 +284,7 @@ class ReportDeliveryTests(unittest.TestCase):
                     self.fail(stderr.read_text(encoding='utf-8'))
                 staging = next(self.base.glob('.ntv3-run-*'), None)
                 if corrupt:
-                    (staging / 'probabilities.npz').write_bytes(b'changed computation')
+                    (member(staging, 'probabilities.npz')).write_bytes(b'changed computation')
             finally:
                 if child.poll() is None:
                     child.kill()
@@ -299,7 +300,7 @@ class ReportDeliveryTests(unittest.TestCase):
         self.assertEqual(load_run_events(run_id)[-1]['event_type'], 'publication_recovered')
         self.assertEqual(reconcile_run(run_id), restored)
         self.assertEqual(rebuild_run_state(run_id), restored)
-        self.assert_delivery(read_json(self.output / 'run_summary.json'), status)
+        self.assert_delivery(read_json(member(self.output, 'run_summary.json')), status)
         self.assertFalse(list(self.base.glob('*.lock')))
 
     def test_hard_stop_during_report_recovers_computation(self):
@@ -347,7 +348,7 @@ class ReportDeliveryTests(unittest.TestCase):
         inputs.rename(self.base / 'moved')
         with self.assertRaisesRegex(ValueError, 'Missing artifact'):
             verify_artifacts(archive)
-        before = {path.name: sha256(path) for path in archive.iterdir() if path.is_file()}
+        before = {path.name: sha256(path) for path in archive.rglob("*") if path.is_file()}
         report = self.base / 'offline-report'
         code = BLOCK_WORKERS + "\nimport incfinder\nfrom ntv3_tsrf.cli import main\nraise SystemExit(main(sys.argv[1:]))\n"
         completed = subprocess.run([sys.executable, '-B', '-c', code, 'report', str(archive),
@@ -357,18 +358,18 @@ class ReportDeliveryTests(unittest.TestCase):
         receipt = json.loads(completed.stdout)
         self.assertEqual(receipt, read_json(report / 'report_receipt.json'))
         self.assertEqual(receipt['source']['manifest_sha256'], before['artifact_manifest.json'])
-        self.assertEqual(receipt['source']['run_manifest_sha256'], sha256(self.output / 'artifact_manifest.json'))
+        self.assertEqual(receipt['source']['run_manifest_sha256'], sha256(member(self.output, 'artifact_manifest.json')))
         self.assertEqual(receipt['source']['run_id'], summary['run_id'])
-        self.assertEqual(len(receipt['relations']), 5)
+        self.assertEqual(len(receipt['relations']), 6)
         self.assertEqual(workbook_cells(report / WORKBOOK), workbook_cells(self.samples['u05'] / WORKBOOK))
-        self.assertEqual(before, {path.name: sha256(path) for path in archive.iterdir() if path.is_file()})
+        self.assertEqual(before, {path.name: sha256(path) for path in archive.rglob("*") if path.is_file()})
 
     def test_report_rejects_bad_digest_missing_member_and_changed_member(self):
         self.run_prediction(output_formats='csv,npz')
         report = self.base / 'report'
         with self.assertRaisesRegex(ValueError, 'manifest SHA-256'):
             rebuild_report(self.output, report, expected_manifest_sha256='0' * 64)
-        path = self.output / 'inc_results.csv'
+        path = member(self.output, 'inc_results.csv')
         content = path.read_bytes()
         path.unlink()
         with self.assertRaisesRegex(ValueError, 'Missing artifact'):
@@ -402,8 +403,13 @@ class ReportDeliveryTests(unittest.TestCase):
             self.assertFalse(evidence['inference_performed'])
             receipt = rebuild_report(folder, target, source_version=version)
             self.assertEqual(receipt['source']['output_schema_version'], int(version[1:]))
-            self.assertEqual(workbook_cells(target / WORKBOOK), workbook_cells(folder / WORKBOOK))
-            self.assertEqual((target / (WORKBOOK + '.metadata.json')).exists(), version == 'v2')
+            derived = workbook_cells(target / WORKBOOK)
+            expected = []
+            for title, rows in workbook_cells(folder / WORKBOOK):
+                kept = [i for i, cell in enumerate(rows[0]) if cell[0] != 'Scientific_status']
+                expected.append((title, [tuple(row[i] for i in kept) for row in rows]))
+            self.assertEqual(derived, expected)
+            self.assertFalse((target / (WORKBOOK + '.metadata.json')).exists())
             self.assertEqual(before, {p: sha256(p) for p in folder.iterdir() if p.is_file()})
 
     def test_report_failure_retry_preserves_existing_and_source_directories(self):
@@ -435,7 +441,7 @@ class ReportDeliveryTests(unittest.TestCase):
         with self.assertRaises(IncFinderError) as caught:
             self.run_prediction()
         self.assertEqual(caught.exception.computed_output, self.output)
-        self.assert_delivery(read_json(self.output / 'run_summary.json'), 'failed')
+        self.assert_delivery(read_json(member(self.output, 'run_summary.json')), 'failed')
 
     def test_lightweight_preflight_does_not_require_report_dependencies(self):
         def environment(role):
@@ -472,7 +478,7 @@ class ReportDeliveryTests(unittest.TestCase):
     def test_report_rejects_inputs_changed_while_rendering(self):
         self.run_prediction(output_formats='csv,npz')
         report = self.base / 'report'
-        saved = self.output / 'inc_results.csv'
+        saved = member(self.output, 'inc_results.csv')
         content = saved.read_bytes()
 
         def change_source(source, destination):

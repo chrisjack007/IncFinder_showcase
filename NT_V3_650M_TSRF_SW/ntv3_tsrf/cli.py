@@ -85,9 +85,16 @@ def prediction_arguments(parser, legacy=False):
     )
 
 
+class HelpParser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        kwargs.update(add_help=False, allow_abbrev=False)
+        super().__init__(*args, **kwargs)
+        self.add_argument('-h', '--h', '--help', action='help', help='Show help and exit')
+
+
 def build_parser(*, legacy=False):
     """Build the parser shared by the CLI and its generated command reference."""
-    parser = argparse.ArgumentParser(
+    parser = HelpParser(
         prog='run.py' if legacy else 'incfinder',
         description='NT-v3 650M + two-stage RF Inc typing; CUDA encoding by default; offline inference.',
         epilog=(
@@ -103,8 +110,26 @@ def build_parser(*, legacy=False):
         'predict',
         argument_default=argparse.SUPPRESS,
         help='Predict Inc labels from FASTA/FASTQ/gzip files',
+        description='Write sequence_results.csv and optional inc_predictions.xlsx. '
+        'Find scoring rows in scoring/ and run evidence in details/. '
+        'Default stdout is a brief terminal summary or JSON when captured.',
     )
     prediction_arguments(commands['predict'], legacy)
+    style = commands['predict'].add_mutually_exclusive_group()
+    style.add_argument(
+        '--json',
+        dest='display',
+        action='store_const',
+        const='json',
+        help='Write one JSON object to stdout. Send diagnostics to stderr.',
+    )
+    style.add_argument(
+        '--summary',
+        dest='display',
+        action='store_const',
+        const='summary',
+        help='Write a human-readable summary even when redirected.',
+    )
     qc = commands['input-qc'] = subs.add_parser(
         'input-qc', help='Audit lengths and exact duplicates without loading models'
     )
@@ -193,7 +218,7 @@ def build_parser(*, legacy=False):
     report.add_argument('directory', help='Completed prediction or sealed archive directory')
     report.add_argument('--output', required=True, help='New derived report directory')
     report.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
-    report.add_argument('--source-version', choices=('v1', 'v2', 'v3'))
+    report.add_argument('--source-version', choices=('v1', 'v2', 'v3', 'v4'))
     review = commands['results'] = subs.add_parser(
         'results', help='Inspect, verify or recompute saved results without model inference'
     )
@@ -202,7 +227,7 @@ def build_parser(*, legacy=False):
     for name in ('inspect', 'verify', 'recompute'):
         result_parser = actions.add_parser(name, allow_abbrev=False)
         result_parser.add_argument('directory')
-        result_parser.add_argument('--source-version', choices=('v1', 'v2', 'v3'))
+        result_parser.add_argument('--source-version', choices=('v1', 'v2', 'v3', 'v4'))
         result_parser.add_argument('--manifest-sha256', help='Expected trusted manifest SHA-256')
         if name != 'inspect':
             result_parser.add_argument(
@@ -324,48 +349,48 @@ def build_parser(*, legacy=False):
     return parser, commands
 
 
-def _print_result_tables(summary, arguments, base):
-    """Describe only this input's published tables, including within a directory batch."""
+def prediction_summary(summary, source, folder=None):
+    """Render the selected run exactly once, including on verified reuse."""
+    from datetime import datetime
+    from pathlib import Path
+
     if summary.get('status') == SKIPPED:
-        count = summary.get('record_count', 'all')
-        print(
-            f'Skipped {arguments["input"]} (original records: {count}). No Run or output tables.',
-            file=sys.stderr,
-            flush=True,
+        return f'Skipped {source} ({summary.get("record_count", "all")} records). No run or output.'
+    directory = Path(folder or summary.get('output_directory') or '.')
+    if summary.get('index'):
+        counts = summary['counts']
+        return (
+            f'Batch {summary["batch_id"]}  {summary["status"]}\n'
+            f'{counts["PASS"]} passed, {counts["SKIPPED"]} skipped, {counts["FAIL"]} failed\n'
+            f'Index: {directory / summary["index"]}'
         )
-        return
-    mode = summary.get('length_mode')
-    if summary.get('execution_status') != 'PASS' or mode not in ('direct', 'weighted'):
-        return
-    outputs = summary.get('outputs', {})
-    weighted = mode == 'weighted'
-    table = summary['weighted']['sequence_table'] if weighted else 'inc_results.csv'
-    if table not in outputs:
-        return
-    directory = output_path(arguments['output'], base)
+    if summary.get('execution_status') != 'PASS' or not summary.get('run_id'):
+        return json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False)
     total = summary['input']['record_count']
-    lines = [f'Main table: {directory / table} (one row per original record, {total} total)']
-    if weighted:
-        counts = summary['weighted']['counts']
-        lines.append(
-            f'Original records: {counts["predicted_records"]} completed, '
-            f'{counts["incomplete"]} incomplete, {counts["skipped_below_minimum"]} skipped '
-            f'(duplicates included in total: {counts["duplicates"]})'
-        )
-    if weighted and 'inc_results.csv' in outputs:
-        lines.append(
-            f'Fragment table: {directory / "inc_results.csv"} '
-            f'(one row per processed fragment, {summary["fragment_count"]} total)'
-        )
-    if WORKBOOK in outputs:
-        sheets = 'Stage1, Stage2_probability, Inc_prediction and Inc_result'
-        units = (
-            f'Sequence_results by original record, {sheets} by fragment'
-            if weighted
-            else f'{sheets} by original record'
-        )
-        lines.append(f'Workbook: {directory / WORKBOOK} ({units})')
-    print(*lines, sep='\n', file=sys.stderr, flush=True)
+    counts = summary.get('weighted', {}).get('counts', {})
+    incomplete = counts.get('incomplete', summary.get('prediction', {}).get('failed_count', 0))
+    skipped = counts.get('skipped_below_minimum', 0)
+    completed = counts.get('predicted_records', total - skipped - incomplete)
+    lines = [
+        f'IncFinder {summary.get("version", __version__)}',
+        f'Run: {summary["run_id"]}',
+        f'Status: {summary["execution_status"]}    Mode: {summary["length_mode"]}',
+        f'Input: {source}',
+        f'Records: {total}    Completed: {completed}    Incomplete: {incomplete}    Skipped: {skipped}',
+    ]
+    if counts:
+        lines.append(f'Duplicates: {counts["duplicates"]} (included in total)')
+    if summary.get('reused'):
+        lines.append('Reused verified results. No new prediction.')
+    elif summary.get('started_utc') and summary.get('completed_utc'):
+        start = datetime.fromisoformat(summary['started_utc'].replace('Z', '+00:00'))
+        end = datetime.fromisoformat(summary['completed_utc'].replace('Z', '+00:00'))
+        minutes, seconds = divmod(round((end - start).total_seconds()), 60)
+        lines.append(f'Elapsed: {minutes} min {seconds} sec')
+    for name in ('sequence_results.csv', WORKBOOK):
+        if name in summary.get('outputs', {}):
+            lines.append(str(directory / name))
+    return '\n'.join(lines)
 
 
 def main(argv=None, *, legacy=False):
@@ -374,7 +399,11 @@ def main(argv=None, *, legacy=False):
     if not argv:
         parser.print_help()
         return 0
-    if not legacy and argv[0].startswith('-') and argv[0] not in ('--help', '-h', '--version'):
+    if (
+        not legacy
+        and argv[0].startswith('-')
+        and argv[0] not in ('--help', '--h', '-h', '--version')
+    ):
         argv.insert(0, 'predict')
     entry_point = 'legacy_cli' if legacy else 'cli'
     try:
@@ -496,6 +525,7 @@ def main(argv=None, *, legacy=False):
             )
         options = vars(args).copy()
         options.pop('command')
+        display = options.pop('display', None)
         base = ROOT if legacy else None
         dry_run = options.pop('dry_run', False)
 
@@ -508,7 +538,6 @@ def main(argv=None, *, legacy=False):
                 entry_point=entry_point,
                 progress=lambda text: print(text, file=sys.stderr, flush=True),
             )
-            _print_result_tables(result, arguments, base)
             return result
 
         if legacy:
@@ -519,24 +548,17 @@ def main(argv=None, *, legacy=False):
             summary, code = prediction_request(options, run_one, dry_run=dry_run, interactive=True)
             if not dry_run and not code and summary.get('output_directory'):
                 remember_selection(options.get('output'), summary)
-                if summary.get('reused'):
-                    print('Reused verified results. No new prediction.', file=sys.stderr)
-                    if not summary.get('index'):
-                        _print_result_tables(summary, options, base)
-                if summary.get('run_id'):
-                    print(f'Run: {summary["run_id"]}', file=sys.stderr)
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
-        if summary.get('output_directory'):
-            print(f'Output: {summary["output_directory"]}', file=sys.stderr, flush=True)
-            if summary.get('index'):
-                index = output_path(summary['output_directory'], None) / summary['index']
-                counts = summary['counts']
-                print(
-                    f'Batch index: {index} (one row per input file, {counts["PASS"]} passed, '
-                    f'{counts["SKIPPED"]} skipped, {counts["FAIL"]} failed)',
-                    file=sys.stderr,
-                    flush=True,
+        human = display == 'summary' or (display is None and not legacy and sys.stdout.isatty())
+        if human and not dry_run:
+            print(
+                prediction_summary(
+                    summary,
+                    options['input'],
+                    summary.get('output_directory') or options.get('output'),
                 )
+            )
+        else:
+            print(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False))
         return code
     except KeyboardInterrupt as exc:
         run_id = getattr(exc, 'run_id', None)

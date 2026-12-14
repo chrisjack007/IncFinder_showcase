@@ -1,5 +1,6 @@
 """Compare sealed Run results without modifying either source."""
 from itertools import zip_longest
+from .result_layout import member, logical
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,7 +17,7 @@ CPU_PROFILE = 'ntv3_650m_cpu_fp32_v1'
 LINUX_QC_PROFILE = 'ntv3_650m_linux_cpu_fp32_qc_v2'
 CPU_PROFILES = (CPU_PROFILE, LINUX_QC_PROFILE)
 _IDENTITY = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256', 'threshold_mode',
-             'stage1_threshold', 'stage2_thresholds', 'label_order', 'record_count', 'scientific_status')
+             'stage1_threshold', 'stage2_thresholds', 'label_order', 'record_count')
 
 
 def _open(path, expected, references):
@@ -31,7 +32,7 @@ def _inventory(view):
         if item['role'] in ('input', 'features', 'feature_metadata'):
             name = 'dependency:' + item['role']
         else:
-            name = item['path']
+            name = logical(item['path'])
         key = item['artifact_id']
         entries[name] = {'sha256': item['sha256'], 'size_bytes': item['size_bytes'],
                          'availability': view.missing.get(key, 'present')}
@@ -196,7 +197,7 @@ def _comparison(views, profile):
         summary = view.summary
         if summary is None:
             raise ValueError('A verified Run summary is required for comparison')
-        context = verify_result_metadata(view.root, summary, read_json(view.root / 'prediction.json'))
+        context = verify_result_metadata(view.root, summary, read_json(member(view.root, 'prediction.json')))
         meta, order = _record_order(view, context['record_count'])
         records.append(meta)
         contexts.append(context)
@@ -230,8 +231,8 @@ def _comparison(views, profile):
     embedding = _embeddings(views, records, count, profile)
     import numpy as np
 
-    with np.load(views[0].root / 'probabilities.npz', allow_pickle=False) as left, \
-            np.load(views[1].root / 'probabilities.npz', allow_pickle=False) as right:
+    with np.load(member(views[0].root, 'probabilities.npz'), allow_pickle=False) as left, \
+            np.load(member(views[1].root, 'probabilities.npz'), allow_pickle=False) as right:
         arrays = {name: _array_delta(left[name], right[name]) for name in left.files}
     workbook = _xlsx(views[0].root, views[1].root, inventory)
     csv_equal = all(inventory[name]['comparison'] == 'identical' for name in CSV_RESULT_FILES)

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import warnings
 from .common import ROOT, environment, load_thresholds, read_json, sha256, write_json
 from .decision_rules import STAGE1_THRESHOLD, external_status, label_calls, passes_gate
-from .feature_metadata import is_frozen_reference, matches_feature_contract, read_feature_metadata
+from .feature_metadata import matches_feature_contract, read_feature_metadata
 from .output_metadata import load_output_contract
 from .resources import model_root
 from .record_index import RecordIndex, identity_digest, indexed_records
@@ -38,7 +38,7 @@ def prepare_model_loading():
     return result
 
 
-def validate_features(directory, records, *, scientific_status='UNVERIFIED'):
+def validate_features(directory, records):
     import numpy as np
 
     metadata = directory / 'features.json'
@@ -51,8 +51,6 @@ def validate_features(directory, records, *, scientific_status='UNVERIFIED'):
         sha256(ROOT / 'config/assets.json'),
     ):
         raise ValueError('Features are bound to a different encoder or model contract')
-    if scientific_status == 'FROZEN_REFERENCE' and not is_frozen_reference(info, records_sha, ROOT):
-        raise ValueError('Requested scientific status differs from the frozen feature identity')
     identities = (
         records.identities()
         if isinstance(records, RecordIndex)
@@ -150,43 +148,12 @@ def safe_text(value):
 
 
 def _table_fields(names):
-    tables = {
-        'layer1_decisions.csv': [
-            'row_index',
-            'Header',
-            'Length_bp',
-            'Stage1_Probability',
-            'Stage1_threshold',
-            'Stage1_pred',
-        ],
-        'layer2_probabilities.csv': ['row_index', 'Header', 'gate_pass']
-        + ['probability__' + n for n in names],
-        'inc_label_predictions.csv': [
-            'row_index',
-            'Header',
-            'Inc_unclassified',
-            'Inc_classified',
-            'threshold_mode',
-        ]
-        + names
-        + ['gate_pass', 'internal_status'],
-        'inc_results.csv': [
-            'row_index',
-            'Header',
-            'Result',
-            'final_status',
-            'predicted_label_count',
-            'predicted_labels',
-            'gate_pass',
-            'internal_status',
-        ],
-    }
-    return {name: fields + ['Scientific_status'] for name, fields in tables.items()}
+    from .sequence_table import scoring_columns
+
+    return scoring_columns(names)
 
 
-def _table_row(
-    index, header, length, stage1, stage2, decisions, names, mode, scientific_status, *, first_row=0
-):
+def _table_row(index, header, length, stage1, stage2, decisions, names, mode, *, first_row=0):
     header = safe_text(header)
     if decisions['internal_status'][index] == 'failed':
         # Preserve an observed first stage even when the second stage failed.
@@ -204,13 +171,10 @@ def _table_row(
                 value if observed else 'NA',
                 STAGE1_THRESHOLD,
                 external_status(gate) if observed else 'NA',
-                scientific_status,
             ],
-            [row, header, gate] + ['NA'] * len(names) + [scientific_status],
-            [row, header, 'NA', 'NA', mode]
-            + ['NA'] * len(names)
-            + [gate, 'failed', scientific_status],
-            [row, header, 'NA', 'NA', 'NA', 'NA', gate, 'failed', scientific_status],
+            [row, header, gate] + ['NA'] * len(names),
+            [row, header, 'NA', 'NA', mode] + ['NA'] * len(names) + [gate, 'failed'],
+            [row, header, 'NA', 'NA', 'NA', 'NA', gate, 'failed'],
         )
     gate = bool(decisions['gate'][index])
     labels = decisions['labels'][index]
@@ -230,14 +194,11 @@ def _table_row(
             float(stage1[index]),
             STAGE1_THRESHOLD,
             stage1_class,
-            scientific_status,
         ],
-        [row, header, int(gate)]
-        + [float(v) if gate else 'NA' for v in stage2[index]]
-        + [scientific_status],
+        [row, header, int(gate)] + [float(v) if gate else 'NA' for v in stage2[index]],
         [row, header, int(unclassified), int(classified), mode]
         + labels.astype('uint8').tolist()
-        + [int(gate), status, scientific_status],
+        + [int(gate), status],
         [
             row,
             header,
@@ -247,7 +208,6 @@ def _table_row(
             calls,
             int(gate),
             status,
-            scientific_status,
         ],
     )
 
@@ -271,9 +231,7 @@ def _write_table_row(writers, rows):
         writer.writerow(row)
 
 
-def write_tables(
-    records, stage1, stage2, decisions, names, output, mode, scientific_status='UNVERIFIED'
-):
+def write_tables(records, stage1, stage2, decisions, names, output, mode):
     if len(records) != len(decisions['gate']) or len(names) != 21:
         raise ValueError('Output records and label order must match the decision arrays')
     tables = _table_fields(names)
@@ -290,7 +248,6 @@ def write_tables(
                     decisions,
                     names,
                     mode,
-                    scientific_status,
                 ),
             )
     return tables
@@ -412,7 +369,6 @@ def write_block_results(
     names,
     thresholds,
     mode,
-    scientific_status,
     chunk_size,
     *,
     failures=None,
@@ -452,7 +408,6 @@ def write_block_results(
                         decisions,
                         names,
                         mode,
-                        scientific_status,
                         first_row=start,
                     ),
                 )
@@ -472,7 +427,6 @@ def classify(
     mode='ct',
     chunk_size=1024,
     jobs=1,
-    scientific_status='UNVERIFIED',
     model_dir=None,
     *,
     index_path=None,
@@ -490,7 +444,7 @@ def classify(
     contract = read_json(ROOT / 'config/contract.json')
     thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * 21
     with indexed_records(input_path, index_path=index_path, index_sha256=index_sha256) as records:
-        features = validate_features(features_dir, records, scientific_status=scientific_status)
+        features = validate_features(features_dir, records)
         output.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix='.incfinder-rf-', dir=output.parent) as folder:
             scratch = Path(folder)
@@ -507,7 +461,6 @@ def classify(
                     contract['labels'],
                     thresholds,
                     mode,
-                    scientific_status,
                     chunk_size,
                 )
                 fragment_status = {
@@ -521,7 +474,6 @@ def classify(
         output / 'prediction.json',
         {
             'status': 'PASS',
-            'scientific_status': scientific_status,
             'record_count': count,
             'threshold_mode': mode,
             **output_contract,
@@ -554,11 +506,6 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--threshold-mode', choices=['ct', 'u05'], default='ct')
     parser.add_argument('--jobs', type=int, default=1)
-    parser.add_argument(
-        '--scientific-status',
-        choices=['UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'],
-        default='UNVERIFIED',
-    )
     parser.add_argument('--model-dir', type=Path)
     parser.add_argument('--record-index', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--index-sha256', help=argparse.SUPPRESS)
@@ -569,7 +516,6 @@ if __name__ == '__main__':
         args.output,
         args.threshold_mode,
         jobs=args.jobs,
-        scientific_status=args.scientific_status,
         model_dir=args.model_dir,
         index_path=args.record_index,
         index_sha256=args.index_sha256,

@@ -37,18 +37,18 @@ from pathlib import Path
 
 study = Path(sys.argv[1])
 output = study / "source"
-summary = json.loads((output / "run_summary.json").read_bytes())
+summary = json.loads((output / "details/07_provenance/run_summary.json").read_bytes())
 receipt = {"run_id": summary["run_id"], "output": str(output),
-           "manifest_sha256": hashlib.sha256((output / "artifact_manifest.json").read_bytes()).hexdigest()}
+           "manifest_sha256": hashlib.sha256((output / "details/07_provenance/artifact_manifest.json").read_bytes()).hexdigest()}
 with (study / "source-receipt.json").open("x", encoding="utf-8") as stream:
     json.dump(receipt, stream, indent=2)
 print(json.dumps(receipt, indent=2))
 PY
 ```
 
-Open the current `source/inc_results.csv` or `source/inc_predictions.xlsx`. Keep `source-receipt.json` outside the result directory. It records the Run ID, absolute path and source manifest SHA-256. From a new terminal, reactivate this environment, set `study` to the printed path, set `project` to its parent and export `INCFINDER_RUN_DIR="$project/run-records"` again.
+Open the current `source/sequence_results.csv` or `source/inc_predictions.xlsx`. Keep `source-receipt.json` outside the result directory. It records the Run ID, absolute path and source manifest SHA-256. From a new terminal, reactivate this environment, set `study` to the printed path, set `project` to its parent and export `INCFINDER_RUN_DIR="$project/run-records"` again.
 
-打开本次 `source/inc_results.csv` 或 `source/inc_predictions.xlsx`。`source-receipt.json` 在源结果目录之外，记录运行 ID、绝对路径及清单摘要。打开新终端时重新激活环境，将 `study` 设为打印的路径，`project` 设为其父目录，再执行 `export INCFINDER_RUN_DIR="$project/run-records"`，并恢复 `models` 的设置。
+打开本次 `source/sequence_results.csv` 或 `source/inc_predictions.xlsx`。`source-receipt.json` 在源结果目录之外，记录运行 ID、绝对路径及清单摘要。打开新终端时重新激活环境，将 `study` 设为打印的路径，`project` 设为其父目录，再执行 `export INCFINDER_RUN_DIR="$project/run-records"`，并恢复 `models` 的设置。
 
 ## Inspect one row, replay and compare / 核对逐行血缘并复算
 
@@ -168,7 +168,7 @@ if state["status"] != "running" and published and publication.get("summary_sha25
     output = Path(state["parameters"]["output"]["value"])
     if not output.is_absolute() or output.resolve() != output:
         raise SystemExit("Recorded output location is unavailable or contains a link")
-    summary_path = output / "run_summary.json"
+    summary_path = output / "details/07_provenance/run_summary.json"
     if summary_path.is_symlink():
         raise SystemExit("Linked run summary")
     raw = summary_path.read_bytes()
@@ -185,7 +185,9 @@ if state["status"] != "running" and published and publication.get("summary_sha25
     for name, digest in summary["outputs"].items():
         if Path(name).suffix not in {".csv", ".npz", ".xlsx", ".tsv"}:
             continue
-        path = output / name
+        path = output / summary["result_paths"][name]
+        if path.resolve() != path or not path.is_relative_to(output) or path.name != name:
+            raise SystemExit(f"Invalid published path for {name}")
         if Path(name).name != name or path.is_symlink() or not path.is_file():
             raise SystemExit(f"Missing or invalid published output: {name}")
         with path.open("rb") as stream:

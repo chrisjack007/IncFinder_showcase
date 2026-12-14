@@ -11,7 +11,8 @@ from openpyxl import load_workbook
 from ntv3_tsrf.classify import decide, load_thresholds, write_tables
 from ntv3_tsrf.common import read_json, write_json
 from ntv3_tsrf.report import export_workbook
-from ntv3_tsrf.sequence_io import read_records
+from ntv3_tsrf.sequence_io import ordered_identity, read_records
+from ntv3_tsrf.sequence_table import write_direct
 
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -33,14 +34,17 @@ class OfficialWorkbookTests(unittest.TestCase):
                     p1, p2 = p1[::-1], p2[::-1]
                 decisions = decide(p1, p2, load_thresholds(contract))
                 tables = write_tables(read_records(source), p1, p2, decisions, contract["labels"],
-                                      out, "ct", "RESEARCH_PREVIEW")
-                write_json(out / "prediction.json", {"tables": tables, "label_order": contract["labels"]})
+                                      out, "ct")
+                write_json(out / "prediction.json", {"tables": tables, "label_order": contract["labels"],
+                                                     "output_schema_version": 4})
+                write_direct(out, ordered_identity(read_records(source)), contract["labels"])
                 with patch("ntv3_tsrf.report.environment", return_value={}):
                     export_workbook(out)
                 valid = out / "inc_predictions.xlsx"
                 CHECK(valid, kind)
                 rejected_row = 3 if kind == "fasta" else 2
-                for sheet, cell, changed in (("Inc_result", "C2", "wrong label"),
+                for sheet, cell, changed in (("Sequence_results", "C2", "weighted"),
+                                             ("Inc_result", "C2", "wrong label"),
                                              ("Stage2_probability", f"D{rejected_row}", 0),
                                              ("Inc_result", "B2", "swapped header"),
                                              ("Stage1", "A2", "0")):

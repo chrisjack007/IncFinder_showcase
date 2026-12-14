@@ -98,7 +98,7 @@ bash tutorial.sh example
 ```text
 2/2 OK
 Official run …
-output/official/inc_results.csv
+output/official/sequence_results.csv
 ```
 
 ## 2　Prepare the input
@@ -154,9 +154,15 @@ bash tutorial.sh predict
 
 ```text
 $ incfinder predict --input inputs/02_lengths.fasta --model NT_V3 --device cuda --length-mode weighted --output output/script
-Run …
-Manifest SHA-256 …
+IncFinder 0.5.0rc2.post21
+Run: …
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Elapsed: … min … sec
 output/script/sequence_results.csv
+output/script/inc_predictions.xlsx
 ```
 
 ### B　Native command
@@ -175,11 +181,18 @@ incfinder predict \
 ```
 
 ```text
-Main table: …/output/native/sequence_results.csv
-… "run_id": "…"
+IncFinder 0.5.0rc2.post21
+Run: …
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Elapsed: … min … sec
+…/output/native/sequence_results.csv
+…/output/native/inc_predictions.xlsx
 ```
 
-After A the tree looks like this. For B the directory is `native/` and the final argument below becomes `native`. Use this run’s `Main table:` or `Output:` path. Both routes share the same setup. Switch directly between A and B.
+Both routes use the same setup. For B use `native` in place of `script` in the exercises. Read the paths at the end of the selected run's summary. In a terminal, `predict` prints a summary. With stdout piped or redirected, it writes one JSON object. Choose `--summary` or `--json` to override this behavior. Keep progress, prompts and errors on stderr separate when saving JSON. This tree shows a first run of A.
 
 ```text
 IncFinder/
@@ -191,8 +204,11 @@ IncFinder/
     └── script/
         ├── sequence_results.csv
         ├── inc_predictions.xlsx
-        ├── run_summary.json
-        └── artifact_manifest.json
+        ├── scoring/
+        └── details/
+            └── 07_provenance/
+                ├── run_summary.json
+                └── artifact_manifest.json
 ```
 
 ### Repeat a prediction
@@ -225,12 +241,14 @@ bash tutorial.sh view script
 
 ```text
 Run …
+Manifest SHA-256 …
 output/script/sequence_results.csv
 output/script/inc_predictions.xlsx Sequence_results
-demo_10001 | predicted | 0 | …
-demo_120 | skipped_below_minimum | NA | …
-demo_11000_tailN | incomplete | NA | …
-demo_10001_copy | predicted_duplicate | 0 | …
+record_id | length_mode | status | predicted_label_count | candidate_labels | incomplete_fragment_labels | fragment_support_reason
+demo_10001 | weighted | predicted | 0 |  |  |
+demo_120 | weighted | skipped_below_minimum | NA | NA |  | below_minimum_length
+demo_11000_tailN | weighted | incomplete | NA | NA |  | full_length_incomplete
+demo_10001_copy | weighted | predicted_duplicate | 0 |  |  |
 Matching rows 4
 ```
 
@@ -252,7 +270,9 @@ demo_10001 fragments 2
 … 5001 10001 …
 ```
 
-## 5　Try a recoverable error
+## 5　Optional acceptance and troubleshooting exercises
+
+For everyday use, you can stop after reading the results. These exercises use the fixed practice input.
 
 ### Simulate an occupied destination
 
@@ -283,9 +303,9 @@ bash tutorial.sh recover script
 output/script-recovered/inc_predictions.xlsx
 ```
 
-### Record this run’s identity
+### Print a practice receipt only for acceptance or support
 
-`receipt` prints the version, package and input digests, and IDs for A. Record your own observations.
+`receipt` checks and prints the selected practice run, package and input identity. It never recomputes, uploads results or records a decision for you. Use the route you ran. Use both commands only when checking both routes.
 
 <!-- run:receipt -->
 
@@ -294,16 +314,24 @@ bash tutorial.sh receipt script
 ```
 
 ```text
+Run …
+Manifest SHA-256 …
+Unsigned candidate …
 Archive SHA-256 …
+Installed 0.5.0rc2.post21 …
+Practice acceptance and troubleshooting only. No prediction or submission.
 Entry script
 Input SHA-256 …
 Official run …
+Current output output/script
 Current run …
 Observations and decision: ____________________
 ```
 
+For B use `bash tutorial.sh receipt native` and check `Entry native` and `Current output output/native`. A rerun uses the new suffixed path. For personal data run `incfinder predict` directly and keep the selected output and run record. Use `incfinder results inspect` on that directory for review. Skip the tutorial receipt.
+
 ## Further reading
 
-Use `inc_results.csv` and `Inc_result` for direct results, `sequence_results.csv` and `Sequence_results` for weighted results. Other sheets include `Stage1`, `Stage2_probability` and `Inc_prediction`. Counts include `predicted_records`, `incomplete` and `skipped_below_minimum`. `duplicates` is a separate count.
+Read `sequence_results.csv` or `Sequence_results` for both modes. Check `length_mode`. The four files in `scoring/` correspond to `Stage1`, `Stage2_probability`, `Inc_prediction` and `Inc_result`. In weighted mode `inc_results.csv` counts processed fragments. In `details/07_provenance/run_summary.json`, `weighted.counts` separates `predicted_records`, `incomplete` and `skipped_below_minimum`. These counts include `duplicates`.
 
 [Extended exercises and replay](practice.en.md) · [Operating guide](operating.en.md)

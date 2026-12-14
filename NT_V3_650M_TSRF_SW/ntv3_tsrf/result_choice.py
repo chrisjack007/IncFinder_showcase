@@ -1,6 +1,7 @@
 """Resolve an explicit prediction target using only its own publication evidence."""
 
 import csv
+from .result_layout import member, relative
 import json
 import os
 from pathlib import Path
@@ -56,7 +57,12 @@ def _effective(options):
 def verify_run(folder, *, input_digest, options=None, checked_models=None):
     """A valid publication needs a complete independent record and all retained members."""
     folder = artifact_path(folder)
-    summary = _read(folder / 'run_summary.json')
+    summary = _read(member(folder, 'run_summary.json'))
+    from .output_metadata import CURRENT_SCHEMA_VERSION, load_output_contract
+
+    _check(summary.get('output_schema_version') == CURRENT_SCHEMA_VERSION and all(
+        summary.get(k) == v for k, v in load_output_contract().items()
+    ), 'The existing result uses a different output contract')
     run_id = summary.get('run_id')
     _check(isinstance(run_id, str), 'Missing run ID')
     record = load_run_record(run_id)
@@ -80,7 +86,7 @@ def verify_run(folder, *, input_digest, options=None, checked_models=None):
     publication = record['publication']
     digest = publication['artifact_manifest_sha256']
     _check(
-        bool(digest) and publication['summary_sha256'] == sha256(folder / 'run_summary.json'),
+        bool(digest) and publication['summary_sha256'] == sha256(member(folder, 'run_summary.json')),
         'Publication summary mismatch',
     )
     manifest = verify_published_artifacts(folder, run_id=run_id, manifest_sha256=digest)
@@ -184,7 +190,7 @@ def _verify_batch(folder, files, options):
                 row['run_id'] == result['run_id'] and row['output'] == name,
                 f'Child run mismatch at row {i}',
             )
-            receipt = name + '/run_summary.json'
+            receipt = name + '/' + relative('run_summary.json')
         else:
             _check(
                 row['status'] == 'SKIPPED' and not os.path.lexists(folder / name),

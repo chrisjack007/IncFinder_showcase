@@ -36,12 +36,22 @@ def check_sha(path, expected):
         raise ValueError(f"SHA-256 mismatch: {path.name}")
 
 
+def result_path(root, name):
+    if (root / "details").is_dir():
+        from ntv3_tsrf.result_layout import member
+        return member(root, name)
+    return root / name
+
+
 def direct_count(summary):
     """Confirm the row unit before opening any of the three row tables."""
     outputs = summary.get("outputs", {})
     if (summary.get("length_mode") != "direct" or summary.get("input_unit") != "one_sequence_record"
             or "weighted" in summary or "fragment_count" in summary
-            or not isinstance(outputs, dict) or any(name in outputs for name in WEIGHTED_RESULT_FILES)):
+            or not isinstance(outputs, dict)
+            or any(name in outputs for name in WEIGHTED_RESULT_FILES
+                   if name != "sequence_results.csv" or summary.get("output_schema_version") != 4)
+            or (summary.get("output_schema_version") == 4 and "sequence_results.csv" not in outputs)):
         raise ValueError("Only direct results with input_unit=one_sequence_record are supported. "
                          "Weighted, unknown or conflicting row units cannot be evaluated, even at equal counts.")
     source, prediction = summary["input"], summary["prediction"]
@@ -59,12 +69,12 @@ def direct_count(summary):
 
 def bound_rows(truth, history, result, labels, *, summary=None):
     if summary is None:
-        summary = read_json(result / "run_summary.json")
+        summary = read_json(result_path(result, "run_summary.json"))
     expected = direct_count(summary)
     ids, sequences, groups, binary = set(), set(), [], []
     with truth.open(encoding="utf-8-sig", newline="") as raw, \
-         (result / "inc_results.csv").open(encoding="utf-8-sig", newline="") as calls, \
-         (result / "input_annotations.tsv").open(encoding="utf-8-sig", newline="") as annotations:
+         (result_path(result, "inc_results.csv")).open(encoding="utf-8-sig", newline="") as calls, \
+         (result_path(result, "input_annotations.tsv")).open(encoding="utf-8-sig", newline="") as annotations:
         reference = csv.DictReader(raw, delimiter="\t")
         if reference.fieldnames != ["row_index", "Header", "group_id", "sequence_sha256", *labels]:
             raise ValueError("Truth columns must use the exact frozen label order")
@@ -182,7 +192,7 @@ def evaluate(args):
     check_sha(args.truth, plan["truth_sha256"])
     check_sha(args.history, plan["history_sha256"])
     manifest = verify_artifacts(args.result, expected_manifest_sha256=args.manifest_sha256)
-    summary = read_json(args.result / "run_summary.json")
+    summary = read_json(result_path(args.result, "run_summary.json"))
     contract, prediction = read_json(config / "contract.json"), summary["prediction"]
     labels = contract["labels"]
     if (manifest["kind"] != "run" or manifest["run_id"] != summary["run_id"]
@@ -192,7 +202,7 @@ def evaluate(args):
             or summary["assets"]["manifest_sha256"] != plan["config_sha256"]["assets.json"]):
         raise ValueError("The sealed prediction does not match the preregistered identities")
     truth, groups, splits = bound_rows(args.truth, args.history, args.result, labels, summary=summary)
-    probabilities = args.result / "probabilities.npz"
+    probabilities = result_path(args.result, "probabilities.npz")
     metadata = load_output_metadata(probabilities)
     if metadata["label_order"] != labels or metadata["threshold_mode"] != prediction["threshold_mode"]:
         raise ValueError("Probability metadata differs from the sealed label order or threshold mode")
@@ -207,11 +217,11 @@ def evaluate(args):
         modes = score(truth, groups, stage1, stage2, labels, thresholds)
     return {"schema_version": 1, "evaluation_id": plan["evaluation_id"], "dataset_version": plan["dataset_version"],
             "evidence_type": plan["evidence_type"], "run_id": summary["run_id"], "release": release["tag"], "model_version": release["model_version"],
-            "scientific_equivalence": summary["scientific_equivalence"], "protocol_sha256": args.protocol_sha256,
+            "protocol_sha256": args.protocol_sha256,
             "source_manifest_sha256": args.manifest_sha256, "truth_sha256": plan["truth_sha256"],
             "input_sha256": plan["input_sha256"], "history_sha256": plan["history_sha256"],
             "config_sha256": plan["config_sha256"], "evaluator_sha256": sha256(Path(__file__)),
-            "numpy_version": np.__version__, "probabilities_sha256": sha256(args.result / "probabilities.npz"),
+            "numpy_version": np.__version__, "probabilities_sha256": sha256(result_path(args.result, "probabilities.npz")),
             "rows": len(groups), "groups": len(set(groups)), "history_rows": splits,
             "gate_rejected": int(np.count_nonzero(stage1 < 0.5)), "bootstrap_replicates": 1000,
             "bootstrap_seed": 20261123, "modes": modes}

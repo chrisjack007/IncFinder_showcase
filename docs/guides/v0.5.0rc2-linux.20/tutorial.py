@@ -16,7 +16,7 @@ RELEASE = PKG.parent
 VERSION = "0.5.0rc2.post21"
 TAG = "v0.5.0rc2-linux.20"
 INPUT = Path("inputs/02_lengths.fasta")
-COLUMNS = ("record_id", "status", "predicted_label_count", "candidate_labels",
+COLUMNS = ("record_id", "length_mode", "status", "predicted_label_count", "candidate_labels",
            "incomplete_fragment_labels", "fragment_support_reason")
 
 
@@ -231,15 +231,16 @@ def example():
     if reused:
         print("Reused verified official example. Next: bash tutorial.sh inputs")
     print("Official run", summary["run_id"])
-    print(folder / "inc_results.csv")
+    print(folder / "sequence_results.csv")
 
 
-def selected(route):
+def selected(route, *, display=True):
     from ntv3_tsrf.result_choice import current_selection
 
     folder, run_id, manifest = current_selection(route, digest(INPUT))
-    print("Run", run_id)
-    print("Manifest SHA-256", manifest)
+    if display:
+        print("Run", run_id)
+        print("Manifest SHA-256", manifest)
     return folder.relative_to(Path.cwd()), run_id, manifest
 
 
@@ -250,10 +251,11 @@ def predict(policy):
     report = invoke("predict", "--input", INPUT, "--model", "NT_V3", "--device", "cuda",
                     "--length-mode", "weighted", "--output", "output/script", *flags)
     require(report.get("run_id"), "No published result for this input.")
-    folder, run_id, _ = selected("script")
+    folder, run_id, _ = selected("script", display=False)
     require(folder.resolve() == Path(report["output_directory"]) and run_id == report["run_id"],
             "Displayed result is from a different run.")
-    print(folder / "sequence_results.csv")
+    from ntv3_tsrf.cli import prediction_summary
+    print(prediction_summary(report, INPUT, folder))
 
 
 def tables(folder):
@@ -305,10 +307,11 @@ def inspect(action, route):
         print(dest / "inc_predictions.xlsx")
     else:
         identity()
+        print("Practice acceptance and troubleshooting only. No prediction or submission.")
         print("Entry", route)
         print("Input SHA-256", digest(INPUT))
         official = read(Path("output/example.json"))
-        require(official["run_id"] == read(Path("output/official/run_summary.json"))["run_id"],
+        require(official["run_id"] == read(Path("output/official/details/07_provenance/run_summary.json"))["run_id"],
                 "Official example receipt mismatch.")
         print("Official run", official["run_id"])
         print("Current output", folder)
@@ -317,6 +320,8 @@ def inspect(action, route):
 
 
 def main():
+    if any(arg in ("-h", "--help", "--h") for arg in sys.argv[1:]):
+        return subprocess.run(["bash", str(Path(__file__).with_name("tutorial.sh")), "--help"], check=True)
     if sys.argv[1:2] == ["record-setup"]:
         return record_setup(*sys.argv[2:])
     if sys.argv[1:2] == ["verify-setup"]:

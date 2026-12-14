@@ -29,7 +29,7 @@ tag=v0.5.0rc2-linux.20
 engine=0.5.0rc2.post21
 curl -fsSLo prepare-release.sh \
   "https://chrisjack007.github.io/IncFinder_showcase/docs/guides/$tag/prepare-release.sh"
-printf '%s  %s\n' a091ace89a22c91a9ef62caab12004583a2d987076614470c4497ae546cf8fc5 prepare-release.sh | sha256sum --check -
+printf '%s  %s\n' 753c0d6631489964fdd75e95da3a22d7806d63ff43b4dad65e14593268771c81 prepare-release.sh | sha256sum --check -
 bash prepare-release.sh --output ./release
 export BUNDLE_ROOT="$PWD/release/incfinder-$engine"
 guide="$BUNDLE_ROOT/docs/guides/$tag"
@@ -120,14 +120,14 @@ incfinder predict \
   --length-mode direct
 ```
 
-省略 `--output` 时，终端的 `Output:` 给出本次新目录。将这条路径原样用于查看 `inc_results.csv`。复制这次显示的目录，在下面的提示处粘贴，就能打开本次的前两行。第 6 节再读相同输入的整条表。
+省略 `--output` 时，命令会创建独立目录。把这次摘要中 `sequence_results.csv` 前面的目录部分复制到下面的提示处。第 6 节将继续使用该目录。
 
 <!-- run:open-direct -->
 
 ```bash
-read -r -p '粘贴本次 Output 目录，然后按回车 ' direct_run
-ls "$direct_run/inc_results.csv"
-head -n 3 "$direct_run/inc_results.csv"
+read -r -p '粘贴本次主表所在目录，然后按回车 ' direct_run
+ls "$direct_run/sequence_results.csv"
+head -n 3 "$direct_run/sequence_results.csv"
 ```
 
 ## 4. 用同一输入比较 direct 和 weighted
@@ -147,7 +147,7 @@ incfinder predict \
 
 | 输入和模式 | 结果表中一行的含义 | 本例怎样读 |
 |---|---|---|
-| 官方 FASTA，`direct` | `inc_results.csv` 一行对应一条原始记录 | 两条输入都在长度范围内，各有一行 |
+| 官方 FASTA，`direct` | `sequence_results.csv` 一行对应一条原始记录 | 两条输入各有一行，`length_mode` 为 `direct` |
 | 同一 FASTA，`weighted` | `sequence_results.csv` 一行对应一条原始记录 | 两条记录各占一个片段，各自权重为 1 |
 | `02_lengths.fasta`，`direct` | 超范围的记录触发长度检查 | 改用 `weighted` 可保留原记录并查看逐段结果 |
 | 同一长度练习，`weighted` | 同时交付整条表和片段表 | `demo_10001` 在整条表占一行，在片段表占两行 |
@@ -211,7 +211,7 @@ MANIFEST_SHA256=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))
 run=./output/lengths-weighted
 tools_root="$CONDA_PREFIX/share/incfinder-launcher"
 python "$tools_root/tools/aggregate_inc_scores.py" \
-  --prepared "$run/prepared" \
+  --prepared "$run/details/01_input/prepared" \
   --fragment-run "$run" \
   --source-input ./inputs/02_lengths.fasta \
   --run-id "$RUN_ID" \
@@ -326,18 +326,18 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 
 | 文件或子目录 | 用途 |
 |---|---|
-| `sequence_results.csv` | 按原始记录查看长度、整条一级分、覆盖率、21 类支持分和最后调用 |
-| `fragment_scores.tsv`、`prepared/` | 查看每个片段的原始坐标、长度、权重和相应记录 |
-| `inc_results.csv`、`inc_predictions.xlsx` | 加权模式的 CSV 按片段排列。工作簿中 `Sequence_results` 按原始记录排列 |
-| `features/`、`probabilities.npz` | 保留有序特征和原始概率数组 |
-| `aggregation.json`、`run_summary.json` | 核对切分方法、阈值、计数、Run ID 和设备 |
-| `logs/`、`artifact_manifest.json`、`artifact_manifest.sha256` | 查看运行日志、封存清单与本地摘要 |
+| `sequence_results.csv`、`inc_predictions.xlsx` | 按原始记录查看处理状态和命中结果。工作簿的首张表是 `Sequence_results` |
+| `scoring/` | 四张 CSV。直接模式按原记录，加权模式按实际参评片段排列 |
+| `details/01_input/prepared/`、`details/04_aggregation/fragment_scores.tsv` | 加权模式下查看片段坐标、长度、权重和对应原记录 |
+| `details/02_features/`、`details/03_prediction/probabilities.npz` | 内部特征和原始概率数组 |
+| `details/04_aggregation/aggregation.json`、`details/07_provenance/run_summary.json` | 切分方法、计数、运行编号和设备 |
+| `details/05_report/`、`details/06_logs/`、`details/07_provenance/` | 报告环境、日志、封存清单与摘要 |
 
-运行 `predict` 后，先看 `Output:` 所示的本次输出目录。如有 `Main table:` 提示，可直接打开该路径。直接模式读 `inc_results.csv`，加权模式读 `sequence_results.csv`。如生成工作簿，`Stage1`、`Stage2_probability`、`Inc_prediction` 和 `Inc_result` 在直接模式下按原始记录排列，在加权模式下按片段排列。
+认准本次摘要中的主表路径。两种模式主表表头和列序相同。用 `length_mode` 区分模式。直接模式下，片段信息、加权分数及最后三列为 `NA`，逐类原始概率和判定保存在 `scoring/`。
 
-加权模式下，`run_summary.json` 的 `weighted.counts` 将原始记录分为已完成（`predicted_records`）、未完成（`incomplete`）和跳过（`skipped_below_minimum`）。三者之和等于 `record_count`。`duplicates` 已包含在内。统计已完成记录中的命中比例时，只用已完成记录作分母，包括零命中。分母为零时比例记为 `NA`。摘要顶层的 `fragment_count` 统计实际处理的片段。独立评价时，未知参考不能计作阴性。
+加权模式下，`details/07_provenance/run_summary.json` 的 `weighted.counts` 将原始记录分为已完成（`predicted_records`）、未完成（`incomplete`）和跳过（`skipped_below_minimum`）。三者之和等于 `record_count`。`duplicates` 已包含在内。统计已完成记录中的命中比例时，只用已完成记录作分母，包括零命中。分母为零时比例记为 `NA`。摘要顶层的 `fragment_count` 统计实际处理的片段。独立评价时，未知参考不能计作阴性。
 
-下表用于对照封存的官方教学输入。请打开刚生成的 `sequence_results.csv` 读取本次精确数值。两种模式各有自己的 UUID，分别记录在当前输出目录的 `run_summary.json` 中。
+下表用于对照封存的官方教学输入。请打开刚生成的 `sequence_results.csv` 读取本次精确数值。两种模式各有自己的 UUID，分别记录在当前输出目录的 `details/07_provenance/run_summary.json` 中。
 
 | 原记录 | 长度（bp） | 整条一级分 | 覆盖率 | 一级门控 | 整条调用 |
 |---|---:|---:|---:|---:|---|
@@ -354,10 +354,11 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 | 术语 | 含义 |
 |---|---|
 | `row_index` | 输入文件中的原始行号，从 0 开始计数。 |
-| `record_id` | 记录标识，取标题行中第一个空白字符之前的文字。 |
+| `record_id` | 标题中第一个空白字符之前的标识。 |
+| `length_mode` | `direct` 表示直接评分，`weighted` 表示按原始记录汇总。重复、跳过、未完成的行也有模式。 |
 | `header` | 完整原标题，便于回到输入文件查找这条记录。 |
 | `length_bp` | 原始序列全长，单位 bp。 |
-| `status` | 记录处理状态。`predicted` 已计算，`skipped_below_minimum` 长度过短，`incomplete` 表示缺少可用片段结果。 |
+| `status` | `predicted` 已计算，`predicted_duplicate` 沿用代表行，`skipped_below_minimum` 过短，`incomplete` 未完成。 |
 | `representative_id` | 用于计算的代表记录 ID。同向全序列完全相同的记录可复用第一条的计算。 |
 | `fragment_count` | 这条原序列的计划片段数。 |
 | `scored_length_ratio` | 通过片段一级门控的长度占原长的比例。 |
@@ -391,7 +392,6 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 | `Inc_other` | 冻结合同中 `Inc_other` 类的整条加权支持分。 |
 | `unscoreable_reason` | 无法完整评分的原因。有值时先看此列。 |
 | `failed_fragment_id` | 与失败有关的片段 ID，对应 `fragment_scores.tsv`。 |
-| `scientific_status` | 与历史参考的等价性。现场编码的本例为 `NOT_ESTABLISHED`。 |
 | `candidate_labels` | 全长判定完成后，有成功片段明确支持但未入选的标签。空白表示没有候选，`NA` 表示尚不能判定。 |
 | `incomplete_fragment_labels` | 仅在全长判定未完成时列出已有片段支持。缺少可列出的标签时为 `NA`，其他行留空。 |
 | `fragment_support_reason` | 未入选或不能完成判定的原因，详见下文。 |
@@ -400,7 +400,7 @@ head -n 3 ./output/official-weighted/sequence_results.csv
 
 ### 读取整条结果与片段支持
 
-打开本次输出的 `sequence_results.csv` 或工作簿的 `Sequence_results`。前 39 列的位置不变。后三列展示片段证据。片段须通过一级门控，并在第二层达到相应标签阈值，才算支持该标签。两列标签均按模型顺序去重，以分号分隔，不计入全长命中数。
+打开本次输出的 `sequence_results.csv` 或工作簿的 `Sequence_results`。第 3 列是 `length_mode`。后三列展示片段证据。片段须通过一级门控，并在第二层达到相应标签阈值，才算支持该标签。两列标签均按模型顺序去重，以分号分隔，不计入全长命中数。
 
 先看 `status` 和 `predicted_label_count`。已完成的行若有 `candidate_labels`，`full_length_gate_rejected` 表示全长一级未通过，`below_full_length_label_threshold` 表示全长一级通过但这些标签未达全长阈值。后者可以与其他全长命中并存。
 
@@ -445,7 +445,7 @@ def read_table(path):
         return reader.fieldnames, list(reader)
 
 run = Path(sys.argv[1])
-summary = json.loads((run / "run_summary.json").read_bytes())
+summary = json.loads((run / "details/07_provenance/run_summary.json").read_bytes())
 release_file = Path("release/release.json")
 signed = {name: digest for digest, name in (line.split() for line in Path("release/SHA256SUMS").read_text().splitlines())}
 check(hashlib.sha256(release_file.read_bytes()).hexdigest() == signed["release.json"], "signed release record")
@@ -459,7 +459,7 @@ check(summary["version"] == __version__ == release["version"] == "0.5.0rc2.post2
 check(summary["input"]["sha256"] == ref["input_sha256"]["fasta"], "official FASTA")
 check(summary["embedding_device"] == "cuda" and summary["execution_status"] == "PASS", "completed CUDA run")
 expected = ref["platforms"]["linux"]["ct"]["arrays"]
-with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
+with np.load(run / "details/03_prediction/probabilities.npz", allow_pickle=False) as arrays:
     for name in ("stage1", "stage2", "labels", "gate"):
         values = arrays[name]
         target = np.asarray(expected[name], dtype=float)
@@ -468,9 +468,11 @@ with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
         check(np.array_equal(np.isnan(values), np.isnan(target)), name + " missingness")
         match = np.allclose(values, target, rtol=1e-5, atol=1e-6, equal_nan=True) if name == "stage2" else np.array_equal(values, target)
         check(match, name)
-header, labels = read_table(run / "inc_label_predictions.csv")
-_, results = read_table(run / "inc_results.csv")
-check(len(set(classes)) == 21 and header[5:-3] == classes, "class order")
+header, labels = read_table(run / "scoring/inc_label_predictions.csv")
+_, results = read_table(run / "scoring/inc_results.csv")
+expected_header = ["row_index", "Header", "Inc_unclassified", "Inc_classified", "threshold_mode",
+                   *classes, "gate_pass", "internal_status"]
+check(len(set(classes)) == 21 and header == expected_header, "class order")
 for table in (labels, results):
     check(len(table) == 2 and [r["Header"] for r in table] == ref["record_ids"], "record IDs and order")
 for i, row in enumerate(results):

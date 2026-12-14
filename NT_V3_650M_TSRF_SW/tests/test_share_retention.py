@@ -38,11 +38,11 @@ class ShareRetentionTests(unittest.TestCase):
     def seal(self):
         self.summary['version'] = __version__
         self.summary['prediction']['environment'] = {'python': '3.12.15'}
-        write_json(self.folder / 'prediction.json', self.summary['prediction'])
+        write_json(fixtures.member(self.folder, 'prediction.json'), self.summary['prediction'])
         if self.private:
             self.summary['model_location'] = {'private': list(PRIVATE[:4])}
-            (self.folder / 'logs/rf.log').write_text('\n'.join(PRIVATE[:4]), encoding='utf-8')
-            (self.folder / 'private-name-825.txt').write_text(PRIVATE[3], encoding='utf-8')
+            (fixtures.member(self.folder, 'logs/rf.log')).write_text('\n'.join(PRIVATE[:4]), encoding='utf-8')
+            (fixtures.member(self.folder, 'logs/private-name-825.txt')).write_text(PRIVATE[3], encoding='utf-8')
         fixtures.LineageTests.seal(self)
 
     def make(self, *, internal=False, journal=True):
@@ -64,9 +64,9 @@ class ShareRetentionTests(unittest.TestCase):
     def test_AC1_allowlist_every_share_member(self):
         self.private = True
         self.make()
-        summary_before = sha256(self.folder / 'run_summary.json')
-        manifest_before = sha256(self.folder / MANIFEST)
-        private_ids = [self.run_id, *(e['sha256'] for e in read_json(self.folder / MANIFEST)['artifacts']
+        summary_before = sha256(fixtures.member(self.folder, 'run_summary.json'))
+        manifest_before = sha256(fixtures.member(self.folder, MANIFEST))
+        private_ids = [self.run_id, *(e['sha256'] for e in read_json(fixtures.member(self.folder, MANIFEST))['artifacts']
                                       if e['role'] in ('input', 'features', 'feature_metadata'))]
         result = self.share(replay_from='report', html=True, result_fields=('gate_pass', 'internal_status'))
         shared = self.base / 'shared'
@@ -84,8 +84,8 @@ class ShareRetentionTests(unittest.TestCase):
             self.assertEqual(list(csv.reader(stream)), [
                 ['gate_pass', 'internal_status'], ['0', 'Unclassified'], ['1', 'Inc_no_call'], ['1', 'Inc_called'],
             ])
-        self.assertEqual(sha256(self.folder / 'run_summary.json'), summary_before)
-        self.assertEqual(sha256(self.folder / MANIFEST), manifest_before)
+        self.assertEqual(sha256(fixtures.member(self.folder, 'run_summary.json')), summary_before)
+        self.assertEqual(sha256(fixtures.member(self.folder, MANIFEST)), manifest_before)
 
     def test_AC1_default_is_file_graph_and_manifest_only(self):
         self.private = True
@@ -98,7 +98,7 @@ class ShareRetentionTests(unittest.TestCase):
         self.make(journal=False)
         with self.assertRaisesRegex(ValueError, 'allowlist'):
             self.share(replay_from='report', result_fields=('Header',))
-        table = self.folder / 'inc_results.csv'
+        table = fixtures.member(self.folder, 'inc_results.csv')
         with table.open(encoding='utf-8-sig', newline='') as stream:
             rows = list(csv.reader(stream))
         rows[1][rows[0].index('internal_status')] = PRIVATE[3]
@@ -106,7 +106,7 @@ class ShareRetentionTests(unittest.TestCase):
             csv.writer(stream).writerows(rows)
         fixtures.LineageTests.relabel_digest(self, table.name)
         self.seal()
-        with self.assertRaisesRegex(ValueError, 'declared domain'):
+        with self.assertRaisesRegex(ValueError, 'declared domain|Direct field mismatch'):
             self.share(replay_from='report', result_fields=('internal_status',))
         self.assertFalse((self.base / 'shared').exists())
 
@@ -114,7 +114,7 @@ class ShareRetentionTests(unittest.TestCase):
         self.make()
         with self.assertRaisesRegex(ValueError, 'outside the sealed source'):
             sharing.export_share(self.folder, self.folder / 'shared')
-        with (self.folder / 'logs/rf.log').open('ab') as stream:
+        with (fixtures.member(self.folder, 'logs/rf.log')).open('ab') as stream:
             stream.write(b'\n')
         with self.assertRaisesRegex(ValueError, 'SHA-256'):
             self.share()
@@ -144,7 +144,7 @@ class ShareRetentionTests(unittest.TestCase):
 
     def test_AC2_policy_scopes_and_full_is_noop(self):
         self.make(internal=True)
-        names = {policy: [row['path'] for row in plan_retention(self.folder, policy)['targets']]
+        names = {policy: [fixtures.logical(row['path']) for row in plan_retention(self.folder, policy)['targets']]
                  for policy in ('minimal', 'standard', 'full')}
         self.assertEqual(set(names['standard']), {'logs/embedding.log', 'logs/rf.log', 'logs/report.log'})
         self.assertEqual(set(names['minimal']) - set(names['standard']), {'features/features.npy', 'features/features.json'})
@@ -155,12 +155,12 @@ class ShareRetentionTests(unittest.TestCase):
 
     def test_AC2_standard_preserves_reports_record_lineage_and_identity(self):
         self.make(internal=True)
-        original = sha256(self.folder / MANIFEST)
-        probability = sha256(self.folder / 'probabilities.npz')
+        original = sha256(fixtures.member(self.folder, MANIFEST))
+        probability = sha256(fixtures.member(self.folder, 'probabilities.npz'))
         self.apply('standard')
-        self.assertEqual(sha256(self.folder / MANIFEST), original)
-        self.assertEqual(sha256(self.folder / 'probabilities.npz'), probability)
-        self.assertTrue((self.folder / 'features/features.npy').is_file())
+        self.assertEqual(sha256(fixtures.member(self.folder, MANIFEST)), original)
+        self.assertEqual(sha256(fixtures.member(self.folder, 'probabilities.npz')), probability)
+        self.assertTrue((fixtures.member(self.folder, 'features/features.npy')).is_file())
         self.assertEqual(inspect_lineage(self.folder, row_index=0)['row_index'], 0)
         exported = export_lineage(self.folder, self.base / 'private-lineage', start=0, stop=1)
         self.assertEqual(sum(e.get('availability') == 'unavailable' for e in exported['entities']), 3)
@@ -174,14 +174,14 @@ class ShareRetentionTests(unittest.TestCase):
         journal = self.make(internal=True)
         plan = plan_retention(self.folder, 'minimal')
         recorded = {item['artifact_id']: item for item in plan['targets']}
-        original = (self.folder / MANIFEST).read_bytes(), (self.folder / SEAL).read_bytes()
+        original = (fixtures.member(self.folder, MANIFEST)).read_bytes(), (fixtures.member(self.folder, SEAL)).read_bytes()
         old_time = load_run_record(self.run_id)['completed_utc']
         answer = self.apply('minimal', plan)
         after_events = load_run_events(self.run_id)
         self.assertEqual(set(answer['unavailable']), set(recorded))
         self.assertEqual(self.apply('minimal', plan), answer)
         self.assertEqual(load_run_events(self.run_id), after_events)
-        self.assertEqual(((self.folder / MANIFEST).read_bytes(), (self.folder / SEAL).read_bytes()), original)
+        self.assertEqual(((fixtures.member(self.folder, MANIFEST)).read_bytes(), (fixtures.member(self.folder, SEAL)).read_bytes()), original)
         self.assertTrue(self.source.is_file())
         state = load_run_record(self.run_id)
         self.assertEqual(state['completed_utc'], old_time)
@@ -256,7 +256,7 @@ with patch.object(EventJournal, "append", append_event), patch.object(Path, "unl
                 self.apply('standard', plan)
         with self.assertRaisesRegex(ValueError, 'approval'):
             apply_retention(self.folder, 'standard', expected_plan_sha256='0' * 64)
-        self.assertTrue((self.folder / 'logs/rf.log').is_file())
+        self.assertTrue((fixtures.member(self.folder, 'logs/rf.log')).is_file())
 
     def test_AC2_unreported_move_and_changed_bytes_stop_before_any_deletion(self):
         self.make()
@@ -280,19 +280,19 @@ with patch.object(EventJournal, "append", append_event), patch.object(Path, "unl
         shutil.copytree(self.folder, unmapped)
         with self.assertRaisesRegex(ValueError, 'original published Run'):
             plan_retention(unmapped, 'standard')
-        target = self.folder / 'logs/rf.log'
+        target = fixtures.member(self.folder, 'logs/rf.log')
         modes = target.stat().st_mode
         try:
             target.chmod(stat.S_IREAD)
             with self.assertRaisesRegex(ValueError, 'read-only'):
                 self.apply('standard')
-            self.assertTrue((self.folder / 'logs/report.log').exists())
+            self.assertTrue((fixtures.member(self.folder, 'logs/report.log')).exists())
         finally:
             target.chmod(modes)
 
     def test_AC2_linked_targets_protect_bytes_outside_the_run(self):
         self.make()
-        target = self.folder / 'logs/rf.log'
+        target = fixtures.member(self.folder, 'logs/rf.log')
         outside = self.base / 'outside.log'
         target.replace(outside)
         os.link(outside, target)
@@ -303,7 +303,7 @@ with patch.object(EventJournal, "append", append_event), patch.object(Path, "unl
 
     def test_AC2_rebound_retired_path_is_reported_as_conflict(self):
         self.make()
-        target = self.folder / 'logs/rf.log'
+        target = fixtures.member(self.folder, 'logs/rf.log')
         contents = target.read_bytes()
         self.apply('standard')
         target.write_bytes(contents)
@@ -342,7 +342,7 @@ with patch.object(EventJournal, "append", append_event), patch.object(Path, "unl
         self.assertEqual(status(self.share(model_dir=model_root)), 'external_required')
         locations = {'features': new / 'features.npy', 'feature_metadata': new / 'features.json', 'input': self.source}
         references = {entry['artifact_id']: locations[entry['role']]
-                      for entry in read_json(self.folder / MANIFEST)['artifacts'] if entry['role'] in locations}
+                      for entry in read_json(fixtures.member(self.folder, MANIFEST))['artifacts'] if entry['role'] in locations}
         bad = self.base / 'same-size-mismatch'
         contents = (new / 'features.npy').read_bytes()
         bad.write_bytes(b'\x00' + contents[1:])
@@ -365,7 +365,7 @@ with patch.object(EventJournal, "append", append_event), patch.object(Path, "unl
         self.make(journal=False)
         result = self.share(replay_from='sequence')['reproducibility']
         self.assertEqual((result['status'], result['reason']), ('audit_only', 'missing_equivalent_encoding_context'))
-        (self.folder / 'run_summary.json').unlink()
+        (fixtures.member(self.folder, 'run_summary.json')).unlink()
         result = self.share('missing', replay_from='report')['reproducibility']
         self.assertEqual((result['status'], result['reason']), ('audit_only', 'incomplete_software_or_contract_identity'))
 

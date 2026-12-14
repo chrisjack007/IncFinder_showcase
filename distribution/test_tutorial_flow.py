@@ -169,8 +169,8 @@ class TutorialDownloadTests(unittest.TestCase):
                 self.assertIn("share/incfinder-launcher/tools/verify_gpu_example.py",
                               (GUIDES / "tutorial.py").read_text(encoding="utf-8"))
                 script = (ROOT / "distribution/verify_gpu_example.py").read_text(encoding="utf-8")
-                self.assertIn('run / "inc_label_predictions.csv"', script)
-                self.assertIn('run / "inc_results.csv"', script)
+                self.assertIn('member(run, "inc_label_predictions.csv")', script)
+                self.assertIn('member(run, "inc_results.csv")', script)
                 self.assertIn("len(rows) != len(results) or len(rows) != len(identifiers)", script)
                 self.assertIn("inc_label_predictions.csv row IDs differ", script)
                 self.assertIn("inc_results.csv row IDs differ", script)

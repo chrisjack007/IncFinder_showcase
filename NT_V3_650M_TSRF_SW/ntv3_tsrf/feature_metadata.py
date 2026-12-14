@@ -8,10 +8,16 @@ from .record_index import identity_digest
 
 def is_frozen_reference(info, records_sha256, root):
     """Match the signed reference feature matrix and its ordered records."""
-    if info.get('scientific_equivalence') != 'FROZEN_REFERENCE':
+    path = root / 'tests/fixtures/features.json'
+    if not path.is_file():
         return False
-    reference, _, reference_records = read_feature_metadata(root / 'tests/fixtures/features.json')
-    return info.get('features_sha256') == reference['features_sha256'] and records_sha256 == reference_records
+    reference, _, reference_records = read_feature_metadata(path)
+    return (
+        info.get('features_sha256') == reference['features_sha256']
+        and records_sha256 == reference_records
+        and info.get('contract_sha256') == reference['contract_sha256']
+        and info.get('assets_sha256') == reference['assets_sha256']
+    )
 
 
 def matches_feature_contract(info, metadata, root, contract_digest, registry_digest):

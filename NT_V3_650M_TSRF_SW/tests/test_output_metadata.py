@@ -35,7 +35,7 @@ class OutputMetadataTests(unittest.TestCase):
             identity = output_metadata.load_output_contract()
         read.assert_called_once_with(path)
         self.assertEqual(identity, {
-            'output_schema_version': 3,
+            'output_schema_version': 4,
             'classification_policy_id': json.loads(payload)['classification_policy_id'],
             'output_contract_sha256': hashlib.sha256(payload).hexdigest(),
         })
@@ -73,7 +73,7 @@ class OutputMetadataTests(unittest.TestCase):
         path = self.base / 'config/output_contract.json'
         path.parent.mkdir()
         shutil.copyfile(ROOT / 'config/contract.json', path.with_name('contract.json'))
-        write_json(path, {'schema_version': 4})
+        write_json(path, {'schema_version': 5})
         write_json(path.with_name('output_contract.v2.json'), {'schema_version': 4})
         fixture = ROOT / 'tests/fixtures'
         output = self.base / 'uncreated' / 'result'
@@ -110,7 +110,7 @@ class OutputMetadataTests(unittest.TestCase):
             metadata = require_supported_policy(load_output_metadata(self.result / name))
             self.assertEqual(metadata['result_file'], name)
             self.assertEqual(metadata['result_sha256'], before[name])
-            self.assertEqual(metadata['output_schema_version'], 3)
+            self.assertEqual(metadata['output_schema_version'], 4)
             self.assertEqual(metadata['threshold_mode'], 'ct')
             self.assertEqual(metadata['metadata_source'], 'sidecar')
             self.assertEqual(sha256(self.result / name), before[name])
@@ -124,7 +124,7 @@ class OutputMetadataTests(unittest.TestCase):
             with self.subTest(name=name):
                 for suffix in ('', '.metadata.json'):
                     shutil.copyfile(self.result / (name + suffix), detached / (name + suffix))
-                self.assertEqual(load_output_metadata(detached / name)['output_schema_version'], 3)
+                self.assertEqual(load_output_metadata(detached / name)['output_schema_version'], 4)
 
     def test_missing_sidecar_requires_explicit_version_and_does_not_guess_context(self):
         path = self.result / 'inc_results.csv'
@@ -216,7 +216,7 @@ class OutputMetadataTests(unittest.TestCase):
                 metadata = read_json(sidecar)
                 metadata['result_sha256'] = sha256(path)
                 write_json(sidecar, metadata)
-                with self.assertRaisesRegex(ValueError, 'declared output version'):
+                with self.assertRaisesRegex(ValueError, 'declared output version|Unexpected CSV columns or order|Missing or reordered XLSX sheet'):
                     load_output_metadata(path)
 
     def test_incomplete_results_fail_before_writing_any_sidecars(self):
@@ -270,7 +270,7 @@ class OutputMetadataTests(unittest.TestCase):
         def worker(executable, module, arguments, log, device='cpu'):
             if module == 'ntv3_tsrf.classify':
                 for path in self.result.iterdir():
-                    if path.is_file() and path.name not in ('run_summary.json', 'report_environment.json',
+                    if path.is_file() and path.name not in ('sequence_results.csv', 'run_summary.json', 'report_environment.json',
                                                                'inc_predictions.xlsx'):
                         shutil.copyfile(path, arguments[2] / path.name)
             elif module == 'ntv3_tsrf.report':
@@ -288,10 +288,11 @@ class OutputMetadataTests(unittest.TestCase):
         identity = output_metadata.load_output_contract()
         self.assertEqual({name: summary[name] for name in identity}, identity)
         self.assertEqual({name: summary['prediction'][name] for name in identity}, identity)
+        from ntv3_tsrf.result_layout import member
         for name in RESULT_FILES:
             metadata_file = name + '.metadata.json'
-            self.assertEqual(summary['outputs'][metadata_file], sha256(output / metadata_file))
-            metadata = require_supported_policy(load_output_metadata(output / name))
+            self.assertEqual(summary['outputs'][metadata_file], sha256(member(output, metadata_file)))
+            metadata = require_supported_policy(load_output_metadata(member(output, name)))
             self.assertEqual({key: metadata[key] for key in identity}, identity)
 
     def test_valid_policy_cannot_contradict_csv_mode_or_record_count(self):
@@ -334,7 +335,7 @@ class OutputMetadataTests(unittest.TestCase):
         with patch.object(Path, 'read_bytes', return_value=current + b' '):
             with self.assertRaisesRegex(ValueError, 'output contract SHA-256'):
                 output_metadata.load_output_contract()
-        for version in (1, 2.0, True, 4, 'v2'):
+        for version in (1, 2.0, True, 5, 'v2'):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, 'schema version'):
                 output_metadata.load_output_contract(version)
 
@@ -346,10 +347,12 @@ class OutputMetadataTests(unittest.TestCase):
         second = np.full((4, 21), np.nan, dtype='float32')
         second[1] = 0.0
         failed = np.array([False, False, True, True])
-        for version in (2, 3):
+        for version in (2, 3, 4):
             policy = output_metadata.load_output_contract(version)
             prediction = dict(read_json(self.result / 'prediction.json'), **policy,
                               failed_rows=[2, 3], failed_count=2, record_count=4)
+            if version < 4:
+                prediction['scientific_status'] = 'FROZEN_REFERENCE'
             identity = output_metadata._validate_context(prediction, version)
             decisions = classify.block_decisions(first, second, identity['stage2_thresholds'], failed)
             self.assertEqual(decisions['internal_status'].tolist(),
