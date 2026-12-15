@@ -2,11 +2,11 @@
 
 [简体中文](quickstart.zh-CN.md) · `v0.5.0rc2-linux.20` · `0.5.0rc2.post21`
 
-First choose the [official helper](install.en.md#auto) or [manual verification](install.en.md#manual). Continue in the `IncFinder/` workspace after extraction. Use Conda-enabled Bash on Linux x86-64 with an NVIDIA GPU and a CUDA 12.9 compatible driver.
+**First run**　Use Conda-enabled Bash on Linux x86-64 with an NVIDIA GPU and a driver compatible with CUDA 12.9. For a published release, use the [official helper](install.en.md#auto) or [manual verification](install.en.md#manual). Start step 1 in `IncFinder/` after extraction. For unsigned candidates follow the separate handoff.
 
-Response blocks show key lines. Paths, times, IDs and digests vary. Stop on unexpected errors.
+**Already installed**　[Activate the environment](#resume) in the original workspace. If a result exists, [open the selected run](#read-results) directly. Return to step 3 only to run again.
 
-Already installed? [Reconnect, identify the build and open saved results](operating.en.md#switch).
+Paste one Bash block at a time and wait for it to finish. Output excerpts use ellipses for variable paths, times and IDs. Keep the example options unchanged. On an unexpected error, stop, keep the files and last few lines, and [review the troubleshooting notes](operating.en.md#receipts).
 
 <a id="setup"></a>
 
@@ -27,6 +27,10 @@ Installed 0.5.0rc2.post21 …
 Ready: env/  tutorial.sh
 ```
 
+`Installed` identifies the version. `Ready` confirms that both files are ready for use. Skip creation when reconnecting.
+
+<a id="resume"></a>
+
 ### Enter this environment
 
 `source` activates `env/` and selects this workspace in the current Bash. After reopening a terminal, return to this `IncFinder/` and repeat this step.
@@ -40,6 +44,8 @@ source tutorial.sh
 ```text
 incfinder 0.5.0rc2.post21
 ```
+
+Check the version. To read existing practice results, [go to step 4](#read-results). After a version change or a path mismatch, [verify the active installation](operating.en.md#switch).
 
 ### Sign in for the first download
 
@@ -103,6 +109,8 @@ Official run …
 output/official/sequence_results.csv
 ```
 
+`2/2 OK` confirms that both example records passed the software checks. `Official run` gives their run ID. The last line locates the main table. Stop here if you only need the example.
+
 ## 2　Prepare the input
 
 Relevant paths before setup.
@@ -144,6 +152,8 @@ IncFinder/
 
 ## 3　Run predict using either route
 
+Choose A for the first exercise. B shows the full options for the same task. After `PASS`, [go to step 4](#read-results).
+
 ### A　Bundled helper
 
 `predict` prints the actual command and writes to `output/script/`. B explains each argument.
@@ -166,6 +176,8 @@ Elapsed: … min … sec
 output/script/sequence_results.csv
 output/script/inc_predictions.xlsx
 ```
+
+Check `Mode` for `weighted`. Of four input rows, two completed, one was incomplete and one was skipped. The duplicate is included. `Elapsed` shows run time. Keep both paths at the end and skip B.
 
 ### B　Native command
 
@@ -233,6 +245,10 @@ For non-interactive runs, append `--if-exists reuse` or `--if-exists rerun` to h
 
 After reuse the check prints Reuse verification. New computation reports its new location. For the field guide see [saved runs](operating.en.md#history).
 
+To repeat, paste only the command for your chosen route. Wait for the menu before typing a choice.
+
+<a id="read-results"></a>
+
 ## 4　Review the results
 
 ### Compare the main table and workbook
@@ -260,6 +276,8 @@ Matching rows 4
 
 In `predicted_label_count`, `0` means a completed call with no matches. `NA` means no complete call. `candidate_labels` lists unselected candidates and `incomplete_fragment_labels` records support for incomplete calls. Neither adds to the count. In this example, `demo_11000_tailN` has no complete call and no supporting fragment labels to list, so `incomplete_fragment_labels` reads `NA`. The skipped record `demo_120` leaves that field blank.
 
+`Matching rows 4` confirms agreement on the selected fields for all four rows. Open the printed CSV or the `Sequence_results` worksheet. A rerun changes the directory and retains the old run. Follow `Run` to `run-records/<run_id>/run.json` for options. For your own files see [saved results](operating.en.md#history).
+
 ### Trace the first record
 
 `trace` opens original row zero. `script` selects A. Both fragments belong to the same original record.
@@ -275,6 +293,10 @@ demo_10001 fragments 2
 … 1 5000 …
 … 5001 10001 …
 ```
+
+Check for two consecutive spans from 1 to 10001. Daily use ends here. See [measured comparisons](operating.en.md#timings) for the scope of the settings.
+
+<a id="support"></a>
 
 ## 5　Optional acceptance and troubleshooting exercises
 
@@ -308,6 +330,8 @@ bash tutorial.sh recover script
 ```text
 output/script-recovered/inc_predictions.xlsx
 ```
+
+Use the displayed `recovered` path and confirm the new workbook is there. Recovery preserves the original computation.
 
 ### Print a practice receipt only for acceptance or support
 

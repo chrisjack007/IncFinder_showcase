@@ -8,6 +8,8 @@
 
 [A　官方下载助手](#auto) · [B　手动下载校验](#manual) · [仅安装 Conda 引擎](#channel)
 
+**已经安装过**　回到原来的 `IncFinder/`，按[重连步骤](quickstart.zh-CN.md#resume)激活即可。已完成下载和解压的用户可[直接安装](quickstart.zh-CN.md#setup)。这里的 A 和 B 任选一条，看到校验失败就保留原件并停止。
+
 <a id="auto"></a>
 
 ## A　官方下载助手

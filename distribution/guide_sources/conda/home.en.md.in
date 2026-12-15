@@ -4,13 +4,20 @@
 
 IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`{{tag}}`, engine `{{engine_version}}`, frozen models `{{model_version}}`) for an existing Conda environment on Linux x86-64.
 
+Follow your private guide for an unsigned candidate. Public download instructions apply after publication.
+
+| What do you need? | Start here |
+|---|---|
+| First run | [Download and check]({{docs}}/guides/{{tag}}/install.en.md) → [Install, verify and run the example]({{docs}}/guides/{{tag}}/quickstart.en.md#setup) |
+| Existing installation | [Reconnect and activate]({{docs}}/guides/{{tag}}/quickstart.en.md#resume) |
+| Saved results | [Find the main table and workbook]({{docs}}/guides/{{tag}}/quickstart.en.md#read-results) · [Check a saved run]({{docs}}/guides/{{tag}}/operating.en.md#history) |
+| Resource settings | [Read the measured comparisons]({{docs}}/guides/{{tag}}/operating.en.md#timings) |
+
 [Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/{{tag}}/docs/MODEL_CARD.en.md) · [Output tables]({{docs}}/PACKAGE-TABLES.en.md) · [Full CLI reference]({{cli_reference}}) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
 
 [Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata]({{docs}}/errata/{{tag}}.md)
 
 [English GPU quickstart]({{docs}}/guides/{{tag}}/quickstart.en.md) · [中文 GPU 入门教程]({{docs}}/guides/{{tag}}/quickstart.zh-CN.md) · [Download and install]({{docs}}/guides/{{tag}}/install.en.md)
-
-Follow your private guide for an unsigned candidate. Public download instructions apply after publication.
 
 ## What is in this version
 

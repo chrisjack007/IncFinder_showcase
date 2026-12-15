@@ -4,13 +4,20 @@
 
 IncFinder predicts candidate plasmid incompatibility (Inc) labels for each FASTA or FASTQ record and exports CSV and Excel in input order. This version is a **Conda installer** (`v0.5.0rc2-linux.20`, engine `0.5.0rc2.post21`, frozen models `0.5.0rc2`) for an existing Conda environment on Linux x86-64.
 
+Follow your private guide for an unsigned candidate. Public download instructions apply after publication.
+
+| What do you need? | Start here |
+|---|---|
+| First run | [Download and check](../../guides/v0.5.0rc2-linux.20/install.en.md) → [Install, verify and run the example](../../guides/v0.5.0rc2-linux.20/quickstart.en.md#setup) |
+| Existing installation | [Reconnect and activate](../../guides/v0.5.0rc2-linux.20/quickstart.en.md#resume) |
+| Saved results | [Find the main table and workbook](../../guides/v0.5.0rc2-linux.20/quickstart.en.md#read-results) · [Check a saved run](../../guides/v0.5.0rc2-linux.20/operating.en.md#history) |
+| Resource settings | [Read the measured comparisons](../../guides/v0.5.0rc2-linux.20/operating.en.md#timings) |
+
 [Model card and scope](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.20/docs/MODEL_CARD.en.md) · [Output tables](../../PACKAGE-TABLES.en.md) · [Full CLI reference](../../guides/v0.5.0rc2-linux.20/cli.md#cli-reference) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
 
 [Install into Conda](#conda-install) · [Full-length weighted mode](#weighted) · [Earlier versions and the native launcher](#native-archive) · [Known issues and errata](../../errata/v0.5.0rc2-linux.20.md)
 
 [English GPU quickstart](../../guides/v0.5.0rc2-linux.20/quickstart.en.md) · [中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md) · [Download and install](../../guides/v0.5.0rc2-linux.20/install.en.md)
-
-Follow your private guide for an unsigned candidate. Public download instructions apply after publication.
 
 ## What is in this version
 

@@ -1,4 +1,6 @@
 """Check the external pin before touching any workspace program."""
+from contextlib import redirect_stdout
+import io
 import json
 import tempfile
 import unittest
@@ -41,3 +43,30 @@ class ExternalTargetTests(unittest.TestCase):
                 guard.target_record(path, old)
             with self.assertRaisesRegex(ValueError, 'validity'):
                 guard.target_record(path, guard.digest(path))
+
+    def test_summary_for_first_use_reconnect_and_diagnostics(self):
+        t = dict(host='test', version='1.2', output_schema_version=4,
+                 id='candidate', tag='tag', source_sha='1' * 40, inventory='2' * 64,
+                 archive='3' * 64, installed_conda_sha256='4' * 64,
+                 guide='guide', updated='start', expires='end')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                guard.display(t, root, '0A', 'start')
+                (root / 'env').mkdir()
+                guard.display(t, root, '0A', 'start')
+                guard.display(t, root, '0B', 'active')
+            self.assertIn('incfinder_accept setup', out.getvalue())
+            self.assertIn('incfinder_accept activate', out.getvalue())
+            self.assertIn('incfinder_accept check', out.getvalue())
+            self.assertNotIn(t['source_sha'], out.getvalue())
+            out = io.StringIO()
+            with redirect_stdout(out):
+                guard.display(t, root, '0A', 'quiet')
+                self.assertEqual('', out.getvalue())
+                guard.display(t, root, '0A', 'details')
+            for field in ('source_sha', 'archive', 'installed_conda_sha256', 'inventory'):
+                self.assertIn(t[field], out.getvalue())
+            with self.assertRaises(ValueError):
+                guard.display(t, root, '0A', 'active')

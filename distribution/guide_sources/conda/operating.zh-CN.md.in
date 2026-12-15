@@ -1,5 +1,7 @@
 # 运行、设备与结果
 
+[重连](#switch) · [读已有结果](#history) · [批量任务](#batches) · [参数实测](#timings) · [排障和回执](#receipts)
+
 [短指令和原生命令](quickstart.zh-CN.md#predict) · [下载与校验](install.zh-CN.md)
 
 [安装](README.zh-CN.md) · [CLI 参考](cli.md) · [科研与复现](research.md) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
@@ -20,7 +22,7 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 - 默认使用 CUDA。没有可用 GPU 时命令以非零码退出，不会静默改用 CPU。
 - 本安装包锁定 CUDA 12.9 运行时；没有 NVIDIA 驱动的主机无法安装，需要 CPU 构建。
 - 显式 `--device cpu` 在有驱动的主机上改用 CPU 重跑同一输入。
-- `--batch-size`、`--threads`、`--jobs` 控制显存/内存与并行度；CPU 上建议 `--batch-size 1`。
+- `--batch-size`、`--threads`、`--jobs` 分别设置每批上限、编码线程和评分任务数。每批上限默认 1，资源变化见[实测](#timings)。
 
 <a id="input-modes"></a>
 
@@ -168,13 +170,69 @@ python "$tools/aggregate_inc_scores.py" \
 1. 首次使用时，在新工作区完成下载校验、安装、自检和示例。受控的未签发候选使用独立交接页上的预置材料。
 2. 每次重连先回原工作区。已有环境只需激活和核对。下列短命令逐行使用，核对失败就停。
 
-```text
+**确认目录**
+
+<!-- step:reconnect-directory needs:setup expect:workspace path -->
+
+```bash
 pwd -P
+```
+
+```text
+…/IncFinder
+```
+
+只在原工作目录内激活。路径与预期不同时先停下，回到自己的目录。
+
+<!-- step:reconnect-activate needs:reconnect-directory expect:engine version -->
+
+```bash
 source tutorial.sh
+```
+
+```text
+incfinder {{engine_version}}
+```
+
+显示版本后，核对本次命令来自当前目录的 env/bin。
+
+<!-- step:reconnect-program needs:reconnect-activate expect:resolved program -->
+
+```bash
 command -v incfinder
+```
+
+```text
+…/IncFinder/env/bin/incfinder
+```
+
+路径不同就新开终端，从本段重来。需要区分同号构建时，再分别执行下两条。
+
+<!-- step:reconnect-details needs:reconnect-program expect:version and path -->
+
+```bash
 incfinder version --details
+```
+
+```text
+version: {{engine_version}}
+command: …/env/bin/incfinder
+```
+
+版本和程序路径应属于同一次安装。完整身份会包含构建与文件摘要。
+
+<!-- step:reconnect-setup-id needs:reconnect-program expect:installed build -->
+
+```bash
 bash tutorial.sh identity
 ```
+
+```text
+Archive SHA-256 …
+Installed {{engine_version}} …
+```
+
+确认归档及实际安装来自所选工作区。有异常就保留原件，停止并检查下表。
 
 3. 练习完成后按需查看已选结果。官方示例、inputs/02_lengths.fasta 练习和自有文件分别保留。reference/ 如有，仅供读列。
 4. 自有文件使用原生命令，替换输入路径和新输出目录。核对摘要中的 input.name、input.sha256 和输出位置。路径相同也可能换过文件。
@@ -204,7 +262,7 @@ incfinder results inspect \
   --identity
 ```
 
-返回一个 JSON 对象。current_software 是这次调用者，result_origin 是原始生成记录，verification 分别给内部文件、外部核对范围、同构建、同格式和历史判断。null 表示证据不足。需要更强来源保证时用独立保存的 --manifest-sha256。只读检查不会自动授权复用。results verify、results recompute、weighted-recompute、lineage 和 report 也可加 --identity，恢复后的生成者仍以原记录为准。
+返回一个 JSON 对象。关键字段在同一个对象内，成功时先核对 run_id 和 internal_files，再打开对应目录的主表。current_software 是这次调用者，result_origin 是原始生成记录，verification 分别给内部文件、外部核对范围、同构建、同格式和历史判断。null 表示证据不足。需要更强来源保证时用独立保存的 --manifest-sha256。只读检查不会自动授权复用。results verify、results recompute、weighted-recompute、lineage 和 report 也可加 --identity，恢复后的生成者仍以原记录为准。
 
 普通 predict 的终端标准输出为摘要。重定向、管道默认一个 JSON，--summary 与 --json 可择一覆盖。标准错误显示进度和提示。能否询问取决于标准输入和标准错误是否都是终端。无人值守显式指定 --if-exists reuse 或 rerun，或另选空路径。旧结果不完整、清单不符、参数或输入不同、历史版本不匹配都应保留现场并退出。复核分两次，选择期间如果内容变化就停止。初次核验、排除等待的复用核验和原始生成耗时分别读 initial check、Reuse verification 和 original_seconds。
 
@@ -337,11 +395,72 @@ B 类。命令请求对照 run.json 的 parameters、来源和值。resource_pla
 | --if-exists | 已有目录 | ask / stop | enum | reuse / rerun | predict --if-exists | native | 选择 | disk | 核验后选择 | 新路径 | already exists | reused / run_id | 省略该项 |
 | --resume-run-id | 续算 | — | ID | 已有记录 | predict --resume-run-id | native | 编码 | disk | 核对检查点 | 无记录 | checkpoint | run.json | 省略该项 |
 
-A 类只记录本次实际观测。resource_plan.memory.available_bytes 是当时可用内存。volumes 下 available_bytes、required_bytes、estimated_bytes 是空间快照、需求及估算。peak_allocated_bytes 是框架峰值已分配显存，不能代替总显存、保留显存或 GPU 利用率。timings 按秒读 asset_verification_seconds、encoding_seconds、rf_seconds、aggregation_seconds 和 report_seconds，缺项不填 0。总耗时看 UTC 起止，不能直接相加替代。
+A 类只记录本次实际观测。resource_plan.memory.available_bytes 是当时可用内存。volumes 下 available_bytes、required_bytes、estimated_bytes 是空间快照、需求及估算。peak_allocated_bytes 是框架峰值已分配显存，不能代替总显存、保留显存或 GPU 利用率。timings 按秒读 asset_verification_seconds、encoding_seconds、rf_seconds、aggregation_seconds 和 report_seconds，缺项不填 0。程序内部耗时按 UTC 起止计算。下文的端到端实测从进程启动计到退出，包含启动和退出开销，不能用各阶段相加替代。
 
 C 类。负载、缓存、硬件、I/O、调度和并发均可能影响用时。缺证据时不能指定某一项是原因。内存不足查系统事件与 memory，显存不足查 embedding.log 与设备记录，配额受限查调度记录，空间不足查 volumes 和实际文件系统，设备不可用查自检。保留原始报错、阶段、时间和编号，成功运行不能证明资源上限。
 
-D 类。以下是未填的同条件对照模板。缺少相同构建、主机、输入摘要、模式、交付格式、缓存状态和负载下的单因素成对测量。复用、恢复、预检、全新运行分别记录。不得从不同任务推算加速倍数。
+<a id="timings"></a>
+
+## 如何选择运行参数
+
+先看实际需要改变的阶段。主表旁的 `details/07_provenance/run_summary.json` 记录执行情况，details/02_features/features.json 记录编码参数。按 Run ID 在 run-records/ 下查 run.json 的 parameters，区分默认值与本次显式设置。
+
+每项只改一个参数，表中均为三次新计算的中位数。B 为同一组共享对照，使用官方小示例、direct、CPU、4 线程、1 任务、批大小 1，导出三种格式。W 单独使用固定练习、weighted 和 CUDA，其余与 B 相同。CPU 百分比按进程树累计 CPU 秒除以总秒数，100% 相当于一个逻辑核。RSS 指单进程最高常驻内存。
+
+| 对照 | 基准 | 改动后 | 次数 | 总用时中位数 (s) | 资源中位数 | 结果核对 | 依据 |
+|---|---|---|---|---|---|---|---|
+| T71 · threads | B 4 | T 2 | 3 + 3 | 145.46 → 146.28 | CPU % 105.9 → 102.5 | 判定同，特征有别 | [B / T](research.md#meas-t) |
+| T72 · jobs | B 1 | J 2 | 3 + 3 | 145.46 → 145.07 | CPU % 105.9 → 105.2 | 判定同 | [B / J](research.md#meas-j) |
+| T73 · batch-size | W 1 | S 2 | 3 + 3 | 144.1 → 144.94 | 编码显存 MiB 3016.6 → 3015.8 | 判定同，特征有别 | [W / S](research.md#meas-s) |
+| T74-A · device | B cpu | G cuda | 3 + 3 | 145.46 → 142.12 | RSS GiB 42.75 → 42.75 | 判定同，特征有别 | [B / G](research.md#meas-g) |
+| T74-B · output-formats | B csv,npz,xlsx | F csv,npz | 3 + 3 | 145.46 → 140.95 | 输出 B 69771 → 54052 | 判定同 | [B / F](research.md#meas-f) |
+
+同一主机和已核缓存，完整校验计入总时间。三轮样本少，后台负载会变，不能据此确定最佳配置。中间特征、输出数值和最终判定分别比较，均未新增容差。所有比较只检查软件行为。
+
+<a id="t71"></a>
+
+### T71　`--threads`
+
+默认 4，取正整数。它设置编码时的 CPU 线程数。查 `features.json` 的 `threads` 和运行记录，外部特征会绕过编码。线程数与实际占用的逻辑核数不同，主机调度和读盘都会影响总时间。
+
+总用时变化为 +0.82 s (+0.6%)。编码阶段中位数（秒）为 13.341 → 16.475。三轮总用时都增加，两组范围有重叠。三对最终判定和缺失位置一致。5 张 CSV 逐字节一致，NPZ 各数组值相同。编码特征有差异，最大绝对差 0.00006103515625。 [Reference B/T](research.md#meas-t)
+
+<a id="t72"></a>
+
+### T72　`--jobs`
+
+默认 1，取正整数。控制两次随机森林评分的并行任务数。查 `resource_plan.jobs` 和评分进程参数。任务少、模型载入时间长或 CPU 受限时，任务数翻倍也可能没有收益。
+
+总用时变化为 -0.39 s (-0.3%)。评分阶段中位数（秒）为 36.986 → 41.932。三轮总用时变化方向不一致，两组范围有重叠。三对最终判定和缺失位置一致。5 张 CSV 逐字节一致，NPZ 各数组值相同。编码特征逐值相同。 [Reference B/J](research.md#meas-j)
+
+<a id="t73"></a>
+
+### T73　`--batch-size`
+
+默认 1，取正整数。设置编码每批最多容纳的记录数。查 features.json 的 batch_size 及实际批次。等长分组、尾批和显存限制会影响效果。这里同一份练习有 3 条待编码记录，检查点确认实际批次数为 3 → 2。
+
+总用时变化为 +0.84 s (+0.6%)。编码阶段中位数（秒）为 13.171 → 12.563。三轮总用时变化方向不一致，两组范围有重叠。三对最终判定和缺失位置一致。5 张 CSV 逐字节一致，NPZ 各数组值相同。编码特征有差异，最大绝对差 0.0000762939453125。 [Reference W/S](research.md#meas-s)
+
+<a id="t74-a"></a>
+
+### T74-A　`--device`
+
+默认 cuda，也可显式选择 cpu。查运行摘要 embedding_device，CUDA 还要看 encoder_hardware.model_device。设备只改变编码位置，评分和报表仍用 CPU。共享 GPU 会有排队，下面的设备差异只覆盖这一组小输入。
+
+总用时变化为 -3.34 s (-2.3%)。编码阶段中位数（秒）为 13.341 → 11.538。三轮总用时变化方向不一致，两组范围有重叠。三对最终判定和缺失位置一致。5 张 CSV 逐字节一致，NPZ 各数组值相同。编码特征有差异，最大绝对差 0.00006103515625。 [Reference B/G](research.md#meas-g)
+
+<a id="t74-b"></a>
+
+### T74-B　`--output-formats`
+
+默认 csv,npz,xlsx，也可选 csv,npz。查 delivery.produced_formats 和实际文件。省去工作簿后报告阶段缺项，不能把缺项填作零秒。写盘和工作簿大小也会影响总时间。
+
+总用时变化为 -4.51 s (-3.1%)。工作簿阶段中位数（秒）为 0.734 → —。三轮总用时变化方向不一致，两组范围有重叠。三对最终判定和缺失位置一致。5 张 CSV 逐字节一致，NPZ 各数组值相同。编码特征逐值相同。 [Reference B/F](research.md#meas-f)
+
+
+### 在自己环境另测时使用的空表
+
+以下 D 类空表仅供新环境登记。先记录环境和材料，再填入至少三次新计算的实测值。复用、恢复和预检分开记录。缺少可比依据时保留未采集，不能把差异归于某项参数。
 
 | 指标 | 设置前 | 设置后 | 差异 | 说明及证据 |
 | --- | --- | --- | --- | --- |

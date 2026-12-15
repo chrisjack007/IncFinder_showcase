@@ -89,7 +89,31 @@ def installed(root, t, checked, pkg):
     return env
 
 
-def check(source, pin, phase, command, interpreter):
+def display(target, root, phase, mode):
+    if mode == 'quiet':
+        return
+    if mode == 'start' and phase == '0A':
+        print('环境检查通过')
+        print('服务器    ' + target['host'])
+        print('软件版本  ' + target['version'] + ' · V' + str(target['output_schema_version']) + ' · 未签发')
+        print('工作目录  ' + str(root))
+        if (root / 'env').exists():
+            print('下一步    已有安装，运行 incfinder_accept activate')
+        else:
+            print('下一步    首次安装，运行 incfinder_accept setup')
+        return
+    if mode == 'active' and phase == '0B':
+        print('已激活并核实本次程序。首次使用请运行 incfinder_accept check，重连可继续上次操作。')
+        return
+    equal('Display mode', 'details', mode)
+    print(phase, 'PASS', target['id'], target['tag'], target['version'], 'unsigned',
+          'V' + str(target['output_schema_version']))
+    print('Expected = actual', root, target['source_sha'], target['archive'], target['installed_conda_sha256'])
+    print('Guide', target['guide'], target['updated'], 'Continue with the current guide.')
+    print('Inventory', target['inventory'], 'Expires', target['expires'])
+
+
+def check(source, pin, phase, command, interpreter, mode='details'):
     t = target_record(source, pin)
     equal('Host', t['host'], socket.gethostname())
     root = Path.cwd()
@@ -161,10 +185,9 @@ def check(source, pin, phase, command, interpreter):
         equal('Model location', (root / 'cache-paths.txt').read_text().splitlines()[0],
               os.environ.get('INCFINDER_MODEL_DIR'))
         subprocess.run(['bash', 'tutorial.sh', 'verify-setup'], check=True, timeout=90)
-        print('Resolved', entry, info['python'], module)
-    print(phase, 'PASS', t['id'], t['tag'], t['version'], 'unsigned', 'V' + str(t['output_schema_version']))
-    print('Expected = actual', root, t['source_sha'], t['archive'], t['installed_conda_sha256'])
-    print('Guide', t['guide'], t['updated'], 'Continue with the current guide.')
+        if mode == 'details':
+            print('Resolved', entry, info['python'], module)
+    display(t, root, phase, mode)
 
 
 if __name__ == '__main__':
@@ -172,7 +195,7 @@ if __name__ == '__main__':
         check(Path(sys.argv[1]), *sys.argv[2:])
     except (OSError, ValueError, KeyError, IndexError, RuntimeError, TypeError,
             subprocess.SubprocessError) as error:
-        print('STOP. Cannot continue acceptance.', error,
-              'Keep all files. Reconnect in base and reopen the current independent guide.',
+        print('STOP. 环境核验失败，以下是预期与实际情况。', error,
+              '保留现有文件。请在指定主机重新连接 base，按当前指南从第 0 步开始。',
               file=sys.stderr)
         sys.exit(2)

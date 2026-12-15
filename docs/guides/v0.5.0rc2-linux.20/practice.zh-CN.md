@@ -2,7 +2,7 @@
 
 首次使用请先读[短教程](quickstart.zh-CN.md)。下列练习使用单独的空目录，保留研究复核所需的参数和原始输出。
 
-验收候选版时，解压收到的本地安装包，在解压目录内打开终端。公开下载和签名验证步骤适用于已签发的版本。 [从本地安装包安装与核验](install.zh-CN.md)
+本页供需要独立复算的用户查阅。日常使用到[找到本次主表和工作簿](quickstart.zh-CN.md#read-results)即可。未签发候选按单独交付的指南验收，跳过本页的公开下载、签名和渠道安装。已有结果请先[核对来源](operating.zh-CN.md#history)。
 
 [English](practice.en.md) · `v0.5.0rc2-linux.20` · `0.5.0rc2.post21 / py_0`
 
@@ -10,7 +10,7 @@
 
 ## 1. 安装专用 Conda 环境
 
-本步的下载、验签和公开渠道安装仅供签发后使用。验收本地候选包时，按[本地安装说明](install.zh-CN.md)操作。
+本步的下载、验签和公开渠道安装仅供签发后使用。未签发的本地候选请用随交接提供的专用验收指南。
 
 从 Conda 的 base 开始，在源码仓库外选择空工作目录。默认使用 `~/IncFinder`。若已占用，可先设置 `export INCFINDER_WORK_DIR="$HOME/IncFinder-linux20"`，指向一个尚未使用的目录。只需安装程序时，见[一条 Conda 命令安装](install.zh-CN.md)。
 

@@ -2,7 +2,7 @@
 
 Start with the [short tutorial](quickstart.en.md). Use a separate empty directory for the exercises below. Keep the parameters and outputs for review.
 
-Use the **local archive** for a candidate build. Extract it and open a shell in its root. Public download and signature checks apply only to published releases. [Local installation and verification](install.en.md)
+Use this page for independent replays. For daily work, finish at [the main table and workbook](quickstart.en.md#read-results). Follow the separate handoff for unsigned candidates and skip the public download, signature and channel steps here. [Check the origin](operating.en.md#history) before using saved results.
 
 [简体中文](practice.zh-CN.md) · `v0.5.0rc2-linux.20` · `0.5.0rc2.post21 / py_0`
 
@@ -10,7 +10,7 @@ Open a Conda-initialized Bash on Linux x86-64 with an NVIDIA driver compatible w
 
 ## 1. Install the dedicated Conda environment
 
-The downloads, signature checks and public channel in this step require a published release. For a local candidate, use the [local installation steps](install.en.md).
+The downloads, signature checks and public channel in this step require a published release. For an unsigned candidate follow the separate handoff.
 
 Start in Conda base and choose an empty work directory outside any source checkout. The default is `~/IncFinder`. If it is in use, set `export INCFINDER_WORK_DIR="$HOME/IncFinder-linux20"` to an unused directory. To install the program alone, see the [one-command Conda install](install.en.md).
 

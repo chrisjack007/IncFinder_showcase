@@ -4,13 +4,20 @@
 
 IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群（Inc），并按输入顺序导出 CSV 和 Excel。本版为 **Conda 安装包**（`v0.5.0rc2-linux.20`，引擎 `0.5.0rc2.post21`，冻结模型 `0.5.0rc2`），适用于 Linux x86-64 上已有的 Conda 环境。
 
+验收候选版时请使用交付的私有验收指南。下方下载步骤适用于正式签发的版本。
+
+| 现在要做什么 | 打开哪一页 |
+|---|---|
+| 第一次使用 | [下载与校验](../../guides/v0.5.0rc2-linux.20/install.zh-CN.md) → [安装、自检与第一个示例](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md#setup) |
+| 已经安装 | [重连并激活](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md#resume) |
+| 已有结果 | [找到本次主表和工作簿](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md#read-results) · [核对历史结果](../../guides/v0.5.0rc2-linux.20/operating.zh-CN.md#history) |
+| 设置运行资源 | [参数作用和单变量实测](../../guides/v0.5.0rc2-linux.20/operating.zh-CN.md#timings) |
+
 [模型卡与适用范围](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.20/docs/MODEL_CARD.zh-CN.md) · [输出表说明](../../PACKAGE-TABLES.zh-CN.md) · [完整 CLI 参考](../../guides/v0.5.0rc2-linux.20/cli.md#cli-reference) · [版本与归档](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.zh-CN.md)
 
 [安装到 Conda 环境](#conda-install) · [长序列加权分型](#weighted) · [历史版本与原生启动器](#native-archive) · [已知问题与勘误](../../errata/v0.5.0rc2-linux.20.zh-CN.md)
 
 [中文 GPU 入门教程](../../guides/v0.5.0rc2-linux.20/quickstart.zh-CN.md) · [English GPU quickstart](../../guides/v0.5.0rc2-linux.20/quickstart.en.md) · [下载和安装](../../guides/v0.5.0rc2-linux.20/install.zh-CN.md)
-
-验收候选版时请使用交付的私有验收指南。下方下载步骤适用于正式签发的版本。
 
 ## 本版内容
 

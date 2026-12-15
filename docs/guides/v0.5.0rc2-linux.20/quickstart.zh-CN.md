@@ -2,11 +2,11 @@
 
 [English](quickstart.en.md) · `v0.5.0rc2-linux.20` · `0.5.0rc2.post21`
 
-第一次使用，先选[官方下载助手](install.zh-CN.md#auto)或[手动下载校验](install.zh-CN.md#manual)。解压后在 `IncFinder/` 工作目录继续。准备好已初始化 Conda 的 Bash、Linux x86-64、CUDA 12.9 兼容驱动和可用的 NVIDIA GPU。
+**第一次使用**　准备好 Linux x86-64、已初始化 Conda 的 Bash、NVIDIA GPU 和兼容 CUDA 12.9 的驱动。正式版请先用[官方下载助手](install.zh-CN.md#auto)或[手动下载校验](install.zh-CN.md#manual)。解压后在 `IncFinder/` 从第 1 步开始。未签发候选请按单独交付的验收指南操作。
 
-以下摘录关键回显。路径、时间、标识和摘要以本次为准。遇到非预期错误立即停止。
+**已经安装过**　回到原工作目录，[激活环境](#resume)。有结果时直接[看本次主表](#read-results)，只在想另算时才回到第 3 步。
 
-已经安装过，可直接看[重连、识别构建和查看已有结果](operating.zh-CN.md#switch)。
+每次只粘贴一个 Bash 块，等上一条结束。下面只摘录关键返回行，省略号表示路径、时间或编号等会变化。练习参数原样保留。遇到非预期错误时停下，保留原目录和最后几行提示，参照[排障说明](operating.zh-CN.md#receipts)。
 
 <a id="setup"></a>
 
@@ -14,7 +14,7 @@
 
 ### 安装到新环境
 
-`bash` 调用包内助手。`setup` 用 Python 3.12 锁创建 `env/`，核对安装来源并将快捷入口放在当前目录。使用 Python 3.11 时，在末尾加 `--py311`。在同一目录重复执行时，沿用原来的参数。只有安装包、环境和依赖都通过核验才会复用。
+`bash` 调用包内助手。`setup` 用 Python 3.12 锁创建 `env/`，核对安装来源并将快捷入口放在当前目录。使用 Python 3.11 时，在末尾加 `--py311`。在同一目录重复执行时，沿用原来的参数。安装包、环境和依赖都通过核验才会复用。
 
 <!-- run:setup -->
 
@@ -26,6 +26,10 @@ bash release/incfinder-0.5.0rc2.post21/tutorial.sh setup
 Installed 0.5.0rc2.post21 …
 Ready: env/  tutorial.sh
 ```
+
+`Installed` 给出实际安装版本，`Ready` 表示环境和入口均已就绪。已有安装跳过创建。
+
+<a id="resume"></a>
 
 ### 进入本次环境
 
@@ -40,6 +44,8 @@ source tutorial.sh
 ```text
 incfinder 0.5.0rc2.post21
 ```
+
+核对版本号。只想查看已有练习结果时[直接到第 4 步](#read-results)。切换过版本或路径不对时，请先[检查实际环境](operating.zh-CN.md#switch)。
 
 ### 首次下载时登录
 
@@ -103,6 +109,8 @@ Official run …
 output/official/sequence_results.csv
 ```
 
+`2/2 OK` 表示示例的两条记录都通过了程序检查。`Official run` 是示例运行编号，最后一行是主表路径。只体验示例可在这里结束。
+
 ## 2　准备输入
 
 配置前只列相关路径。
@@ -144,6 +152,8 @@ IncFinder/
 
 ## 3　运行 predict，任选一条路径
 
+初次练习推荐 A。B 展示同一操作的完整参数。选一种即可，看到 `PASS` 后直接到[第 4 步](#read-results)。
+
 ### A　随包脚本
 
 `predict` 打印实际调用的完整命令，再把结果写入 `output/script/`。参数含义见 B。
@@ -166,6 +176,8 @@ Elapsed: … min … sec
 output/script/sequence_results.csv
 output/script/inc_predictions.xlsx
 ```
+
+确认 `Mode` 是 `weighted`，4 条输入中 2 条完成、1 条不完整、1 条跳过。重复记录已包括在总数中。`Elapsed` 是本次运行用时。保留末尾两条路径，跳过 B。
 
 ### B　原生命令
 
@@ -235,6 +247,10 @@ Choose [1/2] or q to cancel:
 
 复用后看 Reuse verification，另算后看新目录。详见[查看已有运行](operating.zh-CN.md#history)。
 
+需要重试时，只重新粘贴上面选过的那一条命令。菜单出现后再单独输入选择。
+
+<a id="read-results"></a>
+
 ## 4　核对结果
 
 ### 对照主表和工作簿
@@ -262,6 +278,8 @@ Matching rows 4
 
 `predicted_label_count` 为 `0` 表示本次判定没有命中，`NA` 表示没有完整判定。`candidate_labels` 保存未入选候选，`incomplete_fragment_labels` 保存全长未完成时的片段支持。两列均不增加命中数。这里的 `demo_11000_tailN` 未完成全长判定，也没有可列出的片段支持，故 `incomplete_fragment_labels` 显示 `NA`。跳过的 `demo_120` 在这一列留空。
 
+`Matching rows 4` 表示 4 行关键列一致。按屏幕路径打开主表或工作簿的 `Sequence_results`。另算后目录名会变，旧结果仍在。通过 `Run` 可到 `run-records/<run_id>/run.json` 查参数。自己的文件请用[已有结果查看方法](operating.zh-CN.md#history)。
+
 ### 回查第一条记录
 
 `trace` 按原始行号 0 打开记录。`script` 选 A，两段仍对应同一条原始记录。
@@ -277,6 +295,10 @@ demo_10001 fragments 2
 … 1 5000 …
 … 5001 10001 …
 ```
+
+看到两段且坐标从 1 连续到 10001 即可结束。本次参数对照和适用范围见[实测章节](operating.zh-CN.md#timings)。
+
+<a id="support"></a>
 
 ## 5　可选的验收与排障练习
 
@@ -310,6 +332,8 @@ bash tutorial.sh recover script
 ```text
 output/script-recovered/inc_predictions.xlsx
 ```
+
+复制屏幕上带 `recovered` 的路径，确认其中有新工作簿。恢复只补表，保留原始结果。
 
 ### 仅验收或排障时打印练习回执
 

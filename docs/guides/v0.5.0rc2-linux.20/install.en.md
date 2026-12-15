@@ -8,6 +8,8 @@ Response blocks show selected lines from a controlled download rehearsal. Progre
 
 [A　Official helper](#auto) · [B　Manual verification](#manual) · [Conda engine only](#channel)
 
+**Already installed?** Return to the original `IncFinder/` and [activate it](quickstart.en.md#resume). If you already verified and extracted the archive, [start installation](quickstart.en.md#setup). Choose either A or B below. On any check failure, keep the original files and stop.
+
 <a id="auto"></a>
 
 ## A　Official helper

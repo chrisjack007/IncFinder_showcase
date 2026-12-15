@@ -1,5 +1,7 @@
 # Running, devices and results
 
+[Reconnect](#switch) · [Open results](#history) · [Batches](#batches) · [Measured settings](#timings) · [Troubleshooting](#receipts)
+
 [Helper and native CLI](quickstart.en.md#predict) · [Download and verify](install.en.md)
 
 [Install](README.md) · [CLI reference](cli.md) · [Research and reproduction](research.md) · [Versions and archive](https://chrisjack007.github.io/IncFinder_showcase/docs/versions.md)
@@ -20,7 +22,7 @@ incfinder doctor --model-dir "$INCFINDER_MODEL_DIR"
 - CUDA is the default. Without a usable GPU the command exits non-zero instead of silently switching to CPU.
 - This installer locks the CUDA 12.9 runtime; a host without an NVIDIA driver cannot install it and needs a CPU build.
 - An explicit `--device cpu` reruns the same input on CPU on a driver-equipped host.
-- `--batch-size`, `--threads` and `--jobs` control memory and parallelism; on CPU prefer `--batch-size 1`.
+- `--batch-size`, `--threads` and `--jobs` set the batch limit, encoder threads and scoring jobs. The batch limit defaults to 1. See [measurements](#timings).
 
 <a id="input-modes"></a>
 
@@ -186,13 +188,69 @@ The second tool recomputes weights from coordinates, does not call the package a
 1. On first use, verify the download, install, check and run the example in a new workspace. For an unsigned candidate use the independent handoff.
 2. On reconnect return to the original workspace. Activate the existing environment and check it. Run each line separately and stop on a mismatch.
 
-```text
+**Confirm the workspace**
+
+<!-- step:reconnect-directory needs:setup expect:workspace path -->
+
+```bash
 pwd -P
+```
+
+```text
+…/IncFinder
+```
+
+Activate only in the intended workspace. If the path differs, stop and locate the original directory.
+
+<!-- step:reconnect-activate needs:reconnect-directory expect:engine version -->
+
+```bash
 source tutorial.sh
+```
+
+```text
+incfinder 0.5.0rc2.post21
+```
+
+After the version appears, check that this command comes from env/bin in this workspace.
+
+<!-- step:reconnect-program needs:reconnect-activate expect:resolved program -->
+
+```bash
 command -v incfinder
+```
+
+```text
+…/IncFinder/env/bin/incfinder
+```
+
+If this points elsewhere, reconnect and start this section again. To distinguish builds with the same version, use these additional checks separately.
+
+<!-- step:reconnect-details needs:reconnect-program expect:version and path -->
+
+```bash
 incfinder version --details
+```
+
+```text
+version: 0.5.0rc2.post21
+command: …/env/bin/incfinder
+```
+
+Match the version and executable to one installation. The full record includes the build and file digests.
+
+<!-- step:reconnect-setup-id needs:reconnect-program expect:installed build -->
+
+```bash
 bash tutorial.sh identity
 ```
+
+```text
+Archive SHA-256 …
+Installed 0.5.0rc2.post21 …
+```
+
+Check that the archive and installed engine belong to the intended workspace. On an error, stop, keep the files and consult the table below.
 
 3. After practice open the selected output when needed. Separate the official example, inputs/02_lengths.fasta and personal files. Any reference/ folder is only a reading aid.
 4. Use the native command for personal files. Supply your own input path and fresh destination. Check input.name, input.sha256 and the destination. Contents can change under the same name.
@@ -222,7 +280,7 @@ incfinder results inspect \
   --identity
 ```
 
-The JSON object includes current_software for this invocation, result_origin for the saved run, and verification for files, external scope, build, format and history. Null means insufficient evidence. Supply a separately saved --manifest-sha256 for a trusted comparison. Inspection cannot authorize reuse. The same --identity flag works with results verify, results recompute, weighted-recompute, lineage and report. Rebuilding retains the original producer.
+Read run_id and internal_files before opening the main table from that directory. The JSON object includes current_software for this invocation, result_origin for the saved run, and verification for files, external scope, build, format and history. Null means insufficient evidence. Supply a separately saved --manifest-sha256 for a trusted comparison. Inspection cannot authorize reuse. The same --identity flag works with results verify, results recompute, weighted-recompute, lineage and report. Rebuilding retains the original producer.
 
 Normal predict stdout shows a terminal summary. A redirect or pipe defaults to one JSON object. Choose --summary or --json to override it. Progress and prompts use stderr. Prompting requires terminal stdin and stderr. For unattended work set --if-exists reuse or rerun or use a fresh path. Incomplete output, a different manifest, parameters, input or build stops reuse. Files are checked again after the choice. Read initial check, Reuse verification excluding the menu wait, and original_seconds separately.
 
@@ -355,11 +413,72 @@ B. Check requests against parameters, sources and values in run.json. The resour
 | --if-exists | Existing output | ask / stop | enum | reuse / rerun | predict --if-exists | native | Select | disk | Verified choice | New path | already exists | reused / run_id | omit option |
 | --resume-run-id | Resume | — | ID | Recorded ID | predict --resume-run-id | native | Encode | disk | Check saved batches | No record | checkpoint | run.json | omit option |
 
-A applies only to observations. resource_plan.memory.available_bytes is a snapshot. The volumes fields available_bytes, required_bytes and estimated_bytes give free space, requirement and estimate. peak_allocated_bytes measures peak allocated device memory, separate from total or reserved memory and utilization. Read asset_verification_seconds, encoding_seconds, rf_seconds, aggregation_seconds and report_seconds in timings when present. Never fill missing times with zero. Use the UTC interval for total time.
+A applies only to observations. resource_plan.memory.available_bytes is a snapshot. The volumes fields available_bytes, required_bytes and estimated_bytes give free space, requirement and estimate. peak_allocated_bytes measures peak allocated device memory, separate from total or reserved memory and utilization. Read asset_verification_seconds, encoding_seconds, rf_seconds, aggregation_seconds and report_seconds in timings when present. Never fill missing times with zero. UTC timestamps describe the internal interval. Wall times below include process startup and shutdown. Stage sums cover a different interval.
 
 C. Load, caching, hardware, I/O, scheduling and concurrency can affect time. Do not assign a cause without evidence. For memory pressure check OS records and memory. For device memory check embedding.log and hardware. For quotas use scheduler records. For disk limits check volumes and the actual file system. For missing devices check diagnostics. Keep errors, phases, times and IDs. Successful runs do not establish capacity.
 
-D. This is an unfilled comparison sheet. No matched pair isolates one change with build, host, input digest, mode, delivery, cache and load held constant. Separate reuse, recovery, surveys and new work. Do not infer speedup from unrelated runs.
+<a id="timings"></a>
+
+## Choosing run options
+
+Start with the stage you want to change. Read details/07_provenance/run_summary.json beside the main table and open details/02_features/features.json for encoder settings. Use the run ID to find parameters in run-records/ under run.json and distinguish defaults from explicit values.
+
+Each comparison changes one setting. Medians cover three new calculations per condition. Shared baseline B used the official example, direct mode, CPU, four threads, one job, batch size one and all three formats. W used the fixed practice input, weighted mode and CUDA with the other settings unchanged. CPU percentage divides process-tree CPU time by wall time, with 100% representing one logical CPU. RSS is peak resident memory for an individual process.
+
+| Test | Base | Changed | Runs | Wall median (s) | Resource median | Results | Reference |
+|---|---|---|---|---|---|---|---|
+| T71 · threads | B 4 | T 2 | 3 + 3 | 145.46 → 146.28 | CPU % 105.9 → 102.5 | Calls match, features differ | [B / T](research.md#meas-t) |
+| T72 · jobs | B 1 | J 2 | 3 + 3 | 145.46 → 145.07 | CPU % 105.9 → 105.2 | Calls match | [B / J](research.md#meas-j) |
+| T73 · batch-size | W 1 | S 2 | 3 + 3 | 144.1 → 144.94 | VRAM MiB 3016.6 → 3015.8 | Calls match, features differ | [W / S](research.md#meas-s) |
+| T74-A · device | B cpu | G cuda | 3 + 3 | 145.46 → 142.12 | RSS GiB 42.75 → 42.75 | Calls match, features differ | [B / G](research.md#meas-g) |
+| T74-B · output-formats | B csv,npz,xlsx | F csv,npz | 3 + 3 | 145.46 → 140.95 | Bytes 69771 → 54052 | Calls match | [B / F](research.md#meas-f) |
+
+Every timed run included integrity checks on one shared host with verified caches. Three rounds and variable background load cannot establish an optimum. Compare features, output numbers and final decisions separately. These software checks use no new tolerance.
+
+<a id="t71"></a>
+
+### T71　`--threads`
+
+A positive integer, default 4. It sets CPU threads during encoding. Check `threads` in `features.json` and the run record. External features skip encoding. Actual CPU use depends on scheduling. I/O also affects wall time.
+
+Wall time changed by +0.82 s (+0.6%). Encoding median in seconds was 13.341 → 16.475. Wall time rose in all three rounds, with overlapping ranges. Decisions and missing values matched in all pairs. All five CSVs matched byte for byte. NPZ array values matched. Encoder features differed by up to 0.00006103515625 in absolute value. [Reference B/T](research.md#meas-t)
+
+<a id="t72"></a>
+
+### T72　`--jobs`
+
+A positive integer, default 1. It sets parallel work for both forest scoring passes. Check `resource_plan.jobs` and the scoring process arguments. Small workloads, model loading and CPU limits can outweigh parallelism.
+
+Wall time changed by -0.39 s (-0.3%). Scoring median in seconds was 36.986 → 41.932. Wall-time changes varied in direction, with overlapping ranges. Decisions and missing values matched in all pairs. All five CSVs matched byte for byte. NPZ array values matched. Encoder features matched. [Reference B/J](research.md#meas-j)
+
+<a id="t73"></a>
+
+### T73　`--batch-size`
+
+A positive integer, default 1. It caps records in one encoder batch. Check batch_size in features.json and the actual batches. Padded length groups, the final batch and available memory matter. Checkpoints for the three practice records confirmed 3 → 2 batches.
+
+Wall time changed by +0.84 s (+0.6%). Encoding median in seconds was 13.171 → 12.563. Wall-time changes varied in direction, with overlapping ranges. Decisions and missing values matched in all pairs. All five CSVs matched byte for byte. NPZ array values matched. Encoder features differed by up to 0.0000762939453125 in absolute value. [Reference W/S](research.md#meas-s)
+
+<a id="t74-a"></a>
+
+### T74-A　`--device`
+
+Choose cuda (default) or cpu. Check embedding_device and, for CUDA, encoder_hardware.model_device. Scoring and reports stay on CPU. Contention for a shared GPU may affect this small test.
+
+Wall time changed by -3.34 s (-2.3%). Encoding median in seconds was 13.341 → 11.538. Wall-time changes varied in direction, with overlapping ranges. Decisions and missing values matched in all pairs. All five CSVs matched byte for byte. NPZ array values matched. Encoder features differed by up to 0.00006103515625 in absolute value. [Reference B/G](research.md#meas-g)
+
+<a id="t74-b"></a>
+
+### T74-B　`--output-formats`
+
+Choose csv,npz,xlsx (default) or csv,npz. Check delivery.produced_formats and the files. Without a workbook the report timing is absent. Leave it missing. Disk load and workbook size also matter.
+
+Wall time changed by -4.51 s (-3.1%). Report median in seconds was 0.734 → —. Wall-time changes varied in direction, with overlapping ranges. Decisions and missing values matched in all pairs. All five CSVs matched byte for byte. NPZ array values matched. Encoder features matched. [Reference B/F](research.md#meas-f)
+
+
+### Blank worksheet for a separate measurement
+
+Use this D worksheet for another environment. Record the environment and input first. Collect at least three fresh runs per setting. Log reuse, recovery and preflight separately. Leave unavailable observations marked as missing and avoid attributing differences to a setting without comparable measurements.
 
 | Metric | Before | After | Difference | Evidence |
 | --- | --- | --- | --- | --- |
