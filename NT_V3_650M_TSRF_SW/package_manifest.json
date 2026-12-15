@@ -399,8 +399,8 @@
     },
     {
       "path": "ntv3_tsrf/cli.py",
-      "size_bytes": 34729,
-      "sha256": "baeeb432b33a5b14d9dec81d4960d673cbdae6dc79a2548efb655cc575ebe614"
+      "size_bytes": 34787,
+      "sha256": "61cd3f9a3041cf97807ba337f23885d6c511b3ed2d39e97c1be75e8dfdc2c4d4"
     },
     {
       "path": "ntv3_tsrf/common.py",

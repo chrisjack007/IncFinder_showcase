@@ -224,9 +224,13 @@ def build_parser(*, legacy=False):
     )
     actions = review.add_subparsers(dest='operation', required=True)
     reference_help = 'JSON mapping of external artifact IDs from results inspect to local paths'
+
     def identity_option(command):
-        command.add_argument('--identity', action='store_true',
-                             help='Include current software, result origin and verification in JSON')
+        command.add_argument(
+            '--identity',
+            action='store_true',
+            help='Include current software, result origin and verification in JSON',
+        )
 
     identity_option(report)
     identity_option(lineage)
@@ -364,6 +368,7 @@ def build_parser(*, legacy=False):
 
 def _reader_help(parser):
     """Make nested help useful without reaching the network or starting a Run."""
+
     def visit(node, purpose):
         children = [a for a in node._actions if isinstance(a, argparse._SubParsersAction)]
         if not node.description:
@@ -373,15 +378,19 @@ def _reader_help(parser):
             for name, child in group.choices.items():
                 visit(child, titles.get(name) or f'{purpose} ({name})')
         example = {
-            'incfinder': 'version --details', 'incfinder version': '--json',
-            'incfinder results': 'inspect --help', 'incfinder results inspect': 'RUN --identity',
+            'incfinder': 'version --details',
+            'incfinder version': '--json',
+            'incfinder results': 'inspect --help',
+            'incfinder results inspect': 'RUN --identity',
             'incfinder predict': '--input FILE --dry-run',
             'incfinder lineage': 'RUN --row 0 --identity',
             'incfinder report': 'RUN --output NEW --identity',
         }.get(node.prog, '--help')
-        note = (f'Example: {node.prog} {example}. Help writes text to stdout only. '
-                'See cli.md for choices and defaults, and the operating guide for files, '
-                'exit codes and examples.')
+        note = (
+            f'Example: {node.prog} {example}. Help writes text to stdout only. '
+            'See cli.md for choices and defaults, and the operating guide for files, '
+            'exit codes and examples.'
+        )
         node.epilog = ' '.join(filter(None, (node.epilog, note)))
 
     visit(parser, 'IncFinder')
