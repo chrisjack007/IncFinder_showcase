@@ -43,7 +43,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 在 V2、V3 或 V4 已完成判定的行中，`Inc Unclassified` 表示这条记录在模型支持的 21 个标签中没有命中，不能据此判定生物学上不存在相应复制子。模型不使用 FASTQ 质量值。RF 分数未经生物学置信概率校准。
 
-| CSV 文件 | Excel 工作表 | V2、V3 已完成判定行的字段与含义 |
+| CSV 文件 | Excel 工作表 | V2、V3 或 V4 已完成判定行的字段与含义 |
 |---|---|---|
 | `layer1_decisions.csv` | `Stage1` | `Length_bp` 是序列长度。`Stage1_Probability` 是第一层 RF 分数，`Stage1_threshold` 为 0.5，`Stage1_pred` 记录第一层门控判定。 |
 | `layer2_probabilities.csv` | `Stage2_probability` | 第一层达到阈值时 `gate_pass` 为 1。每个 `probability__<label>` 列对应一个标签的第二层分数。门控拒绝时，21 个分数均为文本 `NA`。 |
@@ -212,3 +212,187 @@ row_index,record_id,length_mode,header,length_bp,status,representative_id,fragme
 <a id="arrays"></a>
 
 - [11 条测试记录对应的数组](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/docs/PACKAGE-TABLES.zh-CN.md#arrays)
+
+<a id="run-files"></a>
+
+## 从一次运行找到全部记录
+
+初次公开安装先准备 release/。私人预置另有 reference/、cache-paths.txt 和核对清单。已用目录可能已有 env/、inputs/、output/ 和 run-records/。固定用同一深度比较目录。
+
+```text
+IncFinder/
+  release/     → setup → env/  tutorial.sh  .tutorial-ready  .tutorial-install.json
+  cache-paths.txt (optional) → .tutorial-cache
+  inputs/02_lengths.fasta
+  output/
+    self-check-*.json    example.json
+    official/    script/    native/    script-rerun-<id>/
+      sequence_results.csv    inc_predictions.xlsx (optional)
+      scoring/    details/
+  run-records/
+    tutorial-script.json    tutorial-native.json
+    <run_id>/run.json    <run_id>/run.sqlite3
+```
+
+setup 建空输出和记录目录。再次核验成功沿用环境。check 每次另存自检，example 存官方编号，inputs 只准备练习，predict 选择或另建一次运行。两条 tutorial 选择记录独立更新。以交互摘要或 JSON 的 output_directory 为准，省略输出时在工作区 output 下另生 run-<id>。工作区由 INCFINDER_HOME 指定，默认 ~/IncFinder。原始输入可在外部，模型也可由 INCFINDER_MODEL_DIR 指向外部。教程将 INCFINDER_RUN_DIR 指向 run-records。只保存输出不能替代这些依赖。
+
+按主表上级目录进入 details/07_provenance/run_summary.json，从 run_id 找到独立目录。run.json 记录请求、来源、状态及 publication，run.sqlite3 保存过程。按需保留 encoding_request.json、checkpoints/checkpoints.sqlite3、*.f32le 和 computation/ 下的运行摘要、清单及摘要文件。核对输入、安装、主表与外部 publication.artifact_manifest_sha256，再读取结果。目录内清单只能自证一致。移动会影响路径引用，改表后不可复用。浏览副本可调列宽，原件不回存。
+
+下表路径相对 details/。prepared 与 04 仅用于 weighted。只用外部特征时查其原位置。工作簿可选，报告恢复把工作簿、元数据、报告环境和 report_receipt.json 放进独立新目录。恢复、日志和部分元数据以本次清单为准。
+
+### 分阶段文件索引
+
+| 路径 | 格式 | 阶段 | 上游 | 内容 | 作用 | 下游 | 查看时机 | 保留 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `01_input/input_annotations.tsv` | TSV | 导入 | input | 标题与行序 | 追溯标识 | lineage | 同名 | 随整组留存 |
+| `01_input/prepared/records.tsv` | TSV | 分片 | input | 代表记录 | 定位重复 | aggregation | 重复 | 随整组留存 |
+| `01_input/prepared/fragments.tsv` | TSV | 分片 | records.tsv | 边界与片段编号 | 关联评分 | fragment_scores.tsv | 片段计数 | 随整组留存 |
+| `01_input/prepared/fragments.fasta` | FASTA | 分片 | input | 实际送评片段 | 核对实际输入 | features | 输入差异 | 随整组留存 |
+| `01_input/prepared/prepare.json` | JSON | 分片 | prepared/* | 准备摘要 | 核验分片 | aggregation | 重放 | 随整组留存 |
+| `02_features/features.npy` | NPY | 编码 | input | 数值矩阵 | 保留编码 | RF | 复算 | 随整组留存 |
+| `02_features/features.json` | JSON | 编码 | features.npy | 形状与摘要 | 核对矩阵 | RF | 来源 | 随整组留存 |
+| `02_features/encoder_hardware.json` | JSON | 编码 | encoder | 设备记录 | 确认实际设备 | run_summary | 资源审阅 | 随整组留存 |
+| `03_prediction/prediction.json` | JSON | 评分 | RF | 标签顺序与计数 | 解释各列 | scoring | 核列 | 随整组留存 |
+| `03_prediction/probabilities.npz` | NPZ | 评分 | RF | 原始数组 | 核对数值 | recompute | 复算 | 随整组留存 |
+| `03_prediction/recovery.json` | JSON | 恢复 | recovery | 恢复来源 | 核验恢复 | review | 恢复时 | 随整组留存 |
+| `04_aggregation/fragment_scores.tsv` | TSV | 汇总 | scoring | 展开记录及片段 | 查片段 | sequence_results | 行数差异 | 随整组留存 |
+| `04_aggregation/aggregation.json` | JSON | 汇总 | fragment_scores.tsv | 方法及计数 | 复核整条状态 | run_summary | 未完成 | 随整组留存 |
+| `05_report/report_environment.json` | JSON | 报告 | reporter | 依赖版本 | 比较报告环境 | review | 导出 | 随整组留存 |
+| `06_logs/embedding.log` | LOG | 编码 | encoder | 进程消息 | 定位设备错误 | support | 编码异常 | 随整组留存 |
+| `06_logs/rf.log` | LOG | 评分 | RF | 进程消息 | 定位评分错误 | support | 评分异常 | 随整组留存 |
+| `06_logs/report.log` | LOG | 报告 | reporter | 进程消息 | 定位交付错误 | support | 工作簿缺失 | 随整组留存 |
+| `07_provenance/run_summary.json` | JSON | 交付 | all stages | 时间、输入、产物 | 确认运行 | results | 每次 | 随整组留存 |
+| `07_provenance/artifact_manifest.json` | JSON | 封存 | artifacts | 成员与摘要 | 核验整组 | results | 核验 | 随整组留存 |
+| `07_provenance/artifact_manifest.sha256` | SHA256 | 封存 | artifact_manifest.json | 清单摘要 | 发现损坏 | results | 与独立记录比对 | 随整组留存 |
+| `07_provenance/layer1_decisions.csv.metadata.json` | JSON | 封存 | layer1_decisions.csv | 成员摘要与格式 | 绑定原件 | results | 单文件核对 | 随整组留存 |
+| `07_provenance/layer2_probabilities.csv.metadata.json` | JSON | 封存 | layer2_probabilities.csv | 成员摘要与格式 | 绑定原件 | results | 单文件核对 | 随整组留存 |
+| `07_provenance/inc_label_predictions.csv.metadata.json` | JSON | 封存 | inc_label_predictions.csv | 成员摘要与格式 | 绑定原件 | results | 单文件核对 | 随整组留存 |
+| `07_provenance/inc_results.csv.metadata.json` | JSON | 封存 | inc_results.csv | 成员摘要与格式 | 绑定原件 | results | 单文件核对 | 随整组留存 |
+| `07_provenance/probabilities.npz.metadata.json` | JSON | 封存 | probabilities.npz | 成员摘要与格式 | 绑定原件 | results | 单文件核对 | 随整组留存 |
+| `07_provenance/inc_predictions.xlsx.metadata.json` | JSON | 封存 | inc_predictions.xlsx | 成员摘要与格式 | 绑定原件 | results | 单文件核对 | 随整组留存 |
+
+
+<a id="dictionary"></a>
+
+## 主表逐列字典
+
+D 表示 direct，W 表示 weighted。类型描述有效值，NA 表示无可用值，空白按各列解释。官方 direct 示例第 2 行 gate_pass=0，命中数为 0，列表空白，片段数为 NA。第 1 行 gate_pass=1，命中数为 3。固定加权练习 4 条原记录对应 3 个实际评分片段。完成 2 条含 1 条重复，另有 1 条过短和 1 条不完整。
+
+| 序 | 字段 | 含义 | 类型 | 单位 | 来源 | 值 | 缺失 | 模式 | 查看时机 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `row_index` | 原始序号 | int | row | input | 0… | 必有 | D / W | 定位 |
+| 2 | `record_id` | 原始标识 | text | ID | input | ID | 必有 | D / W | 检索 |
+| 3 | `length_mode` | 运行模式 | enum | — | request | direct / weighted | 必有 | D / W | 先看 |
+| 4 | `header` | 原始标题 | text | — | input | text | 按原文 | D / W | 核名 |
+| 5 | `length_bp` | 原始长度 | int | bp | input | ≥0 | 必有 | D / W | 核长 |
+| 6 | `status` | 原始行状态 | enum | — | producer | predicted / predicted_duplicate / incomplete / skipped_below_minimum | 必有 | D / W | 先看 |
+| 7 | `representative_id` | 代表标识 | text | ID | input / prepared | ID | 无重复时自身 | D / W | 重复 |
+| 8 | `fragment_count` | 计划片段数 | int | 片段 | prepared | ≥0 | D=NA | W | 核计数 |
+| 9 | `scored_length_ratio` | 计分长度占比 | float | ratio | aggregation | 0…1 | D / 无可用值 | W | 核覆盖 |
+| 10 | `stage1_weighted` | 一级加权分 | float | score | aggregation | 0…1 | D / 未完成 | W | 核分数 |
+| 11 | `gate_pass` | 一级通过 | int | flag | Stage1 / aggregation | 0 / 1 | 无判定 | D / W | 核状态 |
+| 12 | `result` | 显示结果 | text | — | Inc_result / aggregation | 标签或未分类 | 无判定 | D / W | 读结果 |
+| 13 | `final_status` | 对外状态 | enum | — | Inc_result / aggregation | Inc_classified / Inc_unclassified | 无判定 | D / W | 汇总 |
+| 14 | `internal_status` | 内部状态 | enum | — | Inc_result / aggregation | Unclassified / Inc_no_call / Inc_called / failed | 依失败类型 | D / W | 排障 |
+| 15 | `predicted_label_count` | 命中数 | int | 个 | Inc_result / aggregation | 0…21 | 无判定 | D / W | 计数 |
+| 16 | `predicted_labels` | 命中列表 | text | 标签 | Inc_result / aggregation | 分号分隔 | 未命中留空，无判定 NA | D / W | 查标签 |
+| 17 | `Inc18` | Inc18 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 18 | `IncC` | IncC 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 19 | `IncFIA` | IncFIA 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 20 | `IncFIB` | IncFIB 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 21 | `IncFIC` | IncFIC 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 22 | `IncFII` | IncFII 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 23 | `IncHI1` | IncHI1 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 24 | `IncHI2` | IncHI2 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 25 | `IncI` | IncI 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 26 | `IncK` | IncK 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 27 | `IncL` | IncL 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 28 | `IncN` | IncN 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 29 | `IncP` | IncP 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 30 | `IncQ` | IncQ 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 31 | `IncR` | IncR 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 32 | `IncU` | IncU 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 33 | `IncX1` | IncX1 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 34 | `IncX3` | IncX3 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 35 | `IncX_other` | IncX_other 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 36 | `IncY` | IncY 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 37 | `Inc_other` | Inc_other 全长加权分 | float | score | aggregation | 0…1 | D / 无全长判定 | W | 核分数，非命中标志 |
+| 38 | `unscoreable_reason` | 无法计分原因 | text | — | producer | 原因代码 | 无异常留空 | D / W | 排障 |
+| 39 | `failed_fragment_id` | 失败片段号 | text | ID | aggregation | 片段标识 | D=NA，未失败无值 | W | 排障 |
+| 40 | `candidate_labels` | 候选标签 | text | 标签 | aggregation | 分号分隔 | D、未判定 NA，无候选留空 | W | 看片段 |
+| 41 | `incomplete_fragment_labels` | 未完成片段支持 | text | 标签 | aggregation | 分号分隔 | D 或无可列支持 NA，其他状态留空 | W | 未完成 |
+| 42 | `fragment_support_reason` | 支持原因 | text | — | aggregation | 原因代码 | D=NA，无原因留空 | W | 解释 |
+
+
+四表用同一运行的 row_index 和 Header 对齐。direct 按输入，weighted 按实际评分片段。先用 representative_id 找代表记录，再查 prepared/fragments.tsv、fragment_scores.tsv 或 lineage。切勿直接拿原始行号关联片段。每页最多 1,048,575 条数据，续页在表名后加 _2、_3，按顺序去掉重复表头后逐格比较。选择 csv,npz 时无工作簿，先看 delivery 再判断有无报告错误。
+
+### 评分表逐列对照
+
+| 文件 | 字段 | 来源 | 含义 |
+| --- | --- | --- | --- |
+| layer1_decisions.csv | row_index | input / prepared | 评分行，从 0 开始 |
+| layer1_decisions.csv | Header | input / prepared | 评分标题 |
+| layer1_decisions.csv | Length_bp | Stage1 | 长度 bp |
+| layer1_decisions.csv | Stage1_Probability | Stage1 | 一级分数 |
+| layer1_decisions.csv | Stage1_threshold | Stage1 | 一级阈值 |
+| layer1_decisions.csv | Stage1_pred | Stage1 | 一级决定 |
+| layer2_probabilities.csv | row_index | input / prepared | 评分行，从 0 开始 |
+| layer2_probabilities.csv | Header | input / prepared | 评分标题 |
+| layer2_probabilities.csv | gate_pass | Stage1 | 一级通过标志 |
+| layer2_probabilities.csv | probability__Inc18 | Stage2 | Inc18 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncC | Stage2 | IncC 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncFIA | Stage2 | IncFIA 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncFIB | Stage2 | IncFIB 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncFIC | Stage2 | IncFIC 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncFII | Stage2 | IncFII 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncHI1 | Stage2 | IncHI1 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncHI2 | Stage2 | IncHI2 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncI | Stage2 | IncI 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncK | Stage2 | IncK 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncL | Stage2 | IncL 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncN | Stage2 | IncN 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncP | Stage2 | IncP 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncQ | Stage2 | IncQ 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncR | Stage2 | IncR 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncU | Stage2 | IncU 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncX1 | Stage2 | IncX1 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncX3 | Stage2 | IncX3 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncX_other | Stage2 | IncX_other 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__IncY | Stage2 | IncY 二级分数，未过门为 NA |
+| layer2_probabilities.csv | probability__Inc_other | Stage2 | Inc_other 二级分数，未过门为 NA |
+| inc_label_predictions.csv | row_index | input / prepared | 评分行，从 0 开始 |
+| inc_label_predictions.csv | Header | input / prepared | 评分标题 |
+| inc_label_predictions.csv | Inc_unclassified | Stage1 + Stage2 | 未分类标志 |
+| inc_label_predictions.csv | Inc_classified | Stage1 + Stage2 | 已分类标志 |
+| inc_label_predictions.csv | threshold_mode | Stage1 + Stage2 | 阈值模式 ct / u05 |
+| inc_label_predictions.csv | Inc18 | Stage1 + Stage2 | Inc18 命中标志 |
+| inc_label_predictions.csv | IncC | Stage1 + Stage2 | IncC 命中标志 |
+| inc_label_predictions.csv | IncFIA | Stage1 + Stage2 | IncFIA 命中标志 |
+| inc_label_predictions.csv | IncFIB | Stage1 + Stage2 | IncFIB 命中标志 |
+| inc_label_predictions.csv | IncFIC | Stage1 + Stage2 | IncFIC 命中标志 |
+| inc_label_predictions.csv | IncFII | Stage1 + Stage2 | IncFII 命中标志 |
+| inc_label_predictions.csv | IncHI1 | Stage1 + Stage2 | IncHI1 命中标志 |
+| inc_label_predictions.csv | IncHI2 | Stage1 + Stage2 | IncHI2 命中标志 |
+| inc_label_predictions.csv | IncI | Stage1 + Stage2 | IncI 命中标志 |
+| inc_label_predictions.csv | IncK | Stage1 + Stage2 | IncK 命中标志 |
+| inc_label_predictions.csv | IncL | Stage1 + Stage2 | IncL 命中标志 |
+| inc_label_predictions.csv | IncN | Stage1 + Stage2 | IncN 命中标志 |
+| inc_label_predictions.csv | IncP | Stage1 + Stage2 | IncP 命中标志 |
+| inc_label_predictions.csv | IncQ | Stage1 + Stage2 | IncQ 命中标志 |
+| inc_label_predictions.csv | IncR | Stage1 + Stage2 | IncR 命中标志 |
+| inc_label_predictions.csv | IncU | Stage1 + Stage2 | IncU 命中标志 |
+| inc_label_predictions.csv | IncX1 | Stage1 + Stage2 | IncX1 命中标志 |
+| inc_label_predictions.csv | IncX3 | Stage1 + Stage2 | IncX3 命中标志 |
+| inc_label_predictions.csv | IncX_other | Stage1 + Stage2 | IncX_other 命中标志 |
+| inc_label_predictions.csv | IncY | Stage1 + Stage2 | IncY 命中标志 |
+| inc_label_predictions.csv | Inc_other | Stage1 + Stage2 | Inc_other 命中标志 |
+| inc_label_predictions.csv | gate_pass | Stage1 | 一级通过标志 |
+| inc_label_predictions.csv | internal_status | Stage1 + Stage2 | 内部状态 |
+| inc_results.csv | row_index | input / prepared | 评分行，从 0 开始 |
+| inc_results.csv | Header | input / prepared | 评分标题 |
+| inc_results.csv | Result | Inc_prediction | 显示结果 |
+| inc_results.csv | final_status | Inc_prediction | 对外状态 |
+| inc_results.csv | predicted_label_count | Inc_prediction | 命中数 |
+| inc_results.csv | predicted_labels | Inc_prediction | 标签列表 |
+| inc_results.csv | gate_pass | Stage1 | 一级通过标志 |
+| inc_results.csv | internal_status | Inc_prediction | 内部状态 |

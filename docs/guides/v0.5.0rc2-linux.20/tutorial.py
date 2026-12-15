@@ -65,6 +65,9 @@ def identity(quiet=False):
     if not quiet:
         print("Archive SHA-256", sha)
         print("Installed", VERSION, engine["sha256"])
+        from ntv3_tsrf.identity import current, describe
+
+        print(describe(current()))
     return sha
 
 
@@ -239,6 +242,15 @@ def selected(route, *, display=True):
 
     folder, run_id, manifest = current_selection(route, digest(INPUT))
     if display:
+        from ntv3_tsrf.identity import describe, provenance
+
+        info = provenance(folder, {"run_id": run_id, "internal_files": "verified"}, manifest)
+        print("Current software")
+        print(describe(info["current_software"]))
+        print("Result origin")
+        print(describe(info["result_origin"]))
+        print("Verification")
+        print(describe(info["verification"]))
         print("Run", run_id)
         print("Manifest SHA-256", manifest)
     return folder.relative_to(Path.cwd()), run_id, manifest

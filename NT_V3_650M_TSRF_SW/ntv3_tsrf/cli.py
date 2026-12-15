@@ -224,8 +224,15 @@ def build_parser(*, legacy=False):
     )
     actions = review.add_subparsers(dest='operation', required=True)
     reference_help = 'JSON mapping of external artifact IDs from results inspect to local paths'
+    def identity_option(command):
+        command.add_argument('--identity', action='store_true',
+                             help='Include current software, result origin and verification in JSON')
+
+    identity_option(report)
+    identity_option(lineage)
     for name in ('inspect', 'verify', 'recompute'):
         result_parser = actions.add_parser(name, allow_abbrev=False)
+        identity_option(result_parser)
         result_parser.add_argument('directory')
         result_parser.add_argument('--source-version', choices=('v1', 'v2', 'v3', 'v4'))
         result_parser.add_argument('--manifest-sha256', help='Expected trusted manifest SHA-256')
@@ -244,6 +251,7 @@ def build_parser(*, legacy=False):
     recompute.add_argument('--output', help='New directory for recompute.json')
     recompute.add_argument('--input-file', help='Relocated original input, checked by digest')
     recompute.add_argument('--reference-map', help=reference_help)
+    identity_option(recompute)
     _restricted_argument(recompute)
     recompute.add_argument(
         '--manifest-sha256', help='Expected digest from a trusted manifest receipt'
@@ -344,9 +352,39 @@ def build_parser(*, legacy=False):
                 '--model-dir', help='Verify the referenced frozen models against a local directory'
             )
     commands['version'] = subs.add_parser('version', help='Show the software version')
+    form = commands['version'].add_mutually_exclusive_group()
+    form.add_argument('--details', action='store_true', help='Show build, paths and format')
+    form.add_argument('--json', action='store_true', help='Print this identity as JSON')
     commands['help'] = subs.add_parser('help', help='Show general help or help for one command')
     commands['help'].add_argument('topic', nargs='?', choices=list(commands))
+    if not legacy:
+        _reader_help(parser)
     return parser, commands
+
+
+def _reader_help(parser):
+    """Make nested help useful without reaching the network or starting a Run."""
+    def visit(node, purpose):
+        children = [a for a in node._actions if isinstance(a, argparse._SubParsersAction)]
+        if not node.description:
+            node.description = purpose
+        for group in children:
+            titles = {a.dest: a.help for a in group._choices_actions}
+            for name, child in group.choices.items():
+                visit(child, titles.get(name) or f'{purpose} ({name})')
+        example = {
+            'incfinder': 'version --details', 'incfinder version': '--json',
+            'incfinder results': 'inspect --help', 'incfinder results inspect': 'RUN --identity',
+            'incfinder predict': '--input FILE --dry-run',
+            'incfinder lineage': 'RUN --row 0 --identity',
+            'incfinder report': 'RUN --output NEW --identity',
+        }.get(node.prog, '--help')
+        note = (f'Example: {node.prog} {example}. Help writes text to stdout only. '
+                'See cli.md for choices and defaults, and the operating guide for files, '
+                'exit codes and examples.')
+        node.epilog = ' '.join(filter(None, (node.epilog, note)))
+
+    visit(parser, 'IncFinder')
 
 
 def prediction_summary(summary, source, folder=None):
@@ -435,10 +473,16 @@ def main(argv=None, *, legacy=False):
     if args.command == 'help':
         (commands[args.topic] if args.topic else parser).print_help()
         return 0
-    if args.command == 'version':
-        print(f'incfinder {__version__}')
-        return 0
     try:
+        if args.command == 'version':
+            if args.details or args.json:
+                from .identity import current, describe
+
+                info = current()
+                print(json.dumps(info, ensure_ascii=False) if args.json else describe(info))
+            else:
+                print(f'incfinder {__version__}')
+            return 0
         if args.command == 'example':
             from .reference_example import run_example
 
@@ -491,6 +535,7 @@ def main(argv=None, *, legacy=False):
             return 0
         if args.command in ('results', 'weighted-recompute'):
             review = _review_results(args, ROOT if legacy else None)
+            _with_identity(args, review, ROOT if legacy else None)
             print(json.dumps(review, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if review.get('status', 'PASS') == 'PASS' else 2
         if args.command == 'report':
@@ -504,6 +549,7 @@ def main(argv=None, *, legacy=False):
                 expected_manifest_sha256=args.manifest_sha256,
                 source_version=args.source_version,
             )
+            _with_identity(args, result, base)
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
             return 0
         if args.command in ('export-share', 'retention'):
@@ -512,6 +558,7 @@ def main(argv=None, *, legacy=False):
             return 0
         if args.command == 'lineage':
             result = _lineage(args, ROOT if legacy else None)
+            _with_identity(args, result, ROOT if legacy else None)
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
             return 0
         if args.command in ('reproduce', 'compare', 'archive'):
@@ -585,6 +632,14 @@ def _restricted_argument(parser):
         help='Explicit internal-only recomputation when the original input is unavailable. '
         'External provenance remains unverified.',
     )
+
+
+def _with_identity(args, result, base):
+    if args.identity:
+        from .artifact_manifest import artifact_path
+        from .identity import provenance
+
+        result.update(provenance(artifact_path(args.directory, base), result, args.manifest_sha256))
 
 
 def _review_results(args, base):

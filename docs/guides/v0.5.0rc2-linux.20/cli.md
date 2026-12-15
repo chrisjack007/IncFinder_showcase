@@ -117,6 +117,7 @@ Subcommands / 子命令：`verify`, `install`
 | `--page-size` | — | — | Maximum records per page, from 1 to 100 |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
 | `--reference-map` | — | — | JSON mapping of redacted artifact IDs to local paths |
+| `--identity` | — | False | Include current software, result origin and verification in JSON |
 
 ### `incfinder report`
 
@@ -127,6 +128,7 @@ Subcommands / 子命令：`verify`, `install`
 | `--output` | — | required | New derived report directory |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
 | `--source-version` | v1, v2, v3, v4 | — | — |
+| `--identity` | — | False | Include current software, result origin and verification in JSON |
 
 ### `incfinder results`
 
@@ -141,6 +143,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --h, --help` | — | — | Show help and exit |
+| `--identity` | — | False | Include current software, result origin and verification in JSON |
 | `directory` | — | required | — |
 | `--source-version` | v1, v2, v3, v4 | — | — |
 | `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
@@ -150,6 +153,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --h, --help` | — | — | Show help and exit |
+| `--identity` | — | False | Include current software, result origin and verification in JSON |
 | `directory` | — | required | — |
 | `--source-version` | v1, v2, v3, v4 | — | — |
 | `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
@@ -161,6 +165,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --h, --help` | — | — | Show help and exit |
+| `--identity` | — | False | Include current software, result origin and verification in JSON |
 | `directory` | — | required | — |
 | `--source-version` | v1, v2, v3, v4 | — | — |
 | `--manifest-sha256` | — | — | Expected trusted manifest SHA-256 |
@@ -178,6 +183,7 @@ Subcommands / 子命令：`inspect`, `verify`, `recompute`
 | `--output` | — | — | New directory for recompute.json |
 | `--input-file` | — | — | Relocated original input, checked by digest |
 | `--reference-map` | — | — | JSON mapping of external artifact IDs from results inspect to local paths |
+| `--identity` | — | False | Include current software, result origin and verification in JSON |
 | `--restricted` | — | False | Explicit internal-only recomputation when the original input is unavailable. External provenance remains unverified. |
 | `--manifest-sha256` | — | — | Expected digest from a trusted manifest receipt |
 
@@ -280,6 +286,8 @@ Subcommands / 子命令：`create`, `verify`
 | Argument | Choices | Default | Meaning |
 |---|---|---|---|
 | `-h, --h, --help` | — | — | Show help and exit |
+| `--details` | — | False | Show build, paths and format |
+| `--json` | — | False | Print this identity as JSON |
 
 ### `incfinder help`
 

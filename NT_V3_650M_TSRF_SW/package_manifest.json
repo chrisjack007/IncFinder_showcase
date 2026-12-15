@@ -148,8 +148,8 @@
     },
     {
       "path": "docs/usage.md",
-      "size_bytes": 27253,
-      "sha256": "06fd843f7f81aa6124348a9b4bc23e72138dd2448a05f320d4c7f974013b1436"
+      "size_bytes": 27959,
+      "sha256": "a57ef6128b2221fefea5b4999a3ec50e6c99a4cce199a5afc9213b9687e863aa"
     },
     {
       "path": "environment.yml",
@@ -399,8 +399,8 @@
     },
     {
       "path": "ntv3_tsrf/cli.py",
-      "size_bytes": 32150,
-      "sha256": "80ed4b22fd03f3634b4a90f152d9e0f3bb14f74e8a522fbf94b1d655939ab868"
+      "size_bytes": 34729,
+      "sha256": "baeeb432b33a5b14d9dec81d4960d673cbdae6dc79a2548efb655cc575ebe614"
     },
     {
       "path": "ntv3_tsrf/common.py",
@@ -441,6 +441,11 @@
       "path": "ntv3_tsrf/fragment_rules.py",
       "size_bytes": 2648,
       "sha256": "7a0067278acd4b9a1386d12c04a69a29e5e648bbc947e2f302e4ad9fd9aa9637"
+    },
+    {
+      "path": "ntv3_tsrf/identity.py",
+      "size_bytes": 6919,
+      "sha256": "8875ba00c27859f4a91152d81918b5e667dbdc304cc7c56f11b52915e0b6df9c"
     },
     {
       "path": "ntv3_tsrf/input_length_qc.py",
@@ -544,8 +549,8 @@
     },
     {
       "path": "ntv3_tsrf/result_choice.py",
-      "size_bytes": 12953,
-      "sha256": "273c7d019b63955a8824a6d3e025a79eeb00774a92de835d9ee3e9284b22f6bf"
+      "size_bytes": 13589,
+      "sha256": "ccca0265f568dce45cb7dd1a02f133f2030dacdd1285bffdd1d1b0ef00798c6e"
     },
     {
       "path": "ntv3_tsrf/result_layout.py",
@@ -791,6 +796,11 @@
       "path": "tests/test_historical_schemas.py",
       "size_bytes": 3936,
       "sha256": "591c5f23cb7c6a3ebc14df5aeb636db4c2d6100fe19700ed9adfbfa9a33c2708"
+    },
+    {
+      "path": "tests/test_identity.py",
+      "size_bytes": 3051,
+      "sha256": "fff097be5ece2a451b6aba7c48e0b96d86bce766c38a6ba2ddcb023c8079fd87"
     },
     {
       "path": "tests/test_input_annotations.py",

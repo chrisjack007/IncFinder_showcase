@@ -6,6 +6,8 @@ First choose the [official helper](install.en.md#auto) or [manual verification](
 
 Response blocks show key lines. Paths, times, IDs and digests vary. Stop on unexpected errors.
 
+Already installed? [Reconnect, identify the build and open saved results](operating.en.md#switch).
+
 <a id="setup"></a>
 
 ## 1　Install and check
@@ -215,6 +217,8 @@ IncFinder/
 
 Only the requested output directory is checked. Type `1` to keep the original result and ID, `2` to compute in a new directory or `q` to cancel.
 
+Before the menu, read Operation UTC, Current software, Result origin and Verification on stderr. Original time belongs to the saved run. The new check excludes the wait for your choice.
+
 ```text
 Verified output: …/output/script
 ID: …
@@ -226,6 +230,8 @@ Choose [1/2] or q to cancel:
 After option `2`, use the new path and ID shown on screen. The original remains available. Running the same command again checks its specified directory. Omitting `--output` in the native command creates a fresh directory every time without searching for previous results.
 
 For non-interactive runs, append `--if-exists reuse` or `--if-exists rerun` to handle verified matching results. Without a choice, the job stops. If verification fails, keep the existing files and check the input and installation, or use a separate destination for a new run.
+
+After reuse the check prints Reuse verification. New computation reports its new location. For the field guide see [saved runs](operating.en.md#history).
 
 ## 4　Review the results
 

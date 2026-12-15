@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Run from the IncFinder workspace. Source the installed copy for the native CLI.
 if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
+    if [[ ! ${BASH_SOURCE[0]} -ef "$PWD/tutorial.sh" ]]; then
+        printf 'Wrong launcher. Open the intended workspace and source its tutorial.sh.\n' >&2
+        return 2
+    fi
     if [[ ! -x env/bin/incfinder || ! -f tutorial.sh || ! -f .tutorial-ready ]]; then
         printf 'Open the prepared IncFinder directory first.\n' >&2
         return 2
@@ -17,6 +21,10 @@ if [[ ${BASH_SOURCE[0]} != "$0" ]]; then
     if [[ -f .tutorial-cache ]]; then
         IFS= read -r INCFINDER_MODEL_DIR < .tutorial-cache || return 2
         export HF_HUB_OFFLINE=1 INCFINDER_OFFLINE=1 INCFINDER_TUTORIAL_OFFLINE=1
+    fi
+    if [[ $(command -v incfinder) != "$PWD/env/bin/incfinder" ]]; then
+        printf 'Wrong incfinder entry. Reconnect and check the selected workspace.\n' >&2
+        return 2
     fi
     incfinder version
     return

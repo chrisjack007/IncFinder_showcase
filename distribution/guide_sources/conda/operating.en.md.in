@@ -159,3 +159,204 @@ The second tool recomputes weights from coordinates, does not call the package a
 - No GPU: check `CUDA_VISIBLE_DEVICES`, or use an explicit `--device cpu`.
 - Model verification fails: rerun `incfinder models verify --model-dir "$INCFINDER_MODEL_DIR"` and confirm the model directory is complete.
 - Interrupted runs: an existing output directory is never overwritten; rerun into a new output directory, or restore from a run record as described in `research.md`.
+
+<a id="switch"></a>
+## Reconnect or change versions
+
+[First install and practice](quickstart.en.md) · [Saved results](#history) · [Batches](#batches) · [Resources](#resources) · [Record and file dictionary](../../PACKAGE-TABLES.en.md#run-files)
+
+1. On first use, verify the download, install, check and run the example in a new workspace. For an unsigned candidate use the independent handoff.
+2. On reconnect return to the original workspace. Activate the existing environment and check it. Run each line separately and stop on a mismatch.
+
+```text
+pwd -P
+source tutorial.sh
+command -v incfinder
+incfinder version --details
+bash tutorial.sh identity
+```
+
+3. After practice open the selected output when needed. Separate the official example, inputs/02_lengths.fasta and personal files. Any reference/ folder is only a reading aid.
+4. Use the native command for personal files. Supply your own input path and fresh destination. Check input.name, input.sha256 and the destination. Contents can change under the same name.
+5. For existing results check the selected path and full ID. Reuse keeps the ID, rerun selects a new path, and cancellation preserves the original.
+6. Use results inspect for history. Keep each older workspace. To return, open a fresh shell there and use that version’s instructions and program.
+7. To restore a workbook, check the original manifest and use report with a fresh destination. No prediction is needed.
+8. For provenance, version shows the short number. Use version --json for one object or --details for people. The two detail flags are mutually exclusive.
+
+| Symptom | Evidence | Safe return |
+|---|---|---|
+| Right directory, old environment | prefix, python, module and command | Open a new shell here and activate again |
+| Old script in active environment | Resolved path differs | Use the local installed launcher and recheck |
+| Same version | Compare full source_sha, archive_sha256, installed_conda_sha256 and output_contract_sha256 | Keep both and select by handoff |
+| Reconnected in history | Host, pwd -P and original location | Return to the intended host and workspace |
+| Older instructions | Match active tag, guide and signature status | Confirm the current target first |
+
+The local signature field reports unsigned for a candidate or unverified where this command did not verify a signature. Missing or conflicting distribution evidence gives unknown or JSON null. A tag, checksum or self-check alone cannot verify a signature or the current target. Acceptance requires an independent handoff.
+
+<a id="history"></a>
+## Saved runs and terminal output
+
+In the workspace inspect an existing official example. Substitute the actual directory for your own run.
+
+```text
+incfinder results inspect \
+  output/official \
+  --identity
+```
+
+The JSON object includes current_software for this invocation, result_origin for the saved run, and verification for files, external scope, build, format and history. Null means insufficient evidence. Supply a separately saved --manifest-sha256 for a trusted comparison. Inspection cannot authorize reuse. The same --identity flag works with results verify, results recompute, weighted-recompute, lineage and report. Rebuilding retains the original producer.
+
+Normal predict stdout shows a terminal summary. A redirect or pipe defaults to one JSON object. Choose --summary or --json to override it. Progress and prompts use stderr. Prompting requires terminal stdin and stderr. For unattended work set --if-exists reuse or rerun or use a fresh path. Incomplete output, a different manifest, parameters, input or build stops reuse. Files are checked again after the choice. Read initial check, Reuse verification excluding the menu wait, and original_seconds separately.
+
+| Summary fields | Scope |
+|---|---|
+| software, version, run_id | Producer and ID |
+| status, execution_status | Execution. Read row status separately |
+| started_utc, completed_utc | Original interval |
+| input, length_mode | Digest, original count and mode |
+| assets, package | Checked material |
+| resource_plan | Estimates and snapshots |
+| encoder_hardware | Device and recorded peak |
+| timings | Seconds for recorded phases |
+| outputs | Names and digests |
+| model_lineage | Model and build |
+| delivery | Requested, produced and report status |
+| output_directory | Selected location |
+| reused | True on reuse. The saved summary may omit it |
+
+<a id="batches"></a>
+## From a batch to a child run
+
+One file maps to one run. Directory input creates children by file. The legacy list processes entries in order. weighted_batch.py is an independent audit helper. These partial layouts include conditional failure paths.
+
+```text
+predict/
+  runs.tsv  batch_summary.json  [batch_interrupted.json]
+  000001/sequence_results.csv  000001/scoring/  000001/details/
+  000002.skipped.json
+batch_predict/
+  runs.tsv  failed.tsv
+  000001/result/sequence_results.csv  000001/result/details/
+  000001/state/  000001/predict.log
+```
+
+| runs.tsv | Native directory | List helper |
+|---|---|---|
+| index | From 1, six-digit folder | From 1 in list order |
+| input | Name under input | Path resolved against list |
+| status | PASS / SKIPPED / FAIL | PASS / FAILED |
+| run_id | Child ID if issued | From summary or failure record if present |
+| output | Relative to batch, blank for skips | — |
+| detail | Skip reason, failure type or blank | — |
+| batch_id | Batch identity | — |
+| input_sha256 / sha256 | Former is the input hash | Latter hashes readable input |
+| receipt | Relative summary or skip receipt | — |
+| receipt_sha256 | Receipt hash | — |
+| exit_code | — | Child exit or helper error |
+| result | — | Successful result directory |
+| log | — | Path to predict.log if created |
+
+In the native test the first two files are PASS and SKIPPED. The first has four records and three scoring inputs. The second only has a skip receipt. Match index, batch_id and input digest, then follow output or result to the main file, details/06_logs, 07_provenance and the independent record. A repeated list path goes to failed.tsv with index, input, exit_code and reason. Distinct paths with the same name or content still have separate indices. Representative rows never merge files. Separate batches by root, batch and child ID. The list helper has no native batch ID.
+
+Both batches can return 1 for item failures. After interruption consult flushed rows and batch_interrupted.json for native input or the written list rows, state and logs. Missing items have no success claim. At startup failure read stderr first, since no index may exist. Preserve the original on cancellation.
+
+<a id="receipts"></a>
+## Optional receipts and troubleshooting
+
+Only in the practice workspace, use bash tutorial.sh receipt script or bash tutorial.sh receipt native as needed. They read run-records/tutorial-script.json and tutorial-native.json respectively, checking the linked result and external publication. Equal input can have different IDs. Option 2 selects a new path. Option 1 against the initial path returns to the first ID. The other route keeps its own selection.
+
+| Display | Evidence and comparison |
+|---|---|
+| Current software | Current program, interpreter and installation match within a workspace |
+| Result origin | Producer and time for that run |
+| Verification | Scope of checks. Stop acceptance if identity cannot be established |
+| Unsigned candidate | Candidate source commit should match. Verify signed releases separately |
+| Archive SHA-256 | Same outer package |
+| Installed | Same version and Conda hash |
+| Entry | Different routes, script and native |
+| Input SHA-256 | Same practice input |
+| Official run | Same example.json in one workspace |
+| Current output | Distinct selected paths |
+| Run / Current run | Same within a receipt, distinct across routes |
+| Manifest SHA-256 | Compare each with its own publication |
+| Observations and decision | Reserved for the reviewer |
+
+Receipts only print. They do not recompute, upload or submit. Conflict and recovery are optional. On disagreement keep both displays and the originals and check the version, selection, input digest and independent publication.
+
+<a id="scripts"></a>
+
+## Entry points and scripts
+
+Use the [CLI reference](cli.md) for options by full command path. R is the extracted root, G is docs/guides/{{tag}}, E is examples, H is share/incfinder-launcher/tools and S is the source launcher. Only S is source-only. The inner package supplies incfinder and imports modules. Use these location codes for the references and read help from the appropriate folder. Square brackets indicate optional arguments. Other arguments are required. List entries resolve from the list parent, other paths from the caller.
+
+| Script | Path | Task | Audience | Via | Arguments | Defaults | Effect | Input | Output | Display | Failure | Help | Reference |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| prepare-release.sh | G | Verify download | First | bash | --output DIR [--verify-env PREFIX] | fetch | Fetch or check | Public | release/ | Checks | Mismatch | bash prepare-release.sh -h | G/prepare-release.sh |
+| install.sh | R | Install | Existing env | bash | [--check] [--model-dir DIR] | install | Changes env unless checking | Conda | prefix | Install log | Conflict | bash install.sh -h | R/install.sh |
+| tutorial.sh | R | Workspace | Practice | bash | ACTION [script / native] [options] | by action | by action | workspace | Action table | Summary | Environment or path | bash tutorial.sh -h | R/tutorial.sh |
+| tutorial.py | R | Internal | Automatic | python -I | As above plus record-setup LOCK REUSE and verify-setup [LOCK REUSE]. Setup is shell only | none | Check or record | installed | .tutorial-install.json etc. | Summary | Mismatch | python -I tutorial.py -h | R/tutorial.py |
+| batch_predict.py | G | List | Legacy | python | MANIFEST --output DIR --model-dir DIR | CPU 4/1/1 | One by one | UTF-8 | runs.tsv, failed.tsv | Failure count | FAILED | python batch_predict.py -h | G/batch_predict.py |
+| weighted_batch.py | H | Audit | Review | python | --inputs DIR --output DIR --model-dir DIR --package-dir DIR [--device cuda/cpu] [--pattern GLOB] | cuda, supported suffixes | Check each | Directory | runs.tsv | Index | Missing package | python weighted_batch.py -h | H/weighted_batch.py |
+| prepare_inc_fragments.py | H | Preparation | Review | python | INPUT --output DIR [--limits LOWER UPPER] | contract | Prepare only | file | records.tsv, fragments.tsv, prepare.json, fragments.fasta | Preparation | Bounds | python prepare_inc_fragments.py -h | H/prepare_inc_fragments.py |
+| aggregate_inc_scores.py | H | Recompute | Review | python | --prepared DIR --fragment-run DIR --output DIR [--compare DIR] [--manifest-sha256 HEX] [--run-id ID] [--contract FILE] [--input-sha256 HEX] [--source-input FILE] [--feature-metadata FILE] | from source | Check optionally | Prepared and saved | sequence_results.csv etc. | Comparison | Digest | python aggregate_inc_scores.py -h | H/aggregate_inc_scores.py |
+| verify_gpu_example.py | H | Example check | Internal | python | --result DIR --summary FILE --release-json FILE | none | Read | CUDA example | Terminal | Check | Mismatch | python verify_gpu_example.py -h | H/verify_gpu_example.py |
+| run_example.sh | E | CPU sample | Example | bash | [INPUT [NEW_OUTPUT [MODEL_DIR]]] | sample.fasta, results/ | New run | file | CSV, XLSX | Summary or JSON | Paths | bash run_example.sh -h | E/run_example.sh |
+| predict_example.py | E | API sample | Example | python | INPUT OUTPUT [--model-dir DIR] | Environment | New run | file | CSV, XLSX | Summary or JSON | Input | python predict_example.py -h | E/predict_example.py |
+| verify_example.py | S | Example check | Source review | python | DIRECTORY REFERENCE SHA256 PLATFORM [--run-id ID] [--practice-fastq] | standard example | Read | reference | Exit code | 0 | 1 | python verify_example.py -h | S/verify_example.py |
+
+The three help flags -h, --h and --help print help and exit 0. Argument errors generally go to stderr with code 2. Script exceptions can exit 1. Inspect exit code, logs and index together. Success does not imply all records completed. Use verify-env for an existing release and a new folder for downloads. Only tutorial predict accepts --if-exists. Supply one route to view, trace, conflict, recover and receipt. Source activates the current shell and is not a subcommand.
+
+<a id="resources"></a>
+## Read resource records
+
+A denotes observed values, B implementation behavior, C general considerations and D unavailable comparisons. The stage map and options below are B. Software threads differ from physical cores and available logical CPUs under scheduler limits. Jobs are scoring tasks. Batch size counts records. With GPU encoding the CPU still handles I/O, scheduling, scoring and reporting. Separate host and device memory.
+
+| Stage | Device | CPU | GPU | RAM | VRAM | I/O | Option | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| Verify | CPU | Hash | — | Buffer | — | Read package and assets | --model-dir | assets, package |
+| Prepare | CPU | Parse | — | Index | — | Input and temporary data | --length-mode | 01_input |
+| Encode | CPU / GPU | Schedule | Optional | Batch | CUDA tensors | Features | --device, --threads, --batch-size | 02_features |
+| Score | CPU | RF | — | Model and arrays | — | Scores | --jobs | 03_prediction, rf.log |
+| Aggregate | CPU | Combine | — | Rows | — | Details | --length-mode | 04_aggregation |
+| Report | CPU | Write and read | — | Workbook | — | XLSX | --output-formats | 05_report |
+| Deliver | CPU | Digest | — | Buffer | — | Files and manifest | --output | 06_logs, 07_provenance |
+
+B. Check requests against parameters, sources and values in run.json. The resource_plan fields threads, jobs, device and memory.encoding_batch_size describe resolved settings or plans. Skipped stages may have no value. Check model_device, input_device, output_device and gpu in encoder_hardware. A plan does not measure utilization. The practice wrapper does not forward arbitrary prediction options. The list helper fixes cpu, threads=4, jobs=1 and batch_size=1.
+
+### Option checks
+
+| Flag | Meaning | Default | Type | Allowed | Position | Interface | Stage | Resource | Effect | Inactive | Error clue | Evidence | Reset |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| --threads | Encoder threads | 4 | int | ≥1 | predict --threads | native | Encode | CPU | Requested threads | External features | positive integer | threads | omit option |
+| --jobs | RF workers | 1 | int | ≥1 | predict --jobs | native | RF | CPU | Worker count | No scoring | positive integer | jobs | omit option |
+| --batch-size | Batch size | 1 | int | ≥1 | predict --batch-size | native | Encode | RAM / VRAM | Planned batch length | Final batch or skipped | positive integer | memory.encoding_batch_size | omit option |
+| --device | Device | cuda | enum | cpu / cuda | predict --device | native | Encode | CPU / GPU | Placement | External features | invalid choice / CUDA | encoder_hardware | omit option |
+| --output-formats | Formats | csv,npz,xlsx | list | csv,npz[,xlsx] | predict --output-formats | native | Report | CPU / disk | Workbook request | No run | format | delivery | omit option |
+| --dry-run | Survey | off | flag | on / off | predict --dry-run | native | Plan | CPU | No new run | Not requested | input | stdout | omit option |
+| --features-dir | External features | — | path | direct | predict --features-dir | native | Encode | disk | Read existing | Absent | cannot be combined | external_features | omit option |
+| --if-exists | Existing output | ask / stop | enum | reuse / rerun | predict --if-exists | native | Select | disk | Verified choice | New path | already exists | reused / run_id | omit option |
+| --resume-run-id | Resume | — | ID | Recorded ID | predict --resume-run-id | native | Encode | disk | Check saved batches | No record | checkpoint | run.json | omit option |
+
+A applies only to observations. resource_plan.memory.available_bytes is a snapshot. The volumes fields available_bytes, required_bytes and estimated_bytes give free space, requirement and estimate. peak_allocated_bytes measures peak allocated device memory, separate from total or reserved memory and utilization. Read asset_verification_seconds, encoding_seconds, rf_seconds, aggregation_seconds and report_seconds in timings when present. Never fill missing times with zero. Use the UTC interval for total time.
+
+C. Load, caching, hardware, I/O, scheduling and concurrency can affect time. Do not assign a cause without evidence. For memory pressure check OS records and memory. For device memory check embedding.log and hardware. For quotas use scheduler records. For disk limits check volumes and the actual file system. For missing devices check diagnostics. Keep errors, phases, times and IDs. Successful runs do not establish capacity.
+
+D. This is an unfilled comparison sheet. No matched pair isolates one change with build, host, input digest, mode, delivery, cache and load held constant. Separate reuse, recovery, surveys and new work. Do not infer speedup from unrelated runs.
+
+| Metric | Before | After | Difference | Evidence |
+| --- | --- | --- | --- | --- |
+| Software | not collected | not collected | not comparable | D · version --details |
+| Hardware | not collected | not collected | not comparable | D · encoder_hardware |
+| Threads | not collected | not collected | not comparable | D · threads |
+| Jobs | not collected | not collected | not comparable | D · jobs |
+| Batch size | not collected | not collected | not comparable | D · memory.encoding_batch_size |
+| Device | not collected | not collected | not comparable | D · model_device |
+| Wall time | not collected | not collected | not comparable | D · started_utc, completed_utc |
+| Phase time | not collected | not collected | not comparable | D · timings (s) |
+| CPU usage | not collected | not collected | not comparable | D · OS |
+| Peak RAM | not collected | not collected | not comparable | D · OS |
+| GPU usage | not collected | not collected | not comparable | D · device monitor |
+| Peak VRAM | not collected | not collected | not comparable | D · peak_allocated_bytes |
+| Temporary disk usage | not collected | not collected | not comparable | D · OS |
+| Output bytes | not collected | not collected | not comparable | D · file sizes |
+| Status | not collected | not collected | not comparable | D · execution_status, delivery |

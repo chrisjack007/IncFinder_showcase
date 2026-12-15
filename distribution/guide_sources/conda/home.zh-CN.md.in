@@ -21,6 +21,8 @@ IncFinder 为 FASTA 或 FASTQ 中的每条记录预测候选质粒不相容群�
 
 加权主表的末三列分别显示未入选候选、全长未完成时的片段支持和原因。未完成或跳过时，全长命中数为 `NA`。用 `lineage --row` 按主表原始行号查询，离线页可展开片段。
 
+已经装好，可直接[重连并核对构建]({{docs}}/guides/{{tag}}/operating.zh-CN.md#switch)或[查看已有运行]({{docs}}/guides/{{tag}}/operating.zh-CN.md#history)。
+
 <a id="conda-install"></a>
 
 ## 首次安装

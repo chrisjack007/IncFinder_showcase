@@ -21,6 +21,8 @@ Follow your private guide for an unsigned candidate. Public download instruction
 
 The last three weighted columns list unselected candidates, fragment support on incomplete records and the reason. Incomplete or skipped records have an `NA` call count. Use `lineage --row` with the original row index and expand fragments in the offline view.
 
+Already installed? [Reconnect and check the current build](../../guides/v0.5.0rc2-linux.20/operating.en.md#switch) · [Read saved runs](../../guides/v0.5.0rc2-linux.20/operating.en.md#history)
+
 <a id="conda-install"></a>
 
 ## First installation

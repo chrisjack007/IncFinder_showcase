@@ -6,6 +6,8 @@
 
 以下摘录关键回显。路径、时间、标识和摘要以本次为准。遇到非预期错误立即停止。
 
+已经安装过，可直接看[重连、识别构建和查看已有结果](operating.zh-CN.md#switch)。
+
 <a id="setup"></a>
 
 ## 1　安装和自检
@@ -217,6 +219,8 @@ IncFinder/
 
 程序只检查你指定的输出目录。看到下方提示，输入 `1` 复用原结果，输入 `2` 重新计算并另存，输入 `q` 取消。
 
+菜单前先看标准错误上的 Operation UTC、Current software、Result origin 和 Verification。原始生成时间属于旧运行，复用核验耗时不含等候选择的时间。
+
 ```text
 Verified output: …/output/script
 ID: …
@@ -228,6 +232,8 @@ Choose [1/2] or q to cancel:
 选 `1` 后保留原编号。选 `2` 后按新路径和新编号查看，原件仍在。下次再执行原命令，仍检查原来指定的目录。省略原生命令的 `--output` 时每次新建目录，不查找旧结果。
 
 后台运行且已存在匹配结果时，需提前加 `--if-exists reuse` 或 `--if-exists rerun`。未指定时任务停止。校验失败时请保留原目录，核对输入和安装包，或为新任务指定另一个输出位置。
+
+复用后看 Reuse verification，另算后看新目录。详见[查看已有运行](operating.zh-CN.md#history)。
 
 ## 4　核对结果
 

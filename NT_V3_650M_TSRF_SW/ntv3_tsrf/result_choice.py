@@ -249,26 +249,42 @@ def select_output(options, policy, *, files=None, interactive=False):
             folder, input_digest=sha256(artifact_path(options['input'])), options=options
         )[0]
 
+    from time import monotonic
+
     try:
-        if interactive and sys.stderr and sys.stderr.isatty():
+        started = monotonic()
+        visible = interactive and sys.stderr and sys.stderr.isatty()
+        if visible:
             print('Checking the selected output and its evidence...', file=sys.stderr, flush=True)
         result = verify()
+        if visible:
+            from .identity import show_history
+
+            show_history(folder, result, monotonic() - started, batch=files is not None)
+        elapsed = monotonic() - started
         if policy is None:
             identifier = result['batch_id' if files is not None else 'run_id']
             if not interactive:
                 raise ValueError('Choose if_exists="reuse" or if_exists="rerun"')
             policy = _ask(folder, identifier)
+            resumed = monotonic()
             _check(verify() == result, 'Output changed while awaiting a choice')
+            elapsed += monotonic() - resumed
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
         raise ValueError(
             f'Output directory already exists: {folder}. {exc} '
             'Original retained. To start separately, specify a new output path.'
         ) from exc
     if policy == 'reuse':
+        if visible:
+            print(f'Reuse verification: {elapsed:.3f} s excluding input wait. No new calculation.',
+                  file=sys.stderr)
         return {**result, 'output_directory': str(folder), 'reused': True}
     other = folder.with_name(f'{folder.name}-rerun-{uuid.uuid4().hex}')
     protect_output(other, options.get('model_dir'))
     require_new_output(other)
+    if visible:
+        print(f'New calculation requested. Original retained. New output: {other}', file=sys.stderr)
     options['output'] = str(other)
     return None
 

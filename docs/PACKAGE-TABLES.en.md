@@ -210,3 +210,187 @@ Each row is an input or option for `incfinder predict`. The left column preserve
 <a id="arrays"></a>
 
 - [Arrays for the 11 test records](https://github.com/chrisjack007/IncFinder_showcase/blob/c1c400fa455596fb23ea9552b98949e47033e947/docs/PACKAGE-TABLES.en.md#arrays)
+
+<a id="run-files"></a>
+
+## Locate the evidence for one run
+
+A public install starts with release/. A prepared private copy can also include reference/, cache-paths.txt and an inventory. An existing workspace can have env/, inputs/, output/ and run-records/. Compare trees at the same depth.
+
+```text
+IncFinder/
+  release/     → setup → env/  tutorial.sh  .tutorial-ready  .tutorial-install.json
+  cache-paths.txt (optional) → .tutorial-cache
+  inputs/02_lengths.fasta
+  output/
+    self-check-*.json    example.json
+    official/    script/    native/    script-rerun-<id>/
+      sequence_results.csv    inc_predictions.xlsx (optional)
+      scoring/    details/
+  run-records/
+    tutorial-script.json    tutorial-native.json
+    <run_id>/run.json    <run_id>/run.sqlite3
+```
+
+Setup creates empty output and record directories. A verified repeat keeps the environment. Each check adds a receipt. Example stores the official ID. Inputs prepares the practice file. Predict selects or creates a run. The two tutorial selection files change independently. Use output_directory or the printed path. Without a destination a new run-<id> is created under the workspace output. INCFINDER_HOME defaults to ~/IncFinder. Inputs and INCFINDER_MODEL_DIR may be external. The tutorial sets INCFINDER_RUN_DIR to run-records. Keep these dependencies with the results.
+
+From details/07_provenance/run_summary.json follow run_id to its independent record. run.json holds request, source, status and publication. run.sqlite3 holds events. Keep encoding_request.json, checkpoints/checkpoints.sqlite3, *.f32le and the summary, manifest and checksum in computation/ when present. Match the input, installation, main table and external publication.artifact_manifest_sha256. A local inventory checks consistency only. Moving files may break references. Editing them breaks reuse. Adjust column widths in a viewing copy.
+
+Paths below start in details/. Only weighted uses prepared and 04. Follow external features to their original location. A workbook is optional. Report recovery writes the workbook, metadata, report environment and report_receipt.json to a new folder. Check the inventory for conditional recovery, log and metadata files.
+
+### File index by stage
+
+| Path | Format | Stage | Source | Content | Purpose | Used by | When | Retention |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `01_input/input_annotations.tsv` | TSV | Read | input | Headers and row order | Trace identifiers | lineage | Name collision | Keep with run |
+| `01_input/prepared/records.tsv` | TSV | Prepare | input | Representatives | Resolve copies | aggregation | Duplicates | Keep with run |
+| `01_input/prepared/fragments.tsv` | TSV | Prepare | records.tsv | Bounds and IDs | Link scores | fragment_scores.tsv | Counts | Keep with run |
+| `01_input/prepared/fragments.fasta` | FASTA | Prepare | input | Submitted segments | Check input | features | Input mismatch | Keep with run |
+| `01_input/prepared/prepare.json` | JSON | Prepare | prepared/* | Preparation hashes | Check preparation | aggregation | Replay | Keep with run |
+| `02_features/features.npy` | NPY | Encode | input | Feature matrix | Record features | RF | Replay | Keep with run |
+| `02_features/features.json` | JSON | Encode | features.npy | Shape and digest | Verify matrix | RF | Origin | Keep with run |
+| `02_features/encoder_hardware.json` | JSON | Encode | encoder | Hardware | Confirm device | run_summary | Resources | Keep with run |
+| `03_prediction/prediction.json` | JSON | Score | RF | Label order and counts | Read scores | scoring | Columns | Keep with run |
+| `03_prediction/probabilities.npz` | NPZ | Score | RF | Stored arrays | Verify values | recompute | Replay | Keep with run |
+| `03_prediction/recovery.json` | JSON | Recover | recovery | Recovery origin | Audit recovery | review | Recovery | Keep with run |
+| `04_aggregation/fragment_scores.tsv` | TSV | Aggregate | scoring | Expanded rows | Trace fragments | sequence_results | Counts | Keep with run |
+| `04_aggregation/aggregation.json` | JSON | Aggregate | fragment_scores.tsv | Method and counts | Audit record status | run_summary | Incomplete | Keep with run |
+| `05_report/report_environment.json` | JSON | Report | reporter | Dependencies | Check writer | review | Export | Keep with run |
+| `06_logs/embedding.log` | LOG | Encode | encoder | Process messages | Diagnose device | support | Encoding errors | Keep with run |
+| `06_logs/rf.log` | LOG | Score | RF | Process messages | Diagnose worker | support | Scoring errors | Keep with run |
+| `06_logs/report.log` | LOG | Report | reporter | Process messages | Diagnose delivery | support | Missing workbook | Keep with run |
+| `07_provenance/run_summary.json` | JSON | Deliver | all stages | Time, input and outputs | Identify run | results | Always | Keep with run |
+| `07_provenance/artifact_manifest.json` | JSON | Seal | artifacts | Members and hashes | Verify group | results | Audit | Keep with run |
+| `07_provenance/artifact_manifest.sha256` | SHA256 | Seal | artifact_manifest.json | Manifest hash | Detect corruption | results | Compare external record | Keep with run |
+| `07_provenance/layer1_decisions.csv.metadata.json` | JSON | Seal | layer1_decisions.csv | Hash and format | Bind original | results | Member audit | Keep with run |
+| `07_provenance/layer2_probabilities.csv.metadata.json` | JSON | Seal | layer2_probabilities.csv | Hash and format | Bind original | results | Member audit | Keep with run |
+| `07_provenance/inc_label_predictions.csv.metadata.json` | JSON | Seal | inc_label_predictions.csv | Hash and format | Bind original | results | Member audit | Keep with run |
+| `07_provenance/inc_results.csv.metadata.json` | JSON | Seal | inc_results.csv | Hash and format | Bind original | results | Member audit | Keep with run |
+| `07_provenance/probabilities.npz.metadata.json` | JSON | Seal | probabilities.npz | Hash and format | Bind original | results | Member audit | Keep with run |
+| `07_provenance/inc_predictions.xlsx.metadata.json` | JSON | Seal | inc_predictions.xlsx | Hash and format | Bind original | results | Member audit | Keep with run |
+
+
+<a id="dictionary"></a>
+
+## Main table dictionary
+
+D means direct and W means weighted. Types refer to populated cells. NA means unavailable. In the official direct example row two has gate_pass=0, zero calls, an empty list and NA fragments. Row one has gate_pass=1 and three calls. The weighted exercise has four original rows and three scored input segments. Two rows complete, including one duplicate. One is short and one incomplete.
+
+| # | Field | Meaning | Type | Unit | Source | Values | Missing | Mode | When |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `row_index` | Source index | int | row | input | 0… | required | D / W | Lookup |
+| 2 | `record_id` | Record ID | text | ID | input | ID | required | D / W | Search |
+| 3 | `length_mode` | Mode | enum | — | request | direct / weighted | required | D / W | First |
+| 4 | `header` | Full header | text | — | input | text | as supplied | D / W | Names |
+| 5 | `length_bp` | Length | int | bp | input | ≥0 | required | D / W | Length |
+| 6 | `status` | Record state | enum | — | producer | predicted / predicted_duplicate / incomplete / skipped_below_minimum | required | D / W | First |
+| 7 | `representative_id` | Representative | text | ID | input / prepared | ID | self if unique | D / W | Duplicates |
+| 8 | `fragment_count` | Planned fragments | int | segments | prepared | ≥0 | D=NA | W | Counts |
+| 9 | `scored_length_ratio` | Scored fraction | float | ratio | aggregation | 0…1 | D / unavailable | W | Coverage |
+| 10 | `stage1_weighted` | Weighted first score | float | score | aggregation | 0…1 | D / no decision | W | Scores |
+| 11 | `gate_pass` | Gate | int | flag | Stage1 / aggregation | 0 / 1 | no decision | D / W | Status |
+| 12 | `result` | Display | text | — | Inc_result / aggregation | labels or unclassified | no decision | D / W | Read |
+| 13 | `final_status` | Reported state | enum | — | Inc_result / aggregation | Inc_classified / Inc_unclassified | no decision | D / W | Counts |
+| 14 | `internal_status` | Internal state | enum | — | Inc_result / aggregation | Unclassified / Inc_no_call / Inc_called / failed | failure dependent | D / W | Diagnose |
+| 15 | `predicted_label_count` | Call count | int | labels | Inc_result / aggregation | 0…21 | no decision | D / W | Counts |
+| 16 | `predicted_labels` | Calls | text | labels | Inc_result / aggregation | semicolon separated | blank if zero, NA if unavailable | D / W | Read calls |
+| 17 | `Inc18` | Inc18 full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 18 | `IncC` | IncC full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 19 | `IncFIA` | IncFIA full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 20 | `IncFIB` | IncFIB full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 21 | `IncFIC` | IncFIC full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 22 | `IncFII` | IncFII full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 23 | `IncHI1` | IncHI1 full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 24 | `IncHI2` | IncHI2 full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 25 | `IncI` | IncI full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 26 | `IncK` | IncK full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 27 | `IncL` | IncL full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 28 | `IncN` | IncN full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 29 | `IncP` | IncP full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 30 | `IncQ` | IncQ full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 31 | `IncR` | IncR full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 32 | `IncU` | IncU full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 33 | `IncX1` | IncX1 full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 34 | `IncX3` | IncX3 full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 35 | `IncX_other` | IncX_other full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 36 | `IncY` | IncY full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 37 | `Inc_other` | Inc_other full-length score | float | score | aggregation | 0…1 | D / no full decision | W | score, not a call |
+| 38 | `unscoreable_reason` | Missing-score reason | text | — | producer | reason code | blank if none | D / W | Diagnose |
+| 39 | `failed_fragment_id` | Failed fragment | text | ID | aggregation | fragment ID | D=NA, absent if none | W | Diagnose |
+| 40 | `candidate_labels` | Candidates | text | labels | aggregation | semicolon separated | D or undecided NA, blank if none | W | Review segments |
+| 41 | `incomplete_fragment_labels` | Support on incomplete rows | text | labels | aggregation | semicolon separated | D or no eligible support NA, blank otherwise | W | Incomplete |
+| 42 | `fragment_support_reason` | Support reason | text | — | aggregation | reason code | D=NA, blank if none | W | Interpret |
+
+
+Join the four tables by row_index and Header within one run. Direct indexes input records and weighted indexes submitted fragments. Start with representative_id, then prepared/fragments.tsv, fragment_scores.tsv or lineage. Never join fragments on the original row number alone. Sheets hold up to 1,048,575 data rows. Append _2, _3 in order, skip repeated headers and compare cells. With csv,npz no workbook is requested. Check delivery before diagnosing a missing report.
+
+### Scoring field map
+
+| File | Field | Source | Meaning |
+| --- | --- | --- | --- |
+| layer1_decisions.csv | row_index | input / prepared | Scoring index from 0 |
+| layer1_decisions.csv | Header | input / prepared | Scoring header |
+| layer1_decisions.csv | Length_bp | Stage1 | Length in bp |
+| layer1_decisions.csv | Stage1_Probability | Stage1 | First score |
+| layer1_decisions.csv | Stage1_threshold | Stage1 | First threshold |
+| layer1_decisions.csv | Stage1_pred | Stage1 | First decision |
+| layer2_probabilities.csv | row_index | input / prepared | Scoring index from 0 |
+| layer2_probabilities.csv | Header | input / prepared | Scoring header |
+| layer2_probabilities.csv | gate_pass | Stage1 | Gate flag |
+| layer2_probabilities.csv | probability__Inc18 | Stage2 | Inc18 second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncC | Stage2 | IncC second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncFIA | Stage2 | IncFIA second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncFIB | Stage2 | IncFIB second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncFIC | Stage2 | IncFIC second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncFII | Stage2 | IncFII second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncHI1 | Stage2 | IncHI1 second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncHI2 | Stage2 | IncHI2 second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncI | Stage2 | IncI second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncK | Stage2 | IncK second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncL | Stage2 | IncL second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncN | Stage2 | IncN second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncP | Stage2 | IncP second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncQ | Stage2 | IncQ second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncR | Stage2 | IncR second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncU | Stage2 | IncU second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncX1 | Stage2 | IncX1 second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncX3 | Stage2 | IncX3 second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncX_other | Stage2 | IncX_other second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__IncY | Stage2 | IncY second score, NA on gate rejection |
+| layer2_probabilities.csv | probability__Inc_other | Stage2 | Inc_other second score, NA on gate rejection |
+| inc_label_predictions.csv | row_index | input / prepared | Scoring index from 0 |
+| inc_label_predictions.csv | Header | input / prepared | Scoring header |
+| inc_label_predictions.csv | Inc_unclassified | Stage1 + Stage2 | Unclassified flag |
+| inc_label_predictions.csv | Inc_classified | Stage1 + Stage2 | Classified flag |
+| inc_label_predictions.csv | threshold_mode | Stage1 + Stage2 | Threshold mode ct / u05 |
+| inc_label_predictions.csv | Inc18 | Stage1 + Stage2 | Inc18 call flag |
+| inc_label_predictions.csv | IncC | Stage1 + Stage2 | IncC call flag |
+| inc_label_predictions.csv | IncFIA | Stage1 + Stage2 | IncFIA call flag |
+| inc_label_predictions.csv | IncFIB | Stage1 + Stage2 | IncFIB call flag |
+| inc_label_predictions.csv | IncFIC | Stage1 + Stage2 | IncFIC call flag |
+| inc_label_predictions.csv | IncFII | Stage1 + Stage2 | IncFII call flag |
+| inc_label_predictions.csv | IncHI1 | Stage1 + Stage2 | IncHI1 call flag |
+| inc_label_predictions.csv | IncHI2 | Stage1 + Stage2 | IncHI2 call flag |
+| inc_label_predictions.csv | IncI | Stage1 + Stage2 | IncI call flag |
+| inc_label_predictions.csv | IncK | Stage1 + Stage2 | IncK call flag |
+| inc_label_predictions.csv | IncL | Stage1 + Stage2 | IncL call flag |
+| inc_label_predictions.csv | IncN | Stage1 + Stage2 | IncN call flag |
+| inc_label_predictions.csv | IncP | Stage1 + Stage2 | IncP call flag |
+| inc_label_predictions.csv | IncQ | Stage1 + Stage2 | IncQ call flag |
+| inc_label_predictions.csv | IncR | Stage1 + Stage2 | IncR call flag |
+| inc_label_predictions.csv | IncU | Stage1 + Stage2 | IncU call flag |
+| inc_label_predictions.csv | IncX1 | Stage1 + Stage2 | IncX1 call flag |
+| inc_label_predictions.csv | IncX3 | Stage1 + Stage2 | IncX3 call flag |
+| inc_label_predictions.csv | IncX_other | Stage1 + Stage2 | IncX_other call flag |
+| inc_label_predictions.csv | IncY | Stage1 + Stage2 | IncY call flag |
+| inc_label_predictions.csv | Inc_other | Stage1 + Stage2 | Inc_other call flag |
+| inc_label_predictions.csv | gate_pass | Stage1 | Gate flag |
+| inc_label_predictions.csv | internal_status | Stage1 + Stage2 | Internal state |
+| inc_results.csv | row_index | input / prepared | Scoring index from 0 |
+| inc_results.csv | Header | input / prepared | Scoring header |
+| inc_results.csv | Result | Inc_prediction | Display |
+| inc_results.csv | final_status | Inc_prediction | Reported state |
+| inc_results.csv | predicted_label_count | Inc_prediction | Call count |
+| inc_results.csv | predicted_labels | Inc_prediction | Calls |
+| inc_results.csv | gate_pass | Stage1 | Gate flag |
+| inc_results.csv | internal_status | Inc_prediction | Internal state |
