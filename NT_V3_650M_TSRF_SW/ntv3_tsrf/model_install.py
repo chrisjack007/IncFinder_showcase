@@ -323,6 +323,7 @@ class InstallProgress:
         self.total = self.ready = self.downloaded = self.reused = 0
         self.last_file = None
         self.last_update = 0.0
+        self.last_download = 0
 
     def message(self, key, **fields):
         self.emit(self.messages[key].format(**fields))
@@ -339,7 +340,10 @@ class InstallProgress:
         current = offset + new_bytes
         if name == self.last_file and new_bytes and current != size and now - self.last_update < 1:
             return
-        self.last_file, self.last_update = name, now
+        if name == self.last_file and new_bytes > self.last_download and now > self.last_update:
+            speed = (new_bytes - self.last_download) / (now - self.last_update)
+            self.emit(f'Transfer: {speed:,.0f} B/s, resumed from {offset} B')
+        self.last_file, self.last_update, self.last_download = name, now, new_bytes
         ready = self.ready + current
         self.message('file', name=name, current=current, size=size, ready=ready, total=self.total,
                      percent=100 * ready / self.total if self.total else 100, offset=offset,

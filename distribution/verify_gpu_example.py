@@ -17,6 +17,10 @@ def fail(message):
 
 
 def verify(args):
+    from ntv3_tsrf.result_layout import member
+    from ntv3_tsrf.output_metadata import verify_result_metadata
+    from ntv3_tsrf.sequence_table import scoring_columns
+
     run = args.result
     package = Path(__file__).resolve().parents[3]
     reference_path = package / "examples/expected_outputs/raw_cpu.json"
@@ -26,7 +30,7 @@ def verify(args):
     reference = read_json(reference_path)
     report = read_json(args.summary)
     run_id = report["run_id"]
-    summary = read_json(run / "run_summary.json")
+    summary = read_json(member(run, "run_summary.json"))
     if not run_id or summary["version"] != __version__ or summary["length_mode"] != "direct":
         fail("expected the official direct example for this release")
     if report["execution_status"] != "PASS" or summary["execution_status"] != "PASS":
@@ -39,6 +43,7 @@ def verify(args):
         fail("expected the model, input and output on the same CUDA device")
     if summary.get("run_id") != run_id:
         fail("run ID differs from the example output")
+    verify_result_metadata(run, summary, read_json(member(run, "prediction.json")))
     contract = read_json(ROOT / "config/contract.json")
     labels = [str(label) for label in contract.get("labels") or []]
     if len(labels) != 21 or len(set(labels)) != 21:
@@ -46,7 +51,7 @@ def verify(args):
     expected = reference["platforms"]["linux"]["ct"]["arrays"]; identifiers = reference["record_ids"]
     if len(identifiers) != 2:
         fail("frozen reference must contain exactly two records")
-    with np.load(run / "probabilities.npz", allow_pickle=False) as arrays:
+    with np.load(member(run, "probabilities.npz"), allow_pickle=False) as arrays:
         for name in ("stage1", "stage2", "gate", "labels"):
             if name not in arrays.files:
                 fail(f"probabilities.npz lacks {name}")
@@ -72,9 +77,13 @@ def verify(args):
                     fail(f"{name} shape differs")
                 if not np.array_equal(actual, target):
                     fail(f"{name} differs")
-    with (run / "inc_label_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream); names = list(reader.fieldnames or [])[5:-3]; rows = list(reader)
-    with (run / "inc_results.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (member(run, "inc_label_predictions.csv")).open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != scoring_columns(labels)["inc_label_predictions.csv"]:
+            fail("inc_label_predictions.csv headers differ from contract")
+        names = [key for key in reader.fieldnames if key in labels]
+        rows = list(reader)
+    with (member(run, "inc_results.csv")).open(encoding="utf-8-sig", newline="") as stream:
         results = list(csv.DictReader(stream))
     if names != labels:
         fail("inc_label_predictions.csv class order differs from the frozen contract")
@@ -108,7 +117,8 @@ def verify(args):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False, allow_abbrev=False)
+    parser.add_argument("-h", "--h", "--help", action="help", help="Show options and exit")
     parser.add_argument("--result", required=True, type=Path)
     parser.add_argument("--summary", required=True, type=Path)
     parser.add_argument("--release-json", required=True, type=Path)

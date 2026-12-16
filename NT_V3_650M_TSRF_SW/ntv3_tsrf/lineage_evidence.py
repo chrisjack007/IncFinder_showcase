@@ -1,5 +1,6 @@
 """Read and verify the evidence used by the lineage viewer."""
 from contextlib import ExitStack
+from .result_layout import member
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,14 +47,52 @@ def _verify_rows(root, records, arrays, context, prediction):
     from .classify import _table_fields, _table_row, block_decisions
 
     fields = _table_fields(context['label_order'])
+    historical = context['output_schema_version'] < 4
+    if historical:
+        fields = {name: cols + ['Scientific_status'] for name, cols in fields.items()}
     if prediction.get('tables') != fields:
-        raise ValueError('Declared result table columns differ from Schema 2')
+        raise ValueError('Declared result table columns differ from the output schema')
     failed = np.zeros(len(records), dtype=bool)
     failed[prediction.get('failed_rows', [])] = True
-    decisions = block_decisions(arrays['stage1'], arrays['stage2'], context['stage2_thresholds'], failed)
-    if any(not np.array_equal(arrays[name], expected, equal_nan=name != 'internal_status')
-           for name, expected in decisions.items()):
-        raise ValueError('Recorded probabilities, gate, labels and statuses disagree')
+    first, second = arrays['stage1'], arrays['stage2']
+    labels = context['label_order']
+    try:
+        decisions = block_decisions(first, second, context['stage2_thresholds'], failed, context['stage1_threshold'])
+    except ValueError as exc:
+        # Locate invalid observations only on the error path. Keep original row indices.
+        if first.shape != failed.shape or second.shape != (len(records), len(labels)):
+            raise
+        bad_first = ~failed & (~np.isfinite(first) | (first < 0) | (first > 1))
+        bad_second = np.where(
+            (first.astype('float64') >= context['stage1_threshold'])[:, None],
+            ~np.isfinite(second) | (second < 0) | (second > 1),
+            ~np.isnan(second),
+        )
+        invalid = bad_first | (~failed & bad_second.any(axis=1))
+        if not invalid.any():
+            raise
+        index = int(invalid.argmax())
+        field = 'stage1' if bad_first[index] else f'stage2[{labels[bad_second[index].argmax()]}]'
+        raise ValueError(f'{exc}: probabilities.npz row {index} field {field}') from exc
+
+    difference = None
+    for name, expected in decisions.items():
+        observed = arrays[name]
+        if observed.shape != expected.shape:
+            raise ValueError(f'Recorded probabilities, gate, labels and statuses disagree: {name} shape')
+        mismatch = observed != expected
+        if name != 'internal_status' and mismatch.any():
+            mismatch &= ~(np.isnan(observed) & np.isnan(expected))
+        if mismatch.any():
+            position = np.unravel_index(mismatch.argmax(), mismatch.shape)
+            index = int(position[0])
+            if difference is None or index < difference[0]:
+                field = f'{name}[{labels[position[1]]}]' if name == 'labels' else name
+                difference = index, field
+    if difference is not None:
+        index, field = difference
+        raise ValueError('Recorded probabilities, gate, labels and statuses disagree: '
+                         f'probabilities.npz row {index} field {field}')
     statuses = decisions['internal_status']
     counts = {name: int((statuses == name).sum()) for name in ('Unclassified', 'Inc_no_call', 'Inc_called')}
     gate = decisions['gate']
@@ -69,19 +108,38 @@ def _verify_rows(root, records, arrays, context, prediction):
     with ExitStack() as stack:
         readers = {}
         for filename, columns in fields.items():
-            stream = stack.enter_context((root / filename).open(encoding='utf-8-sig', newline=''))
+            stream = stack.enter_context((member(root, filename)).open(encoding='utf-8-sig', newline=''))
             reader = readers[filename] = csv.reader(stream)
             if next(reader, None) != columns:
                 raise ValueError(f'Unexpected lineage table columns: {filename}')
         for index, record in enumerate(records):
-            rows = _table_row(index, record['header'], record['length_bp'], arrays['stage1'], arrays['stage2'],
-                              decisions, context['label_order'], context['threshold_mode'], context['scientific_status'])
+            rows = _table_row(index, record['header'], record['length_bp'], first, second,
+                              decisions, context['label_order'], context['threshold_mode'],
+                              gate_threshold=context['stage1_threshold'])
+            if historical:
+                rows = [list(row) + [context['scientific_status']] for row in rows]
             for (filename, reader), expected in zip(readers.items(), rows):
-                if next(reader, None) != [str(value) for value in expected]:
-                    raise ValueError(f'CSV row conflicts with input identity or recorded probabilities: {filename} row {index}')
+                observed = next(reader, None)
+                if observed is None:
+                    detail = 'missing row'
+                else:
+                    columns = fields[filename]
+                    for offset, value in enumerate(expected):
+                        if offset >= len(observed):
+                            detail = f'missing field {columns[offset]}'
+                            break
+                        if observed[offset] != str(value):
+                            detail = f'field {columns[offset]}'
+                            break
+                    else:
+                        if len(observed) == len(expected):
+                            continue
+                        detail = f'extra field at column {len(expected)}'
+                raise ValueError('CSV row conflicts with input identity or recorded probabilities: '
+                                 f'{filename} row {index} {detail}')
         for filename, reader in readers.items():
             if next(reader, None) is not None:
-                raise ValueError(f'Unexpected extra row in verified lineage table: {filename}')
+                raise ValueError(f'Unexpected extra row in verified lineage table: {filename} row {len(records)}')
     return counts
 
 
@@ -105,8 +163,8 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         binding.append('caller_manifest_sha256')
     if has_journal:
         binding.append('publication_event_sha256')
-    summary = read_json(root / 'run_summary.json')
-    prediction = read_json(root / 'prediction.json')
+    summary = read_json(member(root, 'run_summary.json'))
+    prediction = read_json(member(root, 'prediction.json'))
     context = verify_result_metadata(root, summary, prediction)
     summary_keys = ('output_schema_version', 'classification_policy_id', 'output_contract_sha256')
 
@@ -127,7 +185,7 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         from .weighted_lineage import verified_plan
 
         weighted = verified_plan(root, source, summary, prediction)
-        records = read_records(root / 'prepared/fragments.fasta')
+        records = read_records(member(root, 'prepared/fragments.fasta'))
         original_count = len(weighted.plan.records)
     else:
         records = read_records(source)
@@ -144,9 +202,9 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
     if manifest['model_manifest_sha256'] != sha256(model_manifest):
         raise ValueError('Result model identity does not match the supported frozen asset manifest')
     assets = {row['path']: row['sha256'] for row in read_json(model_manifest)['files']}
-    if context['threshold_mode'] == 'ct' and assets['config/thresholds.tsv'] != sha256(ROOT / 'config/thresholds.tsv'):
+    if context['threshold_mode'] in ('ct', 'custom') and assets['config/thresholds.tsv'] != sha256(ROOT / 'config/thresholds.tsv'):
         raise ValueError('Threshold table does not match the recorded asset identity')
-    with np.load(root / 'probabilities.npz', allow_pickle=False) as data:
+    with np.load(member(root, 'probabilities.npz'), allow_pickle=False) as data:
         arrays = {name: data[name] for name in data.files}
     records = feature_meta['records']
     status_counts = _verify_rows(root, records, arrays, context, prediction)
@@ -158,7 +216,7 @@ def load_evidence(directory, *, expected_manifest_sha256=None, reference_paths=N
         'run_id': manifest['run_id'], 'manifest_kind': manifest['kind'], 'manifest_sha256': digest,
         'model_manifest_sha256': manifest['model_manifest_sha256'], 'contract_sha256': summary['contract_sha256'],
         'runtime_policy_sha256': summary['runtime_policy_sha256'], **{name: context[name] for name in summary_keys},
-        'threshold_mode': context['threshold_mode'], 'scientific_status': context['scientific_status'],
+        'threshold_mode': context['threshold_mode'],
     }
     if weighted is not None:
         identity.update(length_mode='weighted', fragment_count=declared_count,

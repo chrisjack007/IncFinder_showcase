@@ -24,14 +24,16 @@ class FrozenReferenceChecks(unittest.TestCase):
                     for key in ("external_classified", "external_unclassified", "internal_status"):
                         arrays[key] = np.asarray(decision[key])
                     arrays["labels"] = np.asarray(decision["labels"], dtype=np.uint8)
-                    np.savez(root / "probabilities.npz", **arrays)
+                    (root / "details/03_prediction").mkdir(parents=True)
+                    (root / "details/07_provenance").mkdir()
+                    np.savez(root / "details/03_prediction/probabilities.npz", **arrays)
                     files = data["source_files"]
                     summary = {
-                        "scientific_equivalence": "FROZEN_REFERENCE", "prediction": {"threshold_mode": mode},
+                        "output_schema_version": 4, "prediction": {"threshold_mode": mode},
                         "input": {"sha256": files["reference.fasta"]["sha256"]},
                         "features_sha256": files["features.npy"]["sha256"],
                     }
-                    (root / "run_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+                    (root / "details/07_provenance/run_summary.json").write_text(json.dumps(summary), encoding="utf-8")
                     if current:
                         check_result(root, mode)
                         with self.assertRaises(ValueError):

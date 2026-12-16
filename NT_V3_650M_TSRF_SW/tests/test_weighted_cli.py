@@ -55,7 +55,7 @@ class WeightedCliTests(unittest.TestCase):
             with patch.object(cli, '_predict', return_value={}) as call, \
                     contextlib.redirect_stdout(io.StringIO()):
                 code = cli.main([*prefix, '--input', str(source), '--output', str(self.root / 'out'),
-                                 '--length-mode', 'weighted'])
+                                 '--length-mode', 'weighted'], internal=not prefix)
             self.assertEqual(code, 0)
             self.assertEqual(call.call_args.kwargs['length_mode'], 'weighted')
 
@@ -84,7 +84,7 @@ class WeightedCliTests(unittest.TestCase):
         args = SimpleNamespace(rf_python='python', threshold_mode='ct', jobs=1, progress=lambda message: None)
         with patch.object(api, 'worker', side_effect=fake_worker):
             api._classify_with_recovery(args, self.root / 'in.fasta', self.root / 'features',
-                                        self.root, self.root / 'model', [], False, True)
+                                        self.root, self.root / 'model', [], True)
         self.assertEqual(calls, ['ntv3_tsrf.classify', 'ntv3_tsrf.recover'])
 
     def test_classification_failure_does_not_recover_in_direct_mode(self):
@@ -97,7 +97,7 @@ class WeightedCliTests(unittest.TestCase):
         with patch.object(api, 'worker', side_effect=fake_worker):
             with self.assertRaisesRegex(RuntimeError, 'synthetic classification failure'):
                 api._classify_with_recovery(args, self.root / 'in.fasta', self.root / 'features',
-                                            self.root, self.root / 'model', [], False, False)
+                                            self.root, self.root / 'model', [], False)
 
     def test_api_all_short_returns_the_same_report_without_a_model(self):
         source = self._fasta('short-api.fasta', 199)

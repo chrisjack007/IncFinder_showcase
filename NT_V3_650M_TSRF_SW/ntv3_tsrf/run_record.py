@@ -1,5 +1,6 @@
 """Local, versioned prediction records and exclusive result publication."""
 from contextlib import ExitStack, contextmanager, nullcontext
+from .result_layout import member
 import errno
 import hashlib
 import json
@@ -144,7 +145,7 @@ def _verified_publication(state, directory=None):
     try:
         if not directory.is_dir() or directory.resolve() != directory:
             return False
-        summary_path = directory / 'run_summary.json'
+        summary_path = member(directory, 'run_summary.json')
         if _is_link(summary_path) or not summary_path.is_file():
             return False
         content = summary_path.read_bytes()
@@ -189,7 +190,7 @@ def publication_events(root, manifest, digest, *, include_state=False):
     terminal = next(event for event in reversed(events) if event['event_type'] not in RETENTION_EVENTS)
     if (terminal['event_type'] not in ('succeeded', 'publication_completed', 'publication_recovered')
             or prepared is None or prepared['payload'].get('artifact_manifest_sha256') != digest
-            or prepared['payload'].get('summary_sha256') != sha256(root / 'run_summary.json')):
+            or prepared['payload'].get('summary_sha256') != sha256(member(root, 'run_summary.json'))):
         raise ValueError('Local run event history does not bind a completed result')
     return (events, prepared, state) if include_state else (events, prepared)
 
@@ -305,7 +306,7 @@ class RunRecord:
         snapshot = self.path.parent / 'computation'
         snapshot.mkdir(mode=0o700, exist_ok=False)
         for name in ('run_summary.json', MANIFEST, SEAL):
-            (snapshot / name).write_bytes((staging / name).read_bytes())
+            (snapshot / name).write_bytes((member(staging, name)).read_bytes())
         self._append('computation_sealed', 'computation.seal', summary_sha256=sha256(snapshot / 'run_summary.json'),
                      artifact_manifest_sha256=manifest_sha256)
 
@@ -397,9 +398,10 @@ def _release_output(reservation, run_id):
 
 
 @contextmanager
-def reserve_output(output, run_id, *, recover=False):
+def reserve_output(output, run_id, *, recover=False, replacing=False):
     """Serialize publication, or claim the inactive run's own reservation."""
-    require_new_output(output)
+    if not replacing:
+        require_new_output(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     reservation = _output_reservation(output)
     try:
@@ -409,7 +411,8 @@ def reserve_output(output, run_id, *, recover=False):
         if not recover or not _owns_output(reservation, run_id):
             raise FileExistsError(f'Another prediction has reserved this output: {output} ({reservation})') from None
     try:
-        require_new_output(output)
+        if not replacing:
+            require_new_output(output)
         yield
     finally:
         _release_output(reservation, run_id)
@@ -418,6 +421,10 @@ def reserve_output(output, run_id, *, recover=False):
 def publish_output(staging, output):
     """Publish one complete result directory without replacing a destination."""
     require_new_output(output)
+    atomic_rename(staging, output, exchange=False)
+
+
+def atomic_rename(staging, output, *, exchange):
     # Unix rename can replace an empty directory. Request the Linux no-replace
     # operation so an external creator cannot race the final existence check.
     import ctypes
@@ -428,8 +435,9 @@ def publish_output(staging, output):
     rename_at2.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
                            ctypes.c_char_p, ctypes.c_uint)
     rename_at2.restype = ctypes.c_int
-    current_directory, no_replace = -100, 1  # AT_FDCWD, RENAME_NOREPLACE
+    current_directory = -100  # AT_FDCWD
+    flags = 2 if exchange else 1  # RENAME_EXCHANGE / RENAME_NOREPLACE
     if rename_at2(current_directory, os.fsencode(staging),
-                  current_directory, os.fsencode(output), no_replace):
+                  current_directory, os.fsencode(output), flags):
         error = ctypes.get_errno()
         raise OSError(error, os.strerror(error), str(output))

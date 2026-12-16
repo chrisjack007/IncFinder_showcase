@@ -15,7 +15,14 @@ from unittest.mock import patch
 from guide_reference import ENGINE, LENGTH_EXAMPLES, cli_reference, length_table, tutorial_steps
 from ntv3_tsrf.api import predict
 from ntv3_tsrf.resource_plan import check_input_range
-from pages import GUIDES, LANGUAGES, ROOT, TAG, comparable_steps, guide
+from pages import GUIDES, LANGUAGES, ROOT, TAG, NATIVE_DOCS, SOURCE_DIR, comparable_steps, guide, release_text
+
+
+def research_steps():
+    # The legacy operations are maintained internally. Validate the source template
+    # with the maintenance parser without exposing these commands to new users.
+    text = release_text((SOURCE_DIR / "research.md.in").read_text(encoding="utf-8"))
+    return tutorial_steps(text, TAG, internal=True)
 
 
 class WorkflowGuideTests(unittest.TestCase):
@@ -24,20 +31,31 @@ class WorkflowGuideTests(unittest.TestCase):
         checksum = hashlib.sha256(helper.read_bytes()).hexdigest()
         for lang in LANGUAGES:
             with self.subTest(language=lang):
-                guide_text = (helper.parent / f"quickstart.{lang}.md").read_text(encoding="utf-8")
-                hashes = re.findall(r"\b([a-f0-9]{64}) prepare-release\.sh \| sha256sum --check -", guide_text)
+                guide_text = (helper.parent / NATIVE_DOCS[lang][1]).read_text(encoding="utf-8")
+                self.assertIn("sha256sum --check -", guide_text)
+                self.assertIn(f"/{TAG}/docs/guides/{TAG}/prepare-release.sh", guide_text)
+                hashes = re.findall(r"\b[a-f0-9]{64}\b", guide_text)
                 self.assertEqual(hashes, [checksum])
 
     def test_cli_reference_matches_the_current_parser_and_effective_defaults(self):
         source = (ENGINE / "docs/usage.md").read_text(encoding="utf-8")
         actual = source.split("<!-- cli-reference:start -->", 1)[1].split("<!-- cli-reference:end -->", 1)[0]
         self.assertEqual(actual.strip(), cli_reference(TAG))
-        for command in ("models install", "archive verify", "retention plan"):
+        for command in ("predict", "models install", "archive verify", "retention plan"):
             with self.subTest(command=command):
-                result = subprocess.run([sys.executable, "-B", "-m", "incfinder", *command.split(), "--help"],
-                                        cwd=ENGINE, capture_output=True, text=True, check=True)
-                self.assertIn(f"incfinder {command}", result.stdout)
-                self.assertIn(f"### `incfinder {command}`", actual)
+                args = [*command.split(), "--help"]
+                result = subprocess.run([sys.executable, "-B", "-m", "incfinder", *args],
+                                        cwd=ENGINE, capture_output=True, text=True)
+                if command == "predict":
+                    self.assertEqual(result.returncode, 0)
+                    self.assertIn("incfinder predict", result.stdout)
+                    self.assertIn("### `incfinder predict`", actual)
+                else:
+                    self.assertEqual(result.returncode, 2)
+                    self.assertNotIn(f"### `incfinder {command}`", actual)
+                    private = subprocess.run([sys.executable, "-B", "-m", "ntv3_tsrf.maintenance", *args],
+                                             cwd=ENGINE, capture_output=True, text=True, check=True)
+                    self.assertIn(command, private.stdout)
 
     def test_web_home_links_stay_in_the_selected_language(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -73,25 +91,27 @@ class WorkflowGuideTests(unittest.TestCase):
                 base = ROOT / GUIDES if versioned else ROOT
                 self.assertEqual((base / match.group(1)).resolve(), usage.resolve())
             self.assertIn(f"docs/guides/{TAG}/cli.md#cli-reference", guide(lang, web=True))
-            operating = (ROOT / GUIDES / f"operating.{lang}.md").read_text(encoding="utf-8")
-            self.assertIn(length_table(lang), operating)
-            shared_steps.append(tutorial_steps(operating, TAG))
+            native = (ROOT / GUIDES / NATIVE_DOCS[lang][0]).read_text(encoding="utf-8")
+            self.assertIn("--length-mode weighted", native)
+            self.assertIn("--length-mode direct", native)
+            self.assertIn(length_table(lang), (ROOT / GUIDES / NATIVE_DOCS[lang][4]).read_text(encoding="utf-8"))
+            shared_steps.append(tutorial_steps(guide(lang), TAG))
             with self.assertRaises(ValueError):
-                tutorial_steps(operating.replace("--length-mode weighted", "--option-does-not-exist weighted"), TAG)
+                tutorial_steps(guide(lang).replace("--length-mode weighted", "--option-does-not-exist weighted"), TAG)
         self.assertEqual(*shared_steps)
 
     def test_bilingual_steps_and_expected_results_match(self):
         english = comparable_steps(tutorial_steps(guide("en"), TAG))
         chinese = comparable_steps(tutorial_steps(guide("zh-CN"), TAG))
         self.assertEqual(english, chinese)
-        self.assertIn("2/2 OK", english["conda-example"][1])
+        self.assertIn("CSV 4 x 42", english["read-run"][1])
         self.assertNotIn("--allow-encoder-drift", english["weighted-run"][2])
 
     def test_guide_rejects_unknown_option_wrong_tag_and_broken_anchor(self):
         for lang in LANGUAGES:
             home = guide(lang)
             for old, new in (("--length-mode weighted", "--no-such-option weighted"),
-                             (f"/releases/download/{TAG}", "/releases/download/v0.invalid"),
+                             (f"/{TAG}/docs/guides/", "/v0.invalid/docs/guides/"),
                              ("](#weighted)", "](#missing-input)"),
                              ("needs:conda-download", "needs:missing-step")):
                 with self.subTest(lang=lang, old=old):
@@ -100,8 +120,7 @@ class WorkflowGuideTests(unittest.TestCase):
                         tutorial_steps(home.replace(old, new), TAG)
 
     def test_research_workflow_separates_state_queries_replay_and_archive_models(self):
-        research = (ROOT / GUIDES / "research.md").read_text(encoding="utf-8")
-        steps = tutorial_steps(research, TAG)
+        steps = research_steps()
         self.assertIn("--dry-run", steps["replay-plan"][2])
         self.assertNotIn("--dry-run", steps["replay"][2])
         self.assertIn("incfinder compare", steps["compare"][2])
@@ -114,18 +133,18 @@ class WorkflowGuideTests(unittest.TestCase):
             self.assertNotIn(token, steps["query"][2])
 
     def test_research_receipt_contains_only_the_manifest_digest(self):
-        research = (ROOT / GUIDES / "research.md").read_text(encoding="utf-8")
-        block = tutorial_steps(research, TAG)["predict"][2]
+        block = research_steps()["predict"][2]
         receipt_code = block.split("<<'PY'\n", 1)[1].split("\nPY", 1)[0]
         with tempfile.TemporaryDirectory() as tmp:
             study = Path(tmp)
             output = study / "source"
-            output.mkdir()
-            (output / "run_summary.json").write_text('{"run_id":"fixture"}', encoding="utf-8")
+            audit = output / "details/07_provenance"
+            audit.mkdir(parents=True)
+            (audit / "run_summary.json").write_text('{"run_id":"fixture"}', encoding="utf-8")
             manifest = b'{"artifacts":[]}\n'
             digest = hashlib.sha256(manifest).hexdigest()
-            (output / "artifact_manifest.json").write_bytes(manifest)
-            (output / "artifact_manifest.sha256").write_text(
+            (audit / "artifact_manifest.json").write_bytes(manifest)
+            (audit / "artifact_manifest.sha256").write_text(
                 f"{digest}  artifact_manifest.json\n", encoding="ascii")
             subprocess.run([sys.executable, "-B", "-", str(study)], input=receipt_code,
                            text=True, capture_output=True, check=True)
@@ -136,12 +155,13 @@ class WorkflowGuideTests(unittest.TestCase):
     def test_query_prints_only_verified_published_results_and_never_writes(self):
         from ntv3_tsrf.run_record import RunRecord
 
-        script = tutorial_steps((ROOT / GUIDES / "research.md").read_text(encoding="utf-8"), TAG)["query"][2]
+        script = research_steps()["query"][2]
         code = script.split("<<'PY'\n", 1)[1].split("\nPY", 1)[0]
         folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict(os.environ, INCFINDER_RUN_DIR=str(folder / "journal")))
         output = folder / "publication outside study"
-        output.mkdir()
+        audit = output / "details/07_provenance"
+        audit.mkdir(parents=True)
         with RunRecord("api") as run:
             def query(check=True):
                 journal_files = (run.path, run.path.parent / "run.sqlite3")
@@ -157,17 +177,22 @@ class WorkflowGuideTests(unittest.TestCase):
             for stage in ("paths", "assets", "staging", "prediction_contract"):
                 run.enter_stage(stage)
             hashes = {}
-            for name in ("inc_results.csv", "probabilities.npz"):
+            paths = {"sequence_results.csv": "sequence_results.csv",
+                     "inc_results.csv": "scoring/inc_results.csv",
+                     "probabilities.npz": "details/03_prediction/probabilities.npz"}
+            for name in paths:
                 data = name.encode()
-                (output / name).write_bytes(data)
+                target = output / paths[name]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
                 hashes[name] = hashlib.sha256(data).hexdigest()
-            summary = output / "run_summary.json"
-            summary.write_text(json.dumps({"run_id": run.run_id, "outputs": hashes, "delivery": {
+            summary = audit / "run_summary.json"
+            summary.write_text(json.dumps({"run_id": run.run_id, "outputs": hashes, "result_paths": paths, "delivery": {
                 "requested_formats": ["csv", "npz", "xlsx"], "produced_formats": ["csv", "npz"],
                 "report_status": "interrupted"}}), encoding="utf-8")
             digest = hashlib.sha256(b"{}").hexdigest()
-            (output / "artifact_manifest.json").write_bytes(b"{}")
-            (output / "artifact_manifest.sha256").write_text(f"{digest}  artifact_manifest.json\n", encoding="ascii")
+            (audit / "artifact_manifest.json").write_bytes(b"{}")
+            (audit / "artifact_manifest.sha256").write_text(f"{digest}  artifact_manifest.json\n", encoding="ascii")
             run.seal_computation(output, digest)
             run.enter_stage("result_validation")
             run.prepare_publication(summary, artifact_manifest_sha256=digest, report_status="interrupted")
@@ -176,8 +201,8 @@ class WorkflowGuideTests(unittest.TestCase):
             partial = json.loads(query().stdout)
             self.assertEqual(partial["status"], "interrupted")
             self.assertEqual(partial["missing_formats"], ["xlsx"])
-            self.assertEqual(partial["available_outputs"], [str(output / name) for name in hashes])
-            (output / "inc_results.csv").write_bytes(b"changed")
+            self.assertEqual(partial["available_outputs"], [str(output / paths[name]) for name in hashes])
+            (output / paths["inc_results.csv"]).write_bytes(b"changed")
             self.assertIn("Published output SHA-256 mismatch", query(check=False).stderr)
             summary.write_text("{}", encoding="utf-8")
             self.assertIn("Published run summary SHA-256 mismatch", query(check=False).stderr)

@@ -35,11 +35,106 @@ class PredictionInputsTest(unittest.TestCase):
         Path(options['output']).mkdir(parents=True)
         return {'execution_status': 'PASS', 'status': 'RESEARCH_PREVIEW', 'run_id': 'id-' + path.stem}
 
-    def invoke(self, *args):
-        output = io.StringIO()
-        with patch.object(cli, '_predict', side_effect=self.predict), contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
-            code = cli.main(['predict', *map(str, args)])
-        return code, json.loads(output.getvalue()) if output.getvalue() else {}
+    def invoke(self, *args, backend=None, legacy=False):
+        self.stdout, self.stderr = io.StringIO(), io.StringIO()
+        with (
+            patch.object(cli, '_predict', side_effect=backend or self.predict),
+            contextlib.redirect_stdout(self.stdout),
+            contextlib.redirect_stderr(self.stderr),
+        ):
+            code = cli.main(['predict', *map(str, args)], legacy=legacy)
+        return code, json.loads(self.stdout.getvalue()) if self.stdout.getvalue() else {}
+
+    @staticmethod
+    def summary(mode, workbook):
+        outputs = {'inc_results.csv': '0' * 64, 'sequence_results.csv': '1' * 64}
+        result = {
+            'execution_status': 'PASS', 'run_id': 'sample', 'length_mode': mode,
+            'input': {'record_count': 5}, 'outputs': outputs,
+        }
+        if mode == 'weighted':
+            result['fragment_count'] = 7
+            result['weighted'] = {
+                'sequence_table': 'sequence_results.csv',
+                'counts': {
+                    'record_count': 5, 'predicted_records': 3, 'incomplete': 1,
+                    'skipped_below_minimum': 1, 'duplicates': 1,
+                },
+            }
+        if workbook:
+            outputs['inc_predictions.xlsx'] = '2' * 64
+        return result
+
+    def test_table_units_leave_stdout_unchanged(self):
+        out = self.root / 'current output'
+        for mode in ('direct', 'weighted'):
+            for workbook in (True, False):
+                with self.subTest(mode=mode, workbook=workbook):
+                    summary = self.summary(mode, workbook)
+                    formats = 'csv,npz,xlsx' if workbook else 'csv,npz'
+                    code, _ = self.invoke(
+                        'sample.txt', '-o', out, '--length-mode', mode, '--output-formats', formats,
+                        backend=lambda **kwargs: summary,
+                    )
+                    self.assertEqual(code, 0)
+                    expected = {**summary, 'output_directory': str(out),
+                                'result_files': {'before': 0, 'after': 0}}
+                    self.assertEqual(
+                        self.stdout.getvalue(), json.dumps(expected, ensure_ascii=False, indent=2) + '\n'
+                    )
+                    message = cli.prediction_summary(expected, 'sample.txt')
+                    self.assertIn(f'Mode: {mode}', message)
+                    self.assertIn(str(out / 'sequence_results.csv'), message)
+                    self.assertNotIn('inc_results.csv', message)
+                    self.assertEqual(str(out / 'inc_predictions.xlsx') in message, workbook)
+                    self.assertNotIn('Main table:', self.stderr.getvalue())
+                    if mode == 'weighted':
+                        self.assertIn('Completed: 3    Incomplete: 1    Skipped: 1', message)
+                        self.assertIn('Duplicates: 1 (included in total)', message)
+                    else:
+                        self.assertIn('Completed: 5    Incomplete: 0    Skipped: 0', message)
+
+    def test_default_and_legacy_paths_follow_each_entry_point(self):
+        result = self.summary('direct', False)
+        code, report = self.invoke('sample.txt', backend=lambda **kwargs: result)
+        self.assertEqual(code, 0)
+        self.assertIn(str(Path(report['output_directory']) / 'sequence_results.csv'),
+                      cli.prediction_summary(report, 'sample.txt'))
+        with patch.object(cli, 'ROOT', self.root):
+            code, report = self.invoke(
+                '-i', 'sample.txt', '-o', 'legacy', legacy=True, backend=lambda **kwargs: result
+            )
+        self.assertEqual((code, report), (0, result))
+        self.assertNotIn('Main table:', self.stderr.getvalue())
+
+    def test_skip_and_failure_never_announce_results(self):
+        skipped = {'status': SKIPPED, 'record_count': 2}
+        code, report = self.invoke('sample.txt', '--length-mode', 'weighted', backend=lambda **kw: skipped)
+        self.assertEqual((code, report), (0, skipped))
+        self.assertIn('No run or output', cli.prediction_summary(report, 'sample.txt'))
+        self.assertNotIn('Main table:', self.stderr.getvalue())
+        code, report = self.invoke('sample.txt', backend=ValueError('placeholder'))
+        self.assertEqual((code, report), (2, {}))
+        self.assertNotIn('Main table:', self.stderr.getvalue())
+
+    def test_batch_announces_only_published_tables_and_the_file_index(self):
+        for name in ('a.fa', 'b.fa', 'c.fa'):
+            (self.inputs / name).touch()
+        out = self.root / 'mixed'
+        replies = [ValueError('placeholder'), self.summary('weighted', False), {'status': SKIPPED}]
+        code, report = self.invoke(self.inputs, '-o', out, '--length-mode', 'weighted', backend=replies)
+        self.assertEqual(code, 1)
+        totals = report.pop('result_files')
+        self.assertEqual(totals['before'], 0)
+        self.assertEqual(len(totals['children']), 3)
+        self.assertEqual(totals['after'], sum(p.is_file() for p in out.rglob('*')))
+        self.assertEqual(report, json.loads((out / 'batch_summary.json').read_bytes()))
+        message = cli.prediction_summary(report, self.inputs, out)
+        self.assertIn(f'Index: {out / "runs.tsv"}', message)
+        self.assertIn('1 passed, 1 skipped, 1 failed', message)
+        self.assertNotIn('Main table:', message)
+        self.assertNotIn(str(out / '000001'), message)
+        self.assertNotIn(str(out / '000003'), message)
 
     def test_file_default_output_is_distinct_and_named_model_uses_frozen_pipeline(self):
         sample = self.inputs / 'sample.fasta'
@@ -74,6 +169,8 @@ class PredictionInputsTest(unittest.TestCase):
             rows = list(csv.DictReader(stream, delimiter='\t'))
         self.assertEqual([r['input'] for r in rows], ['bad.fq', 'sample two.FASTA', 'short.FQ.GZ'])
         self.assertEqual([r['output'] for r in rows], ['', '000002', ''])
+        totals = report.pop('result_files')
+        self.assertEqual(totals['after'], sum(p.is_file() for p in out.rglob('*')))
         self.assertEqual(json.loads((out / 'batch_summary.json').read_bytes()), report)
         self.assertTrue(all(c['length_mode'] == 'weighted' for c in self.calls))
         self.assertEqual(self.invoke(self.inputs, '--output', out)[0], 2)
@@ -92,3 +189,5 @@ class PredictionInputsTest(unittest.TestCase):
             code, report = self.invoke(self.inputs, '--output', out, '--dry-run')
         self.assertEqual((code, report['files']), (0, [{'survey': True}]))
         self.assertFalse(out.exists())
+        self.assertNotIn('Main table:', self.stderr.getvalue())
+        self.assertNotIn('Batch index:', self.stderr.getvalue())

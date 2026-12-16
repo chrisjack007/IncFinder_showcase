@@ -65,7 +65,63 @@ def comparable_steps(steps):
             for key, (needs, expect, script) in steps.items()}
 
 
+NATIVE_DOCS = {
+    "zh-CN": [
+        "01_原生命令.md",
+        "02_内置脚本.md",
+        "03_结果与追溯.md",
+        "04_批量处理.md",
+        "06_details追溯附录.md"
+    ],
+    "en": [
+        "01_native.md",
+        "02_setup.md",
+        "03_results.md",
+        "04_batch.md",
+        "06_details.md"
+    ]
+}
+
+
+def native_index(lang, versioned):
+    prefix = "" if versioned else GUIDES.as_posix() + "/"
+    zh = lang == "zh-CN"
+    names = (["原生命令", "安装、模型和激活", "结果与追溯", "多文件批次", "过程字段附录"] if zh
+             else ["Native command", "Installation and models", "Reading results", "Batch inputs", "Evidence files"])
+    intro = ("第一次使用请从第 2 篇安装，重连时只需激活。已有结果时从第 3 篇开始。"
+             if zh else "Start with guide 02 to install. After reconnecting, activate the environment. See 03 for saved results.")
+    if versioned:
+        switch = "[English](README.md)" if zh else "[简体中文](README.zh-CN.md)"
+        lines = ["# IncFinder · " + TAG, "", switch, "", intro, "", '<a id="conda-install"></a>', ""]
+    else:
+        source = (SOURCE_DIR / f"native-home.{lang}.md.in").read_text(encoding="utf-8")
+        content = release_text(source)
+        for key, idx in (("native", 0), ("setup", 1), ("batch", 3)):
+            content = content.replace("{{" + key + "}}", prefix + NATIVE_DOCS[lang][idx])
+        if "{{" in content:
+            raise ValueError(f"Unresolved homepage field in {lang}")
+        lines = [content.rstrip(), ""]
+    for name, file in zip(names, NATIVE_DOCS[lang]):
+        lines.append(f"- [{file[:2]} · {name}]({prefix}{file})")
+    lines += [f"- [CLI]({prefix}cli.md#cli-reference)", "", "Linux x86-64 · Python 3.11 / 3.12 · V4", ""]
+    scope = ("`execution_status=PASS` 表示运行成功。请用 `details/07_provenance/run_summary.json` "
+             "对照 `sequence_results.csv`。[字段字典]" if zh else
+             "`execution_status=PASS` indicates execution success. Match `details/07_provenance/run_summary.json` "
+             "to `sequence_results.csv`. [Field definitions]")
+    lines.append(scope + f"(https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}/docs/PACKAGE-TABLES.{lang}.md#outputs)")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def guide(lang, *, web=False, versioned=False):
+    if TAG == "v0.5.0rc2-linux.21":
+        native = native_index(lang, versioned)
+        if web:
+            for name in ("conda-install", "weighted", "native-archive"):
+                anchor = f"current-{lang}-{name}"
+                native = native.replace(f'id="{name}"', f'id="{anchor}"')
+                native = native.replace(f"](#{name})", f"](#{anchor})")
+        return native
     source = (SOURCE_DIR / f"home.{lang}.md.in").read_text(encoding="utf-8")
     source = release_text(source)
     # GitHub resolves relative Markdown links against the file's own directory.
@@ -113,6 +169,29 @@ def render(check=False):
 
     if markdown.__version__ != "3.8":
         raise ValueError("Install Markdown==3.8 to render or verify the Linux guides")
+    if TAG == "v0.5.0rc2-linux.21":
+        base = ROOT / GUIDES
+        reference = cli_reference(TAG)
+        write_checked(base / "cli.md", (reference + "\n").encode(), check)
+        render_region(ENGINE / "docs/usage.md", "cli-reference", reference, check)
+        for lang, name in LANGUAGES.items():
+            render_region(ROOT / f"docs/PACKAGE-TABLES.{lang}.md", "sidecars", sidecar_table(lang), check)
+            tutorial_steps(guide(lang), TAG)
+            write_checked(base / name, guide(lang, versioned=True).encode(), check)
+            for filename in NATIVE_DOCS[lang]:
+                source = (base / filename).read_text(encoding="utf-8")
+                if source.count("```") % 2 or any(v in source for v in (
+                        "incfinder_accept", "output/script", "output/native", "/data/",
+                        "待审模板", "待实现", "接口提案")):
+                    raise ValueError(f"Unfinished guide: {filename}")
+        if RELEASE.get("homepage_tag", TAG) == TAG:
+            template = release_text((SOURCE_DIR / "index.html.in").read_text(encoding="utf-8"))
+            for lang, filename in LANGUAGES.items():
+                write_checked(ROOT / filename, guide(lang).encode(), check)
+                html = markdown.markdown(guide(lang, web=True), extensions=["fenced_code", "tables"])
+                template = template.replace("<!-- guide:" + lang + " -->", html)
+            write_checked(ROOT / "index.html", template.encode(), check)
+        return
     platform_matrix.synchronize(ROOT, check)
     platforms = platform_matrix.read(ROOT)
     resources = json.loads((ROOT / "distribution/benchmarks/linux3-cpu.json").read_bytes())
@@ -175,7 +254,7 @@ def pages_files():
     for lang in LANGUAGES:
         fixed += [f"docs/MODEL_CARD.{lang}.md", f"docs/PACKAGE-TABLES.{lang}.md"]
     public = RELEASE.get("homepage_tag", TAG)
-    directories = (GUIDES, Path("docs/guides") / public, Path("channels") / public,
+    directories = (Path("docs/guides") / public, Path("channels") / public,
                    Path("docs/history"), Path("docs/archive"), Path("docs/errata"), Path("docs/acceptance"))
     for directory in dict.fromkeys(directories):
         fixed.extend(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / directory).rglob("*")) if path.is_file())

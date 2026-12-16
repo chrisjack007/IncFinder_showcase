@@ -1,5 +1,6 @@
 """Publish an allowlisted, offline view of a sealed Run or archive."""
 import csv
+from .result_layout import logical, member
 from tempfile import TemporaryDirectory
 
 from . import __version__
@@ -71,7 +72,7 @@ def _replay_assessment(view, replay_from, aliases, model_dir):
         return {'entry_point': replay_from, 'status': 'audit_only', 'requirements': requirements,
                 'reason': 'missing_required_artifact' if missing_internal else 'incomplete_software_or_contract_identity'}
 
-    prediction = read_json(view.root / 'prediction.json')
+    prediction = read_json(member(view.root, 'prediction.json'))
     context = verify_result_metadata(view.root, summary, prediction)
     if replay_from != 'report':
         if not isinstance(prediction.get('environment'), dict) or not prediction['environment']:
@@ -110,7 +111,7 @@ def _projection(view, aliases):
 def _project_result(view, fields, output):
     if len(fields) != len(set(fields)) or any(field not in _FIELDS for field in fields):
         raise ValueError('An approved result column is duplicated or outside the sharing allowlist')
-    entry = next((item for item in view.manifest['artifacts'] if item['path'] == _RESULT), None)
+    entry = next((item for item in view.manifest['artifacts'] if item['storage'] == 'retained' and logical(item['path']) == _RESULT), None)
     if entry is None or entry['role'] != 'result' or entry['storage'] != 'retained':
         raise ValueError('The sealed result table is outside the approved artifact types')
     path = view.paths.get(entry['artifact_id'])

@@ -11,6 +11,7 @@ from ntv3_tsrf.output_metadata import load_output_metadata, require_supported_po
 from ntv3_tsrf.migration import migrate_v1_results
 from ntv3_tsrf.comparison import compare_results
 from ntv3_tsrf.report import rebuild_report
+from ntv3_tsrf.result_review import inspect_results, recompute_results, verify_results
 from ntv3_tsrf.reproduction import reproduce
 from ntv3_tsrf.research_archive import export_research_archive, verify_research_archive
 from ntv3_tsrf.run_record import load_run_events, load_run_record, rebuild_run_state, reconcile_run
@@ -32,6 +33,9 @@ __all__ = [
     'inspect_lineage',
     'export_lineage',
     'rebuild_report',
+    'inspect_results',
+    'verify_results',
+    'recompute_results',
     'reproduce',
     'compare_results',
     'export_research_archive',

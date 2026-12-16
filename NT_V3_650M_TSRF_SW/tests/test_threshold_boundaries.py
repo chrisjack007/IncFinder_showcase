@@ -37,12 +37,12 @@ class ThresholdBoundaryTests(unittest.TestCase):
                 np.testing.assert_array_equal(calls['labels'][count:2 * count], np.eye(count))
                 self.assertFalse(calls['gate'][-1])
                 fields = _table_fields(names)['layer2_probabilities.csv']
-                self.assertEqual(fields[3:-1], ['probability__' + name for name in names])
+                self.assertEqual(fields, ['row_index', 'Header', 'gate_pass'] + ['probability__' + name for name in names])
                 for i, label in enumerate(names):
-                    tables = _table_row(count + i, 'r', 200, stage1, stage2, calls, names, 'ct', 'TEST')
+                    tables = _table_row(count + i, 'r', 200, stage1, stage2, calls, names, 'ct')
                     self.assertEqual(tables[3][2], label)
-                rejected = _table_row(2 * count, 'r', 200, stage1, stage2, calls, names, 'ct', 'TEST')
-                self.assertEqual(rejected[1][3:-1], ['NA'] * count)
+                rejected = _table_row(2 * count, 'r', 200, stage1, stage2, calls, names, 'ct')
+                self.assertEqual(rejected[1][3:], ['NA'] * count)
 
     def test_equal_float64_thresholds_pass_without_rounding_adjacent_values(self):
         contract = read_json(ROOT / 'config/contract.json')

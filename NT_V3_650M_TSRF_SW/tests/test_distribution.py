@@ -14,7 +14,7 @@ from ntv3_tsrf import __version__, cli, resources
 
 class DistributionTests(unittest.TestCase):
     def test_positional_and_legacy_alias_agree(self):
-        for args in (['predict', 'input.fa', '-o', 'result'], ['--i', 'input.fa', '--o', 'result']):
+        for args in (['predict', 'input.fa', '-o', 'result'], ['predict', '--i', 'input.fa', '--o', 'result']):
             with patch.object(cli, '_predict', return_value={}) as run, contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(cli.main(args), 0)
                 self.assertEqual(run.call_args.kwargs['input'], 'input.fa')

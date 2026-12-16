@@ -27,7 +27,13 @@ class ExternalEvaluationTests(unittest.TestCase):
         self.addCleanup(self.fixture.doCleanups)
         self.fixture.make_run()
         release = evaluator.read_json(ROOT / "distribution/native_release.json")
-        self.fixture.summary.update(version=release["engine_version"], scientific_equivalence="NOT_ESTABLISHED")
+        self.fixture.summary.update(version=release["engine_version"])
+        # Match the explicit direct identities emitted by the application.
+        self.fixture.summary.update(length_mode="direct", input_unit="one_sequence_record")
+        self.fixture.summary["prediction"]["input"] = {
+            key: self.fixture.summary["input"][key] for key in ("record_count", "sha256")
+        }
+        fixture.write_json(fixture.member(self.fixture.folder, "prediction.json"), self.fixture.summary["prediction"])
         self.rows = ordered_identity(read_records(self.fixture.source))
         write_input_annotations(self.fixture.folder, self.rows, (200, 10000))
         self.fixture.seal()
@@ -81,7 +87,7 @@ class ExternalEvaluationTests(unittest.TestCase):
     def test_ct_and_u05_apply_the_frozen_thresholds_to_the_same_probabilities(self):
         truth, groups, _ = self.bind()
         config = evaluator.read_json(ROOT / "NT_V3_650M_TSRF_SW/config/contract.json")
-        with np.load(self.args.result / "probabilities.npz", allow_pickle=False) as data:
+        with np.load(fixture.member(self.args.result, "probabilities.npz"), allow_pickle=False) as data:
             p1, p2 = data["stage1"], data["stage2"]
         p2[2, 0] = 0.45
         modes = evaluator.score(truth, groups, p1, p2, self.labels, evaluator.load_thresholds(config))

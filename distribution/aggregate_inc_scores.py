@@ -128,6 +128,8 @@ def load_prepared(directory):
     records = read_tsv(directory / "records.tsv")
     fragments = read_tsv(directory / "fragments.tsv")
     verify_coordinates(prepare, records, fragments)
+    if set(prepare.get("outputs") or {}) != {"fragments.fasta", "records.tsv", "fragments.tsv"}:
+        raise ValueError("Unexpected or missing prepared file")
     for name, expected in prepare["outputs"].items():
         if sha256(directory / name) != expected:
             raise ValueError(f"Prepared file SHA-256 mismatch: {name}")
@@ -141,6 +143,22 @@ def load_prepared(directory):
     return prepare, records, fragments
 
 
+def _member(directory, name):
+    if (directory / "details").is_dir():
+        from ntv3_tsrf.result_layout import member
+
+        return member(directory, name)
+    return directory / name
+
+
+def _key(path):
+    if path.startswith(("details/", "scoring/")):
+        from ntv3_tsrf.result_layout import logical
+
+        return logical(path)
+    return path
+
+
 def _run_input_sha256(directory, prediction):
     candidates = [
         (prediction.get("input") or {}).get("sha256")
@@ -149,7 +167,7 @@ def _run_input_sha256(directory, prediction):
         prediction.get("input_sha256"),
     ]
     source = "prediction.json"
-    aggregation_path = directory / AGGREGATION
+    aggregation_path = _member(directory, AGGREGATION)
     if aggregation_path.is_file():
         aggregation = read_json(aggregation_path)
         fragment_run = aggregation.get("fragment_run") or {}
@@ -171,7 +189,7 @@ def _run_input_sha256(directory, prediction):
 
 
 def _run_rows(directory, prediction):
-    features_path = directory / "features/features.json"
+    features_path = _member(directory, "features/features.json")
     rows = []
     source = None
     if features_path.is_file():
@@ -195,7 +213,7 @@ def _run_rows(directory, prediction):
             )
     else:
         for name in ("inc_results.csv", "inc_label_predictions.csv"):
-            path = directory / name
+            path = _member(directory, name)
             if path.is_file():
                 source = name
                 rows = [
@@ -265,7 +283,7 @@ def load_contract(argument):
 
 
 def _manifest_entries(directory):
-    path = directory / "artifact_manifest.json"
+    path = _member(directory, "artifact_manifest.json")
     if not path.is_file():
         raise ValueError(
             "Fragment Run has no artifact_manifest.json; cannot seal the probability matrix"
@@ -275,10 +293,10 @@ def _manifest_entries(directory):
     for index, artifact in enumerate(manifest.get("artifacts") or []):
         if not isinstance(artifact, dict) or not artifact.get("path") or not artifact.get("sha256"):
             raise ValueError(f"artifact_manifest.json row {index} lacks path or sha256")
-        entries[str(artifact["path"]).lstrip("./")] = str(artifact["sha256"])
+        entries[_key(str(artifact["path"]).lstrip("./"))] = str(artifact["sha256"])
     if len(entries) != len(manifest.get("artifacts") or []):
         raise ValueError("artifact_manifest.json contains duplicate paths")
-    seal_path = directory / "artifact_manifest.sha256"
+    seal_path = _member(directory, "artifact_manifest.sha256")
     if not seal_path.is_file():
         raise ValueError(
             "Fragment Run has no artifact_manifest.sha256; cannot verify the sealed manifest"
@@ -294,16 +312,16 @@ def verify_manifest(directory, entries, required):
         expected = entries.get(name)
         if expected is None:
             raise ValueError(f"artifact_manifest.json does not seal {name}")
-        if sha256(directory / name) != expected:
+        if sha256(_member(directory, name)) != expected:
             raise ValueError(f"Sealed artifact SHA-256 mismatch: {name}")
 
 
 def verified_run(directory, expected_digest, expected_id):
     """Check the original inventory before trusting any Run metadata."""
-    manifest = read_json(directory / "artifact_manifest.json")
+    manifest = read_json(_member(directory, "artifact_manifest.json"))
     if (
         set(manifest) == {"artifacts"}
-        and not (directory / "run_summary.json").is_file()
+        and not (_member(directory, "run_summary.json")).is_file()
         and expected_digest is None
         and expected_id is None
     ):
@@ -318,8 +336,24 @@ def verified_run(directory, expected_digest, expected_id):
     )
 
 
-def _sealed_scientific_status(prediction, summary):
-    """A producer's classification status must agree with its sealed Run summary."""
+def _verified_source(prediction, summary):
+    """Check the declared contract before comparing independently recomputed rows."""
+    if prediction.get("output_schema_version") == 4:
+        from ntv3_tsrf.output_metadata import load_output_contract
+        from ntv3_tsrf.sequence_table import reject_obsolete
+
+        reject_obsolete(summary)
+        reject_obsolete(prediction)
+        for key, value in load_output_contract(4).items():
+            if any(
+                source.get(key) != value
+                for source in (summary, prediction, summary.get("prediction", {}))
+            ):
+                raise ValueError("Conflicting input result format")
+        if summary.get("length_mode") != "weighted":
+            raise ValueError("Expected a weighted source")
+        return None
+    # Older sealed results retain their original validation rules.
     status = prediction.get("scientific_status")
     equivalences = {
         "NOT_ESTABLISHED": "NOT_ESTABLISHED",
@@ -343,7 +377,7 @@ def verify_producer(args, manifest, summary, prepare, prediction):
     from ntv3_tsrf.resources import ROOT
 
     entries = {
-        item["path"]: item["sha256"]
+        _key(item["path"]): item["sha256"]
         for item in manifest["artifacts"]
         if item["storage"] == "retained"
     }
@@ -357,7 +391,7 @@ def verify_producer(args, manifest, summary, prepare, prediction):
     for leaf in ("records.tsv", "fragments.tsv", "fragments.fasta"):
         if sha256(args.prepared / leaf) != entries.get("prepared/" + leaf):
             raise ValueError(f"Prepared {leaf} differs from the sealed plan")
-    sealed_prepare = read_json(args.fragment_run / "prepared/prepare.json")
+    sealed_prepare = read_json(_member(args.fragment_run, "prepared/prepare.json"))
     if prepare != sealed_prepare:
         raise ValueError("Prepared metadata differs from the sealed plan")
     config = _contract_directory(args.contract)
@@ -383,7 +417,7 @@ def verify_producer(args, manifest, summary, prepare, prediction):
         raise ValueError("Threshold table differs from the sealed model registry")
     if args.compare is not None:
         verify_manifest(args.compare, entries, (AGGREGATION, SEQUENCE_RESULTS, FRAGMENT_SCORES))
-    aggregate = read_json(args.fragment_run / AGGREGATION)
+    aggregate = read_json(_member(args.fragment_run, AGGREGATION))
     producer = aggregate["fragment_run"]
     if (
         aggregate.get("input_sha256") != input_sha
@@ -415,12 +449,14 @@ def verify_producer(args, manifest, summary, prepare, prediction):
         or (summary.get("weighted") or {}).get("method") != prepare["method"]
     ):
         raise ValueError("Weighted method differs between the preparation and sealed Run")
-    status = _sealed_scientific_status(prediction, summary)
+    status = _verified_source(prediction, summary)
     if args.feature_metadata is not None or status == "FROZEN_REFERENCE":
         registered = next(
             item["sha256"] for item in manifest["artifacts"] if item["role"] == "feature_metadata"
         )
-        feature_file = args.feature_metadata or (args.fragment_run / "features/features.json")
+        feature_file = args.feature_metadata or (
+            _member(args.fragment_run, "features/features.json")
+        )
         if args.feature_metadata is None and not feature_file.is_file():
             feature_file = ROOT / "tests/fixtures/features.json"
         if sha256(feature_file) != registered:
@@ -450,7 +486,7 @@ def legacy_failure_count(published, summary, predicted, stage1, stage2, predicti
     ):
         raise ValueError("Published aggregation lacks counts: fragment_failures")
     stored = {}
-    for row in read_tsv(run / FRAGMENT_SCORES):
+    for row in read_tsv(_member(run, FRAGMENT_SCORES)):
         key = (row["record_id"], row["fragment_id"])
         if key in stored:
             raise ValueError("Duplicate legacy fragment evidence")
@@ -478,9 +514,9 @@ def legacy_failure_count(published, summary, predicted, stage1, stage2, predicti
 
 def load_fragment_run(directory, contract_argument=None):
     directory = Path(directory)
-    prediction = read_json(directory / "prediction.json")
+    prediction = read_json(_member(directory, "prediction.json"))
     sealed_id, entries = _manifest_entries(directory)
-    with np.load(directory / "probabilities.npz", allow_pickle=False) as arrays:
+    with np.load(_member(directory, "probabilities.npz"), allow_pickle=False) as arrays:
         stage1 = np.asarray(arrays["stage1"], dtype=np.float64)
         stage2 = np.asarray(arrays["stage2"], dtype=np.float64)
     size = int(prediction["record_count"])
@@ -489,9 +525,9 @@ def load_fragment_run(directory, contract_argument=None):
     input_sha256, input_source = _run_input_sha256(directory, prediction)
     rows, row_source = _run_rows(directory, prediction)
     required = ["probabilities.npz", "prediction.json", input_source, row_source]
-    if (directory / "features/features.json").is_file():
+    if (_member(directory, "features/features.json")).is_file():
         required.append("features/features.json")
-    summary_path = directory / "run_summary.json"
+    summary_path = _member(directory, "run_summary.json")
     if "run_summary.json" in entries or summary_path.is_file():
         required.append("run_summary.json")
     verify_manifest(directory, entries, required)
@@ -500,7 +536,7 @@ def load_fragment_run(directory, contract_argument=None):
     identities = [value for value in (sealed_id, prediction.get("run_id")) if value is not None]
     if "run_summary.json" in entries:
         summary = read_json(summary_path)
-        _sealed_scientific_status(prediction, summary)
+        _verified_source(prediction, summary)
         identities.append(summary.get("run_id"))
     if identities:
         identity = identities[0]
@@ -672,7 +708,14 @@ def _fragment_columns(result, calls):
     return [";".join(unselected), "", reason]
 
 
-def _sequence_row(record, result, labels, scientific_status):
+def _record_status(record, result, legacy):
+    if result is not None and result["status"] == "incomplete":
+        if not legacy or result["reason"] == "fragment_inference_failed":
+            return "incomplete"
+    return record["status"]
+
+
+def _sequence_row(record, result, labels):
     if record["status"] == "skipped_below_minimum":
         result = {
             "status": "skipped_below_minimum",
@@ -696,10 +739,11 @@ def _sequence_row(record, result, labels, scientific_status):
         "NA" if result["scores"] is None else (calls if classified else "Inc Unclassified")
     )
     scores = [flat(value) for value in (result["scores"] or [None] * len(labels))]
-    status = "incomplete" if result["status"] == "incomplete" else record["status"]
+    status = _record_status(record, result, False)
     return [
         int(record["row_index"]),
         record["record_id"],
+        "weighted",
         record["header"],
         int(record["length_bp"]),
         status,
@@ -716,7 +760,6 @@ def _sequence_row(record, result, labels, scientific_status):
         *scores,
         result.get("reason", ""),
         ";".join(result.get("failed", [])),
-        scientific_status,
         *_fragment_columns(result, calls),
     ]
 
@@ -739,36 +782,59 @@ SEQUENCE_FIELDS = [
     "predicted_labels",
 ]
 SUPPORT_FIELDS = ["candidate_labels", "incomplete_fragment_labels", "fragment_support_reason"]
-SEQUENCE_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"] + SUPPORT_FIELDS
+LEGACY_TAIL = ["unscoreable_reason", "failed_fragment_id", "scientific_status"]
+SEQUENCE_TAIL = LEGACY_TAIL + SUPPORT_FIELDS
+LEGACY_METHODS = {
+    f"0.5.0rc2.post{post}": f"full_length_weighted_v{1 if post < 17 else 2}"
+    for post in range(9, 20)
+}
 
 
-def write_sequence_results(path, records, results, labels, scientific_status):
-    fields = SEQUENCE_FIELDS + list(labels) + SEQUENCE_TAIL
+def _v4_columns(labels):
+    first = list(SEQUENCE_FIELDS)
+    first.insert(first.index("record_id") + 1, "length_mode")
+    return first + list(labels) + ["unscoreable_reason", "failed_fragment_id"] + SUPPORT_FIELDS
+
+
+def _published_layout(aggregation, labels):
+    """Resolve the publication, including v2 before and after the extra columns."""
+    version = (aggregation.get("fragment_run") or {}).get("software_version")
+    fields = aggregation.get("sequence_results_fields")
+    if aggregation.get("output_schema_version") == 4:
+        if fields != _v4_columns(labels):
+            raise ValueError("Inconsistent V4 sequence fields")
+        return False
+    prefix = SEQUENCE_FIELDS + list(labels)
+    if fields == prefix + LEGACY_TAIL:
+        if (
+            aggregation.get("schema") != 2
+            or version not in LEGACY_METHODS
+            or aggregation.get("method") != LEGACY_METHODS[version]
+        ):
+            raise ValueError("Historical fields disagree with the weighted producer or method")
+        return True
+    # Standalone tables identify the original fragment producer, which may
+    # predate the independent writer that generated the 42-column table.
+    standalone = "unique_predicted_records" in (aggregation.get("counts") or {})
+    if fields != prefix + SEQUENCE_TAIL or (version in LEGACY_METHODS and not standalone):
+        raise ValueError("Published sequence fields disagree with the weighted producer")
+    return False
+
+
+def write_sequence_results(path, records, results, labels):
+    fields = _v4_columns(labels)
     with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(fields)
         for record in records:
             result = results.get(record["representative_id"])
-            if record["status"] == "skipped_below_minimum":
-                result = {
-                    "status": "skipped_below_minimum",
-                    "stage1": None,
-                    "scores": None,
-                    "labels": None,
-                    "ratio": None,
-                    "gate": None,
-                    "reason": "below_minimum_length",
-                    "failed": [],
-                }
-            elif result is None:
+            if record["status"] != "skipped_below_minimum" and result is None:
                 raise ValueError(f"Missing result for {record['record_id']}")
-            writer.writerow(_sequence_row(record, result, labels, scientific_status))
+            writer.writerow(_sequence_row(record, result, labels))
     return fields
 
 
-def write_fragment_scores(
-    path, records, fragments, stage1, stage2, labels, scientific_status, prediction
-):
+def write_fragment_scores(path, records, fragments, stage1, stage2, labels, prediction):
     predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
     positions = {fragment["fragment_id"]: index for index, fragment in enumerate(predicted)}
     grouped = _record_fragments(fragments)
@@ -785,7 +851,6 @@ def write_fragment_scores(
         "gate_pass",
         *labels,
         "failure_reason",
-        "scientific_status",
     ]
     with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
@@ -812,7 +877,6 @@ def write_fragment_scores(
                             "NA",
                             *(["NA"] * len(labels)),
                             "all_n_fragment",
-                            scientific_status,
                         ]
                     )
                     continue
@@ -828,7 +892,6 @@ def write_fragment_scores(
                             "NA",
                             *(["NA"] * len(labels)),
                             "fragment_inference_failed",
-                            scientific_status,
                         ]
                     )
                     continue
@@ -839,9 +902,7 @@ def write_fragment_scores(
                 else:
                     scores = ["NA"] * len(labels)
                 reason = "" if gate else "gate_rejected"
-                writer.writerow(
-                    [*base, format(float(value), ".17g"), gate, *scores, reason, scientific_status]
-                )
+                writer.writerow([*base, format(float(value), ".17g"), gate, *scores, reason])
     return fields
 
 
@@ -889,11 +950,12 @@ def counts(records, results):
 
 
 def write_aggregation(
-    path, prepared_dir, prepare, records, prediction, results, labels, thresholds, scientific_status
+    path, prepared_dir, prepare, records, prediction, results, labels, thresholds
 ):
     prepared_dir = Path(prepared_dir)
     output = Path(path).parent
-    sequence_fields = SEQUENCE_FIELDS + list(labels) + SEQUENCE_TAIL
+    with (output / SEQUENCE_RESULTS).open(encoding="utf-8-sig", newline="") as stream:
+        sequence_fields = next(csv.reader(stream))
     fragment_fields = [
         "record_id",
         "representative_id",
@@ -907,7 +969,6 @@ def write_aggregation(
         "gate_pass",
         *labels,
         "failure_reason",
-        "scientific_status",
     ]
     aggregation = {
         "schema": 2,
@@ -951,7 +1012,7 @@ def write_aggregation(
             SEQUENCE_RESULTS: sha256(output / SEQUENCE_RESULTS),
             FRAGMENT_SCORES: sha256(output / FRAGMENT_SCORES),
         },
-        "scientific_status": scientific_status,
+        "output_schema_version": 4,
     }
     write_json(path, aggregation)
     return aggregation
@@ -966,24 +1027,16 @@ def load_published_results(directory, records, labels):
         reader = csv.DictReader(stream)
         fields = list(reader.fieldnames or [])
         rows = list(reader)
-    required = {
-        "record_id",
-        "header",
-        "status",
-        "result",
-        "final_status",
-        "predicted_label_count",
-        "predicted_labels",
-        "gate_pass",
-        "internal_status",
-        "stage1_weighted",
-        "scored_length_ratio",
-    }
-    required.update(labels)
-    required.update(SEQUENCE_TAIL)
-    missing = sorted(required - set(fields))
-    if missing:
-        raise ValueError(f"Published sequence_results.csv lacks columns: {', '.join(missing)}")
+    metadata = read_json(_member(directory, AGGREGATION))
+    _published_layout(metadata, labels)
+    if metadata.get("output_schema_version") == 4 and any(
+        row.get("length_mode") != "weighted" for row in rows
+    ):
+        raise ValueError("Invalid sequence length mode")
+    if fields != metadata["sequence_results_fields"]:
+        raise ValueError("Published sequence header differs from the declared fields")
+    if any(None in row or None in row.values() for row in rows):
+        raise ValueError("Published sequence_results.csv has malformed rows")
     expected_ids = [record["record_id"] for record in records]
     actual_ids = [row.get("record_id") for row in rows]
     if len(rows) != len(records):
@@ -997,26 +1050,40 @@ def load_published_results(directory, records, labels):
             "Published sequence_results.csv row order differs from the original records"
         )
     for record, row in zip(records, rows):
-        if row.get("header") != record["header"]:
-            raise ValueError(
-                f"Published {record['record_id']}: Header differs from the original record"
-            )
+        for key in ("row_index", "header", "length_bp", "representative_id", "fragment_count"):
+            if row.get(key) != record[key]:
+                raise ValueError(f"Published {record['record_id']}: original {key} differs")
     fragment_rows = None
-    fragment_path = directory / FRAGMENT_SCORES
+    fragment_path = _member(directory, FRAGMENT_SCORES)
     if fragment_path.is_file():
         fragment_rows = read_tsv(fragment_path)
+        if metadata.get("output_schema_version") == 4:
+            expected = [
+                "record_id",
+                "representative_id",
+                "fragment_id",
+                "segment_index",
+                "start_bp",
+                "stop_bp",
+                "length_bp",
+                "weight",
+                "stage1",
+                "gate_pass",
+                *labels,
+                "failure_reason",
+            ]
+            if metadata.get("fragment_scores_fields") != expected or any(
+                list(row) != expected or None in row.values() for row in fragment_rows
+            ):
+                raise ValueError("Fragment table conflicts with V4")
         keys = [(row.get("record_id"), row.get("fragment_id")) for row in fragment_rows]
         if len(set(keys)) != len(keys):
             raise ValueError("Published fragment_scores.tsv has duplicate record/fragment rows")
     return rows, fragment_rows
 
 
-def _expected_public(record, result, labels):
-    status = (
-        "incomplete"
-        if result is not None and result["status"] == "incomplete"
-        else record["status"]
-    )
+def _expected_public(record, result, labels, *, legacy=False):
+    status = _record_status(record, result, legacy)
     scores_none = result is None or result.get("scores") is None
     calls = (
         ""
@@ -1034,10 +1101,12 @@ def _expected_public(record, result, labels):
         if scores_none
         else ("Inc_classified" if calls else "Inc_unclassified"),
         "internal_status": "NA" if scores_none else result["status"],
-        "predicted_label_count": "NA" if scores_none else int(sum(result["labels"])),
+        "predicted_label_count": (0 if legacy else "NA")
+        if scores_none
+        else int(sum(result["labels"])),
         "unscoreable_reason": "below_minimum_length" if result is None else result["reason"],
         "failed_fragment_id": "" if result is None else ";".join(result["failed"]),
-        **dict(zip(SUPPORT_FIELDS, _fragment_columns(result, calls))),
+        **({} if legacy else dict(zip(SUPPORT_FIELDS, _fragment_columns(result, calls)))),
         "predicted_labels": calls,
         "scores": [None] * len(labels) if scores_none else result["scores"],
     }
@@ -1060,7 +1129,9 @@ def _published_number(published, field, record_id, mismatches):
 
 
 def _compare_row(record, result, published, labels, thresholds, mismatches, tolerance=TOLERANCE):
-    expected = _expected_public(record, result, labels)
+    # load_published_results already checked the exact header and producer.
+    legacy = "candidate_labels" not in published
+    expected = _expected_public(record, result, labels, legacy=legacy)
     for field in (
         "status",
         "header",
@@ -1070,7 +1141,7 @@ def _compare_row(record, result, published, labels, thresholds, mismatches, tole
         "internal_status",
         "unscoreable_reason",
         "failed_fragment_id",
-        *SUPPORT_FIELDS,
+        *([] if legacy else SUPPORT_FIELDS),
     ):
         if published.get(field) != expected[field]:
             mismatches.append({"record_id": record["record_id"], "reason": f"{field} mismatch"})
@@ -1152,10 +1223,13 @@ def verify(
     prediction,
 ):
     published_rows, fragment_rows = load_published_results(published_run, records, labels)
+    historical = (
+        read_json(_member(Path(published_run), AGGREGATION)).get("output_schema_version") != 4
+    )
     published = {row["record_id"]: row for row in published_rows}
     if fragment_rows is None:
         raise ValueError(
-            f"Published {FRAGMENT_SCORES} not found: {Path(published_run) / FRAGMENT_SCORES}"
+            f"Published {FRAGMENT_SCORES} not found: {_member(Path(published_run), FRAGMENT_SCORES)}"
         )
     mismatches = []
     for record in records:
@@ -1163,7 +1237,7 @@ def verify(
         if row is None:
             mismatches.append({"record_id": record["record_id"], "reason": "missing result row"})
             continue
-        if row.get("scientific_status") != prediction.get("scientific_status"):
+        if historical and row.get("scientific_status") != prediction.get("scientific_status"):
             mismatches.append(
                 {"record_id": record["record_id"], "reason": "sequence scientific status differs"}
             )
@@ -1178,7 +1252,7 @@ def verify(
     grouped = _record_fragments(fragments)
     published_fragments = {}
     for row in fragment_rows:
-        if row.get("scientific_status") != prediction.get("scientific_status"):
+        if historical and row.get("scientific_status") != prediction.get("scientific_status"):
             mismatches.append(
                 {"record_id": row["record_id"], "reason": "fragment scientific status differs"}
             )
@@ -1366,11 +1440,29 @@ def verify(
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prepared", type=Path, required=True)
-    parser.add_argument("--fragment-run", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--compare", type=Path)
+    parser = argparse.ArgumentParser(description=__doc__, add_help=False, allow_abbrev=False)
+    parser.add_argument("-h", "--h", "--help", action="help", help="Show help and exit")
+    parser.add_argument(
+        "--prepared",
+        type=Path,
+        required=True,
+        help="Directory with the original preparation tables",
+    )
+    parser.add_argument(
+        "--fragment-run",
+        type=Path,
+        required=True,
+        help="Existing result directory with fragment scores",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="New directory for the recomputed tables and verification",
+    )
+    parser.add_argument(
+        "--compare", type=Path, help="Compare with the published weighted result directory"
+    )
     parser.add_argument("--manifest-sha256", help="Expected SHA-256 recorded outside the Run")
     parser.add_argument("--run-id", help="Expected producer Run UUID recorded outside the Run")
     parser.add_argument(
@@ -1383,16 +1475,20 @@ def main(argv=None):
     parser.add_argument(
         "--feature-metadata", type=Path, help="Relocated reference metadata for a frozen Run"
     )
-    parser.add_argument("--scientific-status", help="Check the expected status of the producer")
     args = parser.parse_args(argv)
     try:
         inventory = verified_run(args.fragment_run, args.manifest_sha256, args.run_id)
-        summary = read_json(args.fragment_run / "run_summary.json") if inventory is not None else {}
+        summary = (
+            read_json(_member(args.fragment_run, "run_summary.json"))
+            if inventory is not None
+            else {}
+        )
         prepare, records, fragments = load_prepared(args.prepared)
         prediction, stage1, stage2, run_input, run_rows = load_fragment_run(
             args.fragment_run, args.contract
         )
-        source_aggregation = args.fragment_run / AGGREGATION
+        source_aggregation = _member(args.fragment_run, AGGREGATION)
+        recorded = None
         if source_aggregation.is_file():
             recorded = read_json(source_aggregation)
             if "method" in recorded and recorded["method"] != prepare["method"]:
@@ -1401,9 +1497,8 @@ def main(argv=None):
             verify_producer(args, inventory, summary, prepare, prediction)
         elif args.source_input is not None or args.input_sha256 is not None:
             raise ValueError("Original input verification requires a producer Run inventory")
-        status = prediction.get("scientific_status")
-        if not status or (args.scientific_status is not None and args.scientific_status != status):
-            raise ValueError("Missing or unexpected scientific status")
+        if prediction.get("output_schema_version") == 4 and inventory is None:
+            raise ValueError("A verified V4 source manifest is required")
         predicted = [fragment for fragment in fragments if fragment["predicted"] == "1"]
         prepared_sha = sha256(args.prepared / "fragments.fasta")
         if run_input != prepared_sha:
@@ -1419,7 +1514,7 @@ def main(argv=None):
                 raise ValueError("Fragment Run row length differs from the prepared fragments")
         published = None
         if args.compare is not None:
-            aggregation_path = Path(args.compare) / AGGREGATION
+            aggregation_path = _member(Path(args.compare), AGGREGATION)
             if not aggregation_path.is_file():
                 raise ValueError(f"Published aggregation.json not found: {aggregation_path}")
             published = read_json(aggregation_path)
@@ -1453,13 +1548,25 @@ def main(argv=None):
             for name in (SEQUENCE_RESULTS, FRAGMENT_SCORES):
                 if not outputs.get(name):
                     raise ValueError(f"Published aggregation lacks output SHA-256: {name}")
-                if sha256(Path(args.compare) / name) != outputs[name]:
+                if sha256(_member(Path(args.compare), name)) != outputs[name]:
                     raise ValueError(f"Published output SHA-256 mismatch: {name}")
         labels = list(prediction["label_order"])
         thresholds = [float(value) for value in prediction["stage2_thresholds"]]
         if len(labels) != LABEL_COUNT or len(thresholds) != LABEL_COUNT:
             raise ValueError("The fragment Run must declare 21 labels and thresholds")
+        metadata = recorded if inventory is not None else published
+        legacy = metadata is not None and _published_layout(metadata, labels)
+        if legacy:
+            source_version = prediction.get("software_version") or prediction.get("version")
+            if source_version != metadata["fragment_run"]["software_version"]:
+                raise ValueError("Historical producer differs from the fragment Run version")
         results = compute(records, fragments, stage1, stage2, labels, thresholds, prediction)
+        if legacy:
+            # The original writer handled unscoreable fragments before looking
+            # for any failed fragment in that same record.
+            for value in results.values():
+                if value["reason"] == "all_n_fragment;fragment_inference_failed":
+                    value.update(reason="all_n_fragment", failed=[])
         record_counts = counts(records, results)
         if published is not None:
             published_counts = dict(published.get("counts") or {})
@@ -1541,7 +1648,7 @@ def main(argv=None):
         with TemporaryDirectory(prefix=".incfinder-verify-", dir=args.output.parent) as parent:
             staging = Path(parent) / "results"
             staging.mkdir()
-            write_sequence_results(staging / SEQUENCE_RESULTS, records, results, labels, status)
+            write_sequence_results(staging / SEQUENCE_RESULTS, records, results, labels)
             write_fragment_scores(
                 staging / FRAGMENT_SCORES,
                 records,
@@ -1549,7 +1656,6 @@ def main(argv=None):
                 stage1,
                 stage2,
                 labels,
-                status,
                 prediction,
             )
             write_aggregation(
@@ -1561,7 +1667,6 @@ def main(argv=None):
                 results,
                 labels,
                 thresholds,
-                status,
             )
             if args.compare is not None:
                 report["output"] = str(args.output)

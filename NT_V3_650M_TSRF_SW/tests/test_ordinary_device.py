@@ -18,7 +18,7 @@ class OrdinaryDeviceTests(unittest.TestCase):
             for extra, expected, origin in (([], 'cuda', 'default'), (['--device', 'cpu'], 'cpu', 'explicit')):
                 with self.subTest(prefix=prefix, device=expected):
                     with patch.object(cli, '_predict', return_value={}) as call, contextlib.redirect_stdout(io.StringIO()):
-                        self.assertEqual(cli.main([*prefix, '--input', 'sample.fasta', '--output', 'out', *extra]), 0)
+                        self.assertEqual(cli.main([*prefix, '--input', 'sample.fasta', '--output', 'out', *extra], internal=not prefix), 0)
                     values = call.call_args.kwargs
                     user_values = {k: values[k] for k in ('input', 'output', 'device') if k in values}
                     settings = api._prediction_parameters(**user_values)

@@ -31,15 +31,15 @@ CHECKS = (
 
 
 REQUIRED_OUTPUTS = [
-    "features/features.npy",
-    "features/features.json",
-    "prepared/records.tsv",
-    "prepared/fragments.tsv",
-    "probabilities.npz",
-    "inc_results.csv",
+    "details/02_features/features.npy",
+    "details/02_features/features.json",
+    "details/01_input/prepared/records.tsv",
+    "details/01_input/prepared/fragments.tsv",
+    "details/03_prediction/probabilities.npz",
+    "scoring/inc_results.csv",
     "sequence_results.csv",
-    "run_summary.json",
-    "artifact_manifest.json",
+    "details/07_provenance/run_summary.json",
+    "details/07_provenance/artifact_manifest.json",
 ]
 
 
@@ -96,16 +96,29 @@ def prepare(bundle, output):
             "examples/run_example.sh",
             "share/incfinder-launcher/tools/weighted_batch.py",
             "docs/usage.md",
+            "tutorial.sh",
+            "tutorial.py",
             *(
                 guide + f
                 for f in (
                     "cli.md",
-                    "research.md",
-                    "batch_predict.py",
-                    "operating.zh-CN.md",
-                    "operating.en.md",
-                    "quickstart.zh-CN.md",
-                    "quickstart.en.md",
+                    "README.md",
+                    "README.zh-CN.md",
+                    "01_native.md",
+                    "01_原生命令.md",
+                    "02_setup.md",
+                    "02_内置脚本.md",
+                    "03_results.md",
+                    "03_结果与追溯.md",
+                    "04_batch.md",
+                    "04_批量处理.md",
+                    "06_details.md",
+                    "06_details追溯附录.md",
+                    "prepare-release.sh",
+                    "run-batches.sh",
+                    "configs/thresholds_stage1.json",
+                    "configs/thresholds_IncC.json",
+                    "configs/thresholds_001.json",
                 )
             ),
         ]:
@@ -331,13 +344,13 @@ def inspect_run(output, name, reg):
     import numpy as np
 
     root = output / name
-    summary = read(root / "run_summary.json")
+    summary = read(root / "details/07_provenance/run_summary.json")
     pred = summary["prediction"]
-    meta = read(root / "features/features.json")
+    meta = read(root / "details/02_features/features.json")
     hw = summary["encoder_hardware"]
     run_id = str(UUID(summary["run_id"]))
     state = read(output / "state" / run_id / "run.json")
-    manifest = sha(root / "artifact_manifest.json")
+    manifest = sha(root / "details/07_provenance/artifact_manifest.json")
     require(
         state["status"] == "succeeded"
         and state["run_id"] == run_id
@@ -353,7 +366,7 @@ def inspect_run(output, name, reg):
     require(
         summary["execution_status"] == summary["status"] == "PASS"
         and summary["version"] == reg["version"]
-        and summary["scientific_equivalence"] == pred["scientific_status"] == "NOT_ESTABLISHED"
+        and summary["output_schema_version"] == pred["output_schema_version"] == 4
         and summary["input"]["sha256"] == RULE["fasta_sha256"]
         and summary["input"]["record_count"] == 3
         and summary["weighted"]["method"] == RULE["method"]
@@ -401,20 +414,22 @@ def inspect_run(output, name, reg):
     )
     hashes = {key: sha(root / key) for key in REQUIRED_OUTPUTS}
     require(
-        hashes["features/features.npy"] == meta["features_sha256"] == summary["features_sha256"],
+        hashes["details/02_features/features.npy"]
+        == meta["features_sha256"]
+        == summary["features_sha256"],
         "encoding digest mismatch",
     )
-    records = table((root / "prepared/records.tsv").read_bytes(), "\t")
-    fragments = table((root / "prepared/fragments.tsv").read_bytes(), "\t")
+    records = table((root / "details/01_input/prepared/records.tsv").read_bytes(), "\t")
+    fragments = table((root / "details/01_input/prepared/fragments.tsv").read_bytes(), "\t")
     ids = identities(records, fragments, meta["records"])
-    features = np.load(root / "features/features.npy", allow_pickle=False)
+    features = np.load(root / "details/02_features/features.npy", allow_pickle=False)
     require(
         features.shape == (4, RULE["width"])
         and features.dtype == RULE["precision"]
         and np.isfinite(features).all(),
         "missing or invalid feature values",
     )
-    with np.load(root / "probabilities.npz", allow_pickle=False) as z:
+    with np.load(root / "details/03_prediction/probabilities.npz", allow_pickle=False) as z:
         p1, p2, gate, calls = (z[k] for k in ("stage1", "stage2", "gate", "labels"))
     require(
         p1.shape == gate.shape == (4,)
@@ -432,14 +447,14 @@ def inspect_run(output, name, reg):
         and all(((v >= 0) & (v <= 1)).all() for v in (p1, p2[active])),
         "invalid probabilities or NA positions",
     )
-    fragments_csv = table((root / "inc_results.csv").read_bytes())
+    fragments_csv = table((root / "scoring/inc_results.csv").read_bytes())
     rows = table((root / "sequence_results.csv").read_bytes())
     require(len(fragments_csv) == 4 and len(rows) == 3, "missing decision rows")
     for i, row in enumerate(fragments_csv):
         require(
             row["Header"] == ids[i]
             and int(row["row_index"]) == i
-            and row["Scientific_status"] == "NOT_ESTABLISHED"
+            and len(row) == 8
             and decision(row, labels)
             == {
                 "gate": int(gate[i]),
@@ -454,7 +469,7 @@ def inspect_run(output, name, reg):
                 row[k] == record[k]
                 for k in ("record_id", "row_index", "length_bp", "fragment_count")
             )
-            and row["scientific_status"] == "NOT_ESTABLISHED"
+            and row["length_mode"] == "weighted"
             and row["status"] == "predicted",
             f"sequence decision mapping at row {i}",
         )
@@ -561,7 +576,6 @@ def check_pair(output, reg):
         "sequence_count": len(runs[0]["sequences"]),
         "runs": runs,
         "checks": checks,
-        "historical_equivalence": "NOT_ESTABLISHED",
         "predictive_performance": "NOT_EVALUATED",
     }
 

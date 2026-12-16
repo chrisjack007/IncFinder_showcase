@@ -280,7 +280,7 @@ class StreamingTests(unittest.TestCase):
                             maps['stage1'][:] = known['stage1']
                             maps['stage2'][:] = known['stage2']
                             tables, status, gate = write_block_results(
-                                output, scratch, maps, records, names, thresholds, mode, 'UNVERIFIED', size)
+                                output, scratch, maps, records, names, thresholds, mode, size)
                         self.assertEqual(tables, fields)
                         self.assertEqual(sum(status.values()), len(records))
                         self.assertEqual(gate, int(old['gate'].sum()))

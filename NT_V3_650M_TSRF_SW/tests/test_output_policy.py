@@ -94,7 +94,7 @@ class OutputPolicyTests(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
                 output = Path(directory)
                 result = self.decision(mode)
-                tables = write_tables(records, self.stage1, self.stage2, result, names, output, mode, 'FROZEN_REFERENCE')
+                tables = write_tables(records, self.stage1, self.stage2, result, names, output, mode)
                 write_json(output / 'prediction.json', {'tables': tables, 'label_order': names})
                 with patch('ntv3_tsrf.report.environment', return_value={'status': 'PASS'}):
                     export_workbook(output)
@@ -108,7 +108,7 @@ class OutputPolicyTests(unittest.TestCase):
                     for index, row in enumerate(csv_rows):
                         self.assertEqual(int(row['row_index']), index)
                         self.assertEqual(row['Header'], records[index].header)
-                        self.assertEqual(row['Scientific_status'], 'FROZEN_REFERENCE')
+                        self.assertNotIn('Scientific_status', row)
                         if filename == 'layer2_probabilities.csv' and not result['gate'][index]:
                             self.assertTrue(all(row['probability__' + name] == 'NA' for name in names))
                         if filename in ('inc_label_predictions.csv', 'inc_results.csv'):

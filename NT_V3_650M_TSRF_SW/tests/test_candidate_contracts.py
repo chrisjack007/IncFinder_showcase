@@ -239,7 +239,6 @@ class CandidateTests(unittest.TestCase):
                     recover.recover(
                         *args[:3],
                         model_dir=self.models,
-                        scientific_status=args[args.index('--scientific-status') + 1],
                     )
             else:
                 raise AssertionError(module)
@@ -269,13 +268,17 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(pred['counts'], {'Inc_unclassified': 2, 'Inc_classified': 1})
         self.assertEqual(pred['gate_counts'], {'passed': 3, 'rejected': 1, 'missing': 1})
         for name in CORE_RESULT_FILES:
-            self.assertTrue((destination / (name + '.metadata.json')).is_file())
+            self.assertTrue(
+                (destination / 'details/07_provenance' / (name + '.metadata.json')).is_file()
+            )
         with (destination / 'sequence_results.csv').open(encoding='utf-8-sig') as stream:
             final = list(csv.DictReader(stream))
         self.assertEqual([r['record_id'] for r in final], names)
         self.assertEqual([r['status'] for r in final[3:]], ['incomplete'] * 3)
         self.assertEqual([r['final_status'] for r in final[3:]], ['NA'] * 3)
-        with np.load(destination / 'probabilities.npz', allow_pickle=False) as arrays:
+        with np.load(
+            destination / 'details/03_prediction/probabilities.npz', allow_pickle=False
+        ) as arrays:
             self.assertEqual(len(arrays.files), 7)
             self.assertTrue(np.isnan(arrays['labels'][3:]).all())
             self.assertEqual(
@@ -287,14 +290,15 @@ class CandidateTests(unittest.TestCase):
         archive = self.root / 'archive'
         exported = export_artifact_archive(destination, archive, external_mode='copy')
         self.assertEqual(
-            sha256(destination / 'artifact_manifest.json'), exported['source_manifest_sha256']
+            sha256(destination / 'details/07_provenance/artifact_manifest.json'),
+            exported['source_manifest_sha256'],
         )
         damaged['labels'][3] = 0
         np.savez(self.root / 'damaged.npz', **damaged)
         with self.assertRaisesRegex(ValueError, 'recovered decision'):
             _check_structure(
                 self.root / 'damaged.npz',
-                read_json(destination / 'probabilities.npz.metadata.json'),
+                read_json(destination / 'details/07_provenance/probabilities.npz.metadata.json'),
             )
 
 

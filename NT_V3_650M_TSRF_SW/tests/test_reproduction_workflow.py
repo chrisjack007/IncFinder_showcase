@@ -67,10 +67,13 @@ class ReproductionWorkflowTests(unittest.TestCase):
             np.savez(probabilities, stage1=p1, stage2=p2, **calls)
             prediction.update(tables=write_tables(
                 read_records(self.source), p1, p2, calls, prediction['label_order'],
-                self.folder, prediction['threshold_mode'], 'RESEARCH_PREVIEW'))
+                self.folder, prediction['threshold_mode']))
+            (self.folder / 'sequence_results.csv').unlink()
+            fixtures.write_direct(self.folder, info['records'], prediction['label_order'])
             for path in self.folder.glob('*.metadata.json'):
                 path.unlink()
-            (self.folder / 'inc_predictions.xlsx').unlink()
+            for name in ('inc_predictions.xlsx', 'report_environment.json'):
+                (self.folder / name).unlink()
             with patch('ntv3_tsrf.report.environment', return_value=RUNTIME):
                 export_workbook(self.folder)
             write_output_metadata(self.folder, output_contract={key: prediction[key] for key in (
@@ -92,7 +95,7 @@ class ReproductionWorkflowTests(unittest.TestCase):
                                  features={'external': not self.internal, 'sha256': info['features_sha256']})
         fixtures.LineageTests.seal(self)
 
-    def make(self, name, *, internal=False, shift=0, swap=False, mode='u05', gate_change=False, journal=True, parent=None):
+    def make(self, name, *, internal=False, weighted=False, shift=0, swap=False, mode='u05', gate_change=False, journal=True, parent=None):
         self.folder = self.base / name
         self.source = self.base / f'{name}-private.fasta'
         self.meta = self.base / f'{name}-features'
@@ -103,14 +106,14 @@ class ReproductionWorkflowTests(unittest.TestCase):
                 self.run = run
                 if parent:
                     run.link_parent(parent)
-                fixtures.LineageTests.make_run(self, internal=internal, journal=run, mode=mode)
+                fixtures.LineageTests.make_run(self, internal=internal, weighted=weighted, journal=run, mode=mode)
                 run.succeed()
         else:
-            fixtures.LineageTests.make_run(self, internal=internal, mode=mode)
+            fixtures.LineageTests.make_run(self, internal=internal, weighted=weighted, mode=mode)
         return self.folder
 
     def bindings(self, source):
-        manifest = read_json(source / MANIFEST)
+        manifest = read_json(fixtures.member(source, MANIFEST))
         return {row['artifact_id']: row['path'] for row in manifest['artifacts'] if row['storage'] == 'reference'}
 
     def weighted_view(self, name: str, method: str | None) -> ArtifactView:
@@ -123,14 +126,14 @@ class ReproductionWorkflowTests(unittest.TestCase):
         Returns:
             A view retaining the fixture's version, hashes and numeric payload.
         """
-        source = self.make(name, internal=True)
+        source = self.make(name, internal=True, weighted=True)
         view = inspect_artifacts(source)
         return replace(
             view,
             summary={
                 **view.summary,
                 'length_mode': 'weighted',
-                'weighted': {'method': method},
+                'weighted': {**view.summary['weighted'], 'method': method},
             },
         )
 
@@ -160,7 +163,7 @@ class ReproductionWorkflowTests(unittest.TestCase):
     def test_AC1_native_replay_passes_only_recorded_options(self):
         original = self.make('local')
         run_id = self.run_id
-        digest = sha256(original / MANIFEST)
+        digest = sha256(fixtures.member(original, MANIFEST))
         output = self.base / 'new-run'
         with patch('ntv3_tsrf.reproduction._predict', return_value={'run_id': 'next'}) as predict:
             self.assertEqual(reproduce(run_id, output, expected_manifest_sha256=digest), {'run_id': 'next'})
@@ -170,7 +173,7 @@ class ReproductionWorkflowTests(unittest.TestCase):
         self.assertEqual(options['reproduction']['source_manifest_sha256'], digest)
         self.assertEqual(options['reproduction']['input_sha256'], sha256(self.source))
         self.assertEqual(load_run_record(run_id)['status'], 'succeeded')
-        self.assertEqual(sha256(original / MANIFEST), digest)
+        self.assertEqual(sha256(fixtures.member(original, MANIFEST)), digest)
 
     def test_AC1_dry_run_reports_verified_model_and_never_starts_prediction(self):
         self.make('dry')
@@ -241,12 +244,22 @@ class ReproductionWorkflowTests(unittest.TestCase):
         self.assertEqual(read_json(output / 'comparison.json'), result)
         self.assertIn('Decisions equal: True', (output / 'comparison.md').read_text(encoding='utf-8'))
 
+    def test_conflicting_weighted_identity_fails_before_comparison(self):
+        inconsistent = self.weighted_view('conflict', 'full_length_weighted_v1')
+        with self.assertRaisesRegex(ValueError, 'Weighted producer version'):
+            comparison._comparison((inconsistent, inconsistent), None)
+
+    def compare_with_methods(self, methods):
+        # Exercise the compatibility decision after both current artifacts have
+        # passed the normal metadata and main-table coherence checks.
+        sources = tuple(self.weighted_view(name, METHOD) for name in ('left', 'right'))
+        with patch.object(comparison, '_weighted_method', side_effect=methods):
+            return comparison._comparison(sources, None)
+
     def test_AC2_different_weighted_methods_stop_numeric_comparison(self) -> None:
         """Prevent equal fragment results from hiding a changed splitting method."""
-        first = self.weighted_view('weighted-v1', 'full_length_weighted_v1')
-        second = self.weighted_view('weighted-v2', METHOD)
         with patch.object(comparison, '_embeddings') as embeddings:
-            result = comparison._comparison((first, second), None)
+            result = self.compare_with_methods(['full_length_weighted_v1', METHOD])
         embeddings.assert_not_called()
         self.assertEqual(result['status'], 'not_comparable')
         self.assertIn('weighted_method', result['incomparable_reasons'])
@@ -257,25 +270,21 @@ class ReproductionWorkflowTests(unittest.TestCase):
 
     def test_AC2_missing_weighted_methods_do_not_imply_compatibility(self) -> None:
         """Treat two unavailable method identities as unknown, not equal."""
-        first = self.weighted_view('unknown-first', None)
-        second = self.weighted_view('unknown-second', None)
-        result = comparison._comparison((first, second), None)
+        result = self.compare_with_methods([None, None])
         self.assertEqual(result['status'], 'not_comparable')
         self.assertIn('weighted_method_unavailable', result['incomparable_reasons'])
         self.assertNotIn('arrays', result)
 
     def test_AC2_matching_historical_methods_remain_comparable(self) -> None:
         """Comparison requires the same recorded method, not the installed one."""
-        first = self.weighted_view('history-first', 'full_length_weighted_v1')
-        second = self.weighted_view('history-second', 'full_length_weighted_v1')
-        result = comparison._comparison((first, second), None)
+        result = self.compare_with_methods(['full_length_weighted_v1'] * 2)
         self.assertEqual(result['incomparable_reasons'], [])
         self.assertIn('arrays', result)
 
     def test_AC2_detects_same_length_member_change(self):
         first = self.make('first')
         second = self.make('second')
-        member = second / 'logs/rf.log'
+        member = fixtures.member(second, 'logs/rf.log')
         old = member.read_bytes()
         member.write_bytes(b'x' * len(old))
         with self.assertRaisesRegex(ValueError, 'SHA-256.*log'):
@@ -345,7 +354,7 @@ class ReproductionWorkflowTests(unittest.TestCase):
         self.assertEqual(result['privacy']['scope'], 'private_research')
         self.assertEqual(len(result['licenses']), 3)
         self.assertEqual(set(result['dependencies'].values()), {'external_required'})
-        refs = read_json(archive / 'payload' / MANIFEST)['artifacts']
+        refs = read_json(fixtures.member(archive / 'payload', MANIFEST))['artifacts']
         self.assertTrue(all(entry['path'] is None for entry in refs if entry['storage'] == 'reference'))
         moved = archive.rename(self.base / 'offline')
         rebound = verify_research_archive(moved, expected_manifest_sha256=result['manifest_sha256'],
@@ -390,11 +399,11 @@ class ReproductionWorkflowTests(unittest.TestCase):
         candidate = self.make('second', internal=True)
         crate = self.base / 'cli-crate'
         with redirect_stdout(StringIO()) as printed:
-            self.assertEqual(cli.main(['archive', 'create', str(base), '--output', str(crate)]), 0)
+            self.assertEqual(cli.main(['archive', 'create', str(base), '--output', str(crate)], internal=True), 0)
             self.assertEqual(json.loads(printed.getvalue())['status'], 'verified')
         with redirect_stdout(StringIO()) as printed:
-            self.assertEqual(cli.main(['archive', 'verify', str(crate)]), 0)
+            self.assertEqual(cli.main(['archive', 'verify', str(crate)], internal=True), 0)
             self.assertEqual(json.loads(printed.getvalue())['model_status'], 'external_required')
         with redirect_stdout(StringIO()):
-            self.assertEqual(cli.main(['compare', str(base), str(candidate), '--output', str(self.base / 'diff')]), 0)
+            self.assertEqual(cli.main(['compare', str(base), str(candidate), '--output', str(self.base / 'diff')], internal=True), 0)
         self.assertTrue((self.base / 'diff/comparison.json').is_file())

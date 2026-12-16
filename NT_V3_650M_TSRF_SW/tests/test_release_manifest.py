@@ -16,6 +16,23 @@ spec.loader.exec_module(builder)
 RELEASE_VERSION = builder.VERSION
 
 
+class InstallerLinkTests(unittest.TestCase):
+    def test_links_must_resolve_in_installer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            doc = Path(directory) / 'notice.md'
+            doc.write_text('[ok](../two%20words.txt#section) [anchor](#local) '
+                           '[online](https://example.org/notes)\n```\n[example](missing)\n```\n',
+                           encoding='utf-8')
+            paths = {'docs/notice.md': doc, 'two words.txt': Path(directory) / 'two words.txt'}
+            paths['two words.txt'].touch()
+            builder.check_bundle_links(paths)
+            for href in ('../tests/fixtures/README.md', '../provenance/README.md', '../../outside.md'):
+                with self.subTest(href=href):
+                    doc.write_text(f'[broken]({href})', encoding='utf-8')
+                    with self.assertRaisesRegex(ValueError, 'missing installer link target'):
+                        builder.check_bundle_links(paths)
+
+
 class SourceReleaseTests(unittest.TestCase):
     def setUp(self):
         # This synthetic checkout represents the legacy integrated-source format.
@@ -228,26 +245,31 @@ class SourceReleaseTests(unittest.TestCase):
             (repository / 'distribution').mkdir()
             (repository / 'distribution/native_release.json').write_text(json.dumps(
                 {'tag': 'v0.test-linux.1', 'engine_version': builder.VERSION}))
+            native_docs = {"zh-CN":["01_\u539f\u751f\u547d\u4ee4.md","02_\u5185\u7f6e\u811a\u672c.md","03_\u7ed3\u679c\u4e0e\u8ffd\u6eaf.md","04_\u6279\u91cf\u5904\u7406.md","06_details\u8ffd\u6eaf\u9644\u5f55.md"],
+                           "en":["01_native.md","02_setup.md","03_results.md","04_batch.md","06_details.md"]}
             guide_files = (
-                'README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
-                'docs/errata/v0.test-linux.1.md', 'docs/errata/v0.test-linux.1.zh-CN.md',
-                'docs/sequence-splitting.md', f'{guides}/README.md', f'{guides}/README.zh-CN.md',
-                f'{guides}/research.md', f'{guides}/cli.md', f'{guides}/operating.en.md',
-                f'{guides}/operating.zh-CN.md', f'{guides}/batch_predict.py', f'{guides}/examples/own-reads.fastq',
-                f'{guides}/quickstart.zh-CN.md', f'{guides}/quickstart.en.md', f'{guides}/install.en.md',
-                f'{guides}/install.zh-CN.md', f'{guides}/prepare-release.sh', f'{guides}/examples/batch/01_mixed.fasta',
-                f'{guides}/examples/batch/02_all_short.fa',
+                'README.md', 'README.zh-CN.md', 'docs/sequence-splitting.md',
+                f'{guides}/README.md', f'{guides}/README.zh-CN.md', f'{guides}/cli.md',
+                f'{guides}/prepare-release.sh', f'{guides}/run-batches.sh', f'{guides}/examples/own-reads.fastq',
+                f'{guides}/examples/batch/01_mixed.fasta', f'{guides}/examples/batch/02_all_short.fa',
+                *(f'{guides}/{name}' for names in native_docs.values() for name in names),
+                *(f'{guides}/configs/thresholds_{key}.json' for key in ('stage1', 'IncC', '001')),
             ) + tuple(f'{guides}/examples/tutorial/{name}' for name in (
                 '01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
                 'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
                 'batch-demo/fastq/02 all short.fq.gz',
             ))
-            for name in (*guide_files, *(f'distribution/{tool}' for tool in builder.USER_TOOLS)):
+            for name in (*guide_files, f'{guides}/tutorial.sh', f'{guides}/tutorial.py', *(f'distribution/{tool}' for tool in builder.USER_TOOLS)):
                 path = repository / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
+                if name.startswith(guides + '/examples/'):
+                    source = repository / name.replace(guides, 'docs/guides/v0.5.0rc2-linux.20')
+                    source.parent.mkdir(parents=True, exist_ok=True)
+                    source.write_bytes(name.encode())
             files = ('LICENSE', 'models/ntv3/MODEL-LICENSE.md', 'install.sh', 'environments/linux-64.lock',
                      'environments/linux-64-py311.lock',
+                     'config/output_contract.json', 'config/output_contract.v2.json', 'config/output_contract.v3.json', 'config/result_review.json',
                      'config/research_index.json', 'config/runtime.json', 'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
                      'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md', 'examples/sample.fasta')
             for name in files:
@@ -261,7 +283,9 @@ class SourceReleaseTests(unittest.TestCase):
             (package.parent / 'repodata.json').write_text(json.dumps(
                 {'packages.conda': {package.name: {'sha256': builder.digest(package)}}}))
             (channel / 'linux-64/repodata.json').write_text('{}')
-            with patch.object(builder, 'ROOT', engine), patch.object(builder.subprocess, 'run') as render:
+            from types import SimpleNamespace
+            with (patch.object(builder, 'ROOT', engine), patch.object(builder.subprocess, 'run') as render,
+                  patch.dict(builder.sys.modules, pages=SimpleNamespace(NATIVE_DOCS=native_docs))):
                 builder.conda_archive(dist)
             render.assert_called_once_with([builder.sys.executable, '-B', str(repository / 'distribution/pages.py'),
                                             '--check'], cwd=repository, check=True)
@@ -269,6 +293,10 @@ class SourceReleaseTests(unittest.TestCase):
             with tarfile.open(dist / f'{prefix}-conda-linux-64.tar.gz') as arc:
                 for name in ('install.sh', f'dist/channel/noarch/{package.name}', f'{guides}/examples/own-reads.fastq'):
                     self.assertTrue(arc.getmember(f'{prefix}/{name}').isfile())
+                for tool in ('tutorial.sh', 'tutorial.py'):
+                    self.assertEqual(arc.extractfile(f'{prefix}/{tool}').read(),
+                                     (repository / guides / tool).read_bytes())
+                self.assertEqual(arc.getmember(f'{prefix}/tutorial.sh').mode, 0o755)
                 for name in guide_files:
                     self.assertEqual(arc.extractfile(f'{prefix}/{name}').read(), (repository / name).read_bytes())
                 for name in ('prepare_inc_fragments.py', 'aggregate_inc_scores.py', 'verify_gpu_example.py', 'weighted_batch.py'):

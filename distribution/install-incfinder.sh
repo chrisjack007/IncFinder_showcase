@@ -13,7 +13,7 @@ while (($#)); do
       if [[ "$1" == --install-dir ]]; then root="$2"; else cache="$2"; fi
       shift 2 ;;
     --development) development=1; shift ;;
-    -h|--help) usage; exit 0 ;;
+    -h|--h|--help) usage; exit 0 ;;
     *) fail "Unknown option: $1" ;;
   esac
 done

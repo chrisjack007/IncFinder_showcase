@@ -1,5 +1,6 @@
 """Verify an artifact inventory with explicit availability and publication evidence."""
 from dataclasses import dataclass
+from .result_layout import member, validate_layout
 import hashlib
 import json
 from pathlib import Path
@@ -33,7 +34,8 @@ def _read_view(root, manifest, digest, reference_paths, *, read_references):
     if not isinstance(mappings, dict) or mappings.keys() - references:
         raise ValueError('Reference bindings must identify existing external artifacts')
 
-    publication = publication_events(root, manifest, digest, include_state=True) if _SUMMARY in files else None
+    summary_key = member(root, _SUMMARY).relative_to(root).as_posix()
+    publication = publication_events(root, manifest, digest, include_state=True) if summary_key in files else None
     view = ArtifactView(root, manifest, digest, None, publication, {}, {})
     native_output = publication is not None and _recorded_output(publication[2]) == root
     for entry in manifest['artifacts']:
@@ -68,12 +70,13 @@ def _read_view(root, manifest, digest, reference_paths, *, read_references):
             raise ValueError(f"Artifact size or SHA-256 mismatch in the sealed inventory: {entry['role']} ({identity})")
         view.paths[identity] = target
 
-    if _SUMMARY in files:
-        summary = files[_SUMMARY].read_bytes()
-        entry = next(item for item in manifest['artifacts'] if item['path'] == _SUMMARY)
+    if summary_key in files:
+        summary = files[summary_key].read_bytes()
+        entry = next(item for item in manifest['artifacts'] if item['path'] == summary_key)
         if hashlib.sha256(summary).hexdigest() != entry['sha256']:
             raise ValueError('Run summary SHA-256 changed during the read')
         view.summary = json.loads(summary)
+        validate_layout(root, view.summary, archive=manifest['kind'] == 'archive')
         _check_summary(view.summary, manifest)
     return view
 
@@ -88,7 +91,7 @@ def retained_view(directory, *, expected_manifest_sha256=None, reference_paths=N
     """Read a lifecycle-aware view when the native publication records a cleanup."""
     root = artifact_path(directory)
     manifest, digest = _open_manifest(root, expected_manifest_sha256)
-    publication = publication_events(root, manifest, digest, include_state=True) if (root / _SUMMARY).is_file() else None
+    publication = publication_events(root, manifest, digest, include_state=True) if (member(root, _SUMMARY)).is_file() else None
     if publication and publication[2].get('artifact_retention'):
         return _read_view(root, manifest, digest, reference_paths, read_references=True)
     return None

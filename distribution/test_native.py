@@ -21,19 +21,17 @@ LAUNCHER_VERSION = RELEASE.get("launcher_engine_version", VERSION)
 
 
 class NativeReleaseTests(unittest.TestCase):
-    def test_example_workbook_status_is_checked_separately(self):
-        rows_for_reference = runpy.run_path(str(ROOT / "launcher/verify_example.py"))["reference_rows"]
-        status = "NOT_ESTABLISHED"
-        old = "RESEARCH_PREVIEW"
-        rows = [("Header", "Scientific_status", "Score"), (status, status, 0.25), ("b", status, None)]
-        expected = [rows[0], (status, old, 0.25), ("b", old, None)]
-        self.assertEqual(rows_for_reference(rows, status), expected)
-        self.assertEqual(rows_for_reference(expected, old), expected)
-        self.assertEqual(rows[1][1], status)
-        for bad in (expected, rows[:-1], [rows[0], rows[1], expected[2]],
-                    [("Header", "Scientific_status", "Scientific_status"), *rows[1:]]):
-            with self.assertRaisesRegex(ValueError, "XLSX"):
-                rows_for_reference(bad, status)
+    def test_example_workbook_covers_all_five_v4_sheets(self):
+        verifier = runpy.run_path(str(ROOT / "launcher/verify_example.py"))
+        sheets = verifier["SHEET_DIGESTS"]
+        self.assertEqual(set(sheets), {"fasta", "fastq"})
+        for expected in sheets.values():
+            self.assertEqual(list(expected), [
+                "Sequence_results", "Stage1", "Stage2_probability", "Inc_prediction", "Inc_result"
+            ])
+            self.assertEqual(len(set(expected.values())), 5)
+            for digest in expected.values():
+                self.assertRegex(digest, r"^[a-f0-9]{64}$")
 
     def test_signed_manifest_members_and_changed_attachment(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -132,6 +130,11 @@ class NativeReleaseTests(unittest.TestCase):
                 [python, "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"], text=True).strip())
             for package in ("ntv3_tsrf", "incfinder"):
                 shutil.copytree(ENGINE / package, site / package, ignore=shutil.ignore_patterns("__pycache__"))
+            # The historical launcher ran maintenance through the original entry.
+            # Keep that entry in the throwaway runtime for this physical-path regression.
+            (site / "incfinder/__main__.py").write_text(
+                "from ntv3_tsrf.cli import main\nraise SystemExit(main(internal=True))\n",
+                encoding="utf-8")
             config = site / "ntv3_tsrf/_resources/config"
             config.mkdir(parents=True)
             for name in ("model_delivery.json", "model_progress.zh-CN.json"):
