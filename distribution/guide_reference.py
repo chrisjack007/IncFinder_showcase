@@ -206,10 +206,28 @@ def _check_source_steps(steps, tag):
     repo = "https://github.com/chrisjack007/IncFinder_showcase"
     expected = {
         "clone": ["git", "clone", "--branch", tag, "--depth", "1", repo + ".git", "source"],
-        "zip-download": ["curl", "--fail", "--location", "--show-error", "--output",
-                         "IncFinder.zip", f"{repo}/archive/refs/tags/{tag}.zip"],
-        "unzip": ["python3", "-m", "zipfile", "-e", "IncFinder.zip", ".", "&&",
-                  "mv", "-T", "IncFinder_showcase-" + tag.removeprefix("v"), "source"],
+        "zip-download": [
+            "curl",
+            "--fail",
+            "--location",
+            "--show-error",
+            "--output",
+            "IncFinder.zip",
+            f"{repo}/archive/refs/tags/{tag}.zip",
+        ],
+        "unzip": [
+            "python3",
+            "-m",
+            "zipfile",
+            "-e",
+            "IncFinder.zip",
+            ".",
+            "&&",
+            "mv",
+            "-T",
+            "IncFinder_showcase-" + tag.removeprefix("v"),
+            "source",
+        ],
     }
     for name, command in expected.items():
         if name not in steps or shlex.split(steps[name][2].replace("\\\n", " ")) != command:
