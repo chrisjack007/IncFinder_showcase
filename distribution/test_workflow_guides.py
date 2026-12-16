@@ -15,7 +15,8 @@ from unittest.mock import patch
 from guide_reference import ENGINE, LENGTH_EXAMPLES, cli_reference, length_table, tutorial_steps
 from ntv3_tsrf.api import predict
 from ntv3_tsrf.resource_plan import check_input_range
-from pages import GUIDES, LANGUAGES, ROOT, TAG, NATIVE_DOCS, SOURCE_DIR, comparable_steps, guide, release_text
+from pages import (GUIDES, LANGUAGES, RELEASE, ROOT, TAG, NATIVE_DOCS, SOURCE_DIR,
+                   comparable_steps, guide, release_text)
 
 
 def research_steps():
@@ -35,7 +36,14 @@ class WorkflowGuideTests(unittest.TestCase):
                 self.assertIn("sha256sum --check -", guide_text)
                 self.assertIn(f"/{TAG}/docs/guides/{TAG}/prepare-release.sh", guide_text)
                 hashes = re.findall(r"\b[a-f0-9]{64}\b", guide_text)
-                self.assertEqual(hashes, [checksum])
+                expected = [checksum]
+                if TAG == "v0.5.0rc2-linux.21" and RELEASE["homepage_tag"] == TAG:
+                    self.assertIn("--verify-env env", guide_text)
+                    channel = ROOT / "channels" / TAG / "channel-manifest.json"
+                    digest = json.loads(channel.read_bytes())["engine_sha256"]
+                    self.assertIn(f"Verified installed engine: {RELEASE['engine_version']} {digest}", guide_text)
+                    expected.append(digest)
+                self.assertEqual(hashes, expected)
 
     def test_cli_reference_matches_the_current_parser_and_effective_defaults(self):
         source = (ENGINE / "docs/usage.md").read_text(encoding="utf-8")

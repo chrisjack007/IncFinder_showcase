@@ -156,6 +156,18 @@ class ActiveGuideTests(unittest.TestCase):
                             self.assertIn(f"## {i}. {section}", intro.splitlines())
                         self.assertIn(hashlib.sha256((GUIDES / "prepare-release.sh").read_bytes()).hexdigest(), intro)
                         self.assertEqual(BASH.findall(pages.guide("en")), BASH.findall(pages.guide("zh-CN")))
+                        sections = re.split(r"(?m)^## [0-4]\. ", intro)[1:]
+                        self.assertEqual(len(sections), 5)
+                        for section in sections:
+                            self.assertTrue(BASH.findall(section), section.splitlines()[0])
+                            self.assertIn("```text\n", section)
+                        self.assertIn("02_lengths.fasta\nsample.fasta\n", sections[1])
+                        self.assertIn("ls -1p output/001/", sections[3])
+                        other = "en" if lang == "zh-CN" else "zh-CN"
+                        web = pages.guide(lang, web=True)
+                        self.assertIn(f"](?lang={other})", web)
+                        for guide in filenames:
+                            self.assertIn(f"/blob/main/{prefix}{guide})", web)
                     self.assertEqual(set(re.findall(r"\]\(([^)]+)\)", intro)), expected)
                     for filename in filenames:
                         self.assertTrue((GUIDES / filename).is_file())
@@ -251,7 +263,8 @@ class ActiveGuideTests(unittest.TestCase):
                 self.assertEqual(len(set(native)), 12)
                 self.assertTrue(any("--forceoutput" in cmd for cmd in native))
                 self.assertEqual(sum("--threshold-file" in cmd for cmd in native), 3)
-                translations[lang] = (native, values[1], values[2], values[3])
+                self.assertTrue(any("--input inputs/lake_001 " in cmd for cmd in values[0]))
+                translations[lang] = values
             self.assertEqual(translations["en"], translations["zh-CN"])
             return
         translations = {}

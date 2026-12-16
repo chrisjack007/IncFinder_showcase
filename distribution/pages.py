@@ -117,6 +117,12 @@ def guide(lang, *, web=False, versioned=False):
     if TAG == "v0.5.0rc2-linux.21":
         native = native_index(lang, versioned)
         if web:
+            # Pages serves .md as plain Markdown. Keep language switching on the site
+            # and open current guides with rendered tables, diagrams and anchors.
+            other = "en" if lang == "zh-CN" else "zh-CN"
+            native = native.replace(f"]({LANGUAGES[other]})", f"](?lang={other})")
+            docs = f"https://github.com/chrisjack007/IncFinder_showcase/blob/main/{GUIDES.as_posix()}/"
+            native = native.replace(f"]({GUIDES.as_posix()}/", f"]({docs}")
             for name in ("conda-install", "weighted", "native-archive"):
                 anchor = f"current-{lang}-{name}"
                 native = native.replace(f'id="{name}"', f'id="{anchor}"')
