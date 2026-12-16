@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载安装包与签名](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21) · `v0.5.0rc2-linux.21` · `0.5.0rc2.post22`
 
-IncFinder 从核酸序列预测质粒不相容群（Inc）标签。用随包的四条记录走完一次预测，再换成自己的数据。
+IncFinder 从核酸序列预测质粒不相容群（Inc）标签。先用随包的四条记录练习，再换成自己的数据。下文的 `incfinder inputs`、`incfinder predict output` 和 `incfinder predict output check` 是小节标题。请复制代码块，预测命令是 `incfinder predict`。
 
 [安装](#conda-install) · [预测](#weighted) · [指南](#native-archive)
 
@@ -10,9 +10,11 @@ IncFinder 从核酸序列预测质粒不相容群（Inc）标签。用随包的�
 
 ## 0. 安装
 
-在 Linux x86-64 的空工作目录中用 Bash 操作。需要 Conda、Python 3、curl、OpenSSH、sha256sum、flock 和可用的 NVIDIA GPU。先核对下载助手的摘要。已有同版工作区时只需回到该目录执行 `source ./tutorial.sh`。
+在 Linux x86-64 的空工作目录中用 Bash 操作。需要 Conda、Python 3、curl、OpenSSH、sha256sum、flock 和可用的 NVIDIA GPU。先核对下载助手的摘要。当前 Bash 需能执行 `conda activate`。若只能运行 `conda`，请先执行 `source "$(conda info --base)/etc/profile.d/conda.sh"` 初始化当前终端。
 
-<!-- step:helper needs:setup expect:sha256sum OK -->
+**重连时**，回到含 `env/` 和 `tutorial.sh` 的原工作目录，执行 `source ./tutorial.sh`，核对版本后直接看第 1 步或查看已有结果。
+
+<!-- step:helper needs:setup expect:prepare-release.sh: OK -->
 
 ```bash
 curl --fail --location --show-error \
@@ -25,11 +27,13 @@ curl --fail --location --show-error \
 
 看到 `prepare-release.sh: OK` 后依次执行。每步成功再继续。签名核验通过后才会展开安装包。
 
-<!-- step:conda-download needs:helper expect:verified release -->
+<!-- step:conda-download needs:helper expect:Release directory: -->
 
 ```bash
 bash prepare-release.sh --output release
 ```
+
+看到 `Release directory` 和本工作区的 `release/` 完整路径后，按下方命令安装。已有完整缓存时，请在这一步改用[缓存安装](docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md)，两种方式只选一种。
 
 <!-- step:conda-install needs:conda-download expect:Ready -->
 
@@ -37,40 +41,53 @@ bash prepare-release.sh --output release
 bash release/incfinder-0.5.0rc2.post22/tutorial.sh setup
 ```
 
-出现 `Ready:` 后激活。首次使用先确认模型访问权限并下载模型。有现成模型和依赖缓存时，按[安装篇](docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md)选择复用方式。
+出现下面两行后，执行激活命令。
 
-<!-- step:activate needs:conda-install expect:version -->
+```text
+Ready: env/  inputs/  configs/  tutorial.sh
+Next: source ./tutorial.sh
+```
+
+<!-- step:activate needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
 
 ```bash
 source ./tutorial.sh
 ```
 
-<!-- step:models needs:activate expect:available -->
+看到 `incfinder 0.5.0rc2.post22` 后，按模型是否就绪选择一条命令。**没有模型时**，先确认模型访问权限并登录 Hugging Face，再下载并自检。
+
+<!-- step:models needs:activate expect:IncFinder self-check: PASS -->
 
 ```bash
 bash ./tutorial.sh models
 ```
 
-<!-- step:check needs:models expect:IncFinder self-check PASS -->
+**已有模型时**，直接自检。
+
+<!-- step:check needs:activate expect:IncFinder self-check PASS -->
 
 ```bash
 bash ./tutorial.sh check
 ```
 
-确认 `Model integrity: PASS` 和 `IncFinder self-check: PASS`，再运行示例。
+两种方式都应看到以下两行。任一项未通过时先检查安装和模型。
+
+```text
+Model integrity: PASS
+IncFinder self-check: PASS
+```
 
 ## 1. incfinder inputs
 
-<!-- step:prepare-input needs:check expect:02_lengths.fasta -->
+<!-- step:prepare-input needs:models/check expect:02_lengths.fasta -->
 
 ```bash
 ls -1 inputs/
 ```
 
 ```text
-inputs/
-├── 02_lengths.fasta
-└── sample.fasta
+02_lengths.fasta
+sample.fasta
 ```
 
 `02_lengths.fasta` 是本次四条记录练习。`sample.fasta` 用于 `direct` 练习。自己的文件放在 `inputs/` 下，多个文件可按[批次](docs/guides/v0.5.0rc2-linux.21/04_批量处理.md)分目录。
@@ -79,9 +96,9 @@ inputs/
 
 ## 2. incfinder predict
 
-选择未占用的输出目录。已有 `output/001` 时，换一个批次名，或直接到第 4 步查看。
+选择未占用的输出目录。已有 `output/001` 时，换一个目录名，并同步修改第 3、4 步的路径。只想查看已有结果时从第 3 步开始。
 
-<!-- step:weighted-run needs:prepare-input expect:Records: 4, Completed: 2, Incomplete: 1, Skipped: 1 -->
+<!-- step:weighted-run needs:prepare-input expect:Records: 4    Completed: 2    Incomplete: 1    Skipped: 1 -->
 
 ```bash
 incfinder predict \
@@ -92,12 +109,16 @@ incfinder predict \
   --output output/001
 ```
 
-保存终端打印的完整 `Run` 编号。核对以下几行。
+下面是四条公开练习记录在 Python 3.11 下的一次交互终端回显。每次新计算的 `Run` 编号都不同，用时也会变化。请保存自己看到的完整编号。
 
 ```text
+IncFinder 0.5.0rc2.post22
+Run: b134ed80-ac76-4dc3-ac2b-c1b9a574865c
 Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
 Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
 Duplicates: 1 (included in total)
+Elapsed: 3 min 4 sec
 Result files: 0 -> 31
 output/001/sequence_results.csv
 output/001/inc_predictions.xlsx
@@ -107,21 +128,33 @@ output/001/inc_predictions.xlsx
 
 ## 3. incfinder predict output
 
-```text
-output/001/
-├── sequence_results.csv
-├── inc_predictions.xlsx
-├── scoring/
-└── details/
+先列出结果目录，再列出 `scoring/` 中的四张表。下面的命令只读文件名。
+
+<!-- step:list-output needs:weighted-run expect:sequence_results.csv -->
+
+```bash
+LC_ALL=C ls -1p output/001/
+LC_ALL=C ls -1 output/001/scoring/
 ```
 
-先读主表，每条输入占一行。工作簿的 `Sequence_results` 对应该表。`scoring/` 收录四张评分表，`details/` 保存过程与来源。31 是该次结果目录内递归统计的文件数。
+```text
+details/
+inc_predictions.xlsx
+scoring/
+sequence_results.csv
+inc_label_predictions.csv
+inc_results.csv
+layer1_decisions.csv
+layer2_probabilities.csv
+```
+
+前四行是顶层内容，后四行是 `scoring/` 中的文件。主表 `sequence_results.csv` 每条输入占一行。工作簿的 `Sequence_results` 对应该表。`scoring/` 收录四张评分表，`details/` 保存过程与来源。31 是该次结果目录内递归统计的文件数。
 
 ## 4. incfinder predict output check
 
 这是只读核对步骤。在刚激活的环境里运行下面的代码。若更换了输出目录，请同步改第一行的路径。
 
-<!-- step:read-run needs:weighted-run expect:CSV 4 x 42 -->
+<!-- step:read-run needs:list-output expect:CSV 4 x 42 -->
 
 ```bash
 python -I -B - output/001 <<'PY'
@@ -139,7 +172,13 @@ with (root / "sequence_results.csv").open(encoding="utf-8-sig", newline="") as f
 PY
 ```
 
-将完整编号与终端回显比对。示例应显示 `CSV 4 x 42`，以下四种状态各一次。查看[原生命令](docs/guides/v0.5.0rc2-linux.21/01_原生命令.md)核对工作簿、覆盖记录和其他模式。
+```text
+Run b134ed80-ac76-4dc3-ac2b-c1b9a574865c
+CSV 4 x 42
+{'predicted': 1, 'skipped_below_minimum': 1, 'incomplete': 1, 'predicted_duplicate': 1}
+```
+
+将完整编号与第 2 步的终端回显比对。主表有 4 条记录、42 列，以下四种状态各一次。查看[原生命令](docs/guides/v0.5.0rc2-linux.21/01_原生命令.md)核对工作簿、覆盖记录和其他模式。
 
 | status | 含义 |
 |---|---|

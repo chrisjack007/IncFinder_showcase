@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="IncFinder Conda 安装与预测。Install IncFinder in an existing Conda environment and export sequence-level predictions.">
+<meta name="description" content="IncFinder Conda 安装与预测。Install IncFinder in a new Conda environment and export sequence-level predictions.">
 <title>IncFinder · Linux</title>
 <style>
 :root{color-scheme:light dark;font:17px/1.65 system-ui,sans-serif;color:#17262d;background:#fafbf8}
@@ -20,7 +20,7 @@
 <article lang="en" id="en-guide">
 <!-- guide:en -->
 </article>
-<noscript><a href="docs/guides/{{tag}}/README.md">English guide on this site</a></noscript>
+<noscript><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/{{tag}}/README.md">English guide on GitHub</a></noscript>
 </main>
 <script>
 const query = new URLSearchParams(location.search);
