@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
+from zipfile import ZipFile
 
 from pages import ROOT, TAG, NATIVE_DOCS, guide
 from guide_reference import tutorial_steps
@@ -123,9 +124,11 @@ class TutorialCheckTests(unittest.TestCase):
             summary = self.exercise(0 if cached else total, total if cached else 0, cached=cached)
             self.assertEqual(len(summary.splitlines()), 5)
             self.assertTrue(summary.endswith("IncFinder self-check: PASS\n"))
+            displayed = (f"incfinder {ENGINE_VERSION}\n" if cached else "") + summary
             for lang in ("zh-CN", "en"):
-                markdown = (GUIDES / NATIVE_DOCS[lang][1]).read_text(encoding="utf-8")
-                self.assertIn("```text\n" + summary + "```", markdown)
+                setup = (GUIDES / NATIVE_DOCS[lang][1]).read_text(encoding="utf-8")
+                for markdown in (setup, guide(lang)):
+                    self.assertIn("```text\n" + displayed + "```", markdown)
 
     def test_both_quickstarts_distinguish_missing_and_blank_fragment_labels(self):
         expected = [
@@ -288,15 +291,27 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
             helper = root / script.name
             helper.write_text(script.read_text().replace(SIGNER, pin).replace(
                 PUBLISH.replace(TAG, "$tag"), release.as_uri()), encoding="utf-8")
+            member = Path("docs/guides") / TAG / helper.name
             for lang in ("en", "zh-CN"):
-                for route in ("setup-guide", "homepage"):
+                steps = tutorial_steps(guide(lang), TAG)
+                for route in ("setup-guide", "homepage-git", "homepage-zip"):
                     with self.subTest(lang=lang, route=route, fault=fault):
                         work = root / (lang + route)
                         work.mkdir()
                         if route == "setup-guide":
                             commands = _steps(lang)
                         else:
-                            steps = tutorial_steps(guide(lang), TAG)
+                            # Supply the source locally. Both routes then exercise the
+                            # published copy and verification commands unchanged.
+                            if route == "homepage-git":
+                                target = work / "source" / member
+                                target.parent.mkdir(parents=True)
+                                shutil.copyfile(helper, target)
+                            else:
+                                with ZipFile(work / "IncFinder.zip", "w") as archive:
+                                    archive.write(helper, f"IncFinder_showcase-{TAG[1:]}/{member.as_posix()}")
+                                subprocess.run(["bash", "-eo", "pipefail", "-c", steps["unzip"][2]],
+                                               cwd=work, capture_output=True, text=True, check=True, timeout=45)
                             commands = [steps[k][2] for k in ("helper", "conda-download")]
                         script_text = "\n".join(commands).replace(PUBLISH, release.as_uri())
                         script_text = script_text.replace(HELPER, helper.as_uri()).replace(SIGNER, pin)
@@ -308,6 +323,7 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
                                                 capture_output=True, text=True, timeout=45)
                         download = work / "release"
                         detail = result.stdout + result.stderr
+                        self.assertIn("prepare-release.sh: OK", result.stdout, detail)
                         if fault:
                             self.assertNotEqual(result.returncode, 0, detail)
                             self.assertFalse(download.exists(), detail)

@@ -6,7 +6,9 @@ Use Bash on an x86-64 Linux system with Conda and an available NVIDIA GPU. Start
 
 ## Obtain the software
 
-For the published `v0.5.0rc2-linux.21` release, start in a new empty directory with Bash, Python 3, curl, OpenSSH, sha256sum, flock and Conda. Download this version’s helper and wait for `prepare-release.sh: OK`. If you already have an independently verified `release/`, go to installation.
+We recommend [steps 0.1–0.2 on the home page](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#conda-install). Clone `v0.5.0rc2-linux.21` with Git or download the ZIP for that tag. Both routes place the source in `source/`. The helper downloads the signed package separately, verifies it and extracts it to `release/`. Once you have a verified `release/`, [choose an installation method](#choose-one-installation).
+
+**Alternative for users who only need the helper.** If you do not need a source checkout, run the next two commands in a new empty workspace. You need Bash, Python 3, curl, OpenSSH, tar, sha256sum, flock and Conda. Wait for `prepare-release.sh: OK` before running the second command.
 
 ```bash
 curl --fail --location --show-error \
@@ -21,7 +23,7 @@ curl --fail --location --show-error \
 bash prepare-release.sh --output release
 ```
 
-Look for `Release directory` and a new `release/`. During transfer, read the resume offset, total if available, received bytes and transfer rate. `New` counts newly received bytes and `Average` gives the average rate. Leave the adjacent `.partial` directory in place and retry the same command after an interruption. If verification or resumption fails, keep the files for inspection and use a clean workspace. An existing release directory is protected.
+Look for `Release directory` and a new `release/`. During transfer, read the resume offset, total if available, received bytes and transfer rate. `New` counts newly received bytes and `Average` gives the average rate. Leave the adjacent `release.v0.5.0rc2-linux.21.partial/` directory in place and retry the same command after an interruption. If verification or resumption fails, keep the files for inspection and use a clean workspace. An existing release directory is protected.
 
 ## Choose one installation
 
@@ -33,7 +35,7 @@ bash release/incfinder-0.5.0rc2.post22/tutorial.sh \
   --reuse
 ```
 
-**Without a cache** use the following alternative in a fresh workspace with the verified distribution and access to dependencies. Prepare models separately after activation.
+**Without a cache** use the following alternative in the workspace containing the verified `release/` and access to dependencies. Prepare models separately after activation.
 
 ```bash
 bash release/incfinder-0.5.0rc2.post22/tutorial.sh setup
@@ -53,10 +55,11 @@ Wait for `Ready: env/  inputs/  configs/  tutorial.sh`. A dry run only checks de
 
 ## Activate or reconnect
 
-Return to the original workspace containing `tutorial.sh` and `env/`. The current Bash session must support `conda activate`. If only the `conda` executable is available, run `source "$(conda info --base)/etc/profile.d/conda.sh"` first. Then activate this workspace.
+Return to the original workspace containing `tutorial.sh` and `env/`. Load Conda and activate the environment in your current Bash session.
 
 ```bash
-source ./tutorial.sh
+source "$(conda info --base)/etc/profile.d/conda.sh" &&
+  source ./tutorial.sh
 ```
 
 Expect `incfinder 0.5.0rc2.post22`. If the environment or launcher differs, stop and check your directory. Read existing results directly or choose a fresh destination.
@@ -81,7 +84,13 @@ Use `bash ./tutorial.sh identity` to inspect local paths and digests. This relea
 
 ### Prepare or check the models
 
-**When models are absent**, with download permission, watch progress, resume offsets and transfer rates. Let verification finish before proceeding. Preserve any failed files for investigation.
+**When models are absent**, reserve about 60 GB for the models and download cache. Confirm access to the [NT_V3 model](https://huggingface.co/InstaDeepAI/NTv3_650M_pre) and its [companion code](https://huggingface.co/InstaDeepAI/ntv3_base_model). If you are signed out, run the following command in the activated environment. Enter your token at the prompt. Keep tokens out of commands, screenshots and reports.
+
+```bash
+hf auth login
+```
+
+The next command downloads RF and then NTv3, assembles and verifies the files and runs the self-check. [The installation walkthrough](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#04-download-nt_v3-and-the-two-stage-random-forest-models) shows progress and the directory trees before and after the download. If interrupted, keep the workspace and the hidden `.incfinder-model-…/` directory. Activate the environment again and retry the same command. If the server supports resuming and verification data matches, check `续传起点` for the resume offset.
 
 ```bash
 bash ./tutorial.sh models
@@ -100,10 +109,12 @@ IncFinder self-check: PASS
 **With cached models**, verify the GPU, software and assets before first use. A valid check need not be repeated on every connection.
 
 ```bash
-bash ./tutorial.sh check
+incfinder version &&
+  bash ./tutorial.sh check
 ```
 
 ```text
+incfinder 0.5.0rc2.post22
 GPU: Tesla V100-SXM2-16GB
 Downloaded: 0 B
 Reused: 27.36 GB
@@ -113,7 +124,7 @@ IncFinder self-check: PASS
 
 These lines apply to a complete cache. The GPU line identifies the assigned device. The check adds one `run-records/self-check-*.json` and no result files. If the GPU is unavailable, check the allocation first.
 
-Each successful check records `run-records/self-check-*.json`. Model transfer totals exclude the Conda installation. Before an online model install, confirm access to the model repository and sign in to Hugging Face. Keep tokens out of commands, screenshots and reports. Paste each block once and wait for the prompt. Check for joined commands if setup rejects an option.
+[Check each line of the self-check output](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#incfinder-check). Model transfer totals exclude the Conda installation. Paste each block once and wait for the prompt. Check for joined commands if setup rejects an option.
 
 ## Restore this release's launcher
 
@@ -139,4 +150,4 @@ flowchart TD
   H --> I[incfinder predict]
 ```
 
-[Continue to the four-record example](01_native.md)
+[Continue to the four-record example](01_native.md#2-incfinder-predict)

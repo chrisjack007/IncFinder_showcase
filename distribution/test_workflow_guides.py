@@ -71,7 +71,7 @@ class WorkflowGuideTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         for lang in LANGUAGES:
             article = html.split(f'<article lang="{lang}"', 1)[1].split("</article>", 1)[0]
-            for name in ("conda-install", "weighted", "native-archive"):
+            for name in ("conda-install", "incfinder-check", "weighted", "native-archive"):
                 with self.subTest(language=lang, section=name):
                     self.assertIn(f'href="#current-{lang}-{name}"', article)
                     self.assertIn(f'id="current-{lang}-{name}"', article)
@@ -111,7 +111,19 @@ class WorkflowGuideTests(unittest.TestCase):
     def test_bilingual_steps_and_expected_results_match(self):
         english = comparable_steps(tutorial_steps(guide("en"), TAG))
         chinese = comparable_steps(tutorial_steps(guide("zh-CN"), TAG))
-        self.assertEqual(english, chinese)
+        self.assertEqual(list(english.items()), list(chinese.items()))
+        self.assertEqual(list(english), [
+            "workspace", "clone", "zip-download", "unzip", "helper", "conda-download",
+            "conda-install", "activate", "login", "models", "reconnect", "check",
+            "prepare-input", "weighted-run", "list-output", "read-run",
+        ])
+        self.assertEqual(english["workspace"][2], "mkdir IncFinder && cd IncFinder")
+        self.assertEqual(english["activate"][2], 'source "$(conda info --base)/etc/profile.d/conda.sh" &&\n'
+                                                '  source ./tutorial.sh')
+        self.assertEqual(english["reconnect"][2], english["activate"][2])
+        self.assertEqual(english["login"][2], "hf auth login")
+        self.assertEqual(english["models"][2], "bash ./tutorial.sh models")
+        self.assertEqual(english["check"][2], "incfinder version &&\n  bash ./tutorial.sh check")
         self.assertIn("CSV 4 x 42", english["read-run"][1])
         self.assertNotIn("--allow-encoder-drift", english["weighted-run"][2])
 
@@ -119,7 +131,11 @@ class WorkflowGuideTests(unittest.TestCase):
         for lang in LANGUAGES:
             home = guide(lang)
             for old, new in (("--length-mode weighted", "--no-such-option weighted"),
-                             (f"/{TAG}/docs/guides/", "/v0.invalid/docs/guides/"),
+                             (f"--branch {TAG}", "--branch v0.invalid"),
+                             (f"/archive/refs/tags/{TAG}.zip", "/archive/refs/tags/v0.invalid.zip"),
+                             (f"IncFinder_showcase-{TAG[1:]} source", f"IncFinder_showcase-{TAG} source"),
+                             (f"source/docs/guides/{TAG}/", "source/docs/guides/v0.invalid/"),
+                             ("](#incfinder-check)", "](#missing-check)"),
                              ("](#weighted)", "](#missing-input)"),
                              ("needs:conda-download", "needs:missing-step")):
                 with self.subTest(lang=lang, old=old):

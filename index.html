@@ -19,51 +19,228 @@
 <p><a href="?lang=en">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">下载安装包与签名</a> · <code>v0.5.0rc2-linux.21</code> · <code>0.5.0rc2.post22</code></p>
 <p>IncFinder 从核酸序列预测质粒不相容群（Inc）标签。先用随包的四条记录练习，再换成自己的数据。下文的 <code>incfinder inputs</code>、<code>incfinder predict output</code> 和 <code>incfinder predict output check</code> 是小节标题。请复制代码块，预测命令是 <code>incfinder predict</code>。</p>
 <p><a href="#current-zh-CN-conda-install">安装</a> · <a href="#current-zh-CN-weighted">预测</a> · <a href="#current-zh-CN-native-archive">指南</a></p>
-<p><a id="current-zh-CN-conda-install"></a></p>
-<h2>0. 安装</h2>
-<p>在 Linux x86-64 的空工作目录中用 Bash 操作。需要 Conda、Python 3、curl、OpenSSH、sha256sum、flock 和可用的 NVIDIA GPU。先核对下载助手的摘要。当前 Bash 需能执行 <code>conda activate</code>。若只能运行 <code>conda</code>，请先执行 <code>source "$(conda info --base)/etc/profile.d/conda.sh"</code> 初始化当前终端。</p>
-<p><strong>重连时</strong>，回到含 <code>env/</code> 和 <code>tutorial.sh</code> 的原工作目录，执行 <code>source ./tutorial.sh</code>，核对版本后直接看第 1 步或查看已有结果。</p>
-<!-- step:helper needs:setup expect:prepare-release.sh: OK -->
+<p><a id="0-安装"></a>
+<a id="current-zh-CN-conda-install"></a></p>
+<h2>0. 安装 IncFinder</h2>
+<p>推荐在 Linux 上用 <strong>Git 克隆指定版本</strong>，再由 IncFinder 脚本下载并解压签发包。安装软件后，一条命令即可下载 NT_V3 和两阶段随机森林模型，并完成自检。</p>
+<p>本节使用 <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">Linux .21</a>，对应 <code>incfinder 0.5.0rc2.post22</code>。已安装的用户可直接跳到<a href="#current-zh-CN-incfinder-check">重新连接与自检</a>。</p>
+<ul>
+<li><strong>运行环境</strong>　Linux x86-64、Bash、可用的 NVIDIA GPU、Conda、Python 3、curl、OpenSSH、tar、sha256sum 和 flock。没有 Git 可选 ZIP 方式。</li>
+<li><strong>磁盘空间</strong>　两组模型合计约 <strong>27.36 GB</strong>。考虑下载缓存与组装文件，建议为模型预留 <strong>60 GB</strong>，软件环境和结果另计。</li>
+</ul>
+<h3>0.1 从 GitHub 获取 IncFinder</h3>
+<p>在准备存放软件的位置新建工作目录。已有同名目录时请另选位置。以下步骤都在新建的 <code>IncFinder/</code> 中执行，每一步成功后再继续。</p>
+<!-- step:workspace needs:setup expect:IncFinder/ -->
 
+<pre><code class="language-bash">mkdir IncFinder &amp;&amp; cd IncFinder
+</code></pre>
+<p><strong>方式 A　Git 克隆（推荐）</strong></p>
+<p>Git 和 ZIP 两种方式只选一种。</p>
+<!-- step:clone needs:workspace expect:source/ -->
+
+<pre><code class="language-bash">git clone \
+  --branch v0.5.0rc2-linux.21 \
+  --depth 1 \
+  https://github.com/chrisjack007/IncFinder_showcase.git \
+  source
+</code></pre>
+<p>克隆成功后，代码已放在 <code>source/</code>，无需解压。按标签克隆时可能出现 <code>detached HEAD</code>，表示当前检出的是指定版本。直接继续第 0.2 步。</p>
+<details>
+<summary><strong>方式 B　下载并解压同一版本的 ZIP（没有 Git 时展开）</strong></summary>
+<p>在新建的 <code>IncFinder/</code> 内执行。已下载该标签的源码 ZIP 时，将它放在此处并命名为 <code>IncFinder.zip</code>，从解压命令开始。</p>
+<!-- step:zip-download needs:workspace expect:IncFinder.zip -->
 <pre><code class="language-bash">curl --fail --location --show-error \
-  --output prepare-release.sh \
-  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/prepare-release.sh &amp;&amp;
+  --output IncFinder.zip \
+  https://github.com/chrisjack007/IncFinder_showcase/archive/refs/tags/v0.5.0rc2-linux.21.zip
+</code></pre>
+<!-- step:unzip needs:zip-download expect:source/ -->
+<pre><code class="language-bash">python3 -m zipfile -e IncFinder.zip . &amp;&amp;
+  mv -T IncFinder_showcase-0.5.0rc2-linux.21 source
+</code></pre>
+<p>此版本的 ZIP 解压后，目录名中没有版本号前的 <code>v</code>。上面的第二行把它改名为 <code>source/</code>，后续路径与 Git 克隆相同。ZIP 文件可留在原处。</p>
+</details>
+<h3>0.2 下载、验签并解压安装包</h3>
+<p>两条路径都会得到 <code>source/</code>。请留在 <code>IncFinder/</code>，复制安装助手并核对 SHA-256。</p>
+<!-- step:helper needs:clone/unzip expect:prepare-release.sh: OK -->
+
+<pre><code class="language-bash">cp source/docs/guides/v0.5.0rc2-linux.21/prepare-release.sh . &amp;&amp;
   printf '%s  %s\n' \
     57a69c2d46bab5b5155152ded555ea8c69c53678ea1e04167428143238073346 \
     prepare-release.sh | sha256sum --check -
 </code></pre>
-<p>看到 <code>prepare-release.sh: OK</code> 后依次执行。每步成功再继续。签名核验通过后才会展开安装包。</p>
+<p>看到以下返回后再继续。</p>
+<pre><code class="language-text">prepare-release.sh: OK
+</code></pre>
 <!-- step:conda-download needs:helper expect:Release directory: -->
 
 <pre><code class="language-bash">bash prepare-release.sh --output release
 </code></pre>
-<p>看到 <code>Release directory</code> 和本工作区的 <code>release/</code> 完整路径后，按下方命令安装。已有完整缓存时，请在这一步改用<a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md">缓存安装</a>，两种方式只选一种。</p>
+<p>助手从 GitHub Releases 下载发行附件，核对签名和文件摘要，再自动解压 <code>.tar.gz</code>。以下为成功返回的末尾示例，最后一行显示你的实际路径。</p>
+<pre><code class="language-text">allowed_signers: OK
+incfinder-0.5.0rc2.post22-conda-linux-64.tar.gz: OK
+release.json: OK
+Release directory: /home/user/IncFinder/release
+</code></pre>
+<p>如果传输中断，保留 <code>release.v0.5.0rc2-linux.21.partial/</code>，在原目录重试上面的命令。签名或摘要不匹配时请停止安装。</p>
+<h3>0.3 安装并激活</h3>
+<p>首次在线安装执行下方命令。已有完整模型和 Conda 缓存时，改用<a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md#安装只选一种">缓存安装</a>。</p>
 <!-- step:conda-install needs:conda-download expect:Ready -->
 
 <pre><code class="language-bash">bash release/incfinder-0.5.0rc2.post22/tutorial.sh setup
 </code></pre>
-<p>出现下面两行后，执行激活命令。</p>
+<p>等到终端出现以下两行，说明安装完成。</p>
 <pre><code class="language-text">Ready: env/  inputs/  configs/  tutorial.sh
 Next: source ./tutorial.sh
 </code></pre>
+<p>在当前 Bash 中加载 Conda 并激活 IncFinder。</p>
 <!-- step:activate needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
 
-<pre><code class="language-bash">source ./tutorial.sh
+<pre><code class="language-bash">source &quot;$(conda info --base)/etc/profile.d/conda.sh&quot; &amp;&amp;
+  source ./tutorial.sh
 </code></pre>
-<p>看到 <code>incfinder 0.5.0rc2.post22</code> 后，按模型是否就绪选择一条命令。<strong>没有模型时</strong>，先确认模型访问权限并登录 Hugging Face，再下载并自检。</p>
+<p>预期返回</p>
+<pre><code class="language-text">incfinder 0.5.0rc2.post22
+</code></pre>
+<p><strong>下载模型前</strong>，首次在线安装的工作目录如下。文件树只展开本节需要查看的位置。此时还没有 <code>models/</code>，<code>output/</code> 中尚无结果文件。</p>
+<pre><code class="language-text">IncFinder/
+├── source/                      Git 克隆或 ZIP 解压得到的源码
+├── prepare-release.sh           发行包下载与验签助手
+├── release/
+│   ├── release.json
+│   └── incfinder-0.5.0rc2.post22/
+├── env/                         本次安装的 Conda 环境
+├── tutorial.sh                  此后使用的工作区脚本
+├── configs/                     示例配置
+├── inputs/
+│   ├── 02_lengths.fasta
+│   └── sample.fasta
+├── output/                      尚无结果文件
+└── run-records/                 尚无自检回执
+</code></pre>
+<h3>0.4 下载 NT_V3 和两阶段随机森林模型</h3>
+<p>首次下载前，先确认 Hugging Face 账号可访问 <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">NT_V3 模型</a> 和<a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">配套代码</a>。未登录时，在激活后的环境中执行以下命令，按提示输入令牌。</p>
+<!-- step:login needs:activate expect:Hugging Face login -->
+
+<pre><code class="language-bash">hf auth login
+</code></pre>
+<p><strong>一条命令下载两组模型。</strong> 脚本先从 GitHub 下载两阶段随机森林（TwoStage-RandomForest），再从 Hugging Face 下载 NT_V3。进度中分别显示为 <code>RF</code> 和 <code>NTv3</code>。脚本会自动合并分片并校验文件。</p>
 <!-- step:models needs:activate expect:IncFinder self-check: PASS -->
 
 <pre><code class="language-bash">bash ./tutorial.sh models
 </code></pre>
-<p><strong>已有模型时</strong>，直接自检。</p>
-<!-- step:check needs:activate expect:IncFinder self-check PASS -->
-
-<pre><code class="language-bash">bash ./tutorial.sh check
+<p><strong>下载进度示例</strong>　以下按本版脚本的输出格式和文件大小生成，省略中间刷新行。网速与进度数值用于演示。</p>
+<pre><code class="language-text">任务 1/5  [✓] 检查已有文件 | [&gt;] 传输 RF | [·] 传输 NTv3 | [·] 组装并校验 | [·] 写入并最终核验
+Transfer: 33,554,432 B/s, resumed from 0 B
+stage1.joblib  文件 268435456/1883287385 B  总传输 268435456/27355546503 B (1.0%)  续传起点=0  本次下载=268435456 B  复用=0 B
+…
+任务 2/5  [✓] 检查已有文件 | [✓] 传输 RF | [&gt;] 传输 NTv3 | [·] 组装并校验 | [·] 写入并最终核验
+model.safetensors  文件 536870912/2607356620 B  总传输 25284992077/27355546503 B (92.4%)  续传起点=0  本次下载=25284992077 B  复用=0 B
+…
+任务 3/5  [✓] 检查已有文件 | [✓] 传输 RF | [✓] 传输 NTv3 | [&gt;] 组装并校验 | [·] 写入并最终核验
+任务 4/5  [✓] 检查已有文件 | [✓] 传输 RF | [✓] 传输 NTv3 | [✓] 组装并校验 | [&gt;] 写入并最终核验
+任务 5/5  [✓] 检查已有文件 | [✓] 传输 RF | [✓] 传输 NTv3 | [✓] 组装并校验 | [✓] 写入并最终核验
 </code></pre>
-<p>两种方式都应看到以下两行。任一项未通过时先检查安装和模型。</p>
-<pre><code class="language-text">Model integrity: PASS
+<p><code>Transfer</code> 显示网速，<code>文件</code> 显示当前文件的已收字节数和总字节数，<code>总传输</code> 显示整体进度。达到 100% 后，等待脚本组装、校验并写入模型。</p>
+<p><strong>支持断点续传。</strong> 网络中断时保留原工作目录和隐藏的 <code>.incfinder-model-…/</code>。回到同一个 <code>IncFinder/</code>，重新激活后再次运行 <code>bash ./tutorial.sh models</code>。</p>
+<details>
+<summary>怎样确认断点续传已生效？</summary>
+<p>服务器支持续传且文件校验信息一致时，<code>续传起点</code> 显示已保存的字节数。下方是一次续传的示例。</p>
+<pre><code class="language-text">Transfer: 33,554,432 B/s, resumed from 268435456 B
+stage1.joblib  文件 335544320/1883287385 B  总传输 335544320/27355546503 B (1.2%)  续传起点=268435456  本次下载=67108864 B  复用=268435456 B
+</code></pre>
+<p>这个示例从 256 MiB 处继续，本次又下载了 64 MiB。若远端文件或校验信息发生变化，脚本可能重新下载受影响的文件。</p>
+</details>
+<p>首次完整下载且没有命中缓存时，末尾预期如下。GPU 型号以本机为准。</p>
+<pre><code class="language-text">GPU: Tesla V100-SXM2-16GB
+Downloaded: 27.36 GB
+Reused: 0 B
+Model integrity: PASS
 IncFinder self-check: PASS
 </code></pre>
+<h3>0.5 下载完成后的文件树</h3>
+<p>与下载前相比，新增了 <code>models/</code>、隐藏的下载缓存目录和一份自检回执。下图按首次在线安装展示，<code>ntv3/</code> 只列出部分文件。</p>
+<pre><code class="language-text">IncFinder/
+├── source/
+├── prepare-release.sh
+├── release/
+│   ├── release.json
+│   └── incfinder-0.5.0rc2.post22/
+├── env/
+├── tutorial.sh
+├── configs/
+├── inputs/
+│   ├── 02_lengths.fasta
+│   └── sample.fasta
+├── models/                      新增，存放校验通过的模型
+│   ├── rf/
+│   │   ├── stage1.joblib        第一阶段随机森林
+│   │   └── stage2.joblib        第二阶段随机森林，分片已合并
+│   └── ntv3/
+│       ├── model.safetensors    NT_V3 权重
+│       ├── config.json
+│       ├── tokenizer_config.json
+│       └── …
+├── .incfinder-model-…/          新增，下载缓存与组装目录
+├── output/                      尚无结果文件
+└── run-records/
+    └── self-check-*.json        新增，每次成功自检各一份
+</code></pre>
+<p>缓存安装使用 <code>cache-paths.txt</code> 指向的已有模型目录，工作目录中可能没有 <code>models/</code>。</p>
+<p><a id="current-zh-CN-incfinder-check"></a></p>
+<h3>0.6 重新连接与自检</h3>
+<p>刚完成 <code>models</code> 且末尾两项均为 <code>PASS</code>，可以直接进入第 1 步。已有模型或希望再次确认安装时，使用下面的自检命令。</p>
+<p><strong>重新连接后</strong>，先回到含 <code>env/</code> 和 <code>tutorial.sh</code> 的原 <code>IncFinder/</code> 目录，再激活。当前终端已激活可跳过此步。</p>
+<!-- step:reconnect needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
+
+<pre><code class="language-bash">source &quot;$(conda info --base)/etc/profile.d/conda.sh&quot; &amp;&amp;
+  source ./tutorial.sh
+</code></pre>
+<p><strong>检查当前版本、模型和 GPU</strong></p>
+<p><code>check</code> 不下载模型，也不会发起预测。</p>
+<!-- step:check needs:activate/reconnect expect:IncFinder self-check: PASS -->
+
+<pre><code class="language-bash">incfinder version &amp;&amp;
+  bash ./tutorial.sh check
+</code></pre>
+<p>以下是 Tesla V100 环境已有完整模型时的返回示例。交互终端可能多显示一行校验提示。</p>
+<pre><code class="language-text">incfinder 0.5.0rc2.post22
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 0 B
+Reused: 27.36 GB
+Model integrity: PASS
+IncFinder self-check: PASS
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>返回信息</th>
+<th>如何判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>incfinder 0.5.0rc2.post22</code></td>
+<td>当前终端调用的是本节安装的版本</td>
+</tr>
+<tr>
+<td><code>GPU</code></td>
+<td>显示实际分配的显卡，型号可以与示例不同</td>
+</tr>
+<tr>
+<td><code>Downloaded: 0 B</code> 和 <code>Reused: 27.36 GB</code></td>
+<td>已有完整模型，本次检查无需重新下载</td>
+</tr>
+<tr>
+<td><code>Model integrity: PASS</code></td>
+<td>模型文件通过完整性校验</td>
+</tr>
+<tr>
+<td><code>IncFinder self-check: PASS</code></td>
+<td>IncFinder 自检通过</td>
+</tr>
+</tbody>
+</table>
+<p>版本相符、最后两项均为 <strong>PASS</strong> 后，进入 <strong>1. incfinder inputs</strong>。任一项失败时，先核对当前工作目录、GPU 和模型文件。</p>
 <h2>1. incfinder inputs</h2>
 <!-- step:prepare-input needs:models/check expect:02_lengths.fasta -->
 
@@ -182,51 +359,229 @@ CSV 4 x 42
 <p><a href="?lang=zh-CN">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">Release and signatures</a> · <code>v0.5.0rc2-linux.21</code> · <code>0.5.0rc2.post22</code></p>
 <p>IncFinder predicts plasmid incompatibility group (Inc) labels from nucleotide sequences. Try the four bundled records before using your own data. The headings <code>incfinder inputs</code>, <code>incfinder predict output</code> and <code>incfinder predict output check</code> describe tasks. Copy the code blocks. The prediction command is <code>incfinder predict</code>.</p>
 <p><a href="#current-en-conda-install">Installation</a> · <a href="#current-en-weighted">Prediction</a> · <a href="#current-en-native-archive">Guides</a></p>
-<p><a id="current-en-conda-install"></a></p>
-<h2>0. Install</h2>
-<p>Start in an empty directory on Linux x86-64 with Bash, Conda, Python 3, curl, OpenSSH, sha256sum, flock and an NVIDIA GPU. Verify the download helper first. The current Bash session must support <code>conda activate</code>. If only the <code>conda</code> executable is available, run <code>source "$(conda info --base)/etc/profile.d/conda.sh"</code> first.</p>
-<p><strong>To reconnect</strong>, return to the original workspace containing <code>env/</code> and <code>tutorial.sh</code>. Run <code>source ./tutorial.sh</code>, check the version, then continue at step 1 or inspect existing results.</p>
-<!-- step:helper needs:setup expect:prepare-release.sh: OK -->
+<p><a id="0-install"></a>
+<a id="current-en-conda-install"></a></p>
+<h2>0. Install IncFinder</h2>
+<p>On Linux, we recommend <strong>cloning the release tag with Git</strong> and using the IncFinder script to download and extract the signed package. Once you’ve installed the software, a single command downloads both NT_V3 and the two-stage random forest models and runs the self-check.</p>
+<p>This guide uses <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">Linux .21</a>, which installs <code>incfinder 0.5.0rc2.post22</code>. If you’ve already installed this version, skip to <a href="#current-en-incfinder-check">Reconnect and run the self-check</a>.</p>
+<ul>
+<li><strong>Requirements</strong> include Linux x86-64, Bash, an available NVIDIA GPU, Conda, Python 3, curl, OpenSSH, tar, sha256sum and flock. If you don’t have Git, use the ZIP option.</li>
+<li><strong>Disk space</strong> for both sets of models totals about <strong>27.36 GB</strong>. We recommend reserving <strong>60 GB</strong> for the models, including space for the download cache and file assembly. Allow additional space for the software environment and your results.</li>
+</ul>
+<h3>0.1 Get IncFinder from GitHub</h3>
+<p>Create a working directory where you want to install IncFinder. If a directory named <code>IncFinder</code> already exists there, choose another location. Run all subsequent commands from the new <code>IncFinder/</code> directory. Wait for each step to succeed before continuing.</p>
+<!-- step:workspace needs:setup expect:IncFinder/ -->
 
+<pre><code class="language-bash">mkdir IncFinder &amp;&amp; cd IncFinder
+</code></pre>
+<p><strong>Option A. Clone with Git (recommended)</strong></p>
+<p>Choose either Git or ZIP. You only need one.</p>
+<!-- step:clone needs:workspace expect:source/ -->
+
+<pre><code class="language-bash">git clone \
+  --branch v0.5.0rc2-linux.21 \
+  --depth 1 \
+  https://github.com/chrisjack007/IncFinder_showcase.git \
+  source
+</code></pre>
+<p>Git places the source code in <code>source/</code>. There’s nothing to extract. When you clone a tag, Git may display a <code>detached HEAD</code> message. This is expected when you check out a specific release. Continue to step 0.2.</p>
+<details>
+<summary><strong>Option B. Download and extract the ZIP for the same release (expand if you don’t have Git)</strong></summary>
+<p>Run these commands from the new <code>IncFinder/</code> directory. If you already have the source ZIP for this tag, place it here, name it <code>IncFinder.zip</code> and start with the extraction command.</p>
+<!-- step:zip-download needs:workspace expect:IncFinder.zip -->
 <pre><code class="language-bash">curl --fail --location --show-error \
-  --output prepare-release.sh \
-  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/prepare-release.sh &amp;&amp;
+  --output IncFinder.zip \
+  https://github.com/chrisjack007/IncFinder_showcase/archive/refs/tags/v0.5.0rc2-linux.21.zip
+</code></pre>
+<!-- step:unzip needs:zip-download expect:source/ -->
+<pre><code class="language-bash">python3 -m zipfile -e IncFinder.zip . &amp;&amp;
+  mv -T IncFinder_showcase-0.5.0rc2-linux.21 source
+</code></pre>
+<p>The extracted directory name omits the <code>v</code> before the version number. The second line renames that directory to <code>source/</code> so the remaining steps use the same paths as the Git option. You can leave the ZIP file in place.</p>
+</details>
+<h3>0.2 Download the package, verify its signature and extract it</h3>
+<p>Both options create <code>source/</code>. Stay in <code>IncFinder/</code>, copy the installation helper and verify its SHA-256 checksum.</p>
+<!-- step:helper needs:clone/unzip expect:prepare-release.sh: OK -->
+
+<pre><code class="language-bash">cp source/docs/guides/v0.5.0rc2-linux.21/prepare-release.sh . &amp;&amp;
   printf '%s  %s\n' \
     57a69c2d46bab5b5155152ded555ea8c69c53678ea1e04167428143238073346 \
     prepare-release.sh | sha256sum --check -
 </code></pre>
-<p>Continue after <code>prepare-release.sh: OK</code>. Run each step only after the previous one succeeds. The helper verifies the signature before extraction.</p>
+<p>Wait for this confirmation before continuing.</p>
+<pre><code class="language-text">prepare-release.sh: OK
+</code></pre>
 <!-- step:conda-download needs:helper expect:Release directory: -->
 
 <pre><code class="language-bash">bash prepare-release.sh --output release
 </code></pre>
-<p>Wait for <code>Release directory</code> and the absolute path to this workspace’s <code>release/</code>. Use the command below for a fresh install. With complete local caches, choose <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_setup.md">the cached setup</a> here. Use only one method.</p>
+<p>The helper downloads the assets from GitHub Releases, verifies the signature and file checksums, then extracts the <code>.tar.gz</code> archive. A successful run ends with lines like these. The last line shows your actual path.</p>
+<pre><code class="language-text">allowed_signers: OK
+incfinder-0.5.0rc2.post22-conda-linux-64.tar.gz: OK
+release.json: OK
+Release directory: /home/user/IncFinder/release
+</code></pre>
+<p>If the transfer stops, keep <code>release.v0.5.0rc2-linux.21.partial/</code> and retry the command above from the same directory. Stop the installation if the signature or any checksum fails verification.</p>
+<h3>0.3 Install and activate IncFinder</h3>
+<p>For a first-time online installation, run the command below. If you already have a complete model cache and a complete Conda package cache, follow the <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_setup.md#choose-one-installation">cached installation instructions</a> instead.</p>
 <!-- step:conda-install needs:conda-download expect:Ready -->
 
 <pre><code class="language-bash">bash release/incfinder-0.5.0rc2.post22/tutorial.sh setup
 </code></pre>
-<p>Activate the environment when you see these lines.</p>
+<p>Installation is complete when the terminal displays these two lines.</p>
 <pre><code class="language-text">Ready: env/  inputs/  configs/  tutorial.sh
 Next: source ./tutorial.sh
 </code></pre>
+<p>Load Conda in your current Bash session and activate IncFinder.</p>
 <!-- step:activate needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
 
-<pre><code class="language-bash">source ./tutorial.sh
+<pre><code class="language-bash">source &quot;$(conda info --base)/etc/profile.d/conda.sh&quot; &amp;&amp;
+  source ./tutorial.sh
 </code></pre>
-<p>After <code>incfinder 0.5.0rc2.post22</code>, choose one of the next two commands. <strong>If the models are missing</strong>, confirm access and sign in to Hugging Face, then download the models and run the self-check.</p>
+<p>You should see the following version.</p>
+<pre><code class="language-text">incfinder 0.5.0rc2.post22
+</code></pre>
+<p><strong>Before downloading the models</strong>, a new online installation has the following layout. The tree shows only the paths relevant to this section. At this point, there is no <code>models/</code> directory and <code>output/</code> contains no results.</p>
+<pre><code class="language-text">IncFinder/
+├── source/                      Source code from the Git clone or extracted ZIP
+├── prepare-release.sh           Helper for downloading the release and verifying its signature
+├── release/
+│   ├── release.json
+│   └── incfinder-0.5.0rc2.post22/
+├── env/                         Conda environment for this installation
+├── tutorial.sh                  Workspace script for subsequent steps
+├── configs/                     Example configurations
+├── inputs/
+│   ├── 02_lengths.fasta
+│   └── sample.fasta
+├── output/                      No results yet
+└── run-records/                 No self-check records yet
+</code></pre>
+<h3>0.4 Download NT_V3 and the two-stage random forest models</h3>
+<p>Before the first download, make sure your Hugging Face account has access to the <a href="https://huggingface.co/InstaDeepAI/NTv3_650M_pre">NT_V3 model</a> and its <a href="https://huggingface.co/InstaDeepAI/ntv3_base_model">companion code</a>. If you haven’t signed in, run the following command in the activated environment and enter your token when prompted.</p>
+<!-- step:login needs:activate expect:Hugging Face login -->
+
+<pre><code class="language-bash">hf auth login
+</code></pre>
+<p><strong>One command downloads both sets of models.</strong> The script first downloads the two-stage random forest models (TwoStage-RandomForest) from GitHub, then NT_V3 from Hugging Face. The progress display labels them <code>RF</code> and <code>NTv3</code>, respectively. The script automatically joins the file parts and verifies the assembled files.</p>
 <!-- step:models needs:activate expect:IncFinder self-check: PASS -->
 
 <pre><code class="language-bash">bash ./tutorial.sh models
 </code></pre>
-<p><strong>If the models are ready</strong>, run the self-check directly.</p>
-<!-- step:check needs:activate expect:IncFinder self-check PASS -->
-
-<pre><code class="language-bash">bash ./tutorial.sh check
+<p><strong>Illustrative download progress.</strong> This example uses the script’s output format and the file sizes for this release. The transfer rate and progress values are simulated. Some intermediate updates are omitted.</p>
+<pre><code class="language-text">任务 1/5  [✓] 检查已有文件 | [&gt;] 传输 RF | [·] 传输 NTv3 | [·] 组装并校验 | [·] 写入并最终核验
+Transfer: 33,554,432 B/s, resumed from 0 B
+stage1.joblib  文件 268435456/1883287385 B  总传输 268435456/27355546503 B (1.0%)  续传起点=0  本次下载=268435456 B  复用=0 B
+…
+任务 2/5  [✓] 检查已有文件 | [✓] 传输 RF | [&gt;] 传输 NTv3 | [·] 组装并校验 | [·] 写入并最终核验
+model.safetensors  文件 536870912/2607356620 B  总传输 25284992077/27355546503 B (92.4%)  续传起点=0  本次下载=25284992077 B  复用=0 B
+…
+任务 3/5  [✓] 检查已有文件 | [✓] 传输 RF | [✓] 传输 NTv3 | [&gt;] 组装并校验 | [·] 写入并最终核验
+任务 4/5  [✓] 检查已有文件 | [✓] 传输 RF | [✓] 传输 NTv3 | [✓] 组装并校验 | [&gt;] 写入并最终核验
+任务 5/5  [✓] 检查已有文件 | [✓] 传输 RF | [✓] 传输 NTv3 | [✓] 组装并校验 | [✓] 写入并最终核验
 </code></pre>
-<p>Both routes end with these lines. Check your installation and models if either check fails.</p>
-<pre><code class="language-text">Model integrity: PASS
+<p>The script displays the task names and byte counters in Chinese. <code>任务</code> tracks the five tasks. <code>检查已有文件</code> checks existing files, <code>传输 RF</code> and <code>传输 NTv3</code> transfer the two sets of models, <code>组装并校验</code> assembles and verifies the files, and <code>写入并最终核验</code> writes the models and performs a final check.</p>
+<p><code>Transfer</code> shows the transfer rate. <code>文件</code> shows bytes received and total bytes for the current file. <code>总传输</code> shows overall progress. <code>续传起点</code> is the resume offset, <code>本次下载</code> counts bytes downloaded in this session, and <code>复用</code> counts bytes reused. When the transfer reaches 100%, wait for the script to assemble, verify and write the models.</p>
+<p><strong>You can resume an interrupted download.</strong> If the connection drops, keep the original working directory and the hidden <code>.incfinder-model-…/</code> directory. Return to the same <code>IncFinder/</code> directory, activate the environment again and rerun <code>bash ./tutorial.sh models</code>.</p>
+<details>
+<summary>How can I tell whether the download resumed?</summary>
+<p>If the server supports resuming transfers and the file verification data still matches, <code>续传起点</code> shows how many bytes were already saved. Here’s an example of a resumed download.</p>
+<pre><code class="language-text">Transfer: 33,554,432 B/s, resumed from 268435456 B
+stage1.joblib  文件 335544320/1883287385 B  总传输 335544320/27355546503 B (1.2%)  续传起点=268435456  本次下载=67108864 B  复用=268435456 B
+</code></pre>
+<p>In this example, the transfer resumed at 256 MiB and downloaded another 64 MiB. If a remote file or its verification data changes, the script may download the affected file again.</p>
+</details>
+<p>For a first download with no cached files, expect the following summary. The GPU model will depend on your system.</p>
+<pre><code class="language-text">GPU: Tesla V100-SXM2-16GB
+Downloaded: 27.36 GB
+Reused: 0 B
+Model integrity: PASS
 IncFinder self-check: PASS
 </code></pre>
+<h3>0.5 Check the directory layout after downloading the models</h3>
+<p>A first-time online installation now includes <code>models/</code>, a hidden download cache and a self-check record. The tree shows only some of the files in <code>ntv3/</code>.</p>
+<pre><code class="language-text">IncFinder/
+├── source/
+├── prepare-release.sh
+├── release/
+│   ├── release.json
+│   └── incfinder-0.5.0rc2.post22/
+├── env/
+├── tutorial.sh
+├── configs/
+├── inputs/
+│   ├── 02_lengths.fasta
+│   └── sample.fasta
+├── models/                      New directory for verified models
+│   ├── rf/
+│   │   ├── stage1.joblib        First-stage random forest
+│   │   └── stage2.joblib        Second-stage random forest, assembled from parts
+│   └── ntv3/
+│       ├── model.safetensors    NT_V3 weights
+│       ├── config.json
+│       ├── tokenizer_config.json
+│       └── …
+├── .incfinder-model-…/          New directory for caching downloads and assembling files
+├── output/                      No results yet
+└── run-records/
+    └── self-check-*.json        New record for each successful self-check
+</code></pre>
+<p>If you installed from a cache, IncFinder uses the existing model directory listed in <code>cache-paths.txt</code>. Your working directory may have no <code>models/</code> directory.</p>
+<p><a id="current-en-incfinder-check"></a></p>
+<h3>0.6 Reconnect and run the self-check</h3>
+<p>If you just ran <code>models</code> and both final checks showed <code>PASS</code>, go straight to step 1. If the models were already available or you want to verify the installation again, use the self-check below.</p>
+<p><strong>After reconnecting</strong>, return to the original <code>IncFinder/</code> directory containing <code>env/</code> and <code>tutorial.sh</code>, then activate the environment. Skip this step if it’s already active in your current session.</p>
+<!-- step:reconnect needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
+
+<pre><code class="language-bash">source &quot;$(conda info --base)/etc/profile.d/conda.sh&quot; &amp;&amp;
+  source ./tutorial.sh
+</code></pre>
+<p><strong>Check the current version, models and GPU</strong></p>
+<p>The <code>check</code> command runs without downloading models or starting a prediction.</p>
+<!-- step:check needs:activate/reconnect expect:IncFinder self-check: PASS -->
+
+<pre><code class="language-bash">incfinder version &amp;&amp;
+  bash ./tutorial.sh check
+</code></pre>
+<p>Here’s an example of the output on a Tesla V100 system with all model files already in place. An interactive terminal may display an additional verification message.</p>
+<pre><code class="language-text">incfinder 0.5.0rc2.post22
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 0 B
+Reused: 27.36 GB
+Model integrity: PASS
+IncFinder self-check: PASS
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>incfinder 0.5.0rc2.post22</code></td>
+<td>Your current shell is using the version installed in this section.</td>
+</tr>
+<tr>
+<td><code>GPU</code></td>
+<td>This is the GPU assigned to your session. Its model may differ from the example.</td>
+</tr>
+<tr>
+<td><code>Downloaded: 0 B</code> and <code>Reused: 27.36 GB</code></td>
+<td>All model files were available locally. The check required no downloads.</td>
+</tr>
+<tr>
+<td><code>Model integrity: PASS</code></td>
+<td>The model files passed the integrity check.</td>
+</tr>
+<tr>
+<td><code>IncFinder self-check: PASS</code></td>
+<td>IncFinder passed its self-check.</td>
+</tr>
+</tbody>
+</table>
+<p>When the version matches and both final checks show <strong>PASS</strong>, continue to <strong>1. incfinder inputs</strong>. If any check fails, first check your working directory, GPU and model files.</p>
 <h2>1. incfinder inputs</h2>
 <!-- step:prepare-input needs:models/check expect:02_lengths.fasta -->
 

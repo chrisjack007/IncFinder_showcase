@@ -1,12 +1,12 @@
 """Check active release documentation without fetching, building or running examples."""
 
 import hashlib
+from html import unescape
 import re
 import tomllib
 import unittest
 from unittest.mock import patch
 
-import markdown
 import pages
 from pages import ENGINE, LANGUAGES, RELEASE, ROOT, SOURCE_DIR, TAG
 
@@ -148,9 +148,18 @@ class ActiveGuideTests(unittest.TestCase):
                     expected.add(f"https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}/docs/PACKAGE-TABLES.{lang}.md#outputs")
                     expected.add("README.md" if lang == "zh-CN" else "README.zh-CN.md")
                     if not versioned:
-                        expected.update({"#conda-install", "#weighted", "#native-archive"})
-                        expected.add(f"https://github.com/chrisjack007/IncFinder_showcase/releases/tag/{TAG}")
-                        for i, section in enumerate(("安装" if lang == "zh-CN" else "Install",
+                        legacy = "0-安装" if lang == "zh-CN" else "0-install"
+                        self.assertIn(f'<a id="{legacy}"></a>', intro)
+                        repo = "https://github.com/chrisjack007/IncFinder_showcase"
+                        anchor = "安装只选一种" if lang == "zh-CN" else "choose-one-installation"
+                        expected.update({
+                            "#conda-install", "#incfinder-check", "#weighted", "#native-archive",
+                            f"{repo}/releases/tag/{TAG}",
+                            f"{repo}/blob/main/{prefix}{filenames[1]}#{anchor}",
+                            "https://huggingface.co/InstaDeepAI/NTv3_650M_pre",
+                            "https://huggingface.co/InstaDeepAI/ntv3_base_model",
+                        })
+                        for i, section in enumerate(("安装 IncFinder" if lang == "zh-CN" else "Install IncFinder",
                                                      "incfinder inputs", "incfinder predict",
                                                      "incfinder predict output", "incfinder predict output check")):
                             self.assertIn(f"## {i}. {section}", intro.splitlines())
@@ -229,15 +238,34 @@ class ActiveGuideTests(unittest.TestCase):
                 # The candidate templates replace public content only on promotion.
                 if published == TAG:
                     self.assertTrue(home.startswith(pages.guide(lang).rstrip()), filename)
-                    body = markdown.markdown(
-                        pages.guide(lang, web=True), extensions=["fenced_code", "tables"]
-                    )
+                    body = pages.render_web_guide(lang)
                     self.assertTrue(article[1].startswith(body), f"Stale website article: {lang}")
+                    if TAG == "v0.5.0rc2-linux.21":
+                        self.check_installation_html(home, article[1])
                     html = (
                         html[: article.start(1)] + f"<!-- guide:{lang} -->" + html[article.end(1) :]
                     )
         if published == TAG:
             self.assertEqual(html, pages.release_text(read(SOURCE_DIR / "index.html.in")))
+
+    def check_installation_html(self, home, article):
+        """Check the actual rendered output independently of the page generator."""
+        source = home.split("## 1. incfinder inputs", 1)[0]
+        published = article.split("<h2>1. incfinder inputs</h2>", 1)[0]
+        blocks = re.findall(r"^```(bash|text)\n(.*?)\n```$", source, re.M | re.S)
+        rendered = re.findall(r'<pre><code class="language-(bash|text)">(.*?)\n</code></pre>', published, re.S)
+        self.assertEqual(blocks, [(kind, unescape(value)) for kind, value in rendered])
+        details = re.findall(r"<details>(.*?)</details>", published, re.S)
+        self.assertEqual(len(details), 2)
+        for section in details:
+            self.assertRegex(section, r"<summary>.+?</summary>")
+            self.assertIn("<p>", section)
+            self.assertIn("<code>", section)
+            self.assertNotIn("`", section)
+        self.assertEqual(details[0].count('class="language-bash"'), 2)
+        self.assertIn("IncFinder.zip", details[0])
+        self.assertEqual(details[1].count('class="language-text"'), 1)
+        self.assertIn("resumed from 268435456 B", details[1])
 
     def test_step_commands_in_both_languages_and_installation(self):
         if TAG == "v0.5.0rc2-linux.21":
@@ -253,9 +281,9 @@ class ActiveGuideTests(unittest.TestCase):
                 for count in (25, 31, 95):
                     self.assertIn(f"Result files: 0 -> {count}", translated[0])
                 values = [[command for _, command in quickstart_blocks(body)] for body in translated]
-                self.assertIn("source ./tutorial.sh", values[1])
-                self.assertIn("bash ./tutorial.sh check", values[1])
-                self.assertIn("bash ./tutorial.sh models", values[1])
+                home = pages.tutorial_steps(pages.guide(lang), TAG)
+                for step in ("conda-download", "conda-install", "activate", "login", "models", "check"):
+                    self.assertIn(home[step][2], values[1], step)
                 self.assertIn(read(GUIDES / "run-batches.sh").strip(), values[3])
                 native = [cmd for cmd in values[0] if cmd.startswith("incfinder predict")
                           and "inputs/lake_001" not in cmd]

@@ -4,7 +4,9 @@
 
 ## 0. Install
 
-Follow [Setup](02_setup.md) to verify the download, choose one installation method and check model integrity. A complete local cache uses the two paths described there. Wait for both `Model integrity: PASS` and `IncFinder self-check: PASS`. To resume, return to the original workspace. Ensure Bash supports `conda activate`, then run `source ./tutorial.sh`.
+For a first installation, follow [step 0 on the home page](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#conda-install). Get the tagged source with Git or ZIP, then use the helper to download and verify the signed package. If you have complete model and Conda caches, use [cached installation](02_setup.md#choose-one-installation) at step 0.3. Choose only one installation method.
+
+To [reconnect and check the installation](https://github.com/chrisjack007/IncFinder_showcase/blob/main/README.md#incfinder-check), return to the original workspace and activate the environment. Check for `incfinder 0.5.0rc2.post22`. Before your first run, confirm both `Model integrity: PASS` and `IncFinder self-check: PASS`. If both checks passed at the end of the model download, you can skip the second check.
 
 The headings `incfinder inputs`, `incfinder predict output` and `incfinder predict output check` describe tasks. Copy the code blocks. The prediction command is `incfinder predict`.
 

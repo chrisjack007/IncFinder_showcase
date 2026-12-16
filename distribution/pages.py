@@ -95,7 +95,7 @@ def native_index(lang, versioned):
         lines = ["# IncFinder · " + TAG, "", switch, "", intro, "", '<a id="conda-install"></a>', ""]
     else:
         source = (SOURCE_DIR / f"native-home.{lang}.md.in").read_text(encoding="utf-8")
-        content = release_text(source)
+        content = release_text(source).replace("{{zip_version}}", TAG.removeprefix("v"))
         for key, idx in (("native", 0), ("setup", 1), ("batch", 3)):
             content = content.replace("{{" + key + "}}", prefix + NATIVE_DOCS[lang][idx])
         if "{{" in content:
@@ -123,7 +123,7 @@ def guide(lang, *, web=False, versioned=False):
             native = native.replace(f"]({LANGUAGES[other]})", f"](?lang={other})")
             docs = f"https://github.com/chrisjack007/IncFinder_showcase/blob/main/{GUIDES.as_posix()}/"
             native = native.replace(f"]({GUIDES.as_posix()}/", f"]({docs}")
-            for name in ("conda-install", "weighted", "native-archive"):
+            for name in ("conda-install", "incfinder-check", "weighted", "native-archive"):
                 anchor = f"current-{lang}-{name}"
                 native = native.replace(f'id="{name}"', f'id="{anchor}"')
                 native = native.replace(f"](#{name})", f"](#{anchor})")
@@ -149,6 +149,14 @@ def guide(lang, *, web=False, versioned=False):
             source = source.replace(f'id="{name}"', f'id="{anchor}"')
             source = source.replace(f"](#{name})", f"](#{anchor})")
     return source
+
+
+def render_web_guide(lang):
+    """Render Markdown inside collapsible sections without changing GitHub Markdown."""
+    import markdown
+
+    source = guide(lang, web=True).replace("<details>", '<details markdown="1">')
+    return markdown.markdown(source, extensions=["fenced_code", "tables", "md_in_html"])
 
 
 def write_checked(target, data, check):
@@ -194,7 +202,7 @@ def render(check=False):
             template = release_text((SOURCE_DIR / "index.html.in").read_text(encoding="utf-8"))
             for lang, filename in LANGUAGES.items():
                 write_checked(ROOT / filename, guide(lang).encode(), check)
-                html = markdown.markdown(guide(lang, web=True), extensions=["fenced_code", "tables"])
+                html = render_web_guide(lang)
                 template = template.replace("<!-- guide:" + lang + " -->", html)
             write_checked(ROOT / "index.html", template.encode(), check)
         return
