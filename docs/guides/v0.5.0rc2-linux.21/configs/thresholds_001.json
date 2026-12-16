@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "NT_V3",
+  "stage1_threshold": 0.55,
+  "stage2_thresholds": {
+    "Inc18": 0.40,
+    "IncC": 0.40,
+    "IncFIA": 0.40,
+    "IncFIB": 0.40,
+    "IncFIC": 0.40,
+    "IncFII": 0.40,
+    "IncHI1": 0.40,
+    "IncHI2": 0.40,
+    "IncI": 0.40,
+    "IncK": 0.40,
+    "IncL": 0.40,
+    "IncN": 0.40,
+    "IncP": 0.40,
+    "IncQ": 0.40,
+    "IncR": 0.40,
+    "IncU": 0.40,
+    "IncX1": 0.40,
+    "IncX3": 0.40,
+    "IncX_other": 0.40,
+    "IncY": 0.40,
+    "Inc_other": 0.40
+  }
+}

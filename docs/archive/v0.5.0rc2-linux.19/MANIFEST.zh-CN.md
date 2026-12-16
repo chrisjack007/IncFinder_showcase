@@ -1,10 +1,10 @@
-# v0.5.0rc2-linux.19（当前版本）
+# v0.5.0rc2-linux.19（归档）
 
-- 状态: 当前版本
+- 状态: 归档
 - 提交: `ed72f1380934e4403d2550abc03031ae41a20601`
 - 树: `ff63edbb9cd162442206f989a9b10403f584a130`
 - 发行: [v0.5.0rc2-linux.19](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19) (release, 2026-12-12)
-- 代码: [v0.5.0rc2-linux.19](https://github.com/chrisjack007/IncFinder_showcase/tree/v0.5.0rc2-linux.19)
+- 归档分支: [archive/v0.5.0rc2-linux.19](https://github.com/chrisjack007/IncFinder_showcase/tree/archive/v0.5.0rc2-linux.19)
 
 ## 附件
 
