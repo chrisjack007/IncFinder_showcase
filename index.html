@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="IncFinder Conda 安装与预测。Install IncFinder in an existing Conda environment and export sequence-level predictions.">
+<meta name="description" content="IncFinder Conda 安装与预测。Install IncFinder in a new Conda environment and export sequence-level predictions.">
 <title>IncFinder · Linux</title>
 <style>
 :root{color-scheme:light dark;font:17px/1.65 system-ui,sans-serif;color:#17262d;background:#fafbf8}
@@ -16,13 +16,14 @@
 <main id="platform-guides">
 <article lang="zh-CN" id="zh-guide">
 <h1>IncFinder</h1>
-<p><a href="README.md">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">下载安装包与签名</a> · <code>v0.5.0rc2-linux.21</code> · <code>0.5.0rc2.post22</code></p>
-<p>IncFinder 从核酸序列预测质粒不相容群（Inc）标签。用随包的四条记录走完一次预测，再换成自己的数据。</p>
+<p><a href="?lang=en">English</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">下载安装包与签名</a> · <code>v0.5.0rc2-linux.21</code> · <code>0.5.0rc2.post22</code></p>
+<p>IncFinder 从核酸序列预测质粒不相容群（Inc）标签。先用随包的四条记录练习，再换成自己的数据。下文的 <code>incfinder inputs</code>、<code>incfinder predict output</code> 和 <code>incfinder predict output check</code> 是小节标题。请复制代码块，预测命令是 <code>incfinder predict</code>。</p>
 <p><a href="#current-zh-CN-conda-install">安装</a> · <a href="#current-zh-CN-weighted">预测</a> · <a href="#current-zh-CN-native-archive">指南</a></p>
 <p><a id="current-zh-CN-conda-install"></a></p>
 <h2>0. 安装</h2>
-<p>在 Linux x86-64 的空工作目录中用 Bash 操作。需要 Conda、Python 3、curl、OpenSSH、sha256sum、flock 和可用的 NVIDIA GPU。先核对下载助手的摘要。已有同版工作区时只需回到该目录执行 <code>source ./tutorial.sh</code>。</p>
-<!-- step:helper needs:setup expect:sha256sum OK -->
+<p>在 Linux x86-64 的空工作目录中用 Bash 操作。需要 Conda、Python 3、curl、OpenSSH、sha256sum、flock 和可用的 NVIDIA GPU。先核对下载助手的摘要。当前 Bash 需能执行 <code>conda activate</code>。若只能运行 <code>conda</code>，请先执行 <code>source "$(conda info --base)/etc/profile.d/conda.sh"</code> 初始化当前终端。</p>
+<p><strong>重连时</strong>，回到含 <code>env/</code> 和 <code>tutorial.sh</code> 的原工作目录，执行 <code>source ./tutorial.sh</code>，核对版本后直接看第 1 步或查看已有结果。</p>
+<!-- step:helper needs:setup expect:prepare-release.sh: OK -->
 
 <pre><code class="language-bash">curl --fail --location --show-error \
   --output prepare-release.sh \
@@ -32,42 +33,50 @@
     prepare-release.sh | sha256sum --check -
 </code></pre>
 <p>看到 <code>prepare-release.sh: OK</code> 后依次执行。每步成功再继续。签名核验通过后才会展开安装包。</p>
-<!-- step:conda-download needs:helper expect:verified release -->
+<!-- step:conda-download needs:helper expect:Release directory: -->
 
 <pre><code class="language-bash">bash prepare-release.sh --output release
 </code></pre>
+<p>看到 <code>Release directory</code> 和本工作区的 <code>release/</code> 完整路径后，按下方命令安装。已有完整缓存时，请在这一步改用<a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md">缓存安装</a>，两种方式只选一种。</p>
 <!-- step:conda-install needs:conda-download expect:Ready -->
 
 <pre><code class="language-bash">bash release/incfinder-0.5.0rc2.post22/tutorial.sh setup
 </code></pre>
-<p>出现 <code>Ready:</code> 后激活。首次使用先确认模型访问权限并下载模型。有现成模型和依赖缓存时，按<a href="docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md">安装篇</a>选择复用方式。</p>
-<!-- step:activate needs:conda-install expect:version -->
+<p>出现下面两行后，执行激活命令。</p>
+<pre><code class="language-text">Ready: env/  inputs/  configs/  tutorial.sh
+Next: source ./tutorial.sh
+</code></pre>
+<!-- step:activate needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
 
 <pre><code class="language-bash">source ./tutorial.sh
 </code></pre>
-<!-- step:models needs:activate expect:available -->
+<p>看到 <code>incfinder 0.5.0rc2.post22</code> 后，按模型是否就绪选择一条命令。<strong>没有模型时</strong>，先确认模型访问权限并登录 Hugging Face，再下载并自检。</p>
+<!-- step:models needs:activate expect:IncFinder self-check: PASS -->
 
 <pre><code class="language-bash">bash ./tutorial.sh models
 </code></pre>
-<!-- step:check needs:models expect:IncFinder self-check PASS -->
+<p><strong>已有模型时</strong>，直接自检。</p>
+<!-- step:check needs:activate expect:IncFinder self-check PASS -->
 
 <pre><code class="language-bash">bash ./tutorial.sh check
 </code></pre>
-<p>确认 <code>Model integrity: PASS</code> 和 <code>IncFinder self-check: PASS</code>，再运行示例。</p>
+<p>两种方式都应看到以下两行。任一项未通过时先检查安装和模型。</p>
+<pre><code class="language-text">Model integrity: PASS
+IncFinder self-check: PASS
+</code></pre>
 <h2>1. incfinder inputs</h2>
-<!-- step:prepare-input needs:check expect:02_lengths.fasta -->
+<!-- step:prepare-input needs:models/check expect:02_lengths.fasta -->
 
 <pre><code class="language-bash">ls -1 inputs/
 </code></pre>
-<pre><code class="language-text">inputs/
-├── 02_lengths.fasta
-└── sample.fasta
+<pre><code class="language-text">02_lengths.fasta
+sample.fasta
 </code></pre>
-<p><code>02_lengths.fasta</code> 是本次四条记录练习。<code>sample.fasta</code> 用于 <code>direct</code> 练习。自己的文件放在 <code>inputs/</code> 下，多个文件可按<a href="docs/guides/v0.5.0rc2-linux.21/04_批量处理.md">批次</a>分目录。</p>
+<p><code>02_lengths.fasta</code> 是本次四条记录练习。<code>sample.fasta</code> 用于 <code>direct</code> 练习。自己的文件放在 <code>inputs/</code> 下，多个文件可按<a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/04_批量处理.md">批次</a>分目录。</p>
 <p><a id="current-zh-CN-weighted"></a></p>
 <h2>2. incfinder predict</h2>
-<p>选择未占用的输出目录。已有 <code>output/001</code> 时，换一个批次名，或直接到第 4 步查看。</p>
-<!-- step:weighted-run needs:prepare-input expect:Records: 4, Completed: 2, Incomplete: 1, Skipped: 1 -->
+<p>选择未占用的输出目录。已有 <code>output/001</code> 时，换一个目录名，并同步修改第 3、4 步的路径。只想查看已有结果时从第 3 步开始。</p>
+<!-- step:weighted-run needs:prepare-input expect:Records: 4    Completed: 2    Incomplete: 1    Skipped: 1 -->
 
 <pre><code class="language-bash">incfinder predict \
   --input inputs/02_lengths.fasta \
@@ -76,26 +85,39 @@
   --length-mode weighted \
   --output output/001
 </code></pre>
-<p>保存终端打印的完整 <code>Run</code> 编号。核对以下几行。</p>
-<pre><code class="language-text">Status: PASS    Mode: weighted
+<p>下面是四条公开练习记录在 Python 3.11 下的一次交互终端回显。每次新计算的 <code>Run</code> 编号都不同，用时也会变化。请保存自己看到的完整编号。</p>
+<pre><code class="language-text">IncFinder 0.5.0rc2.post22
+Run: b134ed80-ac76-4dc3-ac2b-c1b9a574865c
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
 Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
 Duplicates: 1 (included in total)
+Elapsed: 3 min 4 sec
 Result files: 0 -&gt; 31
 output/001/sequence_results.csv
 output/001/inc_predictions.xlsx
 </code></pre>
 <p>两条完成记录中含一条重复记录。另一条不完整，一条太短而跳过。<code>PASS</code> 表示程序执行成功，预测准确性需要独立评价。</p>
 <h2>3. incfinder predict output</h2>
-<pre><code class="language-text">output/001/
-├── sequence_results.csv
-├── inc_predictions.xlsx
-├── scoring/
-└── details/
+<p>先列出结果目录，再列出 <code>scoring/</code> 中的四张表。下面的命令只读文件名。</p>
+<!-- step:list-output needs:weighted-run expect:sequence_results.csv -->
+
+<pre><code class="language-bash">LC_ALL=C ls -1p output/001/
+LC_ALL=C ls -1 output/001/scoring/
 </code></pre>
-<p>先读主表，每条输入占一行。工作簿的 <code>Sequence_results</code> 对应该表。<code>scoring/</code> 收录四张评分表，<code>details/</code> 保存过程与来源。31 是该次结果目录内递归统计的文件数。</p>
+<pre><code class="language-text">details/
+inc_predictions.xlsx
+scoring/
+sequence_results.csv
+inc_label_predictions.csv
+inc_results.csv
+layer1_decisions.csv
+layer2_probabilities.csv
+</code></pre>
+<p>前四行是顶层内容，后四行是 <code>scoring/</code> 中的文件。主表 <code>sequence_results.csv</code> 每条输入占一行。工作簿的 <code>Sequence_results</code> 对应该表。<code>scoring/</code> 收录四张评分表，<code>details/</code> 保存过程与来源。31 是该次结果目录内递归统计的文件数。</p>
 <h2>4. incfinder predict output check</h2>
 <p>这是只读核对步骤。在刚激活的环境里运行下面的代码。若更换了输出目录，请同步改第一行的路径。</p>
-<!-- step:read-run needs:weighted-run expect:CSV 4 x 42 -->
+<!-- step:read-run needs:list-output expect:CSV 4 x 42 -->
 
 <pre><code class="language-bash">python -I -B - output/001 &lt;&lt;'PY'
 import csv, json, sys
@@ -111,7 +133,11 @@ with (root / &quot;sequence_results.csv&quot;).open(encoding=&quot;utf-8-sig&quo
     print(dict(counts))
 PY
 </code></pre>
-<p>将完整编号与终端回显比对。示例应显示 <code>CSV 4 x 42</code>，以下四种状态各一次。查看<a href="docs/guides/v0.5.0rc2-linux.21/01_原生命令.md">原生命令</a>核对工作簿、覆盖记录和其他模式。</p>
+<pre><code class="language-text">Run b134ed80-ac76-4dc3-ac2b-c1b9a574865c
+CSV 4 x 42
+{'predicted': 1, 'skipped_below_minimum': 1, 'incomplete': 1, 'predicted_duplicate': 1}
+</code></pre>
+<p>将完整编号与第 2 步的终端回显比对。主表有 4 条记录、42 列，以下四种状态各一次。查看<a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/01_原生命令.md">原生命令</a>核对工作簿、覆盖记录和其他模式。</p>
 <table>
 <thead>
 <tr>
@@ -141,25 +167,26 @@ PY
 <p><a id="current-zh-CN-native-archive"></a></p>
 <h3>完整指南</h3>
 <ul>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/01_原生命令.md">01 · 原生命令</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md">02 · 安装、模型和激活</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/03_结果与追溯.md">03 · 结果与追溯</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/04_批量处理.md">04 · 多文件批次</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/06_details追溯附录.md">06 · 过程字段附录</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/cli.md#cli-reference">CLI</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/01_原生命令.md">01 · 原生命令</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md">02 · 安装、模型和激活</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/03_结果与追溯.md">03 · 结果与追溯</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/04_批量处理.md">04 · 多文件批次</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/06_details追溯附录.md">06 · 过程字段附录</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/cli.md#cli-reference">CLI</a></li>
 </ul>
 <p>Linux x86-64 · Python 3.11 / 3.12 · V4</p>
 <p><code>execution_status=PASS</code> 表示运行成功。请用 <code>details/07_provenance/run_summary.json</code> 对照 <code>sequence_results.csv</code>。<a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/PACKAGE-TABLES.zh-CN.md#outputs">字段字典</a></p>
 </article>
 <article lang="en" id="en-guide">
 <h1>IncFinder</h1>
-<p><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">Release and signatures</a> · <code>v0.5.0rc2-linux.21</code> · <code>0.5.0rc2.post22</code></p>
-<p>IncFinder predicts plasmid incompatibility group (Inc) labels from nucleotide sequences. Try the four bundled records before using your own data.</p>
+<p><a href="?lang=zh-CN">简体中文</a> · <a href="https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21">Release and signatures</a> · <code>v0.5.0rc2-linux.21</code> · <code>0.5.0rc2.post22</code></p>
+<p>IncFinder predicts plasmid incompatibility group (Inc) labels from nucleotide sequences. Try the four bundled records before using your own data. The headings <code>incfinder inputs</code>, <code>incfinder predict output</code> and <code>incfinder predict output check</code> describe tasks. Copy the code blocks. The prediction command is <code>incfinder predict</code>.</p>
 <p><a href="#current-en-conda-install">Installation</a> · <a href="#current-en-weighted">Prediction</a> · <a href="#current-en-native-archive">Guides</a></p>
 <p><a id="current-en-conda-install"></a></p>
 <h2>0. Install</h2>
-<p>Start in an empty directory on Linux x86-64 with Bash, Conda, Python 3, curl, OpenSSH, sha256sum, flock and an NVIDIA GPU. Verify the download helper first. To resume a workspace for this release, run only <code>source ./tutorial.sh</code> in that directory.</p>
-<!-- step:helper needs:setup expect:sha256sum OK -->
+<p>Start in an empty directory on Linux x86-64 with Bash, Conda, Python 3, curl, OpenSSH, sha256sum, flock and an NVIDIA GPU. Verify the download helper first. The current Bash session must support <code>conda activate</code>. If only the <code>conda</code> executable is available, run <code>source "$(conda info --base)/etc/profile.d/conda.sh"</code> first.</p>
+<p><strong>To reconnect</strong>, return to the original workspace containing <code>env/</code> and <code>tutorial.sh</code>. Run <code>source ./tutorial.sh</code>, check the version, then continue at step 1 or inspect existing results.</p>
+<!-- step:helper needs:setup expect:prepare-release.sh: OK -->
 
 <pre><code class="language-bash">curl --fail --location --show-error \
   --output prepare-release.sh \
@@ -169,42 +196,50 @@ PY
     prepare-release.sh | sha256sum --check -
 </code></pre>
 <p>Continue after <code>prepare-release.sh: OK</code>. Run each step only after the previous one succeeds. The helper verifies the signature before extraction.</p>
-<!-- step:conda-download needs:helper expect:verified release -->
+<!-- step:conda-download needs:helper expect:Release directory: -->
 
 <pre><code class="language-bash">bash prepare-release.sh --output release
 </code></pre>
+<p>Wait for <code>Release directory</code> and the absolute path to this workspace’s <code>release/</code>. Use the command below for a fresh install. With complete local caches, choose <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_setup.md">the cached setup</a> here. Use only one method.</p>
 <!-- step:conda-install needs:conda-download expect:Ready -->
 
 <pre><code class="language-bash">bash release/incfinder-0.5.0rc2.post22/tutorial.sh setup
 </code></pre>
-<p>After <code>Ready:</code>, activate the environment. Confirm model access before the first download. See <a href="docs/guides/v0.5.0rc2-linux.21/02_setup.md">Setup</a> to use local model and dependency caches.</p>
-<!-- step:activate needs:conda-install expect:version -->
+<p>Activate the environment when you see these lines.</p>
+<pre><code class="language-text">Ready: env/  inputs/  configs/  tutorial.sh
+Next: source ./tutorial.sh
+</code></pre>
+<!-- step:activate needs:conda-install expect:incfinder 0.5.0rc2.post22 -->
 
 <pre><code class="language-bash">source ./tutorial.sh
 </code></pre>
-<!-- step:models needs:activate expect:available -->
+<p>After <code>incfinder 0.5.0rc2.post22</code>, choose one of the next two commands. <strong>If the models are missing</strong>, confirm access and sign in to Hugging Face, then download the models and run the self-check.</p>
+<!-- step:models needs:activate expect:IncFinder self-check: PASS -->
 
 <pre><code class="language-bash">bash ./tutorial.sh models
 </code></pre>
-<!-- step:check needs:models expect:IncFinder self-check PASS -->
+<p><strong>If the models are ready</strong>, run the self-check directly.</p>
+<!-- step:check needs:activate expect:IncFinder self-check PASS -->
 
 <pre><code class="language-bash">bash ./tutorial.sh check
 </code></pre>
-<p>Wait for <code>Model integrity: PASS</code> and <code>IncFinder self-check: PASS</code> before continuing.</p>
+<p>Both routes end with these lines. Check your installation and models if either check fails.</p>
+<pre><code class="language-text">Model integrity: PASS
+IncFinder self-check: PASS
+</code></pre>
 <h2>1. incfinder inputs</h2>
-<!-- step:prepare-input needs:check expect:02_lengths.fasta -->
+<!-- step:prepare-input needs:models/check expect:02_lengths.fasta -->
 
 <pre><code class="language-bash">ls -1 inputs/
 </code></pre>
-<pre><code class="language-text">inputs/
-├── 02_lengths.fasta
-└── sample.fasta
+<pre><code class="language-text">02_lengths.fasta
+sample.fasta
 </code></pre>
-<p>Use <code>02_lengths.fasta</code> for the four-record exercise and <code>sample.fasta</code> for the separate <code>direct</code> example. Place your files under <code>inputs/</code> or group them into <a href="docs/guides/v0.5.0rc2-linux.21/04_batch.md">batches</a>.</p>
+<p>Use <code>02_lengths.fasta</code> for the four-record exercise and <code>sample.fasta</code> for the separate <code>direct</code> example. Place your files under <code>inputs/</code> or group them into <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/04_batch.md">batches</a>.</p>
 <p><a id="current-en-weighted"></a></p>
 <h2>2. incfinder predict</h2>
-<p>Choose an unused output directory. If <code>output/001</code> exists, pick another name or go directly to step 4 to inspect it.</p>
-<!-- step:weighted-run needs:prepare-input expect:Records: 4, Completed: 2, Incomplete: 1, Skipped: 1 -->
+<p>Choose an unused output directory. If <code>output/001</code> exists, pick another name and update both paths in step 3 and the path in step 4. To inspect existing results, start at step 3.</p>
+<!-- step:weighted-run needs:prepare-input expect:Records: 4    Completed: 2    Incomplete: 1    Skipped: 1 -->
 
 <pre><code class="language-bash">incfinder predict \
   --input inputs/02_lengths.fasta \
@@ -213,26 +248,39 @@ PY
   --length-mode weighted \
   --output output/001
 </code></pre>
-<p>Keep the full <code>Run</code> ID printed in your terminal. Check these lines.</p>
-<pre><code class="language-text">Status: PASS    Mode: weighted
+<p>This example shows one interactive run of the four public records with Python 3.11. Each new calculation has its own <code>Run</code> ID, and elapsed time varies. Keep your own full ID.</p>
+<pre><code class="language-text">IncFinder 0.5.0rc2.post22
+Run: b134ed80-ac76-4dc3-ac2b-c1b9a574865c
+Status: PASS    Mode: weighted
+Input: inputs/02_lengths.fasta
 Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
 Duplicates: 1 (included in total)
+Elapsed: 3 min 4 sec
 Result files: 0 -&gt; 31
 output/001/sequence_results.csv
 output/001/inc_predictions.xlsx
 </code></pre>
 <p>The two completed records include one duplicate. One record is incomplete and one is too short. <code>PASS</code> confirms execution. Predictive accuracy requires separate evaluation.</p>
 <h2>3. incfinder predict output</h2>
-<pre><code class="language-text">output/001/
-├── sequence_results.csv
-├── inc_predictions.xlsx
-├── scoring/
-└── details/
+<p>List the result directory, then the four scoring files. Both commands are read-only.</p>
+<!-- step:list-output needs:weighted-run expect:sequence_results.csv -->
+
+<pre><code class="language-bash">LC_ALL=C ls -1p output/001/
+LC_ALL=C ls -1 output/001/scoring/
 </code></pre>
-<p>Start with the CSV, one row per input record. Its workbook counterpart is <code>Sequence_results</code>. The four scoring tables are in <code>scoring/</code> and the evidence is in <code>details/</code>. The 31 files include all subdirectories of this run.</p>
+<pre><code class="language-text">details/
+inc_predictions.xlsx
+scoring/
+sequence_results.csv
+inc_label_predictions.csv
+inc_results.csv
+layer1_decisions.csv
+layer2_probabilities.csv
+</code></pre>
+<p>The first four lines list the top level. The last four list <code>scoring/</code>. Start with <code>sequence_results.csv</code>, one row per input record. Its workbook counterpart is <code>Sequence_results</code>. The four scoring tables are in <code>scoring/</code> and the evidence is in <code>details/</code>. The 31 files include all subdirectories of this run.</p>
 <h2>4. incfinder predict output check</h2>
 <p>This is a read-only check. Run it in the activated environment. Update the path on the first line if you chose another directory.</p>
-<!-- step:read-run needs:weighted-run expect:CSV 4 x 42 -->
+<!-- step:read-run needs:list-output expect:CSV 4 x 42 -->
 
 <pre><code class="language-bash">python -I -B - output/001 &lt;&lt;'PY'
 import csv, json, sys
@@ -248,7 +296,11 @@ with (root / &quot;sequence_results.csv&quot;).open(encoding=&quot;utf-8-sig&quo
     print(dict(counts))
 PY
 </code></pre>
-<p>Match the ID to your terminal. Expect <code>CSV 4 x 42</code> and one row for each status below. See the <a href="docs/guides/v0.5.0rc2-linux.21/01_native.md">native guide</a> for workbook checks, replacement history and other modes.</p>
+<pre><code class="language-text">Run b134ed80-ac76-4dc3-ac2b-c1b9a574865c
+CSV 4 x 42
+{'predicted': 1, 'skipped_below_minimum': 1, 'incomplete': 1, 'predicted_duplicate': 1}
+</code></pre>
+<p>Match the ID to your terminal in step 2. The CSV has 4 records, 42 columns and one row for each status below. See the <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/01_native.md">native guide</a> for workbook checks, replacement history and other modes.</p>
 <table>
 <thead>
 <tr>
@@ -278,17 +330,17 @@ PY
 <p><a id="current-en-native-archive"></a></p>
 <h3>Guides</h3>
 <ul>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/01_native.md">01 · Native command</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/02_setup.md">02 · Installation and models</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/03_results.md">03 · Reading results</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/04_batch.md">04 · Batch inputs</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/06_details.md">06 · Evidence files</a></li>
-<li><a href="docs/guides/v0.5.0rc2-linux.21/cli.md#cli-reference">CLI</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/01_native.md">01 · Native command</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/02_setup.md">02 · Installation and models</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/03_results.md">03 · Reading results</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/04_batch.md">04 · Batch inputs</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/06_details.md">06 · Evidence files</a></li>
+<li><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/cli.md#cli-reference">CLI</a></li>
 </ul>
 <p>Linux x86-64 · Python 3.11 / 3.12 · V4</p>
 <p><code>execution_status=PASS</code> indicates execution success. Match <code>details/07_provenance/run_summary.json</code> to <code>sequence_results.csv</code>. <a href="https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/PACKAGE-TABLES.en.md#outputs">Field definitions</a></p>
 </article>
-<noscript><a href="docs/guides/v0.5.0rc2-linux.21/README.md">English guide on this site</a></noscript>
+<noscript><a href="https://github.com/chrisjack007/IncFinder_showcase/blob/main/docs/guides/v0.5.0rc2-linux.21/README.md">English guide on GitHub</a></noscript>
 </main>
 <script>
 const query = new URLSearchParams(location.search);

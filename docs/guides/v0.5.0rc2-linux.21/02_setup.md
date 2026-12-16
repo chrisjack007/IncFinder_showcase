@@ -53,11 +53,33 @@ Wait for `Ready: env/  inputs/  configs/  tutorial.sh`. A dry run only checks de
 
 ## Activate or reconnect
 
+Return to the original workspace containing `tutorial.sh` and `env/`. The current Bash session must support `conda activate`. If only the `conda` executable is available, run `source "$(conda info --base)/etc/profile.d/conda.sh"` first. Then activate this workspace.
+
 ```bash
 source ./tutorial.sh
 ```
 
-Expect `incfinder 0.5.0rc2.post22`. If the environment or launcher differs, stop and check your directory. Use `bash ./tutorial.sh identity` to inspect paths, package digest and release status. On reconnect, return to this workspace and activate it again. Read existing results directly or choose a fresh destination.
+Expect `incfinder 0.5.0rc2.post22`. If the environment or launcher differs, stop and check your directory. Read existing results directly or choose a fresh destination.
+
+### Verify the installed package
+
+During the initial download, `bash prepare-release.sh --output release` checks the signer file digest, verifies the signature on `SHA256SUMS` using `SHA256SUMS.sig`, then checks the release files against that list. Keep the verified `release/`. After activation, compare this environment with that release in the same workspace.
+
+```bash
+bash prepare-release.sh \
+  --output release \
+  --verify-env env
+```
+
+```text
+Verified installed engine: 0.5.0rc2.post22 19f7c59ada35f1f094ba7da4eef756733b0fbc01135a90800cf69fa18ae2cc33
+```
+
+Match the full package digest to `installed_conda_sha256` in `release/release.json`. The `--verify-env` option checks the active environment, executable, version and Conda installation record. It does not download the files or verify the signature again.
+
+Use `bash ./tutorial.sh identity` to inspect local paths and digests. This release records the source revision as `commit` in `release.json`. The local lookup expects `source_sha`, so `tag`, `source_sha`, `archive_sha256`, `signature` and `metadata` can show `unknown`. Use the signed release record for provenance. The `identity` output alone cannot establish signature validity.
+
+### Prepare or check the models
 
 **When models are absent**, with download permission, watch progress, resume offsets and transfer rates. Let verification finish before proceeding. Preserve any failed files for investigation.
 

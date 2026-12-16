@@ -4,11 +4,13 @@
 
 ## 0. Install
 
-Follow [Setup](02_setup.md) to verify the download, choose one installation method and check model integrity. A complete local cache uses the two paths described there. Wait for both `Model integrity: PASS` and `IncFinder self-check: PASS`. To resume the same workspace, run `source ./tutorial.sh`.
+Follow [Setup](02_setup.md) to verify the download, choose one installation method and check model integrity. A complete local cache uses the two paths described there. Wait for both `Model integrity: PASS` and `IncFinder self-check: PASS`. To resume, return to the original workspace. Ensure Bash supports `conda activate`, then run `source ./tutorial.sh`.
+
+The headings `incfinder inputs`, `incfinder predict output` and `incfinder predict output check` describe tasks. Copy the code blocks. The prediction command is `incfinder predict`.
 
 For a first run, use the four-record exercise in section 2. If the calculation already exists, [read the saved results](03_results.md) directly.
 
-## 1. Inputs
+## 1. incfinder inputs
 
 Use the activated workspace. A fresh install prepares `inputs/02_lengths.fasta` and `inputs/sample.fasta`. Preserve existing files with the same names. Before you start, `output/` has no result files.
 
@@ -23,11 +25,83 @@ ls -1 inputs/
 | One batch | All three files under `inputs/lake_001/` | `output/lake_001/runs.tsv` and numbered subdirectories |
 | Two batches | Two files under `inputs/river_001/` and one under `inputs/river_002/` | [One index per batch](04_batch.md) |
 
-On a fresh installation, `ls` lists `02_lengths.fasta` and `sample.fasta`. The batch example uses a copy of `sample.fasta` as `reads_001.fasta` and copies of `02_lengths.fasta` as `reads_002.fasta` and `reads_003.fasta`. This weighted batch produces `Result files: 0 -> 95` when each child writes 31 files. The index and summary account for the other two files. Check each entry in `runs.tsv` when a file fails or is skipped.
+A fresh installation lists `02_lengths.fasta` and `sample.fasta`. Each batch has its own directory. The first three examples each use one format. The fourth contains three different suffixes.
+
+```text
+inputs/
+├── lake_001/
+│   ├── reads_001.fasta
+│   ├── reads_002.fasta
+│   └── reads_003.fasta
+├── lake_002/
+│   ├── reads_001.fastq.gz
+│   ├── reads_002.fastq.gz
+│   └── reads_003.fastq.gz
+├── lake_003/
+│   ├── reads_001.fna
+│   ├── reads_002.fna
+│   └── reads_003.fna
+└── lake_004/
+    ├── reads_001.fasta
+    ├── reads_002.fastq.gz
+    └── reads_003.fna
+```
+
+A file path selects that file alone. A directory selects matching files at that level in bytewise filename order, regardless of sequence length. Selecting `inputs` does not descend into the four batch directories. The native command accepts any directory name. The [batch script](04_batch.md) expects a name starting with a letter and ending in an underscore followed by at least three digits.
+
+### Optional three-file batch
+
+For the first single-file exercise, skip to section 2. For this separate batch, check that neither `inputs/lake_001` nor `output/lake_001` exists. Prepare three inputs from the two bundled files.
+
+```bash
+mkdir inputs/lake_001 &&
+  cp inputs/sample.fasta inputs/lake_001/reads_001.fasta &&
+  cp inputs/02_lengths.fasta inputs/lake_001/reads_002.fasta &&
+  cp inputs/02_lengths.fasta inputs/lake_001/reads_003.fasta
+```
+
+Successful preparation prints nothing. If a command fails, inspect the directory and preserve existing files. Once all three inputs are present, run only the first batch.
+
+```bash
+incfinder predict \
+  --input inputs/lake_001 \
+  --model NT_V3 \
+  --device cuda \
+  --length-mode weighted \
+  --output output/lake_001
+```
+
+With all three files completed, expect `Result files: 0 -> 95`. Each numbered directory contains 31 files. The two remaining files are the index and summary. Only the primary CSV is shown for the last two directories.
+
+```text
+IncFinder/
+├── inputs/
+│   └── lake_001/
+│       ├── reads_001.fasta         → 000001/
+│       ├── reads_002.fasta         → 000002/
+│       └── reads_003.fasta         → 000003/
+└── output/
+    └── lake_001/
+        ├── runs.tsv                Batch index
+        ├── batch_summary.json      Batch summary
+        ├── 000001/
+        │   ├── sequence_results.csv
+        │   ├── inc_predictions.xlsx
+        │   ├── scoring/
+        │   └── details/
+        ├── 000002/
+        │   └── sequence_results.csv
+        └── 000003/
+            └── sequence_results.csv
+```
+
+Check the `input` in `runs.tsv`. For `PASS`, use that row’s `output` path and `run_id`. For `SKIPPED` or `FAIL`, read `detail` before opening a directory. Each successful run has its own ID.
+
+### File and record requirements
 
 Use UTF-8. A directory scan matches .fa, .fna, .fasta, .fq and .fastq, optionally followed by .gz, ignoring case. The first nonblank line identifies the format. Use one format per file and genuine gzip for .gz. The first whitespace-delimited field of a header must be unique in the file. Supply 1–32,000 header characters without controls. FASTA starts a record with `>`. FASTQ has an `@` header, sequence, `+` separator and exactly one printable quality character (ASCII 33–126) per base. The optional repeated identifier must match. Quality validates input only. Sequences may wrap. Use A, C, G, T and N in either case. Empty and all-N sequences are invalid. An all-N fragment can leave a longer record incomplete.
 
-## 2. Run a prediction
+## 2. incfinder predict
 
 Use a fresh experimental name. Run this block once.
 
@@ -73,7 +147,9 @@ Choose [1/2] or q to cancel:
 
 1 keeps the same Run and typically reports 31 → 31 files. Verification has its own time. 2 retains the old directory and writes a new Run beside it, from 0 files. q cancels with exit 2 and leaves the files unchanged. Use the printed destination and full ID. For a matching unattended job specify `--if-exists reuse` or `--if-exists rerun`. See the [decision diagram](03_results.md). A failed check calls for investigation or a new location.
 
-**Optional replacement removes the previous output files.** Only use an expendable standalone result. A matching SHA-256 of the input bytes is sufficient for input identity, even after a rename. The old Run must still be verifiable. You may change settings. Do not combine with `--if-exists`. Batch roots and members, links, extra files, active runs and unproven directories are protected. The program validates the separate computation before exchanging directories. The new summary records `replaces`. Keep both results by choosing 2 instead.
+**Optional replacement removes the previous output files.** Only use an expendable standalone result. A matching SHA-256 of the input bytes is sufficient for input identity, even after a rename. The old Run must still be verifiable. You may change settings. Use one input file and an explicit `--output` directory you own. A missing directory starts a new run. Do not combine `--forceoutput` with `--if-exists` or `--dry-run`. Batch roots and members, links, extra files, active runs and unproven directories are protected. To keep both results, choose 2 from the regular menu.
+
+The program computes and verifies the new result separately. A failure or interruption before the directory exchange leaves the original at its path. After the exchange, the path may already point to the new result. If interrupted or warned about cleanup, preserve the files and check the top-level `run_id` and `replaces.run_id` before proceeding.
 
 ```bash
 incfinder predict \
@@ -125,11 +201,31 @@ PY
 
 With an eligible existing directory, expect `reused True` and the current Run ID. If the directory is absent, `--if-exists reuse` starts a new prediction. For a read-only check of an existing run, go to section 3.
 
-## 3. Read the output
+## 3. incfinder predict output
+
+List the result directory, then `scoring/`. The first four lines show the top level. The last four show the scoring tables. Update both paths if your output directory differs.
+
+```bash
+LC_ALL=C ls -1p output/001/
+LC_ALL=C ls -1 output/001/scoring/
+```
+
+```text
+details/
+inc_predictions.xlsx
+scoring/
+sequence_results.csv
+inc_label_predictions.csv
+inc_results.csv
+layer1_decisions.csv
+layer2_probabilities.csv
+```
 
 ### incfinder predict output check
 
-Use the activated workspace. Change only the result path on the first line to inspect another small job. This reads the CSV into memory and opens the workbook read-only. It performs no inference. For batches, start from the individual paths in the batch index.
+Run this read-only check in the activated workspace. It reads the whole CSV into memory and compares it with the first `Sequence_results` sheet. For another small run with a workbook and a single primary sheet, change the path on the first line. For a batch, use each individual directory in `runs.tsv`.
+
+With `--output-formats csv,npz`, there is no workbook. [Read the CSV and Run ID](03_results.md) directly. Above 1,048,575 records, compare `row_index` across all continuation sheets, including `Sequence_results_2`. The check below covers only the first sheet.
 
 ```bash
 python -I -B - output/001 <<'PY'
