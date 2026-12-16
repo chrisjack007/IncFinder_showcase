@@ -201,6 +201,24 @@ def sidecar_table(lang):
     return "\n".join(lines)
 
 
+def _check_source_steps(steps, tag):
+    """Both source routes must select the same tag and produce the same helper path."""
+    repo = "https://github.com/chrisjack007/IncFinder_showcase"
+    expected = {
+        "clone": ["git", "clone", "--branch", tag, "--depth", "1", repo + ".git", "source"],
+        "zip-download": ["curl", "--fail", "--location", "--show-error", "--output",
+                         "IncFinder.zip", f"{repo}/archive/refs/tags/{tag}.zip"],
+        "unzip": ["python3", "-m", "zipfile", "-e", "IncFinder.zip", ".", "&&",
+                  "mv", "-T", "IncFinder_showcase-" + tag.removeprefix("v"), "source"],
+    }
+    for name, command in expected.items():
+        if name not in steps or shlex.split(steps[name][2].replace("\\\n", " ")) != command:
+            raise ValueError(f"{name}: expected the source for {tag} under source/")
+    helper = f"cp source/docs/guides/{tag}/prepare-release.sh . &&"
+    if "helper" not in steps or steps["helper"][2].splitlines()[0] != helper:
+        raise ValueError(f"Expected the installer from the {tag} source tree")
+
+
 def tutorial_steps(text, tag, *, internal=False):
     """Verify ordered step prerequisites and commands using the release's real parser."""
     parser, _ = build_parser(internal=internal)
@@ -217,7 +235,7 @@ def tutorial_steps(text, tag, *, internal=False):
         for line in script.replace("\\\n", " ").splitlines():
             if line.strip().startswith("incfinder "):
                 words = shlex.split(line)
-                for stop in ("|", ">", "2>"):
+                for stop in ("|", ">", "2>", "&&"):
                     if stop in words:
                         words = words[: words.index(stop)]
                 with contextlib.redirect_stderr(io.StringIO()):
@@ -225,8 +243,10 @@ def tutorial_steps(text, tag, *, internal=False):
                         parser.parse_args(words[1:])
                     except SystemExit as exc:
                         raise ValueError(f"{step}: CLI rejected {line}") from exc
-    if len(steps) != text.count("```bash\n"):
+    if len(steps) != text.count("```bash\n") or len(steps) != text.count("<!-- step:"):
         raise ValueError("Each Bash block needs a unique step, prerequisites and expected result")
+    if "clone" in steps or "zip-download" in steps:
+        _check_source_steps(steps, tag)
     for anchor in re.findall(r"\]\(#([\w-]+)\)", text):
         if f'id="{anchor}"' not in text:
             raise ValueError(f"Missing tutorial anchor: {anchor}")
