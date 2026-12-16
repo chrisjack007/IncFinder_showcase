@@ -130,6 +130,11 @@ class NativeReleaseTests(unittest.TestCase):
                 [python, "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"], text=True).strip())
             for package in ("ntv3_tsrf", "incfinder"):
                 shutil.copytree(ENGINE / package, site / package, ignore=shutil.ignore_patterns("__pycache__"))
+            # The historical launcher ran maintenance through the original entry.
+            # Keep that entry in the throwaway runtime for this physical-path regression.
+            (site / "incfinder/__main__.py").write_text(
+                "from ntv3_tsrf.cli import main\nraise SystemExit(main(internal=True))\n",
+                encoding="utf-8")
             config = site / "ntv3_tsrf/_resources/config"
             config.mkdir(parents=True)
             for name in ("model_delivery.json", "model_progress.zh-CN.json"):

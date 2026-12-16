@@ -199,9 +199,9 @@ def sidecar_table(lang):
     return "\n".join(lines)
 
 
-def tutorial_steps(text, tag):
+def tutorial_steps(text, tag, *, internal=False):
     """Verify ordered step prerequisites and commands using the release's real parser."""
-    parser, _ = build_parser()
+    parser, _ = build_parser(internal=internal)
     steps = {}
     markers = r"<!-- step:([\w-]+) needs:([\w,/-]+) expect:([^\n]+?) -->\n\n```bash\n(.*?)\n```"
     for step, needs, expect, script in re.findall(markers, text, re.DOTALL):
@@ -235,4 +235,7 @@ def tutorial_steps(text, tag):
     for candidate in re.findall(r"/releases/download/(v[\w.-]+)", current):
         if candidate != tag:
             raise ValueError(f"Download URL uses {candidate}, expected {tag}")
+    for ref in re.findall(r"raw\.githubusercontent\.com/chrisjack007/IncFinder_showcase/([^/]+)/", current):
+        if ref != tag:
+            raise ValueError(f"Wrong installer version {ref}")
     return steps

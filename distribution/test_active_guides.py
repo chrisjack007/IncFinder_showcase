@@ -144,9 +144,10 @@ class ActiveGuideTests(unittest.TestCase):
                 for versioned in (False, True):
                     intro = pages.guide(lang, versioned=versioned)
                     prefix = "" if versioned else pages.GUIDES.as_posix() + "/"
-                    expected = {prefix + f for f in [*filenames, "cli.md"]}
+                    expected = {prefix + f for f in [*filenames, "cli.md#cli-reference"]}
+                    expected.add(f"https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}/docs/PACKAGE-TABLES.{lang}.md#outputs")
+                    expected.add("README.md" if lang == "zh-CN" else "README.zh-CN.md")
                     if not versioned:
-                        expected.add("README.md" if lang == "zh-CN" else "README.zh-CN.md")
                         expected.add(f"https://github.com/chrisjack007/IncFinder_showcase/releases/tag/{TAG}")
                         for i, section in enumerate(("安装" if lang == "zh-CN" else "Install",
                                                      "incfinder inputs", "incfinder predict",

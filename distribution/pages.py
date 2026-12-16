@@ -91,7 +91,8 @@ def native_index(lang, versioned):
     intro = ("第一次使用请从第 2 篇安装，重连时只需激活。已有结果时从第 3 篇开始。"
              if zh else "Start with guide 02 to install. After reconnecting, activate the environment. See 03 for saved results.")
     if versioned:
-        lines = ["# IncFinder · " + TAG, "", intro, "", '<a id="conda-install"></a>', ""]
+        switch = "[English](README.md)" if zh else "[简体中文](README.zh-CN.md)"
+        lines = ["# IncFinder · " + TAG, "", switch, "", intro, "", '<a id="conda-install"></a>', ""]
     else:
         source = (SOURCE_DIR / f"native-home.{lang}.md.in").read_text(encoding="utf-8")
         content = release_text(source)
@@ -102,13 +103,25 @@ def native_index(lang, versioned):
         lines = [content.rstrip(), ""]
     for name, file in zip(names, NATIVE_DOCS[lang]):
         lines.append(f"- [{file[:2]} · {name}]({prefix}{file})")
-    lines += [f"- [CLI]({prefix}cli.md)", "", "Linux x86-64 · Python 3.11 / 3.12 · V4", ""]
+    lines += [f"- [CLI]({prefix}cli.md#cli-reference)", "", "Linux x86-64 · Python 3.11 / 3.12 · V4", ""]
+    scope = ("`execution_status=PASS` 表示运行成功。请用 `details/07_provenance/run_summary.json` "
+             "对照 `sequence_results.csv`。[字段字典]" if zh else
+             "`execution_status=PASS` indicates execution success. Match `details/07_provenance/run_summary.json` "
+             "to `sequence_results.csv`. [Field definitions]")
+    lines.append(scope + f"(https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}/docs/PACKAGE-TABLES.{lang}.md#outputs)")
+    lines.append("")
     return "\n".join(lines)
 
 
 def guide(lang, *, web=False, versioned=False):
     if TAG == "v0.5.0rc2-linux.21":
-        return native_index(lang, versioned)
+        native = native_index(lang, versioned)
+        if web:
+            for name in ("conda-install", "weighted", "native-archive"):
+                anchor = f"current-{lang}-{name}"
+                native = native.replace(f'id="{name}"', f'id="{anchor}"')
+                native = native.replace(f"](#{name})", f"](#{anchor})")
+        return native
     source = (SOURCE_DIR / f"home.{lang}.md.in").read_text(encoding="utf-8")
     source = release_text(source)
     # GitHub resolves relative Markdown links against the file's own directory.
@@ -162,6 +175,8 @@ def render(check=False):
         write_checked(base / "cli.md", (reference + "\n").encode(), check)
         render_region(ENGINE / "docs/usage.md", "cli-reference", reference, check)
         for lang, name in LANGUAGES.items():
+            render_region(ROOT / f"docs/PACKAGE-TABLES.{lang}.md", "sidecars", sidecar_table(lang), check)
+            tutorial_steps(guide(lang), TAG)
             write_checked(base / name, guide(lang, versioned=True).encode(), check)
             for filename in NATIVE_DOCS[lang]:
                 source = (base / filename).read_text(encoding="utf-8")

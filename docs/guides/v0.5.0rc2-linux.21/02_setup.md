@@ -65,6 +65,16 @@ Expect `incfinder 0.5.0rc2.post22`. If the environment or launcher differs, stop
 bash ./tutorial.sh models
 ```
 
+Expected summary for a V100 with a complete first download and no previously cached data. The GPU model and byte split depend on your machine.
+
+```text
+GPU: Tesla V100-SXM2-16GB
+Downloaded: 27.36 GB
+Reused: 0 B
+Model integrity: PASS
+IncFinder self-check: PASS
+```
+
 **With cached models**, verify the GPU, software and assets before first use. A valid check need not be repeated on every connection.
 
 ```bash
@@ -72,6 +82,7 @@ bash ./tutorial.sh check
 ```
 
 ```text
+GPU: Tesla V100-SXM2-16GB
 Downloaded: 0 B
 Reused: 27.36 GB
 Model integrity: PASS

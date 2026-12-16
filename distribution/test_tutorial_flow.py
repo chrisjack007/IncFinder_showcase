@@ -20,7 +20,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from pages import ROOT, TAG, guide
+from pages import ROOT, TAG, NATIVE_DOCS, guide
 from guide_reference import tutorial_steps
 
 ENGINE_VERSION = json.loads((ROOT / "distribution/native_release.json").read_bytes())["engine_version"]
@@ -31,16 +31,22 @@ SIGNED_ASSETS = {"allowed_signers", "SHA256SUMS", "SHA256SUMS.sig", "release.jso
 GUIDES = ROOT / "docs/guides" / TAG
 SIGNER = json.loads((ROOT / "distribution/native_release.json").read_bytes())["allowed_signers_sha256"]
 PUBLISH = f"https://github.com/chrisjack007/IncFinder_showcase/releases/download/{TAG}"
-HELPER = f"https://chrisjack007.github.io/IncFinder_showcase/docs/guides/{TAG}/prepare-release.sh"
+HELPER = f"https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/{TAG}/docs/guides/{TAG}/prepare-release.sh"
 
 
 def _steps(lang):
-    text = (GUIDES / f"install.{lang}.md").read_text(encoding="utf-8")
-    return dict(re.findall(r"<!-- run:([\w-]+) -->\n\n```bash\n(.*?)\n```", text, re.S))
+    text = (GUIDES / NATIVE_DOCS[lang][1]).read_text(encoding="utf-8")
+    commands = re.findall(r"```bash\n(.*?)\n```", text, re.S)
+    return commands[:2]
 
 
 def _downloaded_names(lang):
-    return set(re.findall(re.escape(PUBLISH) + r"/([^\s]+)", _steps(lang)["assets"]))
+    fetch, prepare = _steps(lang)
+    if HELPER not in fetch or prepare != "bash prepare-release.sh --output release":
+        raise AssertionError("Wrong release helper or workspace")
+    script = (GUIDES / "prepare-release.sh").read_text(encoding="utf-8")
+    assets = re.search(r"for asset in (.*?); do", script)[1].replace('"$archive"', TARBALL)
+    return set(assets.split())
 
 
 def _workflow_assets():
@@ -64,7 +70,8 @@ class TutorialCheckTests(unittest.TestCase):
         trace = []
 
         def run(command, *, stdout, stderr, text):
-            action = command[1] if command[1] != "models" else command[2]
+            self.assertEqual(command[1:4], ["-I", "-m", "ntv3_tsrf.maintenance"])
+            action = command[4] if command[4] != "models" else command[5]
             trace.append(action)
             if action == fail:
                 return subprocess.CompletedProcess(command, 2, "", "check failed\n")
@@ -88,19 +95,23 @@ class TutorialCheckTests(unittest.TestCase):
               mock.patch.object(sys, "argv", ["tutorial.py", "check"]),
               mock.patch.object(subprocess, "run", run),
               contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
-            Path("output").mkdir()
+            Path("run-records").mkdir()
             if cached:
                 Path(".tutorial-cache").touch()
             try:
-                runpy.run_path(str(GUIDES / "tutorial.py"), run_name="__main__")
+                tutorial = runpy.run_path(str(GUIDES / "tutorial.py"))
+                tutorial["check"](download=not cached)
+            except ValueError as error:
+                self.assertEqual(list(Path("run-records").iterdir()), [])
+                return str(error)
             except SystemExit as error:
                 self.assertEqual(error.code, 2)
                 self.assertEqual(out.getvalue(), "")
-                self.assertEqual(list(Path("output").iterdir()), [])
+                self.assertEqual(list(Path("run-records").iterdir()), [])
                 return err.getvalue()
             self.assertEqual(trace, (["verify"] if cached else []) + ["install", "doctor"])
             self.assertEqual(err.getvalue(), "" if cached else "progress\n")
-            receipt, = Path("output").glob("self-check-*.json")
+            receipt, = Path("run-records").glob("self-check-*.json")
             report = json.loads(receipt.read_bytes())
             self.assertEqual(report["transfer_summary"], transfer)
             self.assertEqual(report["model_manifest_sha256"], model["manifest_sha256"])
@@ -113,7 +124,7 @@ class TutorialCheckTests(unittest.TestCase):
             self.assertEqual(len(summary.splitlines()), 5)
             self.assertTrue(summary.endswith("IncFinder self-check: PASS\n"))
             for lang in ("zh-CN", "en"):
-                markdown = (GUIDES / f"quickstart.{lang}.md").read_text(encoding="utf-8")
+                markdown = (GUIDES / NATIVE_DOCS[lang][1]).read_text(encoding="utf-8")
                 self.assertIn("```text\n" + summary + "```", markdown)
 
     def test_both_quickstarts_distinguish_missing_and_blank_fragment_labels(self):
@@ -125,27 +136,34 @@ class TutorialCheckTests(unittest.TestCase):
         ]
         for lang in ("zh-CN", "en"):
             with self.subTest(lang=lang):
-                text = (GUIDES / f"quickstart.{lang}.md").read_text(encoding="utf-8")
-                view = text.split("<!-- run:view -->", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+                text = (GUIDES / NATIVE_DOCS[lang][2]).read_text(encoding="utf-8")
+                view = text.split("record_id | length_mode | status | predicted_label_count", 1)[1].split("```", 1)[0]
                 rows = [line for line in view.splitlines() if line.startswith("demo_")]
                 self.assertEqual([[cell.strip() for cell in row.split("|")] for row in rows], expected)
 
     def test_repeat_input_checks_bytes_and_preserves_user_edits(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
             ns = runpy.run_path(str(GUIDES / "tutorial.py"))
-            fixture = Path("fixed.txt")
-            fixture.write_bytes(b"placeholder")
-            ns["inputs"].__globals__["example_input"] = lambda: fixture
+            pkg = Path("fixture")
+            (pkg / "examples").mkdir(parents=True)
+            (pkg / "examples/sample.fasta").write_bytes(b"sample")
+            (pkg / "docs/guides" / TAG / "examples/tutorial").mkdir(parents=True)
+            fixed = pkg / "docs/guides" / TAG / "examples/tutorial/02_lengths.fasta"
+            fixed.write_bytes(b"placeholder")
+            ns["record_setup"].__globals__.update(PKG=pkg, workspace_identity=lambda *_: {})
+            Path("inputs").mkdir()
+            target = ns["INPUT"]
             with contextlib.redirect_stdout(io.StringIO()) as log:
-                ns["inputs"]()
-                target = ns["INPUT"]
+                ns["record_setup"]("linux-64.lock", "1")
+                self.assertEqual(target.read_bytes(), fixed.read_bytes())
                 original = target.stat().st_mtime_ns
-                ns["inputs"]()
+                with self.assertRaises(FileExistsError):
+                    ns["record_setup"]("linux-64.lock", "1")
                 self.assertEqual(target.stat().st_mtime_ns, original)
-                self.assertIn("Reused verified input", log.getvalue())
+                self.assertIn("Kept existing:", log.getvalue())
                 target.write_bytes(b"keep my file")
-                with self.assertRaisesRegex(ValueError, "Input differs"):
-                    ns["inputs"]()
+                with self.assertRaises(FileExistsError):
+                    ns["record_setup"]("linux-64.lock", "1")
                 self.assertEqual(target.read_bytes(), b"keep my file")
 
     def test_check_preserves_failures_and_rejects_unexpected_downloads(self):
@@ -170,18 +188,19 @@ class TutorialDownloadTests(unittest.TestCase):
             with self.subTest(lang=lang):
                 script = tutorial_steps(guide(lang), TAG)["weighted-run"][2]
                 self.assertIn("--input inputs/02_lengths.fasta", script)
-                self.assertTrue((GUIDES / "examples/tutorial/02_lengths.fasta").is_file())
+                self.assertTrue((GUIDES.parent / "v0.5.0rc2-linux.20/examples/tutorial/02_lengths.fasta").is_file())
                 self.assertTrue((ROOT / "NT_V3_650M_TSRF_SW/examples/sample.fasta").is_file())
                 self.assertEqual(tutorial_steps(guide(lang), TAG)["prepare-input"][2],
-                                 "bash tutorial.sh inputs")
+                                 "ls -1 inputs/")
 
     def test_example_check_requires_two_rows_and_both_tables(self):
         for lang in ("en", "zh-CN"):
             with self.subTest(lang=lang):
-                script = tutorial_steps(guide(lang), TAG)["conda-example"][2]
-                self.assertEqual(script, "bash tutorial.sh example")
-                self.assertIn("share/incfinder-launcher/tools/verify_gpu_example.py",
-                              (GUIDES / "tutorial.py").read_text(encoding="utf-8"))
+                direct = (GUIDES / NATIVE_DOCS[lang][0]).read_text(encoding="utf-8")
+                self.assertIn("--input inputs/sample.fasta", direct)
+                self.assertIn("--length-mode direct", direct)
+                self.assertIn('workbook["Sequence_results"]', direct)
+                self.assertIn("zip(rows, sheet, strict=True)", direct)
                 script = (ROOT / "distribution/verify_gpu_example.py").read_text(encoding="utf-8")
                 self.assertIn('member(run, "inc_label_predictions.csv")', script)
                 self.assertIn('member(run, "inc_results.csv")', script)
@@ -232,7 +251,7 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
         (directory / "release.json").write_text(json.dumps(data) + "\n", encoding="utf-8")
         package = directory / f"incfinder-{ENGINE_VERSION}"
         (package / "docs/guides" / TAG).mkdir(parents=True)
-        for member in ["tutorial.sh", "tutorial.py", f"docs/guides/{TAG}/quickstart.zh-CN.md"]:
+        for member in ["tutorial.sh", "tutorial.py", f"docs/guides/{TAG}/01_原生命令.md"]:
             shutil.copyfile(GUIDES / Path(member).name, package / member)
         subprocess.run(["tar", "-czf", str(directory / TARBALL), "-C", str(directory),
                         package.name], check=True)
@@ -270,14 +289,15 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
             helper.write_text(script.read_text().replace(SIGNER, pin).replace(
                 PUBLISH.replace(TAG, "$tag"), release.as_uri()), encoding="utf-8")
             for lang in ("en", "zh-CN"):
-                for route in ("auto", "manual"):
+                for route in ("setup-guide", "homepage"):
                     with self.subTest(lang=lang, route=route, fault=fault):
                         work = root / (lang + route)
                         work.mkdir()
-                        steps = _steps(lang)
-                        end = list(steps).index("manual-enter")
-                        sequence = list(steps.values())
-                        commands = sequence[:end] if route == "auto" else sequence[end:-1]
+                        if route == "setup-guide":
+                            commands = _steps(lang)
+                        else:
+                            steps = tutorial_steps(guide(lang), TAG)
+                            commands = [steps[k][2] for k in ("helper", "conda-download")]
                         script_text = "\n".join(commands).replace(PUBLISH, release.as_uri())
                         script_text = script_text.replace(HELPER, helper.as_uri()).replace(SIGNER, pin)
                         script_text = script_text.replace(hashlib.sha256(script.read_bytes()).hexdigest(),
@@ -286,7 +306,7 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
                         result = subprocess.run(["bash", "-eo", "pipefail", "-c", script_text],
                                                 cwd=work, env=dict(os.environ, HOME=str(work)),
                                                 capture_output=True, text=True, timeout=45)
-                        download = work / "IncFinder/release"
+                        download = work / "release"
                         detail = result.stdout + result.stderr
                         if fault:
                             self.assertNotEqual(result.returncode, 0, detail)
@@ -299,8 +319,8 @@ class EmptyDirectoryDownloadTests(unittest.TestCase):
                             self.assertIn('Good "incfinder-release" signature', detail)
                             for name in ("allowed_signers", "release.json", TARBALL):
                                 self.assertIn(f"{name}: OK", result.stdout)
-                            self.assertEqual(result.stdout.count("Received "), 5)
-                            again = subprocess.run(["bash", "-eo", "pipefail", "-c", commands[0]],
+                            self.assertEqual(result.stdout.count("Average "), 5)
+                            again = subprocess.run(["bash", "-eo", "pipefail", "-c", commands[1]],
                                                    cwd=work, capture_output=True, text=True)
                             self.assertNotEqual(again.returncode, 0)
                             self.assertEqual((release / TARBALL).read_bytes(), (download / TARBALL).read_bytes())

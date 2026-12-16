@@ -92,7 +92,7 @@ Recomputation uses saved evidence without running inference. If only the externa
 
 <!-- sidecars:start -->
 
-New runs from this source tree (engine `0.5.0rc2.post21`) use output schema 4. For existing files, read `output_schema_version`, `classification_policy_id` and `output_contract_sha256`. `metadata_schema_version=1` describes the companion file itself.
+New runs from this source tree (engine `0.5.0rc2.post22`) use output schema 4. For existing files, read `output_schema_version`, `classification_policy_id` and `output_contract_sha256`. `metadata_schema_version=1` describes the companion file itself.
 
 | Result file | Companion when exported |
 |---|---|
@@ -159,7 +159,7 @@ Use five as the denominator for completion and three for the fraction of complet
 
 ## Selected prediction options
 
-[Complete CLI reference](guides/v0.5.0rc2-linux.20/cli.md) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[Complete CLI reference](guides/v0.5.0rc2-linux.21/cli.md) · [Original package table](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 Each row is an input or option for `incfinder predict`. The left column preserves the command-line spelling. The right gives its meaning and default where applicable. `--threads` counts encoder threads, `--jobs` counts RF jobs and `--batch-size` counts records per encoder batch.
 

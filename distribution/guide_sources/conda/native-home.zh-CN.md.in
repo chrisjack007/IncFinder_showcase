@@ -4,9 +4,15 @@
 
 IncFinder 从核酸序列预测质粒不相容群（Inc）标签。用随包的四条记录走完一次预测，再换成自己的数据。
 
+[安装](#conda-install) · [预测](#weighted) · [指南](#native-archive)
+
+<a id="conda-install"></a>
+
 ## 0. 安装
 
 在 Linux x86-64 的空工作目录中用 Bash 操作。需要 Conda、Python 3、curl、OpenSSH、sha256sum、flock 和可用的 NVIDIA GPU。先核对下载助手的摘要。已有同版工作区时只需回到该目录执行 `source ./tutorial.sh`。
+
+<!-- step:helper needs:setup expect:sha256sum OK -->
 
 ```bash
 curl --fail --location --show-error \
@@ -19,9 +25,13 @@ curl --fail --location --show-error \
 
 看到 `prepare-release.sh: OK` 后依次执行。每步成功再继续。签名核验通过后才会展开安装包。
 
+<!-- step:conda-download needs:helper expect:verified release -->
+
 ```bash
 bash prepare-release.sh --output release
 ```
+
+<!-- step:conda-install needs:conda-download expect:Ready -->
 
 ```bash
 bash release/incfinder-{{engine_version}}/tutorial.sh setup
@@ -29,13 +39,19 @@ bash release/incfinder-{{engine_version}}/tutorial.sh setup
 
 出现 `Ready:` 后激活。首次使用先确认模型访问权限并下载模型。有现成模型和依赖缓存时，按[安装篇]({{setup}})选择复用方式。
 
+<!-- step:activate needs:conda-install expect:version -->
+
 ```bash
 source ./tutorial.sh
 ```
 
+<!-- step:models needs:activate expect:available -->
+
 ```bash
 bash ./tutorial.sh models
 ```
+
+<!-- step:check needs:models expect:IncFinder self-check PASS -->
 
 ```bash
 bash ./tutorial.sh check
@@ -44,6 +60,8 @@ bash ./tutorial.sh check
 确认 `Model integrity: PASS` 和 `IncFinder self-check: PASS`，再运行示例。
 
 ## 1. incfinder inputs
+
+<!-- step:prepare-input needs:check expect:02_lengths.fasta -->
 
 ```bash
 ls -1 inputs/
@@ -57,9 +75,13 @@ inputs/
 
 `02_lengths.fasta` 是本次四条记录练习。`sample.fasta` 用于 `direct` 练习。自己的文件放在 `inputs/` 下，多个文件可按[批次]({{batch}})分目录。
 
+<a id="weighted"></a>
+
 ## 2. incfinder predict
 
 选择未占用的输出目录。已有 `output/001` 时，换一个批次名，或直接到第 4 步查看。
+
+<!-- step:weighted-run needs:prepare-input expect:Records: 4, Completed: 2, Incomplete: 1, Skipped: 1 -->
 
 ```bash
 incfinder predict \
@@ -99,6 +121,8 @@ output/001/
 
 这是只读核对步骤。在刚激活的环境里运行下面的代码。若更换了输出目录，请同步改第一行的路径。
 
+<!-- step:read-run needs:weighted-run expect:CSV 4 x 42 -->
+
 ```bash
 python -I -B - output/001 <<'PY'
 import csv, json, sys
@@ -123,5 +147,7 @@ PY
 | `predicted_duplicate` | 复用代表记录 |
 | `incomplete` | 缺少完整结果 |
 | `skipped_below_minimum` | 未达到最短长度 |
+
+<a id="native-archive"></a>
 
 ### 完整指南

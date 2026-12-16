@@ -119,7 +119,11 @@ class InstallationTests(unittest.TestCase):
             manifest = home / "list.txt"
             manifest.write_text("a/same name.fa\nbad.fa\nb/same name.fa\na/same name.fa\n")
             tag = json.loads((ROOT / "distribution/native_release.json").read_bytes())["tag"]
-            argv = [sys.executable, "-B", ROOT / "docs/guides" / tag / "batch_predict.py",
+            # Preserve coverage of the previous manifest interface as well as the current folder entry.
+            native = ROOT / "docs/guides" / tag / "run-batches.sh"
+            self.assertTrue(native.is_file())
+            self.assertIn("incfinder predict", native.read_text(encoding="utf-8"))
+            argv = [sys.executable, "-B", ROOT / "docs/guides/v0.5.0rc2-linux.20/batch_predict.py",
                     manifest, "--output", home / "out", "--model-dir", home]
             env = {**os.environ, "PYTHONPATH": str(home)}
             self.assertEqual(subprocess.run(argv, env=env, cwd=home, capture_output=True).returncode, 1)

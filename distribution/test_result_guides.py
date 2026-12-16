@@ -66,7 +66,7 @@ class ResultGuideTests(unittest.TestCase):
             for versioned in (False, True):
                 with self.subTest(lang=lang, versioned=versioned):
                     home = guide(lang, versioned=versioned)
-                    result = home.split("2/2 OK", 1)[1].split('<a id="weighted">', 1)[0]
+                    result = home.split("Linux x86-64", 1)[1]
                     self.assertNotIn("--allow-encoder-drift", home)
                     self.assertNotIn("RESEARCH_PREVIEW", home)
                     self.assertNotIn("NOT_ESTABLISHED", result)
@@ -78,8 +78,8 @@ class ResultGuideTests(unittest.TestCase):
                         self.assertIn(token, result)
                     link = re.search(r"\]\(([^)]+)#outputs\)", result)
                     self.assertIsNotNone(link)
-                    location = ROOT / GUIDES if versioned else ROOT
-                    self.assertEqual((location / link.group(1)).resolve(), dictionary.resolve())
+                    fixed = f"https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}"
+                    self.assertEqual(link.group(1), f"{fixed}/docs/{dictionary.name}")
             self.assertIn(f"docs/{dictionary.name}#outputs", guide(lang, web=True))
 
     def test_main_tables_and_weighted_counts_across_reader_guides(self):
@@ -101,8 +101,8 @@ class ResultGuideTests(unittest.TestCase):
         }
         for lang in LANGUAGES:
             dictionary = ROOT / f"docs/PACKAGE-TABLES.{lang}.md"
-            operating = ROOT / GUIDES / f"operating.{lang}.md"
-            quickstart = ROOT / GUIDES / f"quickstart.{lang}.md"
+            operating = ROOT / GUIDES / pages.NATIVE_DOCS[lang][2]
+            quickstart = ROOT / GUIDES / pages.NATIVE_DOCS[lang][0]
             cards = [base / f"docs/MODEL_CARD.{lang}.md" for base in (ROOT, pages.ENGINE)]
             for path in (dictionary, operating, quickstart, *cards):
                 with self.subTest(path=path):

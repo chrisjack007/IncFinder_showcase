@@ -4,9 +4,15 @@
 
 IncFinder predicts plasmid incompatibility group (Inc) labels from nucleotide sequences. Try the four bundled records before using your own data.
 
+[Installation](#conda-install) · [Prediction](#weighted) · [Guides](#native-archive)
+
+<a id="conda-install"></a>
+
 ## 0. Install
 
 Start in an empty directory on Linux x86-64 with Bash, Conda, Python 3, curl, OpenSSH, sha256sum, flock and an NVIDIA GPU. Verify the download helper first. To resume a workspace for this release, run only `source ./tutorial.sh` in that directory.
+
+<!-- step:helper needs:setup expect:sha256sum OK -->
 
 ```bash
 curl --fail --location --show-error \
@@ -19,9 +25,13 @@ curl --fail --location --show-error \
 
 Continue after `prepare-release.sh: OK`. Run each step only after the previous one succeeds. The helper verifies the signature before extraction.
 
+<!-- step:conda-download needs:helper expect:verified release -->
+
 ```bash
 bash prepare-release.sh --output release
 ```
+
+<!-- step:conda-install needs:conda-download expect:Ready -->
 
 ```bash
 bash release/incfinder-{{engine_version}}/tutorial.sh setup
@@ -29,13 +39,19 @@ bash release/incfinder-{{engine_version}}/tutorial.sh setup
 
 After `Ready:`, activate the environment. Confirm model access before the first download. See [Setup]({{setup}}) to use local model and dependency caches.
 
+<!-- step:activate needs:conda-install expect:version -->
+
 ```bash
 source ./tutorial.sh
 ```
 
+<!-- step:models needs:activate expect:available -->
+
 ```bash
 bash ./tutorial.sh models
 ```
+
+<!-- step:check needs:models expect:IncFinder self-check PASS -->
 
 ```bash
 bash ./tutorial.sh check
@@ -44,6 +60,8 @@ bash ./tutorial.sh check
 Wait for `Model integrity: PASS` and `IncFinder self-check: PASS` before continuing.
 
 ## 1. incfinder inputs
+
+<!-- step:prepare-input needs:check expect:02_lengths.fasta -->
 
 ```bash
 ls -1 inputs/
@@ -57,9 +75,13 @@ inputs/
 
 Use `02_lengths.fasta` for the four-record exercise and `sample.fasta` for the separate `direct` example. Place your files under `inputs/` or group them into [batches]({{batch}}).
 
+<a id="weighted"></a>
+
 ## 2. incfinder predict
 
 Choose an unused output directory. If `output/001` exists, pick another name or go directly to step 4 to inspect it.
+
+<!-- step:weighted-run needs:prepare-input expect:Records: 4, Completed: 2, Incomplete: 1, Skipped: 1 -->
 
 ```bash
 incfinder predict \
@@ -99,6 +121,8 @@ Start with the CSV, one row per input record. Its workbook counterpart is `Seque
 
 This is a read-only check. Run it in the activated environment. Update the path on the first line if you chose another directory.
 
+<!-- step:read-run needs:weighted-run expect:CSV 4 x 42 -->
+
 ```bash
 python -I -B - output/001 <<'PY'
 import csv, json, sys
@@ -123,5 +147,7 @@ Match the ID to your terminal. Expect `CSV 4 x 42` and one row for each status b
 | `predicted_duplicate` | Uses the representative record |
 | `incomplete` | Missing a required result |
 | `skipped_below_minimum` | Below the minimum length |
+
+<a id="native-archive"></a>
 
 ### Guides

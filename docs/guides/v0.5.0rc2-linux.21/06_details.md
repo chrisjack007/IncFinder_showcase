@@ -265,3 +265,17 @@ Check `report_environment.json` for Python and workbook package versions. For un
 Use `run_summary.json` for version, input identity, mode, hardware, stage timings, resource estimates and delivery status. Match `run_scope` before considering replacement. A successful replacement records the earlier Run and digests in `replaces`. Estimated resources are separate from measured use. The six metadata files link the four scoring tables, numerical archive and workbook to their producer.
 
 Compare `artifact_manifest.json` and its digest to an independently retained record. Locate the matching `run-records/<run_id>/run.json` outside the result and verify the path and recorded digest. A copied directory may lack external evidence. Preserve historical files and use their own schema and version when checking them.
+
+## Length checks
+
+These checks apply to direct inputs. A pass here only permits processing to continue. The original length in weighted mode can differ.
+
+| Length (bp) | Length options | Length check |
+|---:|---|---|
+| 150 | default (10000) | reject |
+| 150 | `--allow-out-of-domain` | pass |
+| 200 | default (10000) | pass |
+| 10000 | default (10000) | pass |
+| 100000 | `--allow-out-of-domain` | reject |
+| 100000 | `--max-length 100000` | reject |
+| 100000 | `--max-length 100000` `--allow-out-of-domain` | pass |

@@ -602,3 +602,17 @@ IncFinder/
 ## 自定义设置和替换来源
 
 `prediction.json` 在 `custom` 模式下另含 `threshold_policy`。`specified` 保留显式值，`source` 区分 `manual` 和 `file`。文件输入保存原始字节的 SHA-256。按 `label_order` 对齐完整的 `stage2_thresholds`。使用 `stage1_threshold` 校验片段与全长的第一阶段，不要固定为 0.5。`run_summary.json` 的 `run_scope` 标明单次或批次，成功替换的 `replaces` 记录前一次编号、输入摘要、清单摘要和原路径。`result_files` 是这次调用的前后统计，不能从旧运行摘要推断本次复用事件。
+
+## 长度检查示例
+
+仅用于区分单条直接输入的长度检查与加权模式的原始全长。下表的通过仅表示长度检查允许继续。
+
+| 输入长度（bp） | 长度参数 | 长度检查 |
+|---:|---|---|
+| 150 | 默认（10000） | 拒绝 |
+| 150 | `--allow-out-of-domain` | 通过 |
+| 200 | 默认（10000） | 通过 |
+| 10000 | 默认（10000） | 通过 |
+| 100000 | `--allow-out-of-domain` | 拒绝 |
+| 100000 | `--max-length 100000` | 拒绝 |
+| 100000 | `--max-length 100000` `--allow-out-of-domain` | 通过 |

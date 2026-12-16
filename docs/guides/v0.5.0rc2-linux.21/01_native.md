@@ -168,6 +168,24 @@ Match the complete Run ID with the terminal. Expect `CSV 4 x 42` and `Matched 4 
 
 A depth-limited `tree -L 3 output/001` displays 27 files. Four more are inside `details/01_input/prepared/`, bringing the recursive total to 31. The direct example omits preparation and aggregation and writes 25 files.
 
+### Match the counters to the primary table
+
+In `weighted` mode, `weighted.counts` summarizes the original records. `record_count = predicted_records + incomplete + skipped_below_minimum`. The total already includes `duplicates`. Use `--summary` for text or `--json` for the current operation. The table below maps each primary file to the workbook.
+
+| Mode | Main CSV | Worksheet |
+|---|---|---|
+| `direct` | `sequence_results.csv` | `Sequence_results` |
+| `weighted` | `sequence_results.csv` | `Sequence_results` |
+
+| File in `scoring/` | Worksheet |
+|---|---|
+| `layer1_decisions.csv` | `Stage1` |
+| `layer2_probabilities.csv` | `Stage2_probability` |
+| `inc_label_predictions.csv` | `Inc_prediction` |
+| `inc_results.csv` | `Inc_result` |
+
+In this exercise, `predicted_label_count` is 0 after a completed prediction with no labels. `NA` indicates an unavailable value. An empty field between delimiters indicates an empty list.
+
 ### Direct mode
 
 For a separate direct-mode example, run the two-record input in a fresh directory.

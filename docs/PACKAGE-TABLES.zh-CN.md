@@ -94,7 +94,7 @@ rc2 在独立留出集上的成绩见模型卡的[整体性能](https://github.c
 
 <!-- sidecars:start -->
 
-本源码对应的引擎 `0.5.0rc2.post21` 新建运行使用输出 schema 4。读取已有结果时，核对 `output_schema_version`、`classification_policy_id` 和 `output_contract_sha256`。`metadata_schema_version=1` 表示元数据文件自身的格式。
+本源码对应的引擎 `0.5.0rc2.post22` 新建运行使用输出 schema 4。读取已有结果时，核对 `output_schema_version`、`classification_policy_id` 和 `output_contract_sha256`。`metadata_schema_version=1` 表示元数据文件自身的格式。
 
 | 结果文件 | 导出时生成的元数据文件 |
 |---|---|
@@ -161,7 +161,7 @@ row_index,record_id,length_mode,header,length_bp,status,representative_id,fragme
 
 ## 常用预测参数
 
-[完整 CLI 参考](guides/v0.5.0rc2-linux.20/cli.md) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
+[完整 CLI 参考](guides/v0.5.0rc2-linux.21/cli.md) · [发行包原表](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2/NT_V3_650M_TSRF_SW/docs/usage.md?plain=1#L44)
 
 每行是 `incfinder predict` 的一个输入或选项。左列保留命令行拼写，右列说明用途，有默认值时一并给出。`--threads` 数编码线程，`--jobs` 数随机森林任务，`--batch-size` 数每批记录，三者控制不同环节。
 

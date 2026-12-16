@@ -123,3 +123,29 @@ flowchart LR
   H --> I[Summary and manifests]
   I -.-> J[Workspace Run record]
 ```
+
+### Match the counters to the primary table
+
+In `weighted` mode, `weighted.counts` summarizes the original records. `record_count = predicted_records + incomplete + skipped_below_minimum`. The total already includes `duplicates`. Use `--summary` for text or `--json` for the current operation. The table below maps each primary file to the workbook.
+
+| Mode | Main CSV | Worksheet |
+|---|---|---|
+| `direct` | `sequence_results.csv` | `Sequence_results` |
+| `weighted` | `sequence_results.csv` | `Sequence_results` |
+
+| File in `scoring/` | Worksheet |
+|---|---|
+| `layer1_decisions.csv` | `Stage1` |
+| `layer2_probabilities.csv` | `Stage2_probability` |
+| `inc_label_predictions.csv` | `Inc_prediction` |
+| `inc_results.csv` | `Inc_result` |
+
+In this exercise, `predicted_label_count` is 0 after a completed prediction with no labels. `NA` indicates an unavailable value. An empty field between delimiters indicates an empty list.
+
+```text
+record_id | length_mode | status | predicted_label_count | candidate_labels | incomplete_fragment_labels | fragment_support_reason
+demo_10001 | weighted | predicted | 0 |  |  |
+demo_120 | weighted | skipped_below_minimum | NA | NA |  | below_minimum_length
+demo_11000_tailN | weighted | incomplete | NA | NA | NA | full_length_incomplete
+demo_10001_copy | weighted | predicted_duplicate | 0 |  |
+```
