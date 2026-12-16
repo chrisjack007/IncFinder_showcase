@@ -1,4 +1,62 @@
 {
+  "v0.5.0rc2-linux.21": {
+    "release_id": 484689767,
+    "commit": "135b2b94fd6771185d54b64bdffbe6f2e4aef0dd",
+    "tree": "0138d9462eaf738f0e32294d294966667619c694",
+    "name": "IncFinder v0.5.0rc2-linux.21 · Linux Conda post22",
+    "engine_version": "0.5.0rc2.post22",
+    "model_version": "0.5.0rc2",
+    "prerelease": false,
+    "published_at": "2026-12-16T11:27:55Z",
+    "html_url": "https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21",
+    "assets": [
+      {
+        "name": "allowed_signers",
+        "size": 130,
+        "digest": "sha256:25ad764a353930a61b951e12bf431d9a01e7a36a9136acf3331df360e0a47f4b"
+      },
+      {
+        "name": "incfinder-0.5.0rc2.post22-conda-linux-64.tar.gz",
+        "size": 413511,
+        "digest": "sha256:c7649111b89fa52e4891a48f35a86e9261fce921cd27aa57af20e39057428764"
+      },
+      {
+        "name": "release.json",
+        "size": 12829,
+        "digest": "sha256:1ecdd2dea74b7b6fe35f99837a3cef99d3eadb3b2cec62552bae191592b75228"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 275,
+        "digest": "sha256:b17f67a0704bbe7ac37c369f28e1d5067722d0ed70e5f9439ae4dc92d7cd40d2"
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "size": 314,
+        "digest": "sha256:e33fad6e06f9d7c8027cd1369d188810efb1a18c7163aa2901dde8c87e08cfc7"
+      }
+    ],
+    "guides": {
+      "status": "main",
+      "ref": "main",
+      "files": [
+        "docs/guides/v0.5.0rc2-linux.21/01_native.md",
+        "docs/guides/v0.5.0rc2-linux.21/01_原生命令.md",
+        "docs/guides/v0.5.0rc2-linux.21/02_setup.md",
+        "docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md",
+        "docs/guides/v0.5.0rc2-linux.21/03_results.md",
+        "docs/guides/v0.5.0rc2-linux.21/03_结果与追溯.md",
+        "docs/guides/v0.5.0rc2-linux.21/04_batch.md",
+        "docs/guides/v0.5.0rc2-linux.21/04_批量处理.md",
+        "docs/guides/v0.5.0rc2-linux.21/06_details.md",
+        "docs/guides/v0.5.0rc2-linux.21/06_details追溯附录.md",
+        "docs/guides/v0.5.0rc2-linux.21/cli.md",
+        "docs/guides/v0.5.0rc2-linux.21/README.md",
+        "docs/guides/v0.5.0rc2-linux.21/README.zh-CN.md"
+      ],
+      "cli_sha256": "64cff3d353a3aad1cf470de09abd897b64f10f3d02c4d988b82d29fad7dc3c9c"
+    }
+  },
   "v0.5.0rc2-linux.19": {
     "release_id": 479412915,
     "commit": "ed72f1380934e4403d2550abc03031ae41a20601",

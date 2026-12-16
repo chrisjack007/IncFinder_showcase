@@ -90,10 +90,16 @@ class VersionArchiveTests(unittest.TestCase):
         guide = ROOT / "docs/guides" / tag
         self.assertEqual(hashlib.sha256((guide / "cli.md").read_bytes()).hexdigest(), entry["guides"]["cli_sha256"])
         for lang, home in (("en", "README.md"), ("zh-CN", "README.zh-CN.md")):
-            install = f"install.{lang}.md"
+            native = tag == "v0.5.0rc2-linux.21"
+            install = ("02_setup.md" if lang == "en" else "02_内置脚本.md") if native else f"install.{lang}.md"
             for path in (ROOT / home, guide / home, ROOT / "index.html"):
                 self.assertIn(install, path.read_text(encoding="utf-8"), path)
             doc = (guide / install).read_text(encoding="utf-8")
+            if native:
+                self.assertIn("bash prepare-release.sh --output release", doc)
+                self.assertIn("bash release/incfinder-" + entry["engine_version"] + "/tutorial.sh setup", doc)
+                self.assertIn("source ./tutorial.sh", doc)
+                doc = (ROOT / ("docs/versions.md" if lang == "en" else "docs/versions.zh-CN.md")).read_text(encoding="utf-8")
             self.assertIn("conda create", doc)
             self.assertIn("conda install", doc)
             self.assertIn(public + "/linux-64.lock", doc)

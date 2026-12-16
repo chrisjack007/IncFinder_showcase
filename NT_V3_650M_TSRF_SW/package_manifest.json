@@ -23,13 +23,13 @@
     },
     {
       "path": "README.md",
-      "size_bytes": 4172,
-      "sha256": "caf91805c16c5874f3508ba35649e6b4ccc23fbce8f1745352688b14847c75e9"
+      "size_bytes": 4195,
+      "sha256": "213d194c8ecb2d37ef7bc8a4104595fdf9daa6f0af84306a0b2b487b097d3f8b"
     },
     {
       "path": "README.zh-CN.md",
-      "size_bytes": 3943,
-      "sha256": "d4ebe1c227d9de9b100c77574b8aca6b06dc7bb59ae53af14f287e7dbf681fc1"
+      "size_bytes": 3968,
+      "sha256": "b97e8ce0de44e5396cc509853cdc61e256614410fdd35aebd910e8604238198a"
     },
     {
       "path": "config/assets.json",
@@ -625,12 +625,12 @@
     {
       "path": "packaging/README.md",
       "size_bytes": 1845,
-      "sha256": "df375bd74e5882a148b7bc06bf00c32741d1f61bd83031dfa5628ab8fd274c5a"
+      "sha256": "62d99ebb8de630295a523c5fad1704d320437ef64e7efd6fd844f0c328b2145f"
     },
     {
       "path": "packaging/README.zh-CN.md",
       "size_bytes": 1754,
-      "sha256": "a418f4ef0f5d64c032d348f24120444598e2733b1514986dd25f2b63861b96dd"
+      "sha256": "480ec06b5ca23e28587eb6e5c13b0552238cf9d33db34edd8d3b07d05688a1e6"
     },
     {
       "path": "packaging/build_conda.py",

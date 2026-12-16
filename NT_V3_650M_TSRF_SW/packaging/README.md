@@ -18,6 +18,6 @@ For a single stage, select `--wheel-only`, `--conda-only` or `--archives-only`. 
 
 ## Check the published package
 
-The signed release [`v0.5.0rc2-linux.19`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19) uses engine `0.5.0rc2.post20`. Its `incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz` includes `incfinder-0.5.0rc2.post20-py_0.conda` in the local channel, both Python environment locks and examples. A local build with the same filename still requires separate verification.
+The signed release [`v0.5.0rc2-linux.21`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21) uses engine `0.5.0rc2.post22`. Its `incfinder-0.5.0rc2.post22-conda-linux-64.tar.gz` includes `incfinder-0.5.0rc2.post22-py_0.conda` in the local channel, both Python environment locks and examples. A local build with the same filename still requires separate verification.
 
 Check the [release metadata](../../distribution/native_release.json) and [output contract](../config/output_contract.json). Use the [maintenance map](../../distribution/IncFinder_Test.md#where-to-start) to choose [Linux tests](../../distribution/IncFinder_Test.md), then follow the [release procedure](../../distribution/RELEASE.md).
