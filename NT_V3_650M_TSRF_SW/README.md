@@ -2,11 +2,11 @@
 
 [简体中文](README.zh-CN.md)
 
-IncFinder assigns candidate plasmid incompatibility labels to FASTA or FASTQ records. The signed release [`v0.5.0rc2-linux.19`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19) uses engine `0.5.0rc2.post20`. A source checkout can contain unreleased changes even when its version string matches.
+IncFinder assigns candidate plasmid incompatibility labels to FASTA or FASTQ records. The signed release [`v0.5.0rc2-linux.21`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21) uses engine `0.5.0rc2.post22`. A source checkout can contain unreleased changes even when its version string matches.
 
 ## Install the signed Conda package
 
-Follow the [download and signature checks](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/README.md#conda-install) for `incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz`. Use the [installation guide](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/install.en.md) to prepare a compatible environment. In the extracted directory, with that environment active, run
+Follow the [download and signature checks](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/README.md#conda-install) for `incfinder-0.5.0rc2.post22-conda-linux-64.tar.gz`. Use the [installation guide](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/02_setup.md) to prepare a compatible environment. In the extracted directory, with that environment active, run
 
 ```bash
 bash ./install.sh --check
@@ -15,7 +15,7 @@ command -v incfinder
 incfinder version
 ```
 
-Expect `$CONDA_PREFIX/bin/incfinder` and `incfinder 0.5.0rc2.post20`. The bundle contains the program, sample inputs and expected outputs. The [quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/quickstart.en.md) covers model setup and verification in step 2.
+Expect `$CONDA_PREFIX/bin/incfinder` and `incfinder 0.5.0rc2.post22`. The bundle contains the program, sample inputs and expected outputs. The [quick start](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/01_native.md) shows the sample prediction in section 2 and read-only checks in section 3.
 
 ## Run the included example
 

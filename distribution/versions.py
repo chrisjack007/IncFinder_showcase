@@ -121,6 +121,12 @@ def index(lang):
         f"| {'版本' if zh else 'Version'} | {'状态' if zh else 'Status'} | {'代码' if zh else 'Code'} | {'发行' if zh else 'Release'} | {'文档' if zh else 'Docs'} |",
         "|---|---|---|---|---|",
     ]
+    if CURRENT == "v0.5.0rc2-linux.21":
+        channel = f"https://chrisjack007.github.io/IncFinder_showcase/channels/{CURRENT}"
+        links = " · ".join(f"[{lock}]({channel}/{lock})" for lock in ("linux-64.lock", "linux-64-py311.lock"))
+        notes = ("维护者使用 `conda create` 和 `conda install` 核对显式环境锁与本版安装包。首次使用请按首页安装。"
+                 if zh else "Maintainers use `conda create` and `conda install` to verify the explicit locks and package. For first use, follow the homepage.")
+        lines[-2:-2] = [notes, "", links, ""]
     for tag in tags:
         entry = data[tag]
         code_ref = entry.get("code_ref", "archive/" + tag)

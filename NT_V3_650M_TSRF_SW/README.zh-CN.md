@@ -2,11 +2,11 @@
 
 [English](README.md)
 
-IncFinder 为 FASTA 或 FASTQ 记录预测候选质粒不相容群标签。已签发的 [`v0.5.0rc2-linux.19`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.19) 使用引擎 `0.5.0rc2.post20`。开发中的源码即使版本号相同，也可能包含尚未发布的改动。
+IncFinder 为 FASTA 或 FASTQ 记录预测候选质粒不相容群标签。已签发的 [`v0.5.0rc2-linux.21`](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/v0.5.0rc2-linux.21) 使用引擎 `0.5.0rc2.post22`。开发中的源码即使版本号相同，也可能包含尚未发布的改动。
 
 ## 安装已签发的 Conda 包
 
-按[下载和验签说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/README.zh-CN.md#conda-install)核验 `incfinder-0.5.0rc2.post20-conda-linux-64.tar.gz`，再按[安装指南](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/install.zh-CN.md)准备兼容的环境。激活环境，进入解压目录，运行以下命令。
+按[下载和验签说明](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/README.zh-CN.md#conda-install)核验 `incfinder-0.5.0rc2.post22-conda-linux-64.tar.gz`，再按[安装指南](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/02_内置脚本.md)准备兼容的环境。激活环境，进入解压目录，运行以下命令。
 
 ```bash
 bash ./install.sh --check
@@ -15,7 +15,7 @@ command -v incfinder
 incfinder version
 ```
 
-程序路径应为 `$CONDA_PREFIX/bin/incfinder`，版本输出应为 `incfinder 0.5.0rc2.post20`。包里包含程序、示例输入和参考输出。模型单独获取，配置和校验方法见[快速入门](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.19/docs/guides/v0.5.0rc2-linux.19/quickstart.zh-CN.md)第 2 步。
+程序路径应为 `$CONDA_PREFIX/bin/incfinder`，版本输出应为 `incfinder 0.5.0rc2.post22`。包里包含程序、示例输入和参考输出。模型单独获取。查看[原生命令](https://github.com/chrisjack007/IncFinder_showcase/blob/v0.5.0rc2-linux.21/docs/guides/v0.5.0rc2-linux.21/01_原生命令.md)第 2 节的预测示例和第 3 节的结果核对。
 
 ## 运行随包示例
 
