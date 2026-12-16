@@ -403,7 +403,10 @@ def _check_partial_arrays(path, metadata):
         first, second = archive['stage1'], archive['stage2']
         if not np.isnan(second[failed]).all() or not np.all(
             np.isnan(first[failed])
-            | ((first[failed].astype('float64') >= metadata['stage1_threshold']) & (first[failed] <= 1))
+            | (
+                (first[failed].astype('float64') >= metadata['stage1_threshold'])
+                & (first[failed] <= 1)
+            )
         ):
             raise ValueError('Invalid failed fragment probabilities')
         for key, actual in block_decisions(
@@ -637,7 +640,8 @@ def verify_result_metadata(directory, summary, prediction):
         if migrated and software not in _MIGRATION_WRITERS:
             raise ValueError('Unsupported migration source identity')
     elif (
-        software not in {2: _V2_WRITERS, 3: _V3_WRITERS, 4: {__version__, '0.5.0rc2.post21'}}[version]
+        software
+        not in {2: _V2_WRITERS, 3: _V3_WRITERS, 4: {__version__, '0.5.0rc2.post21'}}[version]
         or 'operation' in summary
     ):
         raise ValueError('Software version conflicts with the result schema')

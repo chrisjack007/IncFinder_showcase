@@ -155,7 +155,19 @@ def _table_fields(names):
     return scoring_columns(names)
 
 
-def _table_row(index, header, length, stage1, stage2, decisions, names, mode, *, first_row=0, gate_threshold=STAGE1_THRESHOLD):
+def _table_row(
+    index,
+    header,
+    length,
+    stage1,
+    stage2,
+    decisions,
+    names,
+    mode,
+    *,
+    first_row=0,
+    gate_threshold=STAGE1_THRESHOLD,
+):
     header = safe_text(header)
     if decisions['internal_status'][index] == 'failed':
         # Preserve an observed first stage even when the second stage failed.
@@ -261,7 +273,9 @@ def _gated_batches(stage1, chunk_size, gate_threshold=STAGE1_THRESHOLD):
     pending = np.empty(chunk_size, dtype=np.intp)
     used = 0
     for start in range(0, len(stage1), chunk_size):
-        indices = np.flatnonzero(passes_gate(stage1[start : start + chunk_size], gate_threshold)) + start
+        indices = (
+            np.flatnonzero(passes_gate(stage1[start : start + chunk_size], gate_threshold)) + start
+        )
         take = min(chunk_size - used, len(indices))
         pending[used : used + take] = indices[:take]
         used += take
@@ -274,7 +288,9 @@ def _gated_batches(stage1, chunk_size, gate_threshold=STAGE1_THRESHOLD):
         yield pending[:used].copy()
 
 
-def _probabilities(stage1, stage2, features, directory, chunk_size, jobs, gate_threshold=STAGE1_THRESHOLD):
+def _probabilities(
+    stage1, stage2, features, directory, chunk_size, jobs, gate_threshold=STAGE1_THRESHOLD
+):
     import gc
     from itertools import chain
     import joblib
@@ -356,7 +372,9 @@ def block_decisions(stage1, stage2, thresholds, failed, gate_threshold=STAGE1_TH
         'internal_status': np.full(n, 'failed', dtype='<U12'),
     }
     if valid.any():
-        for key, observed in decide(stage1[valid], stage2[valid], thresholds, gate_threshold).items():
+        for key, observed in decide(
+            stage1[valid], stage2[valid], thresholds, gate_threshold
+        ).items():
             values[key][valid] = observed
     known = failed & np.isfinite(stage1)
     values['gate'][known] = passes_gate(stage1[known], gate_threshold)
@@ -411,7 +429,8 @@ def write_block_results(
                         decisions,
                         names,
                         mode,
-                        first_row=start, gate_threshold=gate_threshold,
+                        first_row=start,
+                        gate_threshold=gate_threshold,
                     ),
                 )
     for array in arrays.values():
@@ -454,7 +473,13 @@ def classify(
             scratch = Path(folder)
             with _result_arrays(scratch, len(records)) as arrays:
                 _probabilities(
-                    arrays['stage1'], arrays['stage2'], features, directory, chunk_size, jobs, gate_threshold
+                    arrays['stage1'],
+                    arrays['stage2'],
+                    features,
+                    directory,
+                    chunk_size,
+                    jobs,
+                    gate_threshold,
                 )
                 output.mkdir(parents=True, exist_ok=True)
                 tables, status, passed = write_block_results(
@@ -470,7 +495,9 @@ def classify(
                 )
                 fragment_status = {
                     identity['record_id']: (
-                        'scored' if passes_gate(arrays['stage1'][index], gate_threshold) else 'gate_rejected'
+                        'scored'
+                        if passes_gate(arrays['stage1'][index], gate_threshold)
+                        else 'gate_rejected'
                     )
                     for index, identity in enumerate(records.identities())
                 }

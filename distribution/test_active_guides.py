@@ -148,6 +148,7 @@ class ActiveGuideTests(unittest.TestCase):
                     expected.add(f"https://github.com/chrisjack007/IncFinder_showcase/blob/{TAG}/docs/PACKAGE-TABLES.{lang}.md#outputs")
                     expected.add("README.md" if lang == "zh-CN" else "README.zh-CN.md")
                     if not versioned:
+                        expected.update({"#conda-install", "#weighted", "#native-archive"})
                         expected.add(f"https://github.com/chrisjack007/IncFinder_showcase/releases/tag/{TAG}")
                         for i, section in enumerate(("安装" if lang == "zh-CN" else "Install",
                                                      "incfinder inputs", "incfinder predict",
@@ -327,7 +328,7 @@ class ActiveGuideTests(unittest.TestCase):
         if TAG == "v0.5.0rc2-linux.21":
             for lang, names in pages.NATIVE_DOCS.items():
                 self.assertIn(f"'docs/MODEL_CARD.{lang}.md'", builder)
-                self.assertIn("(cli.md)", read(GUIDES / LANGUAGES[lang]))
+                self.assertIn("(cli.md#cli-reference)", read(GUIDES / LANGUAGES[lang]))
                 self.assertEqual(len(names), 5)
                 body = "\n".join(read(GUIDES / name) for name in names)
                 for name in ("sequence_results.csv", "inc_predictions.xlsx", "layer1_decisions.csv",

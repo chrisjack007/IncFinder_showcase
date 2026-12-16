@@ -77,7 +77,9 @@ def cli_reference(tag):
             meaning = action.help or "—"
             if action.dest == "input":
                 default = None  # The alternative positional or named input is required.
-            lines.append(f"| `{names}` | {choices} | {_default_text(default)} | {meaning.replace(chr(124), '&#124;')} |")
+            lines.append(
+                f"| `{names}` | {choices} | {_default_text(default)} | {meaning.replace(chr(124), '&#124;')} |"
+            )
         if subcommands:
             lines.extend(
                 ["", "Subcommands / 子命令：" + ", ".join(f"`{key}`" for key in subcommands)]
@@ -235,7 +237,9 @@ def tutorial_steps(text, tag, *, internal=False):
     for candidate in re.findall(r"/releases/download/(v[\w.-]+)", current):
         if candidate != tag:
             raise ValueError(f"Download URL uses {candidate}, expected {tag}")
-    for ref in re.findall(r"raw\.githubusercontent\.com/chrisjack007/IncFinder_showcase/([^/]+)/", current):
+    for ref in re.findall(
+        r"raw\.githubusercontent\.com/chrisjack007/IncFinder_showcase/([^/]+)/", current
+    ):
         if ref != tag:
             raise ValueError(f"Wrong installer version {ref}")
     return steps

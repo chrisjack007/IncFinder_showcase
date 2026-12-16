@@ -225,6 +225,7 @@ def _validate_arguments(args):
         )
     if args.threshold_mode == 'custom':
         from .thresholds import validate
+
         validate(args.threshold_policy)
     elif getattr(args, 'threshold_policy', None) is not None:
         raise ValueError('Threshold overrides require a custom policy')
@@ -429,8 +430,11 @@ def _classify_with_recovery(
         temporary,
         '--threshold-mode',
         args.threshold_mode,
-        *(['--threshold-policy', json.dumps(args.threshold_policy, allow_nan=False)]
-          if getattr(args, 'threshold_policy', None) else []),
+        *(
+            ['--threshold-policy', json.dumps(args.threshold_policy, allow_nan=False)]
+            if getattr(args, 'threshold_policy', None)
+            else []
+        ),
         '--jobs',
         args.jobs,
         '--model-dir',
@@ -676,9 +680,13 @@ def _run(args, run):
     features_metadata_sha256 = prepared.features_metadata_sha256
     run.enter_stage('output_reservation')
     replacement = getattr(args, 'replacement', None)
-    with reserve_output(output, run.run_id, replacing=replacement is not None), ExitStack() as stack:
+    with (
+        reserve_output(output, run.run_id, replacing=replacement is not None),
+        ExitStack() as stack,
+    ):
         if replacement:
             from .replacement import verify_target
+
             verify_target(output, source, replacement, run.run_id)
         run.enter_stage('assets')
         weighted = prepared.plan is not None
@@ -948,6 +956,7 @@ def _run(args, run):
             )
             if replacement:
                 from .replacement import exchange
+
                 if report_error or report_status in ('failed', 'interrupted'):
                     raise RuntimeError('Report failed. Original output retained.')
                 exchange(temporary, output, source, replacement, run.run_id, manifest_sha256)

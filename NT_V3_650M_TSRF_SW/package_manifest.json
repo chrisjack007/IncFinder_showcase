@@ -369,8 +369,8 @@
     },
     {
       "path": "ntv3_tsrf/api.py",
-      "size_bytes": 45115,
-      "sha256": "97e229044eba63ae76a8c89d7007c5fe1cc0fe20eda695e1091f616ce5529bb9"
+      "size_bytes": 45179,
+      "sha256": "0ec42ba160daffe132de20b43b9f87d93a65e2f8006a69a513ed742ab5a79e35"
     },
     {
       "path": "ntv3_tsrf/artifact_archive.py",
@@ -394,13 +394,13 @@
     },
     {
       "path": "ntv3_tsrf/classify.py",
-      "size_bytes": 20506,
-      "sha256": "902e648051617f3d4c9cc55850eee56d11ab87a0ea056b0cb63e64fa3a399771"
+      "size_bytes": 20798,
+      "sha256": "68900cb5ba4cfe90e3e4e5ec463ba9e3a781ed52b7526c8bd851c7323f771d4b"
     },
     {
       "path": "ntv3_tsrf/cli.py",
-      "size_bytes": 38176,
-      "sha256": "913786e7c636916a6e93b2ec06d7c1df1be7b6ffada820541c4a21b44485c625"
+      "size_bytes": 38351,
+      "sha256": "c8e3533a45f43c80a7c04f765726797bdb2a27cfb06caf678e103a30c01291eb"
     },
     {
       "path": "ntv3_tsrf/common.py",
@@ -499,13 +499,13 @@
     },
     {
       "path": "ntv3_tsrf/output_metadata.py",
-      "size_bytes": 39646,
-      "sha256": "06aecf3fac4f97dd7e23e17fe728c9e9c3006ebd67118253dfb38a35f59b6276"
+      "size_bytes": 39700,
+      "sha256": "1251c3c50698cb38fe772b2b193e8f02e5ea8692b77c148f8ee1365cbb4afb70"
     },
     {
       "path": "ntv3_tsrf/prediction_inputs.py",
-      "size_bytes": 11733,
-      "sha256": "be152817ef82a333ce8197d192169990c406b4e3abc52a01a2cd24d6cc2c5f57"
+      "size_bytes": 11881,
+      "sha256": "7ebd6d75b329f5bac8130d0553a8908cefef8f059436a0dd7502725f6f8fa0fa"
     },
     {
       "path": "ntv3_tsrf/py.typed",
@@ -539,8 +539,8 @@
     },
     {
       "path": "ntv3_tsrf/reproduction.py",
-      "size_bytes": 17092,
-      "sha256": "4f5589d9c21ddf5b2a150248265673de527a3fba474b4ae34d81d61ca682a6ec"
+      "size_bytes": 17100,
+      "sha256": "98b558ffb4464d38096f26e18011c3c0ea0bf6df5c834df0d3b6f314506064db"
     },
     {
       "path": "ntv3_tsrf/research_archive.py",
@@ -609,8 +609,8 @@
     },
     {
       "path": "ntv3_tsrf/weighted_aggregate.py",
-      "size_bytes": 39256,
-      "sha256": "64b57b341c817f4e9b8bb24e1394a769ac7622454531212cef23a96bb3993bd5"
+      "size_bytes": 39588,
+      "sha256": "762f173ea66d2a904bb5276163e8406c85fd8c60317b32ab40e8602fb1ffa169"
     },
     {
       "path": "ntv3_tsrf/weighted_lineage.py",

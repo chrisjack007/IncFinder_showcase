@@ -91,7 +91,8 @@ def _validate_snapshot(view, snapshot):
     settings = snapshot['parameters']
     if (
         not isinstance(settings, dict)
-        or set(settings) - {LEGACY_FLAG, PRECISION, 'threshold_policy'} != set(SETTINGS) | {'length_mode'}
+        or set(settings) - {LEGACY_FLAG, PRECISION, 'threshold_policy'}
+        != set(SETTINGS) | {'length_mode'}
         or (LEGACY_FLAG in settings and type(settings[LEGACY_FLAG]) is not bool)
         or settings['device'] not in ('cpu', 'cuda')
         or settings['threshold_mode'] not in ('ct', 'u05', 'custom')

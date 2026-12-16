@@ -32,8 +32,11 @@ def prediction_arguments(parser, legacy=False):
     parser.add_argument('--model-dir', help='Model directory containing ntv3/ and rf/')
     if not legacy:
         results = parser.add_mutually_exclusive_group()
-        results.add_argument('--forceoutput', action='store_true',
-                             help='Replace a verified standalone run for identical input bytes. Requires --output. Never replaces batch results.')
+        results.add_argument(
+            '--forceoutput',
+            action='store_true',
+            help='Replace a verified standalone run for identical input bytes. Requires --output. Never replaces batch results.',
+        )
         results.add_argument(
             '--if-exists',
             choices=('reuse', 'rerun'),
@@ -58,13 +61,26 @@ def prediction_arguments(parser, legacy=False):
         help='direct: one record per prediction (default); weighted: split long records and aggregate over the full length',
     )
     if not legacy:
-        parser.add_argument('--stage1-threshold', action='append', metavar='P',
-                            help='Override the Stage1 gate in (0,1]. Unspecified values inherit ct.')
-        parser.add_argument('--stage2-threshold', action='append', metavar='LABEL=P|P',
-                            help='Repeat LABEL=P or supply one uniform threshold in (0,1].')
-        parser.add_argument('--threshold-file', metavar='JSON',
-                            help='UTF-8 NT_V3 thresholds. File, manual values and explicit preset are mutually exclusive.')
-    parser.add_argument('--batch-size', type=int, help='Records per encoder batch (positive, default 1)')
+        parser.add_argument(
+            '--stage1-threshold',
+            action='append',
+            metavar='P',
+            help='Override the Stage1 gate in (0,1]. Unspecified values inherit ct.',
+        )
+        parser.add_argument(
+            '--stage2-threshold',
+            action='append',
+            metavar='LABEL=P|P',
+            help='Repeat LABEL=P or supply one uniform threshold in (0,1].',
+        )
+        parser.add_argument(
+            '--threshold-file',
+            metavar='JSON',
+            help='UTF-8 NT_V3 thresholds. File, manual values and explicit preset are mutually exclusive.',
+        )
+    parser.add_argument(
+        '--batch-size', type=int, help='Records per encoder batch (positive, default 1)'
+    )
     parser.add_argument('--threads', type=int, help='Encoder CPU threads (positive, default 4)')
     parser.add_argument(
         '--jobs', type=int, help='Parallel workers for each random forest prediction (default 1)'
@@ -83,7 +99,9 @@ def prediction_arguments(parser, legacy=False):
     parser.add_argument(
         '--features-dir', help='Directory containing features.npy and identity-bound features.json'
     )
-    parser.add_argument('--max-length', type=int, help='Maximum direct length in bases (default 10000)')
+    parser.add_argument(
+        '--max-length', type=int, help='Maximum direct length in bases (default 10000)'
+    )
     parser.add_argument(
         '--allow-out-of-domain',
         action='store_true',
@@ -431,8 +449,10 @@ def prediction_summary(summary, source, folder=None):
         files = summary.get('result_files', {})
         totals = ''
         if files:
-            totals = (f"Result files: {files['before']} -> {files['after']} "
-                      f"({files['batch_files']} batch files)\n")
+            totals = (
+                f'Result files: {files["before"]} -> {files["after"]} '
+                f'({files["batch_files"]} batch files)\n'
+            )
         return (
             f'Batch {summary["batch_id"]}  {summary["status"]}\n'
             f'{counts["PASS"]} passed, {counts["SKIPPED"]} skipped, {counts["FAIL"]} failed\n'
@@ -624,8 +644,11 @@ def main(argv=None, *, legacy=False, internal=False):
         replacement = None
         if force:
             if batch or not options.get('output') or dry_run:
-                raise ValueError('--forceoutput needs one input file and explicit --output, without --dry-run')
+                raise ValueError(
+                    '--forceoutput needs one input file and explicit --output, without --dry-run'
+                )
             from .replacement import inspect_target
+
             replacement = inspect_target(options)
 
         def run_one(arguments):
@@ -646,14 +669,17 @@ def main(argv=None, *, legacy=False, internal=False):
         else:
             from .result_choice import remember_selection
 
-            summary, code = prediction_request(options, run_one, dry_run=dry_run, interactive=True,
-                                               replacing=force)
+            summary, code = prediction_request(
+                options, run_one, dry_run=dry_run, interactive=True, replacing=force
+            )
             if not dry_run and batch and summary.get('index') and summary.get('output_directory'):
                 from .prediction_inputs import batch_files
+
                 summary = dict(summary, result_files=batch_files(summary))
             if not dry_run and not code and summary.get('output_directory'):
                 if not batch and summary.get('execution_status') == 'PASS':
                     from .replacement import count_files
+
                     after = count_files(Path(summary['output_directory']))
                     before = after if summary.get('reused') else (replacement or {}).get('count', 0)
                     summary = dict(summary, result_files={'before': before, 'after': after})

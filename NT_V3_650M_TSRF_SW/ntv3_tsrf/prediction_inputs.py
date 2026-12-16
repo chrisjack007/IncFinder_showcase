@@ -167,6 +167,7 @@ BATCH_FIELDS = (
 def batch_files(summary):
     """Count actual output files for each indexed child without following links."""
     from .replacement import count_files
+
     root = Path(summary['output_directory'])
     reuse = summary.get('reused', False)
     children = []
@@ -174,11 +175,22 @@ def batch_files(summary):
         for index, row in enumerate(csv.DictReader(stream, delimiter='\t'), 1):
             child = root / f'{index:06d}'
             files = count_files(child) if not child.is_symlink() else 0
-            children.append({'index': index, 'run_id': row['run_id'], 'status': row['status'],
-                             'before': files if reuse else 0, 'after': files})
+            children.append(
+                {
+                    'index': index,
+                    'run_id': row['run_id'],
+                    'status': row['status'],
+                    'before': files if reuse else 0,
+                    'after': files,
+                }
+            )
     after = count_files(root)
-    return {'before': after if reuse else 0, 'after': after, 'children': children,
-            'batch_files': after - sum(child['after'] for child in children)}
+    return {
+        'before': after if reuse else 0,
+        'after': after,
+        'children': children,
+        'batch_files': after - sum(child['after'] for child in children),
+    }
 
 
 def _publish_receipt(path, value):

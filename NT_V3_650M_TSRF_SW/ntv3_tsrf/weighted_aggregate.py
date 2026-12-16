@@ -191,17 +191,27 @@ def _fragment_states(predicted, prediction, stage1, stage2, positions):
         if status == 'failed':
             states[identifier] = 'failed'
         elif status == 'gate_rejected':
-            if not finite_first or passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD)) or not np.isnan(second).all():
+            if (
+                not finite_first
+                or passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD))
+                or not np.isnan(second).all()
+            ):
                 raise ValueError(f'{identifier}: recorded gate_rejected state is inconsistent')
             states[identifier] = 'gate_rejected'
         elif status == 'scored':
             if not finite_first:
                 raise ValueError(f'{identifier}: scored fragment has a non-finite Stage 1')
-            if passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD)) and not finite_second:
+            if (
+                passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD))
+                and not finite_second
+            ):
                 raise ValueError(
                     f'{identifier}: gate-passed scored fragment has non-finite Stage 2'
                 )
-            if not passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD)) and not np.isnan(second).all():
+            if (
+                not passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD))
+                and not np.isnan(second).all()
+            ):
                 raise ValueError(f'{identifier}: gate-rejected scored fragment has finite Stage 2')
             states[identifier] = 'scored'
         elif status not in (None, ''):
@@ -277,7 +287,11 @@ def compute(records, fragments, stage1, stage2, labels, thresholds, prediction):
                 'stage1': weighted,
                 'scores': [None] * len(labels),
                 'labels': [0] * len(labels),
-                'ratio': float(weights[passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD))].sum()),
+                'ratio': float(
+                    weights[
+                        passes_gate(first, prediction.get('stage1_threshold', STAGE1_THRESHOLD))
+                    ].sum()
+                ),
                 'gate': False,
                 'reason': '',
                 'failed': [],
@@ -595,7 +609,11 @@ def aggregate(
         },
         'threshold_mode': threshold_mode,
         'stage1_threshold': prediction.get('stage1_threshold', STAGE1_THRESHOLD),
-        **({'threshold_policy': prediction['threshold_policy']} if threshold_mode == 'custom' else {}),
+        **(
+            {'threshold_policy': prediction['threshold_policy']}
+            if threshold_mode == 'custom'
+            else {}
+        ),
         'stage2_thresholds': [float(value) for value in thresholds],
         'label_order': list(labels),
         'counts': counts,
@@ -670,7 +688,8 @@ def _weighted_layout(root, prepare, aggregation, prediction):
     producer = aggregation.get('fragment_run') or {}
     version = producer.get('software_version')
     if not isinstance(version, str) or (
-        version not in _LEGACY_METHODS and version not in ('0.5.0rc2.post20', '0.5.0rc2.post21', __version__)
+        version not in _LEGACY_METHODS
+        and version not in ('0.5.0rc2.post20', '0.5.0rc2.post21', __version__)
     ):
         raise ValueError('Unknown weighted producer version')
     legacy = version in _LEGACY_METHODS
@@ -704,7 +723,10 @@ def _weighted_layout(root, prepare, aggregation, prediction):
         or labels != prediction.get('label_order')
         or aggregation.get('stage1_threshold') != prediction.get('stage1_threshold')
         or aggregation.get('threshold_policy') != prediction.get('threshold_policy')
-        or (prediction.get('threshold_mode') != 'custom' and prediction.get('stage1_threshold') != STAGE1_THRESHOLD)
+        or (
+            prediction.get('threshold_mode') != 'custom'
+            and prediction.get('stage1_threshold') != STAGE1_THRESHOLD
+        )
         or aggregation.get('stage2_thresholds') != prediction.get('stage2_thresholds')
         or aggregation.get('threshold_mode') != prediction.get('threshold_mode')
     ):

@@ -147,5 +147,5 @@ record_id | length_mode | status | predicted_label_count | candidate_labels | in
 demo_10001 | weighted | predicted | 0 |  |  |
 demo_120 | weighted | skipped_below_minimum | NA | NA |  | below_minimum_length
 demo_11000_tailN | weighted | incomplete | NA | NA | NA | full_length_incomplete
-demo_10001_copy | weighted | predicted_duplicate | 0 |  |
+demo_10001_copy | weighted | predicted_duplicate | 0 |  |  |
 ```
