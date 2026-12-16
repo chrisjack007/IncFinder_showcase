@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "model": "NT_V3",
+  "base_mode": "ct",
+  "stage1_threshold": 0.55
+}
