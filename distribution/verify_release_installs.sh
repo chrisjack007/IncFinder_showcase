@@ -213,7 +213,13 @@ case "$route" in
         export CONDA_PREFIX="$prefix" CONDA_EXE="$CONDA/bin/conda" CONDA_ALWAYS_YES=true
         export PATH="$prefix/bin:$PATH"
         bash "$bundle/install.sh" 2>&1 | tee "$evidence/$route-install.log"
-        [[ -s "$bundle/docs/guides/$tag/research.md" ]]
+        if [[ "$tag" == v0.5.0rc2-linux.21 ]]; then
+            for guide in 01_native.md 01_原生命令.md 02_setup.md 02_内置脚本.md 03_results.md 03_结果与追溯.md 04_batch.md 04_批量处理.md 06_details.md 06_details追溯附录.md; do
+                [[ -s "$bundle/docs/guides/$tag/$guide" ]]
+            done
+        else
+            [[ -s "$bundle/docs/guides/$tag/research.md" ]]
+        fi
         "$CONDA/bin/conda" list \
             --prefix "$prefix" \
             --explicit >"$evidence/$route-explicit.txt"

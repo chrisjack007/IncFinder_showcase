@@ -309,8 +309,8 @@ class InstallationTests(unittest.TestCase):
     def test_cli_model_install_and_verify(self):
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(['models','install','--model-dir',str(self.target),
-                                       '--parts-dir',str(self.parts),'--ntv3-dir',str(self.donor)]),0)
-            self.assertEqual(cli.main(['models','verify','--model-dir',str(self.target)]),0)
+                                       '--parts-dir',str(self.parts),'--ntv3-dir',str(self.donor)], internal=True),0)
+            self.assertEqual(cli.main(['models','verify','--model-dir',str(self.target)], internal=True),0)
         self.assertIn('"status": "PASS"',out.getvalue())
         self.assert_payload()
 

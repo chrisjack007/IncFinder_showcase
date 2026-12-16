@@ -22,8 +22,9 @@ from .classify import (
     validate_features,
     write_block_results,
 )
-from .decision_rules import STAGE1_THRESHOLD, passes_gate
-from .common import ROOT, environment, load_thresholds, read_json, sha256, write_json
+from .decision_rules import passes_gate
+from .thresholds import for_worker
+from .common import ROOT, environment, read_json, sha256, write_json
 from .output_metadata import load_output_contract
 from .record_index import indexed_records
 from .resources import model_root
@@ -35,11 +36,11 @@ def recover(
     output,
     mode='ct',
     jobs=1,
-    scientific_status='UNVERIFIED',
     model_dir=None,
     *,
     index_path=None,
     index_sha256=None,
+    threshold_policy=None,
 ):
     import joblib
     import numpy as np
@@ -51,9 +52,9 @@ def recover(
     directory = model_root(model_dir)
     versions = environment('rf')
     contract = read_json(ROOT / 'config/contract.json')
-    thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * 21
+    gate_threshold, thresholds, provenance = for_worker(mode, threshold_policy, contract)
     with indexed_records(input_path, index_path=index_path, index_sha256=index_sha256) as records:
-        features = validate_features(features_dir, records, scientific_status=scientific_status)
+        features = validate_features(features_dir, records)
         count = len(records)
         stage1 = np.full(count, np.nan, dtype=np.float32)
         stage2 = np.full((count, 21), np.nan, dtype=np.float32)
@@ -69,7 +70,7 @@ def recover(
                 failures[index] = f'stage1: {type(exc).__name__}: {exc}'
         del model
         gc.collect()
-        gate = np.isfinite(stage1) & (passes_gate(stage1))
+        gate = np.isfinite(stage1) & (passes_gate(stage1, gate_threshold))
         if gate.any():
             model = joblib.load(directory / 'rf/stage2.joblib', mmap_mode='r')
             if (
@@ -95,7 +96,7 @@ def recover(
         for index, identity in enumerate(identities):
             if index in failures:
                 fragment_status[identity['record_id']] = 'failed'
-            elif np.isfinite(stage1[index]) and passes_gate(stage1[index]):
+            elif np.isfinite(stage1[index]) and passes_gate(stage1[index], gate_threshold):
                 fragment_status[identity['record_id']] = 'scored'
             else:
                 fragment_status[identity['record_id']] = 'gate_rejected'
@@ -113,9 +114,9 @@ def recover(
                     contract['labels'],
                     thresholds,
                     mode,
-                    scientific_status,
                     1024,
                     failures=failures,
+                    gate_threshold=gate_threshold,
                 )
         valid = count - len(failures)
         missing_gate = int(np.isnan(stage1).sum())
@@ -136,11 +137,11 @@ def recover(
             output / 'prediction.json',
             {
                 'status': 'PASS',
-                'scientific_status': scientific_status,
                 'record_count': count,
                 'threshold_mode': mode,
                 **output_contract,
-                'stage1_threshold': STAGE1_THRESHOLD,
+                **provenance,
+                'stage1_threshold': gate_threshold,
                 'stage2_thresholds': thresholds,
                 'label_order': contract['labels'],
                 'counts': {
@@ -176,13 +177,9 @@ def main(argv=None):
     parser.add_argument('input', type=Path)
     parser.add_argument('features', type=Path)
     parser.add_argument('output', type=Path)
-    parser.add_argument('--threshold-mode', choices=['ct', 'u05'], default='ct')
+    parser.add_argument('--threshold-mode', choices=['ct', 'u05', 'custom'], default='ct')
+    parser.add_argument('--threshold-policy')
     parser.add_argument('--jobs', type=int, default=1)
-    parser.add_argument(
-        '--scientific-status',
-        choices=['UNVERIFIED', 'NOT_ESTABLISHED', 'RESEARCH_PREVIEW', 'FROZEN_REFERENCE'],
-        default='UNVERIFIED',
-    )
     parser.add_argument('--model-dir', type=Path)
     parser.add_argument('--record-index', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--index-sha256', help=argparse.SUPPRESS)
@@ -194,10 +191,10 @@ def main(argv=None):
             args.output,
             args.threshold_mode,
             jobs=args.jobs,
-            scientific_status=args.scientific_status,
             model_dir=args.model_dir,
             index_path=args.record_index,
             index_sha256=args.index_sha256,
+            threshold_policy=args.threshold_policy,
         )
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)

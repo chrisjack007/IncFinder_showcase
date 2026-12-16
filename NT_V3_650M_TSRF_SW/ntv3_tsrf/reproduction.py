@@ -1,6 +1,7 @@
 """Replay a verified prediction into a new Run using recorded settings."""
 
 from collections.abc import Mapping
+from .result_layout import member
 import os
 
 from . import __version__
@@ -60,6 +61,8 @@ def _snapshot(view):
     state = view.publication[2]
     settings = {key: state['parameters'].get(key, {}).get('value') for key in SETTINGS}
     settings['length_mode'] = state['parameters'].get('length_mode', {}).get('value') or 'direct'
+    if settings['threshold_mode'] == 'custom':
+        settings['threshold_policy'] = state['parameters']['threshold_policy']['value']
     if PRECISION in state['parameters']:
         settings[PRECISION] = state['parameters'][PRECISION]['value']
     if LEGACY_FLAG in state['parameters']:
@@ -88,10 +91,11 @@ def _validate_snapshot(view, snapshot):
     settings = snapshot['parameters']
     if (
         not isinstance(settings, dict)
-        or set(settings) - {LEGACY_FLAG, PRECISION} != set(SETTINGS) | {'length_mode'}
+        or set(settings) - {LEGACY_FLAG, PRECISION, 'threshold_policy'} != set(SETTINGS) | {'length_mode'}
         or (LEGACY_FLAG in settings and type(settings[LEGACY_FLAG]) is not bool)
         or settings['device'] not in ('cpu', 'cuda')
-        or settings['threshold_mode'] not in ('ct', 'u05')
+        or settings['threshold_mode'] not in ('ct', 'u05', 'custom')
+        or ('threshold_policy' in settings) != (settings['threshold_mode'] == 'custom')
         or settings['length_mode'] not in ('direct', 'weighted')
         or any(type(settings[key]) is not int or settings[key] < 1 for key in INTEGER_SETTINGS)
         or any(type(settings[key]) is not bool for key in FLAG_SETTINGS)
@@ -119,6 +123,7 @@ def _validate_snapshot(view, snapshot):
             raise ValueError('Recorded CUDA precision conflicts with the Run summary')
     if (
         summary['prediction']['threshold_mode'] != settings['threshold_mode']
+        or summary['prediction'].get('threshold_policy') != settings.get('threshold_policy')
         or summary.get('length_mode', 'direct') != settings['length_mode']
         or parse_output_formats(summary.get('delivery', {}).get('requested_formats'))
         != parse_output_formats(settings['output_formats'])
@@ -201,7 +206,15 @@ def _compatible(view, settings):
     from .common import load_thresholds
 
     contract = read_json(ROOT / 'config/contract.json')
-    thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * len(contract['labels'])
+    if mode == 'custom':
+        from .thresholds import validate
+
+        policy = validate(settings['threshold_policy'])
+        thresholds = policy['stage2_thresholds']
+        if summary['prediction']['stage1_threshold'] != policy['stage1_threshold']:
+            raise ValueError('Source gate threshold mismatch')
+    else:
+        thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * len(contract['labels'])
     if summary['prediction']['stage2_thresholds'] != thresholds:
         raise ValueError('Source threshold values do not match this installation')
 
@@ -278,7 +291,7 @@ def reproduce(
             pass
         else:
             if recorded == source_digest and local_state['publication']['summary_sha256'] == sha256(
-                view.root / 'run_summary.json'
+                member(view.root, 'run_summary.json')
             ):
                 parent_id = view.manifest['run_id']
                 if snapshot is None and original.is_dir():

@@ -99,8 +99,7 @@ def _overview_html(graph):
     start, stop = selection['start'], selection['stop']
     body = (
         '<h1>IncFinder lineage</h1>'
-        f'<p class="meta">Run <code>{_text(ident["run_id"])}</code> · {_text(ident["threshold_mode"])} · '
-        f'{_text(ident["scientific_status"])}</p>'
+        f'<p class="meta">Run <code>{_text(ident["run_id"])}</code> · {_text(ident["threshold_mode"])}</p>'
         f'<p class="meta">Manifest SHA-256 <code>{_text(ident["manifest_sha256"])}</code></p>'
         f'<nav aria-label="Export navigation"><a href="rows-{start}.html">Browse rows {start}–{stop - 1}</a>'
         '<a href="lineage.json">Batch JSON</a></nav>'

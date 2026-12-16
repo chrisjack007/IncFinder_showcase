@@ -1,0 +1,127 @@
+# IncFinder
+
+[简体中文](README.zh-CN.md) · [Release and signatures](https://github.com/chrisjack007/IncFinder_showcase/releases/tag/{{tag}}) · `{{tag}}` · `{{engine_version}}`
+
+IncFinder predicts plasmid incompatibility group (Inc) labels from nucleotide sequences. Try the four bundled records before using your own data.
+
+## 0. Install
+
+Start in an empty directory on Linux x86-64 with Bash, Conda, Python 3, curl, OpenSSH, sha256sum, flock and an NVIDIA GPU. Verify the download helper first. To resume a workspace for this release, run only `source ./tutorial.sh` in that directory.
+
+```bash
+curl --fail --location --show-error \
+  --output prepare-release.sh \
+  https://raw.githubusercontent.com/chrisjack007/IncFinder_showcase/{{tag}}/docs/guides/{{tag}}/prepare-release.sh &&
+  printf '%s  %s\n' \
+    57a69c2d46bab5b5155152ded555ea8c69c53678ea1e04167428143238073346 \
+    prepare-release.sh | sha256sum --check -
+```
+
+Continue after `prepare-release.sh: OK`. Run each step only after the previous one succeeds. The helper verifies the signature before extraction.
+
+```bash
+bash prepare-release.sh --output release
+```
+
+```bash
+bash release/incfinder-{{engine_version}}/tutorial.sh setup
+```
+
+After `Ready:`, activate the environment. Confirm model access before the first download. See [Setup]({{setup}}) to use local model and dependency caches.
+
+```bash
+source ./tutorial.sh
+```
+
+```bash
+bash ./tutorial.sh models
+```
+
+```bash
+bash ./tutorial.sh check
+```
+
+Wait for `Model integrity: PASS` and `IncFinder self-check: PASS` before continuing.
+
+## 1. incfinder inputs
+
+```bash
+ls -1 inputs/
+```
+
+```text
+inputs/
+├── 02_lengths.fasta
+└── sample.fasta
+```
+
+Use `02_lengths.fasta` for the four-record exercise and `sample.fasta` for the separate `direct` example. Place your files under `inputs/` or group them into [batches]({{batch}}).
+
+## 2. incfinder predict
+
+Choose an unused output directory. If `output/001` exists, pick another name or go directly to step 4 to inspect it.
+
+```bash
+incfinder predict \
+  --input inputs/02_lengths.fasta \
+  --model NT_V3 \
+  --device cuda \
+  --length-mode weighted \
+  --output output/001
+```
+
+Keep the full `Run` ID printed in your terminal. Check these lines.
+
+```text
+Status: PASS    Mode: weighted
+Records: 4    Completed: 2    Incomplete: 1    Skipped: 1
+Duplicates: 1 (included in total)
+Result files: 0 -> 31
+output/001/sequence_results.csv
+output/001/inc_predictions.xlsx
+```
+
+The two completed records include one duplicate. One record is incomplete and one is too short. `PASS` confirms execution. Predictive accuracy requires separate evaluation.
+
+## 3. incfinder predict output
+
+```text
+output/001/
+├── sequence_results.csv
+├── inc_predictions.xlsx
+├── scoring/
+└── details/
+```
+
+Start with the CSV, one row per input record. Its workbook counterpart is `Sequence_results`. The four scoring tables are in `scoring/` and the evidence is in `details/`. The 31 files include all subdirectories of this run.
+
+## 4. incfinder predict output check
+
+This is a read-only check. Run it in the activated environment. Update the path on the first line if you chose another directory.
+
+```bash
+python -I -B - output/001 <<'PY'
+import csv, json, sys
+from collections import Counter
+from pathlib import Path
+root = Path(sys.argv[1])
+meta = json.loads((root / "details/07_provenance/run_summary.json").read_bytes())
+with (root / "sequence_results.csv").open(encoding="utf-8-sig", newline="") as f:
+    rows = csv.DictReader(f)
+    counts = Counter(row["status"] for row in rows)
+    print("Run", meta["run_id"])
+    print("CSV", sum(counts.values()), "x", len(rows.fieldnames))
+    print(dict(counts))
+PY
+```
+
+Match the ID to your terminal. Expect `CSV 4 x 42` and one row for each status below. See the [native guide]({{native}}) for workbook checks, replacement history and other modes.
+
+| status | Meaning |
+|---|---|
+| `predicted` | Completed |
+| `predicted_duplicate` | Uses the representative record |
+| `incomplete` | Missing a required result |
+| `skipped_below_minimum` | Below the minimum length |
+
+### Guides

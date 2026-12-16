@@ -189,7 +189,6 @@ def _encode(
                 'environment': versions,
                 'device': device,
                 'platform_system': platform.system(),
-                'scientific_equivalence': 'NOT_ESTABLISHED',
                 'torch_build': torch.__version__,
                 'cuda_runtime': torch.version.cuda,
                 'gpu_name': torch.cuda.get_device_name(0) if device == 'cuda' else None,

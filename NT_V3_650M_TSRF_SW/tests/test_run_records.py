@@ -25,7 +25,7 @@ from output_helpers import make_result
 FROZEN = ROOT / 'tests/fixtures'
 SAMPLE = FROZEN / 'reference.fasta'
 SECRET = 'ghp_testingOnly_0123456789'
-MODERN_ARGUMENTS = ('--input', str(SAMPLE))
+MODERN_ARGUMENTS = ('predict', '--input', str(SAMPLE))
 
 
 class RunRecordTests(unittest.TestCase):
@@ -48,10 +48,10 @@ class RunRecordTests(unittest.TestCase):
         if module == 'ntv3_tsrf.classify':
             result = self.base / str(uuid4())
             mode = arguments[arguments.index('--threshold-mode') + 1]
-            status = arguments[arguments.index('--scientific-status') + 1]
-            make_result(result, mode=mode, scientific_status=status)
+            self.assertNotIn('--scientific-status', arguments)
+            make_result(result, mode=mode)
             for path in result.iterdir():
-                if path.name not in ('run_summary.json', 'report_environment.json', WORKBOOK):
+                if path.name not in ('sequence_results.csv', 'run_summary.json', 'report_environment.json', WORKBOOK):
                     shutil.copyfile(path, arguments[2] / path.name)
         elif module == 'ntv3_tsrf.report':
             export_workbook(arguments[0], arguments[-1])
@@ -84,20 +84,20 @@ class RunRecordTests(unittest.TestCase):
         output = self.base / 'result'
         summary = self.run_api(output)
         run_id = summary['run_id']
-        self.assertEqual(read_json(output / 'run_summary.json'), summary)
+        self.assertEqual(read_json(output / 'details/07_provenance/run_summary.json'), summary)
         self.assertEqual(UUID(run_id).version, 4)
         record = load_run_record(run_id)
         self.assertEqual((record['entry_point'], record['status'], record['stage']), ('api', 'succeeded', 'complete'))
         self.assertEqual(record['input_sha256'], sha256(SAMPLE))
         self.assertEqual(record['contract_sha256'], summary['contract_sha256'])
         self.assertEqual(record['runtime_policy_sha256'], summary['runtime_policy_sha256'])
-        self.assertEqual(record['output_contract']['output_schema_version'], 2)
+        self.assertEqual(record['output_contract']['output_schema_version'], 4)
         self.assertEqual(record['output_contract']['output_contract_sha256'], summary['output_contract_sha256'])
         self.assertEqual(record['model']['manifest_sha256'], self.manifest_hash)
         self.assertEqual(record['features'], {'external': True, 'sha256': sha256(FROZEN / 'features.npy')})
         self.assertEqual(record['interpreters']['launcher']['path'], sys.executable)
         self.assertFalse(record['interpreters']['embedding']['invoked'])
-        self.assertEqual(len(list(output.glob('*.metadata.json'))), len(RESULT_FILES))
+        self.assertEqual(len(list((output / 'details/07_provenance').glob('*.metadata.json'))), len(RESULT_FILES))
         self.assertEqual(list(self.base.glob('*.lock')), [])
 
     def test_api_explicit_default_values_keep_explicit_sources(self):
@@ -206,7 +206,7 @@ class RunRecordTests(unittest.TestCase):
             self.assertEqual(record['model']['source'], source)
             self.assertEqual(record['parameters']['model_dir']['value'], str(self.models))
 
-    def test_cli_shorthand_records_flags_and_omissions(self):
+    def test_cli_predict_records_flags_and_omissions(self):
         result = self.base / 'modern'
         args = [*MODERN_ARGUMENTS, '--output', str(result), '--features-dir', str(FROZEN),
                 '--model-dir', str(self.models), '--device=cpu', '--batch-size', '1', '--threshold-mode=u05']
@@ -232,7 +232,7 @@ class RunRecordTests(unittest.TestCase):
         self.assertEqual(record['interpreters']['report']['source'], 'default')
 
     def test_parse_errors_are_logged_for_both_commands(self):
-        for args, legacy in ((['--device', SECRET], False), (['predict', '--input', 'a.fa'], True),
+        for args, legacy in ((['predict', '--device', SECRET], False), (['predict', '--input', 'a.fa'], True),
                              (['predict', 'a.fa', '-i', 'b.fa', '-o', 'c'], False),
                              (['predict', '-', '-o', 'c'], True)):
             with self.subTest(args=args, legacy=legacy), redirect_stderr(io.StringIO()) as stderr:
@@ -247,11 +247,56 @@ class RunRecordTests(unittest.TestCase):
             self.assertNotIn(SECRET, json.dumps(record))
         self.assertEqual(len(self.records()), 4)
 
+    def test_isolated_standalone_forceoutput(self):
+        target = self.base / 'standalone'
+        moved = self.base / 'renamed.fa'
+        shutil.copyfile(SAMPLE, moved)
+        def execute(source, *extra, code=0):
+            command = ['predict', '--input', str(source), '--output', str(target),
+                       '--model-dir', str(self.models), '--features-dir', str(FROZEN), *extra]
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(cli.main(command), code, err.getvalue())
+            return json.loads(out.getvalue()) if code == 0 else None
+
+        first = execute(SAMPLE)
+        summary = target / 'details/07_provenance/run_summary.json'
+        original = sha256(summary)
+        def refused(source=moved):
+            execute(source, '--forceoutput', code=2)
+            self.assertEqual(sha256(summary), original)
+
+        user_data = target / 'user-notes'
+        user_data.write_text('keep')
+        refused()
+        self.assertEqual(user_data.read_text(), 'keep')
+        user_data.unlink()
+        user_data.symlink_to(moved)
+        refused()
+        user_data.unlink()
+        with run_record.reserve_output(target, str(uuid4()), replacing=True):
+            refused()
+        with patch.object(api, 'worker', side_effect=RuntimeError('test failure')):
+            refused()
+        with patch.object(api, 'worker', side_effect=KeyboardInterrupt()):
+            execute(moved, '--forceoutput', code=130)
+            self.assertEqual(sha256(summary), original)
+        with patch('ntv3_tsrf.replacement.atomic_rename', side_effect=OSError('conflict')):
+            refused()
+        moved.write_bytes(SAMPLE.read_bytes() + b'\n')
+        refused()
+        shutil.copyfile(SAMPLE, moved)
+        second = execute(moved, '--forceoutput', '--threshold-mode', 'u05')
+        self.assertNotEqual(first['run_id'], second['run_id'])
+        self.assertEqual(second['replaces']['run_id'], first['run_id'])
+        self.assertEqual(second['result_files']['before'], first['result_files']['after'])
+        self.assertTrue(load_run_record(first['run_id'])['publication'])
+        self.assertEqual(read_json(summary)['run_id'], second['run_id'])
+
     def test_help_version_and_doctor_create_no_record(self):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), \
              patch.object(cli, 'doctor', return_value={'status': 'PASS'}):
             for args in ([], ['help', 'predict'], ['version'], ['doctor']):
-                self.assertEqual(cli.main(args), 0)
+                self.assertEqual(cli.main(args, internal=args == ['doctor']), 0)
             for args in (['--help'], ['predict', '--help'], ['--version']):
                 with self.assertRaises(SystemExit) as caught:
                     cli.main(args)
@@ -275,7 +320,7 @@ class RunRecordTests(unittest.TestCase):
             summary = self.run_api(features_dir=features, allow_out_of_domain=True)
         record = load_run_record(summary['run_id'])
         self.assertEqual(summary['status'], 'PASS')
-        self.assertEqual(summary['scientific_equivalence'], 'NOT_ESTABLISHED')
+        self.assertNotIn('scientific_equivalence', summary)
         self.assertNotIn('allow_encoder_drift', record['parameters'])
         self.assertGreater(record['out_of_domain_count'], 0)
         self.assertEqual(record['out_of_domain_count'], denied['out_of_domain_count'])
@@ -302,6 +347,111 @@ class RunRecordTests(unittest.TestCase):
                 self.assertIsNone(record['parent_run_id'])
         with self.assertRaises(ValueError):
             load_run_record('..')
+
+    def test_matching_output_needs_an_explicit_noninteractive_choice(self):
+        first = self.run_api()
+        before = len(self.records())
+        command = ['predict', str(SAMPLE), '--output', str(self.base / 'result'),
+                   '--model-dir', str(self.models), '--features-dir', str(FROZEN)]
+        out, error = io.StringIO(), io.StringIO()
+        with patch('sys.stdin', io.StringIO('1\n')), redirect_stderr(error), redirect_stdout(out):
+            self.assertEqual(cli.main(command), 2)
+        self.assertEqual(out.getvalue(), '')
+        self.assertIn('--if-exists reuse', error.getvalue())
+        self.assertIn('--if-exists rerun', error.getvalue())
+        with self.assertRaisesRegex(IncFinderError, 'if_exists'):
+            self.run_api()
+        with patch.object(api, 'worker', side_effect=AssertionError('recomputed')):
+            reused = self.run_api(if_exists='reuse')
+        self.assertEqual(first['run_id'], reused['run_id'])
+        self.assertTrue(reused['reused'])
+        self.assertEqual(len(self.records()), before)
+        fresh = self.run_api(if_exists='rerun')
+        self.assertNotEqual(first['run_id'], fresh['run_id'])
+        self.assertTrue(Path(fresh['output_directory']).is_dir())
+        self.assertEqual(self.run_api(if_exists='reuse')['run_id'], first['run_id'])
+
+    def test_explicit_target_choice_does_not_scan_siblings(self):
+        first = self.run_api()
+        second = self.run_api(self.base / 'elsewhere', if_exists='reuse')
+        self.assertNotEqual(first['run_id'], second['run_id'])
+        command = ['predict', str(SAMPLE), '--output', str(self.base / 'result'),
+                   '--model-dir', str(self.models), '--features-dir', str(FROZEN)]
+        for answer, code in [('q\n', 2), ('', 2), ('bad\n1\n', 0), ('2\n', 0)]:
+            with self.subTest(answer=answer):
+                stream, err, out = io.StringIO(answer), io.StringIO(), io.StringIO()
+                with (patch('sys.stdin', stream), patch.object(stream, 'isatty', return_value=True),
+                      patch.object(err, 'isatty', return_value=True),
+                      redirect_stderr(err), redirect_stdout(out)):
+                    self.assertEqual(cli.main(command), code)
+                self.assertIn('Choose [1/2]', err.getvalue())
+                if answer.startswith('bad'):
+                    self.assertIn('Invalid choice', err.getvalue())
+                if code:
+                    self.assertEqual(out.getvalue(), '')
+                else:
+                    data = json.loads(out.getvalue())
+                    self.assertEqual(data['run_id'] == first['run_id'], '1' in answer)
+                    self.assertEqual(read_json(Path(data['output_directory']) /
+                                               'details/07_provenance/run_summary.json')['run_id'], data['run_id'])
+
+    def test_reuse_rejects_changed_request_build_and_corrupt_members(self):
+        self.run_api()
+        dest = self.base / 'result'
+        for policy in ('reuse', 'rerun'):
+            with self.assertRaisesRegex(IncFinderError, 'jobs'):
+                self.run_api(if_exists=policy, jobs=2)
+            with patch('ntv3_tsrf.result_choice.build_identity', return_value={'manifest': 'changed'}):
+                with self.assertRaisesRegex(IncFinderError, 'build'):
+                    self.run_api(if_exists=policy)
+        (dest / WORKBOOK).write_bytes(b'damaged')
+        with self.assertRaises(IncFinderError):
+            self.run_api(if_exists='reuse')
+        self.assertEqual((dest / WORKBOOK).read_bytes(), b'damaged')
+        self.assertEqual(len(self.records()), 1)
+
+    def test_changed_publication_during_prompt_cannot_be_selected(self):
+        root = self.base / 'result'
+        self.run_api(root)
+        from ntv3_tsrf import result_choice
+
+        def modified(folder, identifier):
+            (folder / WORKBOOK).write_bytes(b'changed during choice')
+            return 'rerun'
+
+        out, err = io.StringIO(), io.StringIO()
+        with (patch.object(result_choice, '_ask', modified), redirect_stderr(err),
+              redirect_stdout(out)):
+            code = cli.main(['predict', str(SAMPLE), '--output', str(root),
+                             '--model-dir', str(self.models), '--features-dir', str(FROZEN)])
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), '')
+        self.assertEqual((root / WORKBOOK).read_bytes(), b'changed during choice')
+        self.assertEqual(len(self.records()), 1)
+        self.assertFalse(list(self.base.glob('result-rerun-*')))
+
+    def test_implicit_output_is_always_fresh_and_explicit_targets_ignore_siblings(self):
+        with patch.dict(os.environ, INCFINDER_HOME=str(self.base)):
+            old = self.run_api(self.base / 'output' / 'earlier')
+            options = dict(input=SAMPLE, model_dir=self.models, features_dir=FROZEN)
+            first = predict(**options)
+            second = predict(**options)
+            self.assertEqual(len({old['run_id'], first['run_id'], second['run_id']}), 3)
+            self.assertNotEqual(first['output_directory'], second['output_directory'])
+            opened = []
+            original_open = Path.open
+
+            def observed(path, *args, **kwargs):
+                opened.append(path)
+                return original_open(path, *args, **kwargs)
+
+            with patch.object(Path, 'open', observed):
+                selected = predict(**options, output=first['output_directory'], if_exists='reuse')
+            self.assertEqual(selected['run_id'], first['run_id'])
+            self.assertTrue(opened)
+            for path in opened:
+                self.assertFalse(path.is_relative_to(self.base / 'output' / 'earlier'))
+                self.assertFalse(path.is_relative_to(second['output_directory']))
 
     def test_every_existing_destination_is_rejected(self):
         output = self.base / 'existing'

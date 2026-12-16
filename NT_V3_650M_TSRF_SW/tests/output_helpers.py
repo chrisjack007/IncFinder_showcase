@@ -10,25 +10,40 @@ from ntv3_tsrf.report import export_workbook
 from ntv3_tsrf.sequence_io import read_records
 
 
-def make_result(directory, version='v2', mode='ct', scientific_status='FROZEN_REFERENCE'):
-    """Generate model-free V1/V2 result fixtures; V1 retains native gate flags."""
+def make_result(directory, version='v4', mode='ct', scientific_status='FROZEN_REFERENCE'):
+    """Generate model-free V1 through V4 result fixtures; V1 retains native gate flags."""
     directory = Path(directory)
     directory.mkdir()
     contract = read_json(ROOT / 'config/contract.json')
-    policy = read_json(ROOT / 'config/output_contract.json')
+    from ntv3_tsrf.output_metadata import load_output_contract
+    policy = load_output_contract(2 if version in ('v1', 'v2') else int(version[1:]))
     with np.load(ROOT / 'tests/fixtures/expected.npz', allow_pickle=False) as reference:
         stage1, stage2 = reference['stage1'], reference['stage2']
     thresholds = load_thresholds(contract) if mode == 'ct' else [0.5] * 21
+    if version in ('v1', 'v2') and mode == 'ct':
+        thresholds = read_json(ROOT / 'tests/fixtures/expected_output_v2.json')['modes']['ct']['stage2_thresholds']
     decisions = decide(stage1, stage2, thresholds)
     records = read_records(ROOT / 'tests/fixtures/reference.fasta')
-    tables = write_tables(records, stage1, stage2, decisions, contract['labels'], directory, mode, scientific_status)
-    prediction = {'status': 'PASS', 'scientific_status': scientific_status, 'record_count': len(records),
+    tables = write_tables(records, stage1, stage2, decisions, contract['labels'], directory, mode)
+    if version == 'v4':
+        from ntv3_tsrf.sequence_table import write_direct
+
+        write_direct(directory, (r.identity(i) for i, r in enumerate(records)), contract['labels'])
+    else:
+        for name, fields in tables.items():
+            with (directory / name).open(encoding='utf-8-sig', newline='') as stream:
+                rows = list(csv.reader(stream))
+            fields.append('Scientific_status')
+            with (directory / name).open('w', encoding='utf-8-sig', newline='') as stream:
+                writer = csv.writer(stream, lineterminator='\n')
+                writer.writerow(fields)
+                writer.writerows([*row, scientific_status] for row in rows[1:])
+    prediction = {'status': 'PASS', **({'scientific_status': scientific_status} if version != 'v4' else {}), 'record_count': len(records),
                   'threshold_mode': mode, 'stage1_threshold': 0.5, 'stage2_thresholds': thresholds,
                   'label_order': contract['labels'], 'tables': tables,
                   'counts': {'Inc_unclassified': int(decisions['external_unclassified'].sum()),
                              'Inc_classified': int(decisions['external_classified'].sum())},
-                  'output_schema_version': 2, 'classification_policy_id': policy['classification_policy_id'],
-                  'output_contract_sha256': sha256(ROOT / 'config/output_contract.json')}
+                  **policy}
     native = {'stage1': stage1, 'stage2': stage2, 'gate': decisions['gate'], 'labels': decisions['labels']}
     if version == 'v1':
         statuses = np.where(~decisions['gate'], 'Inc_unclassified',
@@ -57,15 +72,28 @@ def make_result(directory, version='v2', mode='ct', scientific_status='FROZEN_RE
                                 ('Inc_unclassified', 'Inc_classified_no_call', 'Inc_classified')}
         np.savez(directory / 'probabilities.npz', allow_pickle=False, **native)
     else:
+        prediction['gate_counts'] = {
+            'passed': int(decisions['gate'].sum()), 'rejected': int((~decisions['gate']).sum()),
+        }
+        prediction['internal_counts'] = {
+            name: int((decisions['internal_status'] == name).sum())
+            for name in ('Unclassified', 'Inc_no_call', 'Inc_called')
+        }
         np.savez(directory / 'probabilities.npz', allow_pickle=False, stage1=stage1, stage2=stage2, **decisions)
     write_json(directory / 'prediction.json', prediction)
-    export_workbook(directory)
+    export_workbook(directory, historical_copy=version != 'v4')
     summary = {'software': 'NT_V3_650M_TSRF_SW', 'version': '0.3.0' if version == 'v1' else '0.4.0',
                'execution_status': 'PASS', 'status': 'RESEARCH_PREVIEW' if scientific_status == 'RESEARCH_PREVIEW' else 'PASS',
                'scientific_equivalence': 'NOT_ESTABLISHED' if scientific_status == 'RESEARCH_PREVIEW' else 'FROZEN_REFERENCE',
                'contract_sha256': sha256(ROOT / 'config/contract.json'), 'prediction': prediction,
                'outputs': {path.name: sha256(path) for path in directory.iterdir() if path.is_file()}}
-    if version == 'v2':
+    if version == 'v4':
+        summary.pop('scientific_equivalence')
+        summary.update(length_mode='direct', input={'record_count': len(records)})
+    if version in ('v3', 'v4'):
+        from ntv3_tsrf import __version__
+        summary['version'] = __version__
+    if version != 'v1':
         summary.update({name: prediction[name] for name in
                         ('output_schema_version', 'classification_policy_id', 'output_contract_sha256')})
     write_json(directory / 'run_summary.json', summary)

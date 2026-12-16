@@ -108,7 +108,8 @@ class InstallationTests(unittest.TestCase):
                 "p=pathlib.Path(sys.argv[2]); out=pathlib.Path(sys.argv[sys.argv.index('--output')+1])\n"
                 "if p.read_bytes()==b'bad': sys.exit(7)\n"
                 "out.mkdir(); digest=hashlib.sha256(p.read_bytes()).hexdigest()\n"
-                "(out/'run_summary.json').write_text(json.dumps({'execution_status':'PASS','run_id':digest[:8],"
+                "audit=out/'details/07_provenance'; audit.mkdir(parents=True)\n"
+                "(audit/'run_summary.json').write_text(json.dumps({'execution_status':'PASS','run_id':digest[:8],"
                 "'input':{'sha256':digest}}))\n"
             )
             for folder, content in (("a", b"a"), ("b", b"b")):

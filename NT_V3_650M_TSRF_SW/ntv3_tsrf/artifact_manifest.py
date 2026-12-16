@@ -1,6 +1,7 @@
 """Artifact inventories and content verification for predictions and archives."""
 
 from graphlib import CycleError, TopologicalSorter
+from .result_layout import MAIN, logical, member, relative, validate_layout
 import hashlib
 import json
 import os
@@ -128,6 +129,7 @@ def _files(root, kind):
     result = {}
     if not root.is_dir():
         raise ValueError('Artifact directory does not exist')
+    seals = {member(root, name).relative_to(root).as_posix() for name in _SEALS}
     directories = [root]
     while directories:
         directory = directories.pop()
@@ -137,12 +139,12 @@ def _files(root, kind):
             if path_is_link(path):
                 raise ValueError(f'Artifact paths must not contain links: {name}')
             if stat.S_ISDIR(mode):
-                if name in _SEALS or path.name in _DATABASE_FILES:
+                if name in seals or path.name in _DATABASE_FILES:
                     raise ValueError(f'Reserved artifact path is a directory: {name}')
                 directories.append(path)
             elif not stat.S_ISREG(mode):
                 raise ValueError(f'Artifact is not a regular file: {name}')
-            elif name not in _SEALS and not (kind == 'run' and name in _DATABASE_FILES):
+            elif name not in seals and not (kind == 'run' and name in _DATABASE_FILES):
                 result[name] = path
     return result
 
@@ -208,7 +210,7 @@ def _describe(name, ids, inputs, inference, report, summary):
 def write_run_artifacts(root, summary, source, external_features, features_metadata_sha256):
     """Create the sealed inventory for a staged result and return its digest."""
     run_id = summary['run_id']
-    paths = _files(root, 'run')
+    paths = {logical(name): path for name, path in _files(root, 'run').items()}
     required = required_result_files(summary) | {_SUMMARY}
     if not required <= paths.keys():
         raise ValueError('Missing required prediction artifacts')
@@ -241,6 +243,8 @@ def write_run_artifacts(root, summary, source, external_features, features_metad
         feature_ids = [ids[_ARRAY], ids[_FEATURE_META]]
     inference = inputs + feature_ids
     report = [ids[name] for name in (*CSV_RESULT_FILES, _PREDICTION)]
+    if MAIN in ids:
+        report.append(ids[MAIN])
     summary_parents = inference + [ids[name] for name in sorted(summary['outputs'])]
     for name, path in sorted(paths.items()):
         role, stage, parents = _describe(name, ids, inputs, inference, report, summary_parents)
@@ -253,7 +257,7 @@ def write_run_artifacts(root, summary, source, external_features, features_metad
             {
                 'artifact_id': ids[name],
                 'role': role,
-                'path': name,
+                'path': path.relative_to(root).as_posix(),
                 'storage': 'retained',
                 'size_bytes': size,
                 'sha256': digest,
@@ -342,14 +346,14 @@ def _validate(manifest):
         elif storage in ('retained', 'copied'):
             name = _relative(name)
             if (
-                name in _SEALS
+                logical(name) in _SEALS
                 or Path(name).name in _DATABASE_FILES
                 or name.casefold() in portable_paths
                 or (storage == 'copied' and (mode != 'copy' or role not in _EXTERNAL_ROLES))
             ):
                 raise ValueError('Duplicate, reserved, or inconsistent artifact path')
             portable_paths.add(name.casefold())
-            names.add(name)
+            names.add(logical(name))
         else:
             raise ValueError('Invalid artifact storage mode')
     if (
@@ -373,9 +377,9 @@ def write_manifest(root, manifest):
         json.dumps(manifest, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False) + '\n'
     ).encode('ascii')
     digest = hashlib.sha256(content).hexdigest()
-    with (root / MANIFEST).open('xb') as stream:
+    with (member(root, MANIFEST)).open('xb') as stream:
         stream.write(content)
-    with (root / SEAL).open('xb') as stream:
+    with (member(root, SEAL)).open('xb') as stream:
         stream.write((digest + '  ' + MANIFEST + '\n').encode('ascii'))
     return digest
 
@@ -389,12 +393,12 @@ def _unique_fields(pairs):
 
 def _open_manifest(root, expected):
     for name in _SEALS:
-        candidate = root / name
+        candidate = member(root, name)
         if path_is_link(candidate) or not candidate.is_file() or candidate.lstat().st_nlink > 1:
             raise ValueError(f'Missing or linked artifact manifest seal: {name}')
-    content = (root / MANIFEST).read_bytes()
+    content = (member(root, MANIFEST)).read_bytes()
     digest = hashlib.sha256(content).hexdigest()
-    if (root / SEAL).read_bytes() != (digest + '  ' + MANIFEST + '\n').encode('ascii') or (
+    if (member(root, SEAL)).read_bytes() != (digest + '  ' + MANIFEST + '\n').encode('ascii') or (
         expected is not None and digest != expected
     ):
         raise ValueError('Artifact manifest SHA-256 mismatch')
@@ -426,7 +430,15 @@ def _check_summary(summary, manifest):
         raise ValueError('Artifact manifest does not match the successful prediction summary')
     entries = manifest['artifacts']
     dependencies = {e['role']: e['sha256'] for e in entries if e['role'] in _EXTERNAL_ROLES}
-    retained = {e['path']: e['sha256'] for e in entries if e['storage'] == 'retained'}
+    retained = {}
+    for entry in entries:
+        if entry['storage'] != 'retained':
+            continue
+        key = logical(entry['path'])
+        expected = relative(key) if summary.get('output_schema_version') == 4 else key
+        if key in retained or entry['path'] != expected:
+            raise ValueError('Wrong or repeated artifact location')
+        retained[key] = entry['sha256']
     source, assets, outputs = (summary.get(name) for name in ('input', 'assets', 'outputs'))
     if (
         not all(isinstance(value, dict) for value in (source, assets, outputs))
@@ -481,7 +493,9 @@ def _verify(root, expected_manifest_sha256=None, reference_paths=None, *, extern
     members = _verify_members(
         manifest, _files(root, manifest['kind']), reference_paths, external=external
     )
-    _check_summary(json.loads((root / _SUMMARY).read_bytes()), manifest)
+    summary = json.loads(member(root, _SUMMARY).read_bytes())
+    validate_layout(root, summary, archive=manifest['kind'] == 'archive')
+    _check_summary(summary, manifest)
     return manifest, digest, members
 
 
@@ -501,14 +515,14 @@ def restore_computation(root, snapshot, run_id, identity):
         raise ValueError('Invalid sealed computation identity')
     _check_summary(summary, manifest)
     actual = _files(root, 'run')
-    reports = actual.keys() & _REPORT_ARTIFACTS
+    reports = {name for name in actual if logical(name) in _REPORT_ARTIFACTS}
     core = {name: path for name, path in actual.items() if name not in reports}
-    core[_SUMMARY] = snapshot / _SUMMARY
+    core[member(root, _SUMMARY).relative_to(root).as_posix()] = snapshot / _SUMMARY
     _verify_members(manifest, core, external=False)
     for name in reports:
         actual[name].unlink()
     for name in (_SUMMARY, MANIFEST, SEAL):
-        target = root / name
+        target = member(root, name)
         target.unlink(missing_ok=True)
         with target.open('xb') as stream:
             stream.write((snapshot / name).read_bytes())

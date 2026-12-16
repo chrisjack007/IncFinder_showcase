@@ -66,7 +66,7 @@ class WeightedAggregateTests(unittest.TestCase):
                 stage2[position] = stage2_values[key]
         np.savez(self.root / 'probabilities.npz', stage1=stage1, stage2=stage2)
         prediction = {
-            'status': 'PASS', 'scientific_status': 'RESEARCH_PREVIEW',
+            'status': 'PASS', 'output_schema_version': 4,
             'record_count': len(plan.fragments), 'threshold_mode': 'u05',
             'stage1_threshold': 0.5, 'stage2_thresholds': self.thresholds,
             'label_order': self.labels, 'assets': {'manifest_sha256': '0' * 64},
@@ -99,7 +99,7 @@ class WeightedAggregateTests(unittest.TestCase):
         self._run(plan, stage1, scores)
         return wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                             thresholds=self.thresholds, threshold_mode='u05',
-                            scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+                            run_id='00000000-0000-4000-8000-000000000000')
 
     def _rows(self):
         with (self.root / wa.SEQUENCE_RESULTS).open(encoding='utf-8-sig', newline='') as stream:
@@ -149,6 +149,158 @@ class WeightedAggregateTests(unittest.TestCase):
         )
         return legacy
 
+    def _historical_table(self, aggregation, post):
+        # Freeze the 39-column publication independently of the current writer.
+        fields = [
+            'row_index', 'record_id', 'header', 'length_bp', 'status', 'representative_id',
+            'fragment_count', 'scored_length_ratio', 'stage1_weighted', 'gate_pass', 'result',
+            'final_status', 'internal_status', 'predicted_label_count', 'predicted_labels',
+            *self.labels, 'unscoreable_reason', 'failed_fragment_id', 'scientific_status',
+        ]
+        rows = list(self._rows().values())
+        table = self.root / wa.SEQUENCE_RESULTS
+        with table.open('w', encoding='utf-8-sig', newline='') as handle:
+            writer = csv.DictWriter(handle, fields, extrasaction='ignore')
+            writer.writeheader()
+            for row in rows:
+                if row['result'] == 'NA':
+                    row['predicted_label_count'] = '0'
+                if row['unscoreable_reason'] == 'all_n_fragment;fragment_inference_failed':
+                    row.update(unscoreable_reason='all_n_fragment', failed_fragment_id='')
+                    aggregation['counts']['fragment_failures'] -= 1
+                writer.writerow(dict(row, scientific_status='RESEARCH_PREVIEW'))
+        aggregation.pop('output_schema_version')
+        pred = read_json(self.root / 'prediction.json')
+        pred.update(output_schema_version=2, scientific_status='RESEARCH_PREVIEW')
+        (self.root / 'prediction.json').write_text(json.dumps(pred), encoding='utf-8')
+        fragment_path = self.root / wa.FRAGMENT_SCORES
+        with fragment_path.open(encoding='utf-8-sig', newline='') as stream:
+            original = list(csv.reader(stream, delimiter='\t'))
+        with fragment_path.open('w', encoding='utf-8-sig', newline='') as stream:
+            writer = csv.writer(stream, delimiter='\t', lineterminator='\n')
+            writer.writerow([*original[0], 'scientific_status'])
+            writer.writerows([*row, 'RESEARCH_PREVIEW'] for row in original[1:])
+        aggregation['fragment_scores_fields'] = [*original[0], 'scientific_status']
+        aggregation['outputs'][wa.FRAGMENT_SCORES] = sha256(fragment_path)
+        aggregation['rules'].pop('candidate_labels')
+        aggregation['rules'].pop('incomplete_fragment_labels')
+        aggregation['fragment_run']['software_version'] = f'0.5.0rc2.post{post}'
+        aggregation['sequence_results_fields'] = fields
+        aggregation['outputs'][wa.SEQUENCE_RESULTS] = sha256(table)
+        (self.root / wa.AGGREGATION).write_text(json.dumps(aggregation), encoding='utf-8')
+        return fields
+
+    def test_review_receipt_keeps_legacy_source_intact(self):
+        plan, _ = self._plan()
+        fields = self._historical_table(self._aggregate(plan), 19)
+        source = self.root / wa.SEQUENCE_RESULTS
+        before = sha256(source)
+        target = self.root / 'review'
+        report = wa.recompute(self.root, target, verify=False)
+        self.assertEqual(report, read_json(target / 'recompute.json'))
+        self.assertEqual(report['status'], 'PASS')
+        self.assertNotIn('scientific_status', json.dumps(report))
+        self.assertEqual(report['sequence_results_fields'], fields[:-1])
+        self.assertEqual(sha256(source), before)
+        self.assertEqual(wa.verify_weighted_layout(self.root), fields)
+
+    def test_39_column_v1_preserves_split_and_rejects_relabelled_coordinates(self):
+        plan = self._legacy_tail_plan()
+        self._run(
+            plan,
+            {('legacy', 1): 0.75, ('legacy', 2): 0.75},
+            {('legacy', 1): [1.0] + [0.0] * 20, ('legacy', 2): [0.0] * 21},
+        )
+        info = wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
+                            thresholds=self.thresholds, threshold_mode='u05',
+                            )
+        fields = self._historical_table(info, 15)
+        self.assertEqual(wa.verify_weighted_layout(self.root), fields)
+        report = wa.recompute(self.root, verify=False)
+        self.assertEqual((report['status'], report['method']), ('PASS', 'full_length_weighted_v1'))
+        self.assertEqual(report['sequence_results_fields'], fields[:-1])
+        self.assertAlmostEqual(float(self._rows()['legacy'][self.labels[0]]), 5100 / 10199)
+        # Relabel both manifests while keeping the sealed v1 coordinates.
+        path = self.root / 'prepared/prepare.json'
+        prepare = read_json(path)
+        prepare['method'] = info['method'] = 'full_length_weighted_v2'
+        prepare['rules']['tail_merge'] = 'split_last_full_fragment_then_append_short_tail_to_second_half'
+        path.write_text(json.dumps(prepare), encoding='utf-8')
+        info['prepared']['prepare_sha256'] = sha256(path)
+        info['fragment_run']['software_version'] = '0.5.0rc2.post18'
+        (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'coordinates'):
+            wa.recompute(self.root, verify=False)
+
+    def test_39_column_v2_preserves_missing_status_and_blocks_new_lineage(self):
+        from ntv3_tsrf.weighted_lineage import verified_plan
+
+        plan, _ = self._plan()
+        for post in (18, 19):
+            with self.subTest(post=post):
+                fields = self._historical_table(self._aggregate(plan), post)
+                before = {p: sha256(p) for p in self.root.rglob('*') if p.is_file()}
+                self.assertEqual(wa.verify_weighted_layout(self.root), fields)
+                report = wa.recompute(self.root, verify=False)
+                self.assertEqual(report['status'], 'PASS')
+                self.assertEqual(report['method'], 'full_length_weighted_v2')
+                self.assertEqual(len(fields), 39)
+                self.assertEqual(report['sequence_results_fields'], fields[:-1])
+                rows = self._rows()
+                self.assertEqual(rows['tiny']['status'], 'skipped_below_minimum')
+                self.assertEqual(rows['mixed']['status'], 'incomplete')
+                for key in ('tiny', 'mixed', 'lowgate'):
+                    self.assertEqual(rows[key]['predicted_label_count'], '0')
+                    self.assertNotIn('candidate_labels', rows[key])
+                with self.assertRaisesRegex(ValueError, 'lineage'):
+                    verified_plan(self.root, self.root / 'input.fasta', {}, {})
+                self.assertEqual(before, {p: sha256(p) for p in self.root.rglob('*') if p.is_file()})
+
+    def test_missing_count_cannot_cross_layouts(self):
+        plan, _ = self._plan()
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                info = self._aggregate(plan)
+                if legacy:
+                    self._historical_table(info, 19)
+                fields = wa.verify_weighted_layout(self.root)
+                rows = self._rows()
+                rows['tiny']['predicted_label_count'] = 'NA' if legacy else '0'
+                path = self.root / wa.SEQUENCE_RESULTS
+                with path.open('w', encoding='utf-8-sig', newline='') as handle:
+                    writer = csv.DictWriter(handle, fields)
+                    writer.writeheader()
+                    writer.writerows(rows.values())
+                info['outputs'][wa.SEQUENCE_RESULTS] = sha256(path)
+                (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'predicted_label_count'):
+                    wa.verify_weighted_layout(self.root)
+                self.assertEqual(wa.recompute(self.root, verify=False)['mismatches'], [
+                    {'record_id': 'tiny', 'reason': 'predicted_label_count mismatch'},
+                ])
+
+    def test_unknown_producer_and_mismatched_declared_or_stored_fields_are_rejected(self):
+        plan, _ = self._plan()
+        info = self._aggregate(plan)
+        version = info['fragment_run']['software_version']
+        for wrong in ('0.5.0rc2.post15', '0.5.0rc2.post18', '0.5.0rc2.post999'):
+            info['fragment_run']['software_version'] = wrong
+            (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'producer'):
+                wa.verify_weighted_layout(self.root)
+        info['fragment_run']['software_version'] = version
+        fields = info['sequence_results_fields']
+        info['sequence_results_fields'] = fields[:-3]
+        (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'fields'):
+            wa.verify_weighted_layout(self.root)
+        info['sequence_results_fields'] = fields
+        (self.root / wa.AGGREGATION).write_text(json.dumps(info), encoding='utf-8')
+        path = self.root / wa.SEQUENCE_RESULTS
+        path.write_text(','.join(fields[:-3]) + '\n', encoding='utf-8-sig')
+        with self.assertRaisesRegex(ValueError, 'fields'):
+            wa.recompute(self.root, verify=False)
+
     def test_candidate_columns_and_recomputation(self):
         plan, _ = self._plan()
         cases = [
@@ -167,7 +319,7 @@ class WeightedAggregateTests(unittest.TestCase):
             self._run(plan, first, second)
             wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                          thresholds=self.thresholds, threshold_mode='u05',
-                         scientific_status='RESEARCH_PREVIEW')
+                         )
             rows = self._rows()
             for item in ('long', 'dup'):
                 row = rows[item]
@@ -202,7 +354,7 @@ class WeightedAggregateTests(unittest.TestCase):
         self._run(plan, first, second, fragment_status=statuses, failed_keys=failed)
         meta = wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                             thresholds=self.thresholds, threshold_mode='u05',
-                            scientific_status='RESEARCH_PREVIEW')
+                            )
         self.assertEqual(meta['counts']['fragment_failures'], 2)
         self.assertEqual(meta['counts']['incomplete'], 3)
         rows = self._rows()
@@ -213,6 +365,10 @@ class WeightedAggregateTests(unittest.TestCase):
             self.assertEqual(rows[key]['fragment_support_reason'], 'full_length_incomplete')
         self.assertEqual(rows['mixed']['unscoreable_reason'], 'all_n_fragment;fragment_inference_failed')
         self.assertEqual(wa.recompute(self.root, verify=False)['status'], 'PASS')
+        self._historical_table(meta, 18)
+        self.assertEqual(wa.recompute(self.root, verify=False)['status'], 'PASS')
+        self.assertEqual(self._rows()['mixed']['unscoreable_reason'], 'all_n_fragment')
+        self.assertEqual(meta['counts']['fragment_failures'], 1)
 
     def test_full_length_weighted_scores(self):
         plan, _ = self._plan()
@@ -338,7 +494,7 @@ class WeightedAggregateTests(unittest.TestCase):
             labels=self.labels,
             thresholds=self.thresholds,
             threshold_mode='u05',
-            scientific_status='RESEARCH_PREVIEW',
+
         )
         self.assertEqual(aggregation['method'], 'full_length_weighted_v1')
         before = {
@@ -425,7 +581,7 @@ class WeightedAggregateTests(unittest.TestCase):
         )
         wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                      thresholds=self.thresholds, threshold_mode='u05',
-                     scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+                     run_id='00000000-0000-4000-8000-000000000000')
         rows = self._rows()
         for record_id in ('long', 'dup'):
             self.assertEqual(rows[record_id]['status'], lm.STATUS_INCOMPLETE)
@@ -456,7 +612,7 @@ class WeightedAggregateTests(unittest.TestCase):
                   failed_keys={('nine', 5)}, prepared_dir=self.root / 'prepared-nine')
         wa.aggregate(self.root / 'prepared-nine', self.root, self.root, labels=self.labels,
                      thresholds=self.thresholds, threshold_mode='u05',
-                     scientific_status='RESEARCH_PREVIEW', run_id='00000000-0000-4000-8000-000000000000')
+                     run_id='00000000-0000-4000-8000-000000000000')
         rows = self._rows()
         self.assertEqual(rows['nine']['status'], lm.STATUS_INCOMPLETE)
         self.assertEqual(rows['ok']['status'], lm.STATUS_PREDICTED)
@@ -470,7 +626,7 @@ class WeightedAggregateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'differs from the fragment Run input'):
             wa.aggregate(self.root / 'prepared', self.root, self.root, labels=self.labels,
                          thresholds=self.thresholds, threshold_mode='u05',
-                         scientific_status='RESEARCH_PREVIEW', fragment_input_sha256='f' * 64)
+                         fragment_input_sha256='f' * 64)
 
 
 if __name__ == '__main__':

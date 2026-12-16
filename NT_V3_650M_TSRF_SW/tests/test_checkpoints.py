@@ -89,7 +89,8 @@ def checkpoint_child(folder, point):
 def is_running(pid):
     try:
         fields = (Path('/proc') / str(pid) / 'stat').read_text(encoding='ascii').rsplit(')', 1)[1]
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
+        # Linux can retire the process between opening and reading /proc/PID/stat.
         return False
     return fields.split()[0] != 'Z'
 

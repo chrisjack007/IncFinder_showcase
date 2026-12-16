@@ -5,7 +5,11 @@ import csv
 STAGE1_THRESHOLD = 0.5
 
 
-def passes_gate(values):
+def passes_gate(values, threshold=STAGE1_THRESHOLD):
+    if threshold != STAGE1_THRESHOLD:
+        import numpy as np
+
+        return np.asarray(values, dtype=np.float64) >= threshold
     return values >= STAGE1_THRESHOLD
 
 

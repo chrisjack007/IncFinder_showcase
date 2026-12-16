@@ -376,9 +376,15 @@ class WeightedScriptTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "does not seal run_summary.json"):
                     agg.load_fragment_run(self.run)
 
-    def test_explicit_contract_and_scientific_status_must_match(self):
+    def test_removed_status_argument_is_rejected_before_work(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            agg.main(["--prepared", str(self.prepared), "--fragment-run", str(self.run),
+                      "--output", str(self.root / "rejected"), "--scientific-status", "FROZEN_REFERENCE"])
+        self.assertEqual(error.exception.code, 2)
+        self.assertFalse((self.root / "rejected").exists())
+
+    def test_explicit_contract_and_manifest_must_match(self):
         for option, value in (("--contract", str(self.root / "absent")),
-                              ("--scientific-status", "FROZEN_REFERENCE"),
                               ("--manifest-sha256", "0" * 64)):
             with self.subTest(option=option):
                 out = self.root / "rejected"
@@ -675,6 +681,69 @@ class WeightedScriptTests(unittest.TestCase):
             code = agg.main(["--prepared", str(self.prepared), "--fragment-run", str(partial),
                             "--output", str(self.root / "partial-out")])
         self.assertEqual(code, 2)
+
+    def test_historical_compare_preserves_columns_and_rejects_changed_count(self):
+        source = self.root / "old.fasta"
+        source.write_text(">ok\n" + "ACGT" * 75 + "\n>tiny\nACGT\n", encoding="ascii")
+        prepared = self.root / "old-prepared"
+        prepare.prepare(source, prepared)
+        run = self._run_from_prepared(prepared, self.root / "old-run")
+        prediction = agg.read_json(run / "prediction.json")
+        prediction["version"] = "0.5.0rc2.post18"
+        agg.write_json(run / "prediction.json", prediction)
+        _seal(run)
+        old = self.root / "old-table"
+        base = ["--prepared", str(prepared), "--fragment-run", str(run)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(agg.main([*base, "--output", str(old)]), 0)
+        metadata = agg.read_json(old / "aggregation.json")
+        metadata.pop("output_schema_version")
+        current = list(metadata["sequence_results_fields"])
+        metadata["counts"].pop("unique_predicted_records")
+        fields = [name for name in current[:-3] if name != "length_mode"] + ["scientific_status"]
+        metadata["sequence_results_fields"] = fields
+        details = old / "fragment_scores.tsv"
+        with details.open(encoding="utf-8-sig", newline="") as stream:
+            saved = list(csv.reader(stream, delimiter="\t"))
+        with details.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+            writer.writerow([*saved[0], "scientific_status"])
+            writer.writerows([*row, prediction["scientific_status"]] for row in saved[1:])
+        metadata["fragment_scores_fields"].append("scientific_status")
+        metadata["outputs"]["fragment_scores.tsv"] = agg.sha256(details)
+        self.assertEqual(len(fields), 39)
+        table = old / "sequence_results.csv"
+        rows = agg.read_tsv_csv(table)
+        for row in rows:
+            row["scientific_status"] = prediction["scientific_status"]
+        for count, version, expected in (
+            ("0", "0.5.0rc2.post18", 0), ("NA", "0.5.0rc2.post18", 1),
+            ("0", "0.5.0rc2.post20", 2), ("0", "0.5.0rc2.post15", 2),
+        ):
+            with self.subTest(version=version, count=count):
+                rows[1]["predicted_label_count"] = count
+                with table.open("w", encoding="utf-8-sig", newline="") as handle:
+                    writer = csv.DictWriter(handle, fields, extrasaction="ignore")
+                    writer.writeheader()
+                    writer.writerows(rows)
+                metadata["fragment_run"]["software_version"] = version
+                metadata["outputs"]["sequence_results.csv"] = agg.sha256(table)
+                agg.write_json(old / "aggregation.json", metadata)
+                output = self.root / f"compared-{count}-{version}"
+                before = {f: agg.sha256(f) for f in old.iterdir()}
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    code = agg.main([*base, "--compare", str(old), "--output", str(output)])
+                self.assertEqual(code, expected)
+                self.assertEqual(before, {f: agg.sha256(f) for f in old.iterdir()})
+                if code:
+                    self.assertFalse(output.exists())
+                else:
+                    checked = agg.read_tsv_csv(output / "sequence_results.csv")
+                    self.assertEqual(list(checked[0]), current)
+                    self.assertEqual(checked[1]["length_mode"], "weighted")
+                    self.assertEqual(checked[1]["predicted_label_count"], "NA")
+                    self.assertEqual(checked[1]["status"], "skipped_below_minimum")
+                    self.assertEqual(agg.read_json(output / "aggregation.json")["sequence_results_fields"], current)
 
     def test_cli_keeps_skipped_record_with_normal_records(self):
         mixed = self.root / "mixed.fasta"

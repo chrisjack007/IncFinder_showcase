@@ -14,8 +14,10 @@ from uuid import uuid4
 import numpy as np
 
 from incfinder import export_artifact_archive, export_lineage, inspect_lineage
-from ntv3_tsrf import cli
+from ntv3_tsrf import __version__, cli
 from ntv3_tsrf.artifact_manifest import MANIFEST, SEAL, write_run_artifacts
+from ntv3_tsrf.result_layout import grouped, logical, member, organize, relative
+from ntv3_tsrf.sequence_table import write_direct
 from ntv3_tsrf.classify import decide, load_thresholds, write_tables
 from ntv3_tsrf.common import ROOT, read_json, sha256, write_json
 from ntv3_tsrf.lineage_evidence import load_evidence
@@ -37,6 +39,8 @@ class LineageTests(unittest.TestCase):
 
     def make_run(self, *, internal=False, journal=None, mode='u05', weighted=False):
         self.folder.mkdir()
+        if journal:
+            self.run_id = journal.run_id
         self.source.write_text('><script>header\n' + 'A' * 220 + '\n>two\n' + 'C' * 221 +
                                '\n>three\n' + 'G' * 222 + '\n', encoding='ascii')
         if weighted:
@@ -74,11 +78,11 @@ class LineageTests(unittest.TestCase):
         if weighted:
             p2[1, 1] = 0.6
         calls = decide(p1, p2, thresholds)
-        tables = write_tables(records, p1, p2, calls, names, self.folder, mode, 'RESEARCH_PREVIEW')
+        tables = write_tables(records, p1, p2, calls, names, self.folder, mode)
         np.savez(self.folder / 'probabilities.npz', stage1=p1, stage2=p2, **calls)
         policy = load_output_contract()
         prediction = {
-            'status': 'PASS', 'record_count': 3, 'scientific_status': 'RESEARCH_PREVIEW', 'threshold_mode': mode,
+            'status': 'PASS', 'record_count': 3, 'threshold_mode': mode,
             'stage1_threshold': 0.5, 'stage2_thresholds': thresholds, 'label_order': names, **policy,
             'tables': tables, 'internal_counts': {'Unclassified': 1, 'Inc_no_call': 1, 'Inc_called': 1},
             'counts': {'Inc_unclassified': 2, 'Inc_classified': 1}, 'gate_counts': {'passed': 2, 'rejected': 1},
@@ -91,9 +95,11 @@ class LineageTests(unittest.TestCase):
         if weighted:
             aggregation = weighted_aggregate.aggregate(
                 prepared, self.folder, self.folder, labels=names, thresholds=thresholds,
-                threshold_mode=mode, scientific_status='RESEARCH_PREVIEW', run_id=self.run_id,
+                threshold_mode=mode, run_id=self.run_id,
                 model_manifest_sha256=asset_sha,
             )
+        else:
+            write_direct(self.folder, ordered_identity(records), names)
         with patch('ntv3_tsrf.report.environment', return_value={'python': 'test'}):
             export_workbook(self.folder)
         write_output_metadata(self.folder, output_contract=policy)
@@ -101,14 +107,14 @@ class LineageTests(unittest.TestCase):
         for name in (('rf', 'report', 'embedding') if internal else ('rf', 'report')):
             (self.folder / f'logs/{name}.log').write_text('complete\n', encoding='ascii')
         if journal:
-            self.run_id = journal.run_id
             for stage in ('paths', 'assets', 'staging', 'classification', 'report', 'result_validation'):
                 journal.enter_stage(stage)
         self.summary = {
+            'software': 'NT_V3_650M_TSRF_SW', 'version': __version__,
             'run_id': self.run_id, 'execution_status': 'PASS', 'prediction': prediction, **policy,
             'input': {'record_count': 3, 'sha256': sha256(self.source)}, 'contract_sha256': contract_sha,
             'runtime_policy_sha256': sha256(ROOT / 'config/runtime.json'), 'features_sha256': feature_meta['features_sha256'],
-            'assets': {'manifest_sha256': asset_sha},
+            'assets': {'manifest_sha256': asset_sha}, 'length_mode': 'direct',
         }
         if weighted:
             self.summary['input']['record_count'] = 4
@@ -118,22 +124,136 @@ class LineageTests(unittest.TestCase):
             })
         self.seal()
         if journal:
-            journal.prepare_publication(self.folder / 'run_summary.json', artifact_manifest_sha256=self.digest)
+            journal.prepare_publication(member(self.folder, 'run_summary.json'), artifact_manifest_sha256=self.digest)
 
     def seal(self):
         for name in ('run_summary.json', MANIFEST, SEAL):
-            (self.folder / name).unlink(missing_ok=True)
-        self.summary['outputs'] = {p.name: sha256(p) for p in self.folder.iterdir() if p.is_file()}
-        write_json(self.folder / 'run_summary.json', self.summary)
+            member(self.folder, name).unlink(missing_ok=True)
+        if not grouped(self.folder):
+            organize(self.folder)
+            if self.internal:
+                self.meta = member(self.folder, 'features')
+        outputs = {}
+        for path in self.folder.rglob('*'):
+            if path.is_file():
+                key = logical(path.relative_to(self.folder).as_posix())
+                if '/' not in key:
+                    outputs[key] = sha256(path)
+        self.summary['outputs'] = outputs
+        self.summary['result_paths'] = {k: relative(k) for k in outputs}
+        write_json(member(self.folder, 'run_summary.json'), self.summary)
         self.digest = write_run_artifacts(self.folder, self.summary, self.source,
                                          None if self.internal else self.meta,
                                          None if self.internal else sha256(self.meta / 'features.json'))
 
     def relabel_digest(self, name):
-        metadata_path = self.folder / (name + '.metadata.json')
+        metadata_path = member(self.folder, name + '.metadata.json')
         metadata = read_json(metadata_path)
-        metadata['result_sha256'] = sha256(self.folder / name)
+        metadata['result_sha256'] = sha256(member(self.folder, name))
         write_json(metadata_path, metadata)
+
+    def test_historical_review_requires_deliberate_restriction(self):
+        from incfinder import inspect_results, recompute_results, verify_results
+
+        self.make_run(internal=True, weighted=True)
+        snapshot = {p: sha256(p) for p in self.folder.rglob('*') if p.is_file()}
+        original = self.source.rename(self.base / 'other-name.fasta')
+        inspected = inspect_results(self.folder)
+        self.assertEqual(inspected['weighted_columns'], 42)
+        self.assertEqual(inspected['weighted_method'], self.summary['weighted']['method'])
+        self.assertEqual(inspected['execution_status'], 'PASS')
+        self.assertNotIn('scientific_status', inspected)
+        pending = inspected['unverified_references']
+        self.assertTrue(pending)
+        self.assertEqual(inspected['required_external_checks'], {
+            'verify': pending, 'report': [], 'recompute': pending, 'recompute_restricted': [],
+        })
+        self.assertEqual(inspected['external_source'], 'unverified')
+        self.assertEqual(inspected['output_schema_version'], 4)
+        with self.assertRaisesRegex(ValueError, 'External input unavailable'):
+            recompute_results(self.folder)
+        with self.assertRaisesRegex(ValueError, 'External input unavailable'):
+            verify_results(self.folder)
+        strict = verify_results(self.folder, input_file=original, expected_manifest_sha256=self.digest)
+        self.assertEqual(strict['external_source'], 'verified')
+        self.assertEqual(strict['input_file_checked'], str(original))
+        self.assertTrue(strict['trusted_manifest_checked'])
+        control = recompute_results(self.folder, input_file=original)
+        target = self.base / 'restricted'
+        with self.assertRaisesRegex(ValueError, 'Omit --restricted'):
+            recompute_results(self.folder, target, restricted=True, input_file=original)
+        self.assertFalse(target.exists())
+        report = recompute_results(self.folder, target, restricted=True)
+        for receipt in (inspected, strict, control, report):
+            self.assertEqual(receipt['record_count'], 4)
+            self.assertEqual(receipt['prediction_row_count'], 3)
+            self.assertEqual(receipt['prediction_row_unit'], 'fragment')
+        self.assertEqual(report, read_json(target / 'recompute.json'))
+        self.assertEqual(report['scope'], 'restricted')
+        self.assertEqual(report['external_source'], 'unverified')
+        self.assertEqual(len(report['unverified_references']), 1)
+        self.assertIn('external source not verified', report['notice_en'])
+        self.assertEqual(report['recomputation'], 'match')
+        self.assertEqual(report['mismatches'], control['mismatches'])
+        self.assertFalse(report['inference_performed'])
+        with self.assertRaises(FileExistsError):
+            recompute_results(self.folder, target, restricted=True)
+        with self.assertRaisesRegex(ValueError, 'outside'):
+            recompute_results(self.folder, self.folder / 'nested', restricted=True)
+        self.assertEqual(snapshot, {p: sha256(p) for p in self.folder.rglob('*') if p.is_file()})
+
+    def test_restricted_does_not_bypass_invalid_evidence(self):
+        from incfinder import recompute_results
+
+        self.make_run(internal=True)
+        target = self.base / 'unpublished'
+        direct = recompute_results(self.folder, input_file=self.source)
+        self.assertEqual(direct['record_count'], 3)
+        self.assertEqual(direct['prediction_row_count'], 3)
+        self.assertEqual(direct['prediction_row_unit'], 'record')
+        with self.assertRaisesRegex(ValueError, 'Omit --restricted'):
+            recompute_results(self.folder, target, input_file=self.source, restricted=True)
+        wrong_input = self.base / 'wrong-input'
+        wrong_input.write_bytes(b'not the recorded input')
+        for options in ({'input_file': wrong_input}, {'expected_manifest_sha256': '0' * 64}):
+            with self.subTest(options=options), self.assertRaisesRegex(ValueError, 'SHA-256'):
+                recompute_results(self.folder, target, restricted=True, **options)
+        with self.assertRaises(ValueError):
+            recompute_results(self.folder, target, restricted='false')
+        with self.assertRaises(ValueError):
+            recompute_results(self.folder, target, source_version='v2', restricted=True)
+        (member(self.folder, 'probabilities.npz')).write_bytes(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'SHA-256'):
+            recompute_results(self.folder, target, restricted=True)
+        (member(self.folder, SEAL)).unlink()
+        with self.assertRaisesRegex(ValueError, 'manifest seal'):
+            recompute_results(self.folder, target, restricted=True)
+        (member(self.folder, MANIFEST)).unlink()
+        with self.assertRaises(ValueError):
+            recompute_results(self.folder, target, restricted=True)
+        self.assertFalse(target.exists())
+
+    def test_results_cli_reports_scope_and_stops_on_missing_inputs(self):
+        self.make_run(internal=True)
+        original = self.source.rename(self.base / 'relocated.fasta')
+        for action, extra, code in (
+            ('inspect', [], 0),
+            ('verify', ['--input-file', str(original)], 0),
+            ('recompute', [], 2),
+            ('recompute', ['--restricted'], 0),
+        ):
+            out, err = StringIO(), StringIO()
+            with self.subTest(action=action, extra=extra), redirect_stdout(out), redirect_stderr(err):
+                status = cli.main(['results', action, str(self.folder), *extra], internal=True)
+                self.assertEqual(status, code, err.getvalue())
+                if status:
+                    self.assertIn('External input unavailable', err.getvalue())
+                elif action == 'recompute':
+                    response = json.loads(out.getvalue())
+                    self.assertEqual(response['scope'], 'restricted')
+                    self.assertEqual(response['external_source'], 'unverified')
+                    self.assertEqual(response['recomputation'], 'match')
+                    self.assertIn('external source not verified', response['notice_en'])
 
     def test_weighted_lineage_uses_original_order_and_verified_fragment_indices(self):
         self.make_run(weighted=True, internal=True)
@@ -162,7 +282,7 @@ class LineageTests(unittest.TestCase):
 
     def test_weighted_lineage_rejects_resealed_mapping_mismatch(self):
         self.make_run(weighted=True, internal=True)
-        path = self.folder / 'prepared/records.tsv'
+        path = member(self.folder, 'prepared/records.tsv')
         path.write_bytes(path.read_bytes().replace('\u91cd\u590d'.encode(), b'changed'))
         metadata = read_json(path.parent / 'prepare.json')
         metadata['outputs']['records.tsv'] = sha256(path)
@@ -231,7 +351,7 @@ class LineageTests(unittest.TestCase):
         export_artifact_archive(self.folder, archive, external_mode='copy')
         self.source.unlink()
         archive = archive.rename(self.base / 'relocated')
-        report = inspect_lineage(archive, row_index=2, expected_manifest_sha256=sha256(archive / MANIFEST))
+        report = inspect_lineage(archive, row_index=2, expected_manifest_sha256=sha256(member(archive, MANIFEST)))
         self.assertEqual(report['identity']['source_manifest_sha256'], self.digest)
         self.assertTrue(all('stage_recorded_at_utc' not in node for node in report['activities']))
         self.assertEqual(report['verification']['manifest_evidence'], ['detached_manifest_sha256', 'caller_manifest_sha256'])
@@ -253,15 +373,58 @@ class LineageTests(unittest.TestCase):
     def test_swapped_csv_rows_are_refused_even_after_new_seals(self):
         self.make_run()
         name = 'inc_results.csv'
-        path = self.folder / name
+        path = member(self.folder, name)
         with path.open(encoding='utf-8-sig', newline='') as stream:
             fields, first, second, third = list(csv.reader(stream))
         with path.open('w', encoding='utf-8-sig', newline='') as stream:
             csv.writer(stream).writerows((fields, third, second, first))
         self.relabel_digest(name)
         self.seal()
-        with self.assertRaisesRegex(ValueError, r'CSV row conflicts .* row 0'):
+        with self.assertRaisesRegex(ValueError, r'(Direct scoring rows differ|CSV row conflicts .* row 0)'):
             inspect_lineage(self.folder)
+
+    def test_first_decision_difference_names_record_and_label_without_data(self):
+        self.make_run()
+        name = 'probabilities.npz'
+        with np.load(member(self.folder, name), allow_pickle=False) as raw:
+            arrays = dict(raw)
+        arrays['gate'][2] = False
+        arrays['labels'][1, 4] = 1
+        arrays['labels'][1, 7] = 1
+        np.savez(member(self.folder, name), **arrays)
+        self.relabel_digest(name)
+        self.seal()
+        label = self.summary['prediction']['label_order'][4]
+        with self.assertRaisesRegex(ValueError, 'gate, labels and statuses disagree') as error:
+            inspect_lineage(self.folder)
+        self.assertIn(f'probabilities.npz row 1 field labels[{label}]', str(error.exception))
+
+    def test_csv_difference_reports_known_field_or_row_boundary_without_contents(self):
+        from ntv3_tsrf.lineage_evidence import _verify_rows
+
+        self.make_run()
+        records = read_json(self.meta / 'features.json')['records']
+        prediction = self.summary['prediction']
+        with np.load(member(self.folder, 'probabilities.npz'), allow_pickle=False) as raw:
+            arrays = dict(raw)
+        path = member(self.folder, 'inc_results.csv')
+        with path.open(encoding='utf-8-sig', newline='') as stream:
+            columns, first, second, third = list(csv.reader(stream))
+        private = 'private-content-do-not-echo'
+        for tail, expected in (
+            ([[second[0], private, *second[2:]], third], 'row 1 field Header'),
+            ([second[:-1], third], 'row 1 missing field internal_status'),
+            ([second + [private], third], 'row 1 extra field'),
+            ([second], 'row 2 missing row'),
+            ([second, third, [private]], 'row 3'),
+        ):
+            with self.subTest(expected=expected):
+                with path.open('w', encoding='utf-8-sig', newline='') as stream:
+                    csv.writer(stream).writerows([columns, first, *tail])
+                with self.assertRaises(ValueError) as error:
+                    _verify_rows(self.folder, records, arrays, prediction, prediction)
+                self.assertIn(f'inc_results.csv {expected}', str(error.exception))
+                self.assertNotIn(private, str(error.exception))
 
     def test_features_with_another_record_order_are_refused(self):
         self.make_run()
@@ -276,23 +439,25 @@ class LineageTests(unittest.TestCase):
     def test_corrupted_probability_semantics_fail_with_valid_checksums(self):
         self.make_run()
         name = 'probabilities.npz'
-        with np.load(self.folder / name, allow_pickle=False) as raw:
+        with np.load(member(self.folder, name), allow_pickle=False) as raw:
             arrays = {key: raw[key] for key in raw.files}
         arrays['stage2'][0] = 0.0
-        np.savez(self.folder / name, **arrays)
+        np.savez(member(self.folder, name), **arrays)
         self.relabel_digest(name)
         self.seal()
-        with self.assertRaisesRegex(ValueError, 'Gate-rejected Stage2 probabilities must be NaN'):
+        with self.assertRaisesRegex(ValueError, 'Gate-rejected Stage2 probabilities must be NaN') as error:
             inspect_lineage(self.folder)
+        label = self.summary['prediction']['label_order'][0]
+        self.assertIn(f'probabilities.npz row 0 field stage2[{label}]', str(error.exception))
 
     def test_sidecar_context_conflict_is_refused(self):
         self.make_run()
-        path = self.folder / 'inc_predictions.xlsx.metadata.json'
+        path = member(self.folder, 'inc_predictions.xlsx.metadata.json')
         meta = read_json(path)
         meta['scientific_status'] = 'FROZEN_REFERENCE'
         write_json(path, meta)
         self.seal()
-        with self.assertRaisesRegex(ValueError, 'metadata conflicts with the prediction context'):
+        with self.assertRaisesRegex(ValueError, 'Obsolete output key'):
             inspect_lineage(self.folder)
 
     def test_row_bounds_and_page_size_are_enforced(self):
@@ -339,11 +504,11 @@ class LineageTests(unittest.TestCase):
         self.make_run()
         output = StringIO()
         with redirect_stdout(output):
-            self.assertEqual(cli.main(['lineage', str(self.folder), '--row', '1']), 0)
+            self.assertEqual(cli.main(['lineage', str(self.folder), '--row', '1'], internal=True), 0)
         self.assertEqual(json.loads(output.getvalue())['row_index'], 1)
         errors = StringIO()
         with redirect_stderr(errors):
-            self.assertEqual(cli.main(['lineage', str(self.folder), '--stop', '2']), 2)
+            self.assertEqual(cli.main(['lineage', str(self.folder), '--stop', '2'], internal=True), 2)
         self.assertIn('require --output', errors.getvalue())
 
     def test_large_overview_has_no_record_nodes_and_reads_only_selected_rows(self):
@@ -388,6 +553,6 @@ class LineageTests(unittest.TestCase):
         self.seal()
         with self.assertRaisesRegex(ValueError, 'Redacted reference'):
             inspect_lineage(self.folder)
-        identifier = next(e['artifact_id'] for e in read_json(self.folder / MANIFEST)['artifacts'] if e['role'] == 'input')
+        identifier = next(e['artifact_id'] for e in read_json(member(self.folder, MANIFEST))['artifacts'] if e['role'] == 'input')
         graph = inspect_lineage(self.folder, reference_paths={identifier: hidden})
         self.assertNotIn('token=synthetic', json.dumps(graph))

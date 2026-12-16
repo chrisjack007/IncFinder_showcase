@@ -12,7 +12,7 @@ conda env create \
   --prefix "$work/test-env" \
   --file NT_V3_650M_TSRF_SW/environments/ci-tests.yml
 conda run --prefix "$work/test-env" \
-  python -m pip install Markdown==3.8 -r distribution/ci-tools.txt
+  python -m pip install Markdown==3.8 zstandard==0.25.0 -r distribution/ci-tools.txt
 conda run --no-capture-output --prefix "$work/test-env" \
   python -B distribution/incfinder_test.py local \
   --sha "$(git rev-parse HEAD)" \

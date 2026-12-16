@@ -12,6 +12,7 @@ import time
 
 import numpy as np
 from ntv3_tsrf.common import ROOT, read_json, write_json, sha256, runtime_diagnostics
+from ntv3_tsrf.result_layout import member
 from ntv3_tsrf.sequence_io import read_records, ordered_identity
 
 CASES = ('frozen', 'fasta_first', 'fasta_repeat', 'fastq', 'fasta_gz', 'fastq_gz')
@@ -34,14 +35,14 @@ def matrix_difference(actual, expected, atol=0.0, rtol=0.0):
 
 
 def result_difference(actual, expected):
-    with np.load(actual/'probabilities.npz', allow_pickle=False) as a, np.load(expected/'probabilities.npz', allow_pickle=False) as b:
+    with np.load(member(actual, 'probabilities.npz'), allow_pickle=False) as a, np.load(member(expected, 'probabilities.npz'), allow_pickle=False) as b:
         difference = {key: matrix_difference(a[key], b[key]) for key in ARRAY_KEYS}
         difference['label_disagreements'] = int(np.count_nonzero(a['labels'] != b['labels']))
     csv_equal = {}
-    for filename in ('layer1_decisions.csv','layer2_probabilities.csv','inc_label_predictions.csv','inc_results.csv'):
+    for filename in ('sequence_results.csv','layer1_decisions.csv','layer2_probabilities.csv','inc_label_predictions.csv','inc_results.csv'):
         def rows(path):
             with path.open(encoding='utf-8-sig', newline='') as handle: return list(csv.reader(handle))
-        csv_equal[filename] = rows(actual/filename) == rows(expected/filename)
+        csv_equal[filename] = rows(member(actual, filename)) == rows(member(expected, filename))
     from openpyxl import load_workbook
     def cells(path):
         workbook = load_workbook(path, read_only=True, data_only=False)
@@ -130,7 +131,7 @@ def run(args):
         expected[key] = np.asarray(output_reference[key])
     tolerance=read_json(ROOT/'config/contract.json')['reference_tolerance']
     for case in args.cases:
-        if receipt['cases'].get(case,{}).get('exit_code') == 0 and (output/case/'run_summary.json').is_file():
+        if receipt['cases'].get(case,{}).get('exit_code') == 0 and (member(output/case, 'run_summary.json')).is_file():
             continue
         name={'fastq':'reference.fastq','fasta_gz':'reference.fasta.gz','fastq_gz':'reference.fastq.gz'}.get(case,'reference.fasta')
         command=[sys.executable,'-B','-m','incfinder','predict',str(inputs/name),'-o',str(output/case),
@@ -143,11 +144,10 @@ def run(args):
         if result['exit_code']:
             receipt['execution_status']='FAIL';write_json(receipt_path,receipt)
             raise RuntimeError((output/(case+'.log')).read_text(encoding='utf-8',errors='replace')[-3000:])
-        summary=read_json(output/case/'run_summary.json')
+        summary=read_json(member(output/case, 'run_summary.json'))
         result['timings']=summary['timings'];result['asset_check']=summary['assets']
-        result['scientific_equivalence']=summary['scientific_equivalence']
         result['rf_file_descriptor_limit']=summary['prediction'].get('file_descriptor_limit')
-        with np.load(output/case/'probabilities.npz',allow_pickle=False) as actual:
+        with np.load(member(output/case, 'probabilities.npz'),allow_pickle=False) as actual:
             result['reference_rf']={key:matrix_difference(actual[key],expected[key]) for key in ARRAY_KEYS}
         result['output_policy'] = {
             'schema': summary['output_schema_version'], 'policy': summary['classification_policy_id'],
@@ -155,17 +155,17 @@ def run(args):
             'internal_counts': summary['prediction']['internal_counts'],
             'gate_counts': summary['prediction']['gate_counts']}
         if case!='frozen':
-            result['original_embedding']=matrix_difference(np.load(output/case/'features/features.npy',allow_pickle=False),
+            result['original_embedding']=matrix_difference(np.load(member(output/case, 'features/features.npy'),allow_pickle=False),
                 np.load(fixture/'features.npy',allow_pickle=False),tolerance['embedding_atol'],tolerance['embedding_rtol'])
         receipt['execution_status']='PASS'
         write_json(receipt_path,receipt)
         print('DONE '+case+' '+json.dumps(result,ensure_ascii=False),flush=True)
-    if (output/'fasta_first/run_summary.json').exists():
+    if (member(output/'fasta_first', 'run_summary.json')).exists():
         receipt['format_comparisons']={}
         for case in CASES[2:]:
-            if (output/case/'run_summary.json').exists():
+            if (member(output/case, 'run_summary.json')).exists():
                 result=result_difference(output/case,output/'fasta_first')
-                result['features']=matrix_difference(np.load(output/case/'features/features.npy'),np.load(output/'fasta_first/features/features.npy'),
+                result['features']=matrix_difference(np.load(member(output/case, 'features/features.npy')),np.load(member(output/'fasta_first', 'features/features.npy')),
                     tolerance['embedding_atol'],tolerance['embedding_rtol'])
                 receipt['format_comparisons'][case]=result
     receipt['all_cases_completed']=all(receipt['cases'].get(case,{}).get('exit_code')==0 for case in CASES)
@@ -188,11 +188,11 @@ def compare(args):
         for right in labels[i+1:]:
             a,b=directories[left]/'fasta_first',directories[right]/'fasta_first'
             result=result_difference(a,b)
-            result['features']=matrix_difference(np.load(a/'features/features.npy'),np.load(b/'features/features.npy'),
+            result['features']=matrix_difference(np.load(member(a, 'features/features.npy')),np.load(member(b, 'features/features.npy')),
                 tolerance['embedding_atol'],tolerance['embedding_rtol'])
             pairs[left+'__'+right]=result
     payload={'scope':'11 fixed sequences; engineering acceptance, not population accuracy or throughput benchmark',
-             'scientific_state':'NOT_ESTABLISHED','receipts':receipts,'pairwise':pairs}
+             'receipts':receipts,'pairwise':pairs}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     write_json(args.output,payload)
     print(json.dumps({'output':str(args.output),'pairwise':pairs},ensure_ascii=False,indent=2))

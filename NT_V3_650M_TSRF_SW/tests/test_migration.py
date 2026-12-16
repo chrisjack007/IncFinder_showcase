@@ -13,7 +13,9 @@ import numpy as np
 from incfinder import load_output_metadata, migrate_v1_results, require_supported_policy
 from ntv3_tsrf import migration
 from ntv3_tsrf.common import ROOT, read_json, sha256, write_json
-from ntv3_tsrf.output_metadata import RESULT_FILES
+from ntv3_tsrf.output_metadata import (
+    RESULT_FILES, load_output_contract, verify_legacy_v2_results, write_output_metadata,
+)
 from output_helpers import make_result, rebind_summary
 
 
@@ -64,6 +66,74 @@ class MigrationTests(unittest.TestCase):
                 manifest = read_json(output / 'migration_source_manifest.json')
                 self.assertEqual({entry['path']: entry['sha256'] for entry in manifest['files']}, before)
                 self.assertIn('probabilities.npz', before)
+
+    def test_read_only_historical_directories_and_migration_target(self):
+        for mode in ('ct', 'u05'):
+            with self.subTest(mode=mode):
+                source = self.base / ('legacy-' + mode)
+                original, _, _ = make_result(source, version='v1', mode=mode)
+                before = self.hashes(source)
+                legacy = migration.verify_v1_results(source)
+                self.assertEqual(legacy['output_schema_version'], 1)
+                self.assertEqual(legacy['stage2_thresholds'], original['stage2_thresholds'])
+                self.assertEqual(self.hashes(source), before)
+
+                migrated = self.base / ('converted-' + mode)
+                summary = migrate_v1_results(source, migrated)
+                self.assertEqual(summary['output_schema_version'], 2)
+                self.assertEqual(summary['output_contract_sha256'], load_output_contract(2)['output_contract_sha256'])
+                copy_hashes = self.hashes(migrated)
+                derived = verify_legacy_v2_results(migrated)
+                self.assertEqual(self.hashes(migrated), copy_hashes)
+
+                native = self.base / ('native-' + mode)
+                make_result(native, version='v2', mode=mode)
+                write_output_metadata(native, output_contract=load_output_contract(2))
+                rebind_summary(native)
+                native_hashes = self.hashes(native)
+                self.assertEqual(verify_legacy_v2_results(native), derived)
+                self.assertEqual(self.hashes(native), native_hashes)
+                self.assertEqual(self.hashes(source), before)
+
+    def test_damaged_current_run_cannot_be_reinterpreted_as_an_early_run(self):
+        native = self.base / 'native'
+        make_result(native, version='v2')
+        write_output_metadata(native, output_contract=load_output_contract(2))
+        rebind_summary(native)
+        for directory, verify in ((native, verify_legacy_v2_results), (self.source, migration.verify_v1_results)):
+            for name in ('artifact_manifest.sha256', 'artifact_manifest.json', 'sequence_results.csv'):
+                with self.subTest(source=directory.name, marker=name):
+                    (directory / name).write_bytes(b'incomplete')
+                    with self.assertRaisesRegex(ValueError, 'run identity'):
+                        verify(directory)
+                    (directory / name).unlink()
+            summary = directory / 'run_summary.json'
+            original = read_json(summary)
+            for changes in ({'version': '0.4.99'}, {'delivery': {}}, {'run_id': 'sealed'}):
+                with self.subTest(changes=changes):
+                    write_json(summary, {**original, **changes})
+                    with self.assertRaises(ValueError):
+                        verify(directory)
+            write_json(summary, original)
+        (native / 'inc_results.csv.metadata.json').unlink()
+        with self.assertRaisesRegex(ValueError, 'SHA-256'):
+            verify_legacy_v2_results(native)
+
+    def test_retained_migration_snapshot_and_early_ct_identity_are_required(self):
+        migrate_v1_results(self.source, self.output)
+        manifest = self.output / 'migration_source_manifest.json'
+        altered = read_json(manifest)
+        altered['files'][0]['sha256'] = '0' * 64
+        write_json(manifest, altered)
+        rebind_summary(self.output)
+        with self.assertRaisesRegex(ValueError, 'migration manifest'):
+            verify_legacy_v2_results(self.output)
+        current = read_json(ROOT / 'tests/fixtures/expected_output_rc2.json')['modes']['ct']
+        write_json(self.source / 'prediction.json',
+                   {**self.prediction, 'stage2_thresholds': current['stage2_thresholds']})
+        rebind_summary(self.source)
+        with self.assertRaisesRegex(ValueError, 'thresholds'):
+            migration.verify_v1_results(self.source)
 
     def test_gate_passing_no_call_changes_only_external_flags_and_preserves_reason(self):
         migrate_v1_results(self.source, self.output)

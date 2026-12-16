@@ -1,9 +1,11 @@
 """Shared inference logic. User paths resolve against the caller's working directory."""
 
 from contextlib import ExitStack
+from .result_layout import member, organize, relative
 from functools import wraps
 from os import PathLike, SEEK_END, environ
 from pathlib import Path
+import json
 import shutil
 import sys
 import tempfile
@@ -25,7 +27,7 @@ from .common import (
     verify_package,
     write_json,
 )
-from .feature_metadata import is_frozen_reference, matches_feature_contract, read_feature_metadata
+from .feature_metadata import matches_feature_contract, read_feature_metadata
 from .length_mode import fragment_facts, fragment_identities, plan_input, skip_report, write_plan
 from .model_lineage import prediction_binding
 from .record_index import identity_digest, indexed_records
@@ -85,13 +87,15 @@ class IncFinderError(RuntimeError):
 def _prediction_parameters(
     *,
     input: str | PathLike[str],
-    output: str | PathLike[str],
+    output: str | PathLike[str] | None = None,
+    if_exists: Literal['reuse', 'rerun'] | None = None,
     device: Literal['cpu', 'cuda'] = 'cuda',
     length_mode: Literal['direct', 'weighted'] = 'direct',
     batch_size: int = 1,
     threads: int = 4,
     jobs: int = 1,
-    threshold_mode: Literal['ct', 'u05'] = 'ct',
+    threshold_mode: Literal['ct', 'u05', 'custom'] = 'ct',
+    threshold_policy: dict | None = None,
     features_dir: str | PathLike[str] | None = None,
     model_dir: str | PathLike[str] | None = None,
     max_length: int = 10000,
@@ -101,7 +105,9 @@ def _prediction_parameters(
     output_formats: str | list[str] | tuple[str, ...] = OUTPUT_FORMATS,
 ) -> dict[str, object]:
     """Bind explicit keywords and fill defaults for validation and the run record."""
-    return locals()
+    values = locals().copy()
+    values.pop('if_exists')
+    return values
 
 
 _P = ParamSpec('_P')
@@ -119,9 +125,10 @@ def _prediction_signature(
 def predict(*args: object, **kwargs: object) -> dict[str, object]:
     """Return the run summary dictionary after offline per-record Inc typing.
 
-    Supply a FASTA/FASTQ input (optionally gzip-compressed) and a new output directory.
+    Supply a FASTA/FASTQ input (optionally gzip-compressed). Omit output for a fresh directory.
     Input/output/features paths are relative to the caller's working directory.
-    The output directory must not exist, even if empty. Missing parents are created.
+    A verified matching output requires if_exists='reuse' or 'rerun' (a new sibling).
+    An empty or unverified directory is never overwritten. The API never prompts.
     New encodings do not establish equivalence to frozen reference features.
     allow_out_of_domain accepts only Python True or False.
     Precomputed features bind the input IDs, row order and sequence digests.
@@ -131,7 +138,20 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     resume_run_id verifies and reuses encoding batches from a stopped run in the same environment.
     output_formats='csv,npz' skips the optional XLSX export.
     The returned mapping contains the run ID and the fields written to run_summary.json.
-    Read inc_results.csv in the requested output directory for the per-record results.
+    Start with sequence_results.csv, one row per original record in either mode.
+    length_mode identifies the mode. The four detailed tables live in scoring/.
+    input.record_count always counts original records.
+    For weighted runs, weighted.counts.predicted_records counts completed records.
+    Add incomplete and skipped_below_minimum to recover the original record total.
+    Duplicates are already included. A missing result is distinct from a numeric zero.
+    In weighted mode inc_results.csv has one row per processed fragment (fragment_count).
+    The detailed fragment_scores.tsv expands fragments for each non-skipped original,
+    including duplicates, so its row count may differ from fragment_count.
+    When requested, inc_predictions.xlsx starts with Sequence_results in both direct
+    and weighted modes. Its columns and row order match sequence_results.csv.
+    Stage1, Stage2_probability, Inc_prediction and Inc_result follow scoring/inc_results.csv
+    with one row per original record in direct mode or per processed fragment in
+    weighted mode. Large sheets can continue in numbered parts.
     Invalid call signatures raise TypeError. Interrupts propagate as KeyboardInterrupt.
     Once a record exists, both exceptions carry its run_id and record_path.
     Operational failures raise IncFinderError with run_id and record_path when available.
@@ -139,7 +159,31 @@ def predict(*args: object, **kwargs: object) -> dict[str, object]:
     A weighted input with no predictable fragment returns SKIPPED_NO_PREDICTABLE_FRAGMENTS
     with every original ID, length and reason, without a Run record, output or model load.
     """
-    return _predict(api_call=(args, kwargs))
+    from .prediction_inputs import workspace
+    from .result_choice import select_output
+    from uuid import uuid4
+
+    policy = kwargs.pop('if_exists', None)
+    explicit = kwargs.get('output') is not None
+    if not explicit:
+        kwargs['output'] = workspace() / 'output' / ('run-' + uuid4().hex)
+    requested = kwargs['output']
+    if policy is not None or (
+        isinstance(requested, (str, PathLike))
+        and member(Path(requested).expanduser(), 'run_summary.json').is_file()
+    ):
+        try:
+            if args:
+                raise TypeError('predict requires keyword arguments')
+            existing = select_output(kwargs, policy)
+            if existing is not None:
+                return existing
+        except (OSError, RuntimeError, ValueError, KeyError) as exc:
+            raise IncFinderError(str(exc)) from exc
+    result = _predict(api_call=(args, kwargs))
+    if (not explicit or policy is not None) and result.get('execution_status') == 'PASS':
+        result = {**result, 'output_directory': str(output_path(kwargs['output'], None))}
+    return result
 
 
 def _parameter_snapshot(values, supplied):
@@ -156,12 +200,13 @@ def _parameter_snapshot(values, supplied):
             parameters[name]['value'] = value
     for name, choices in (
         ('device', ('cpu', 'cuda')),
-        ('threshold_mode', ('ct', 'u05')),
+        ('threshold_mode', ('ct', 'u05', 'custom')),
         ('length_mode', ('direct', 'weighted')),
     ):
         parameters[name]['value'] = next(
             (choice for choice in choices if values[name] == choice), None
         )
+    parameters['threshold_policy']['value'] = values.get('threshold_policy')
     return parameters
 
 
@@ -171,13 +216,18 @@ def _validate_arguments(args):
             raise TypeError(f'{name} must be a Python bool (True or False)')
     if (
         args.device not in ('cpu', 'cuda')
-        or args.threshold_mode not in ('ct', 'u05')
+        or args.threshold_mode not in ('ct', 'u05', 'custom')
         or args.length_mode not in ('direct', 'weighted')
     ):
         raise ValueError(
             'device must be cpu/cuda, threshold_mode must be ct/u05 and '
             'length_mode must be direct/weighted'
         )
+    if args.threshold_mode == 'custom':
+        from .thresholds import validate
+        validate(args.threshold_policy)
+    elif getattr(args, 'threshold_policy', None) is not None:
+        raise ValueError('Threshold overrides require a custom policy')
     if args.length_mode == 'weighted' and args.features_dir is not None:
         raise ValueError('--features-dir cannot be combined with --length-mode weighted')
     for name in ('batch_size', 'threads', 'jobs', 'max_length'):
@@ -234,6 +284,8 @@ def _predict(
     entry_point='api',
     api_call=None,
     reproduction=None,
+    run_scope=None,
+    replacement=None,
     **options,
 ):
     """Record the request before binding arguments so a failed public API call has a run ID."""
@@ -262,9 +314,13 @@ def _predict(
                     'value': reference_gpu_fp32,
                     'source': 'effective',
                 }
+            if run_scope:
+                snapshot['run_scope'] = {'value': run_scope, 'source': 'effective'}
             run.data['parameters'] = snapshot
             args = SimpleNamespace(
                 **resolved_parameters,
+                run_scope=run_scope,
+                replacement=replacement,
                 path_base=path_base,
                 embedding_python=embedding_python or sys.executable,
                 rf_python=rf_python or sys.executable,
@@ -364,7 +420,6 @@ def _classify_with_recovery(
     temporary,
     model_dir,
     index_options,
-    scientific_status,
     weighted,
 ):
     """Run the normal classifier; recover failed weighted fragments one at a time."""
@@ -374,10 +429,10 @@ def _classify_with_recovery(
         temporary,
         '--threshold-mode',
         args.threshold_mode,
+        *(['--threshold-policy', json.dumps(args.threshold_policy, allow_nan=False)]
+          if getattr(args, 'threshold_policy', None) else []),
         '--jobs',
         args.jobs,
-        '--scientific-status',
-        scientific_status,
         '--model-dir',
         model_dir,
         *index_options,
@@ -434,7 +489,8 @@ def _prepare_prediction(args, data, stage, run=None):
     parameters['output']['value'] = record_path_value(output)
     source = artifact_path(args.input, args.path_base)
     parameters['input']['value'] = record_path_value(source)
-    require_new_output(output)
+    if getattr(args, 'replacement', None) is None:
+        require_new_output(output)
     protect_output(output, args.model_dir, args.path_base)
 
     stage('arguments')
@@ -502,6 +558,10 @@ def _prepare_prediction(args, data, stage, run=None):
     stage('package')
     package_check = verify_package(model_dir) if run is not None else None
     data['package'] = package_check
+    if run is not None:
+        from .result_choice import build_identity
+
+        data['software']['build'] = build_identity()
 
     stage('scientific_contract')
     contract_hash = data['contract_sha256'] = sha256(contract_path)
@@ -509,7 +569,6 @@ def _prepare_prediction(args, data, stage, run=None):
 
     stage('features')
     features_metadata_sha256 = None
-    frozen_reference = False
     if external_features is not None:
         feature_metadata = artifact_path(external_features / 'features.json')
         feature_array = artifact_path(external_features / 'features.npy')
@@ -532,7 +591,6 @@ def _prepare_prediction(args, data, stage, run=None):
             feature_info, feature_metadata, ROOT, contract_hash, sha256(ROOT / 'config/assets.json')
         ):
             raise ValueError('Features are bound to a different encoder or model contract')
-        frozen_reference = is_frozen_reference(feature_info, records_sha256, ROOT)
     replay = data.get('reproduction')
     if replay:
         if facts['sha256'] != replay['input_sha256']:
@@ -563,7 +621,6 @@ def _prepare_prediction(args, data, stage, run=None):
         contract_hash=contract_hash,
         runtime_hash=runtime_hash,
         features_metadata_sha256=features_metadata_sha256,
-        scientific_status='FROZEN_REFERENCE' if frozen_reference else 'NOT_ESTABLISHED',
     )
 
 
@@ -611,14 +668,18 @@ def _run(args, run):
     output, source = prepared.output, prepared.source
     model_dir, formats = prepared.model_dir, prepared.formats
     external_features, output_contract = prepared.external_features, prepared.output_contract
-    scientific_status, survey = prepared.scientific_status, prepared.survey
+    survey = prepared.survey
     input_facts = survey.facts
     input_hash = input_facts['sha256']
     parameters = run.data['parameters']
     contract_hash, runtime_hash = prepared.contract_hash, prepared.runtime_hash
     features_metadata_sha256 = prepared.features_metadata_sha256
     run.enter_stage('output_reservation')
-    with reserve_output(output, run.run_id), ExitStack() as stack:
+    replacement = getattr(args, 'replacement', None)
+    with reserve_output(output, run.run_id, replacing=replacement is not None), ExitStack() as stack:
+        if replacement:
+            from .replacement import verify_target
+            verify_target(output, source, replacement, run.run_id)
         run.enter_stage('assets')
         weighted = prepared.plan is not None
         prepared_temp = None
@@ -680,6 +741,7 @@ def _run(args, run):
                                 'threads',
                                 'jobs',
                                 'threshold_mode',
+                                *(['threshold_policy'] if args.threshold_policy else []),
                                 'max_length',
                                 'allow_out_of_domain',
                                 *(
@@ -725,15 +787,10 @@ def _run(args, run):
                 temporary,
                 model_dir,
                 index_options,
-                scientific_status,
                 weighted,
             )
             timings['rf_seconds'] = time.perf_counter() - tick
             prediction = read_json(temporary / 'prediction.json')
-            if prediction.get('scientific_status') != scientific_status:
-                raise ValueError(
-                    'Classifier scientific status differs from the verified input evidence'
-                )
             aggregation = None
             if weighted:
                 from .weighted_aggregate import aggregate
@@ -747,7 +804,6 @@ def _run(args, run):
                     labels=prediction['label_order'],
                     thresholds=prediction['stage2_thresholds'],
                     threshold_mode=args.threshold_mode,
-                    scientific_status=scientific_status,
                     run_id=run.run_id,
                     fragment_input_sha256=fragment_survey.facts['sha256'],
                     model_manifest_sha256=assets['manifest_sha256'],
@@ -759,6 +815,10 @@ def _run(args, run):
                 output_contract['output_schema_version'],
                 output_contract=output_contract,
             )
+            if not weighted:
+                from .sequence_table import write_direct
+
+                write_direct(temporary, records.identities(), prediction['label_order'])
             if sha256(source) != input_hash:
                 raise ValueError(
                     'The input file changed during inference; results were not published'
@@ -791,10 +851,11 @@ def _run(args, run):
             summary = {
                 'software': 'NT_V3_650M_TSRF_SW',
                 'version': __version__,
+                **({'run_scope': args.run_scope} if args.run_scope else {}),
+                **({'replaces': replacement} if replacement else {}),
                 'run_id': run.run_id,
                 'status': 'PASS',
                 'execution_status': 'PASS',
-                'scientific_equivalence': scientific_status,
                 'started_utc': run.data['started_utc'],
                 'completed_utc': utc_now(),
                 'input': {
@@ -854,7 +915,13 @@ def _run(args, run):
             # Its immutable envelope also describes the result after a hard interruption.
             report_status = 'interrupted' if 'xlsx' in formats else 'not_requested'
             summary['delivery'] = delivery_details(formats, report_status, summary['outputs'])
+            from .sequence_table import reject_obsolete, verify_main
+
+            reject_obsolete(summary)
+            verify_main(temporary, summary, identity)
+            summary['result_paths'] = {name: relative(name) for name in summary['outputs']}
             write_json(temporary / 'run_summary.json', summary)
+            organize(temporary)
             verify_assets(quick=True, model_dir=model_dir)
             manifest_sha256 = write_run_artifacts(
                 temporary, summary, source, external_features, features_metadata_sha256
@@ -865,20 +932,27 @@ def _run(args, run):
                 report_status, report_error = _add_report(args, run, temporary, identity, summary)
                 summary['delivery'] = delivery_details(formats, report_status, summary['outputs'])
                 summary['completed_utc'] = utc_now()
-                (temporary / MANIFEST).unlink()
-                (temporary / SEAL).unlink()
-                write_json(temporary / 'run_summary.json', summary)
+                member(temporary, MANIFEST).unlink()
+                member(temporary, SEAL).unlink()
+                summary['result_paths'] = {name: relative(name) for name in summary['outputs']}
+                write_json(member(temporary, 'run_summary.json'), summary)
                 manifest_sha256 = write_run_artifacts(
                     temporary, summary, source, external_features, features_metadata_sha256
                 )
 
             run.enter_stage('result_validation')
             run.prepare_publication(
-                temporary / 'run_summary.json',
+                member(temporary, 'run_summary.json'),
                 artifact_manifest_sha256=manifest_sha256,
                 report_status=report_status,
             )
-            publish_output(temporary, output)
+            if replacement:
+                from .replacement import exchange
+                if report_error or report_status in ('failed', 'interrupted'):
+                    raise RuntimeError('Report failed. Original output retained.')
+                exchange(temporary, output, source, replacement, run.run_id, manifest_sha256)
+            else:
+                publish_output(temporary, output)
         except (Exception, KeyboardInterrupt) as exc:
             if not run.has_computation:
                 run.data['diagnostic_directory'] = record_path_value(temporary)
@@ -921,10 +995,10 @@ def _add_report(args, run, core, identity, summary):
             summary['timings']['report_seconds'] = time.perf_counter() - tick
             return ('interrupted' if isinstance(exc, KeyboardInterrupt) else 'failed'), exc
         for name in (WORKBOOK, WORKBOOK + '.metadata.json', 'report_environment.json'):
-            (report / name).rename(core / name)
-            summary['outputs'][name] = sha256(core / name)
+            (report / name).rename(member(core, name))
+            summary['outputs'][name] = sha256(member(core, name))
         if (report / 'report.log').is_file():
-            (report / 'report.log').rename(core / 'logs/report.log')
+            (report / 'report.log').rename(member(core, 'logs/report.log'))
     summary['timings']['report_seconds'] = time.perf_counter() - tick
     summary['report_environment'] = versions
     run.data['interpreters']['report']['python_version'] = versions.get('python')

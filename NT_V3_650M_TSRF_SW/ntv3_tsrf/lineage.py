@@ -1,5 +1,6 @@
 """Inspect file or record lineage for an already published prediction."""
 from types import SimpleNamespace
+from .result_layout import logical
 
 from .artifact_lifecycle import retained_view
 from .lineage_evidence import load_evidence
@@ -154,8 +155,8 @@ def record_graph(evidence, row_index):
     source = graph.artifact(inputs['input'])
     features = graph.artifact(inputs['features'])
     feature_meta = graph.artifact(inputs['feature_metadata'])
-    bindings = {entry['path']: graph.artifact(entry) for entry in evidence.manifest['artifacts']
-                if entry['path'] in ('inc_results.csv', 'probabilities.npz')}
+    bindings = {logical(entry['path']): graph.artifact(entry) for entry in evidence.manifest['artifacts']
+                if entry['storage'] == 'retained' and logical(entry['path']) in ('inc_results.csv', 'probabilities.npz')}
     sequence = graph.entity(graph.key(prefix + '/input'), 'Source record', kind='record', row_index=row_index,
                             length_bp=record['length_bp'], sequence_sha256=record['sequence_sha256'])
     graph.derive(sequence, source)

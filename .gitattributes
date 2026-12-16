@@ -27,3 +27,10 @@ docs/guides/v0.5.0rc2-linux.16/** text eol=lf
 docs/guides/v0.5.0rc2-linux.16/examples/** -text
 docs/guides/v0.5.0rc2-linux.17/** text eol=lf
 docs/guides/v0.5.0rc2-linux.17/examples/** -text
+docs/guides/v0.5.0rc2-linux.20/** text eol=lf
+docs/guides/v0.5.0rc2-linux.20/examples/** -text
+# These four published fixtures retain CRLF. Continue checking other whitespace.
+docs/guides/v0.5.0rc2-linux.20/examples/batch/01_mixed.fasta whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/guides/v0.5.0rc2-linux.20/examples/tutorial/01_mixed.fasta whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/guides/v0.5.0rc2-linux.20/examples/tutorial/batch-demo/fasta/01_sample.fasta whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/guides/v0.5.0rc2-linux.20/examples/tutorial/batch-demo/fastq/01_sample.fastq whitespace=trailing-space,space-before-tab,cr-at-eol

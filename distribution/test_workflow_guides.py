@@ -24,8 +24,8 @@ class WorkflowGuideTests(unittest.TestCase):
         checksum = hashlib.sha256(helper.read_bytes()).hexdigest()
         for lang in LANGUAGES:
             with self.subTest(language=lang):
-                guide_text = (helper.parent / f"quickstart.{lang}.md").read_text(encoding="utf-8")
-                hashes = re.findall(r"\b([a-f0-9]{64}) prepare-release\.sh \| sha256sum --check -", guide_text)
+                guide_text = (helper.parent / f"install.{lang}.md").read_text(encoding="utf-8")
+                hashes = re.findall(r"\b([a-f0-9]{64})  prepare-release\.sh' \| sha256sum --check -", guide_text)
                 self.assertEqual(hashes, [checksum])
 
     def test_cli_reference_matches_the_current_parser_and_effective_defaults(self):
@@ -120,12 +120,13 @@ class WorkflowGuideTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             study = Path(tmp)
             output = study / "source"
-            output.mkdir()
-            (output / "run_summary.json").write_text('{"run_id":"fixture"}', encoding="utf-8")
+            audit = output / "details/07_provenance"
+            audit.mkdir(parents=True)
+            (audit / "run_summary.json").write_text('{"run_id":"fixture"}', encoding="utf-8")
             manifest = b'{"artifacts":[]}\n'
             digest = hashlib.sha256(manifest).hexdigest()
-            (output / "artifact_manifest.json").write_bytes(manifest)
-            (output / "artifact_manifest.sha256").write_text(
+            (audit / "artifact_manifest.json").write_bytes(manifest)
+            (audit / "artifact_manifest.sha256").write_text(
                 f"{digest}  artifact_manifest.json\n", encoding="ascii")
             subprocess.run([sys.executable, "-B", "-", str(study)], input=receipt_code,
                            text=True, capture_output=True, check=True)
@@ -141,7 +142,8 @@ class WorkflowGuideTests(unittest.TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict(os.environ, INCFINDER_RUN_DIR=str(folder / "journal")))
         output = folder / "publication outside study"
-        output.mkdir()
+        audit = output / "details/07_provenance"
+        audit.mkdir(parents=True)
         with RunRecord("api") as run:
             def query(check=True):
                 journal_files = (run.path, run.path.parent / "run.sqlite3")
@@ -157,17 +159,22 @@ class WorkflowGuideTests(unittest.TestCase):
             for stage in ("paths", "assets", "staging", "prediction_contract"):
                 run.enter_stage(stage)
             hashes = {}
-            for name in ("inc_results.csv", "probabilities.npz"):
+            paths = {"sequence_results.csv": "sequence_results.csv",
+                     "inc_results.csv": "scoring/inc_results.csv",
+                     "probabilities.npz": "details/03_prediction/probabilities.npz"}
+            for name in paths:
                 data = name.encode()
-                (output / name).write_bytes(data)
+                target = output / paths[name]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
                 hashes[name] = hashlib.sha256(data).hexdigest()
-            summary = output / "run_summary.json"
-            summary.write_text(json.dumps({"run_id": run.run_id, "outputs": hashes, "delivery": {
+            summary = audit / "run_summary.json"
+            summary.write_text(json.dumps({"run_id": run.run_id, "outputs": hashes, "result_paths": paths, "delivery": {
                 "requested_formats": ["csv", "npz", "xlsx"], "produced_formats": ["csv", "npz"],
                 "report_status": "interrupted"}}), encoding="utf-8")
             digest = hashlib.sha256(b"{}").hexdigest()
-            (output / "artifact_manifest.json").write_bytes(b"{}")
-            (output / "artifact_manifest.sha256").write_text(f"{digest}  artifact_manifest.json\n", encoding="ascii")
+            (audit / "artifact_manifest.json").write_bytes(b"{}")
+            (audit / "artifact_manifest.sha256").write_text(f"{digest}  artifact_manifest.json\n", encoding="ascii")
             run.seal_computation(output, digest)
             run.enter_stage("result_validation")
             run.prepare_publication(summary, artifact_manifest_sha256=digest, report_status="interrupted")
@@ -176,8 +183,8 @@ class WorkflowGuideTests(unittest.TestCase):
             partial = json.loads(query().stdout)
             self.assertEqual(partial["status"], "interrupted")
             self.assertEqual(partial["missing_formats"], ["xlsx"])
-            self.assertEqual(partial["available_outputs"], [str(output / name) for name in hashes])
-            (output / "inc_results.csv").write_bytes(b"changed")
+            self.assertEqual(partial["available_outputs"], [str(output / paths[name]) for name in hashes])
+            (output / paths["inc_results.csv"]).write_bytes(b"changed")
             self.assertIn("Published output SHA-256 mismatch", query(check=False).stderr)
             summary.write_text("{}", encoding="utf-8")
             self.assertIn("Published run summary SHA-256 mismatch", query(check=False).stderr)

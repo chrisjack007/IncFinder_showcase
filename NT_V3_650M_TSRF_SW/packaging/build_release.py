@@ -5,12 +5,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import tomllib
+from urllib.parse import unquote, urlsplit
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -145,6 +148,27 @@ def verify_conda_build(channel, temporary):
         raise ValueError('Missing Linux runtime constraint in the Conda package')
 
 
+def check_bundle_links(paths):
+    """Check inline Markdown file links against the installer inventory, including rendered guides."""
+    for name, path in paths.items():
+        if not name.endswith('.md'):
+            continue
+        fenced = False
+        for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+            if line.lstrip().startswith('```'):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            for href in re.findall(r'\[[^\]]*\]\(([^)]+)\)', line):
+                url = urlsplit(href.strip('<>'))
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+                if target not in paths:
+                    raise ValueError(f'{name}:{number}: missing installer link target: {href}')
+
+
 def conda_archive(dist):
     """Package the exact noarch build, its local channel, Linux lock and user examples."""
     artifact = f'incfinder-{VERSION}-py_0.conda'
@@ -159,20 +183,29 @@ def conda_archive(dist):
     if release['engine_version'] != VERSION:
         raise ValueError('Engine and native release versions differ')
     guide = 'docs/guides/' + release['tag']
-    errata = 'docs/errata/' + release['tag']
+    sys.path.insert(0, str(repository / 'distribution'))
+    try:
+        from pages import NATIVE_DOCS
+    finally:
+        sys.path.pop(0)
+    docs = [f'{guide}/{name}' for files in NATIVE_DOCS.values() for name in files]
+    docs.extend(f'{guide}/configs/thresholds_{label}.json' for label in ('stage1', 'IncC', '001'))
     paths = {name: repository / name for name in
-             ('README.md', 'README.zh-CN.md', 'docs/PACKAGE-TABLES.en.md', 'docs/PACKAGE-TABLES.zh-CN.md',
-              f'{errata}.md', f'{errata}.zh-CN.md',
-              f'{guide}/README.md', f'{guide}/README.zh-CN.md',
-              f'{guide}/research.md', f'{guide}/cli.md', f'{guide}/operating.en.md', f'{guide}/operating.zh-CN.md',
-              f'{guide}/batch_predict.py', f'{guide}/examples/own-reads.fastq', f'{guide}/quickstart.zh-CN.md',
-              f'{guide}/quickstart.en.md', f'{guide}/install.en.md', f'{guide}/install.zh-CN.md', f'{guide}/prepare-release.sh',
+             ('README.md', 'README.zh-CN.md', *docs, f'{guide}/README.md', f'{guide}/README.zh-CN.md',
+              f'{guide}/cli.md', f'{guide}/prepare-release.sh', f'{guide}/run-batches.sh', f'{guide}/examples/own-reads.fastq',
               f'{guide}/examples/batch/01_mixed.fasta', f'{guide}/examples/batch/02_all_short.fa')}
+    # The tutorial runs from the unpacked installer, including before Conda exists in the workspace.
+    for name in ('tutorial.sh', 'tutorial.py'):
+        paths[name] = repository / guide / name
     for example in ('01_mixed.fasta', '02_lengths.fasta', 'batch-demo/fasta/01_sample.fasta',
                     'batch-demo/fasta/02_all_short.fa', 'batch-demo/fastq/01_sample.fastq',
                     'batch-demo/fastq/02 all short.fq.gz'):
         name = f'{guide}/examples/tutorial/{example}'
         paths[name] = repository / name
+    # The immutable small teaching files come from the retained, checked V4 release.
+    for name in list(paths):
+        if name.startswith(guide + '/examples/'):
+            paths[name] = repository / name.replace(guide, 'docs/guides/v0.5.0rc2-linux.20')
     paths['docs/sequence-splitting.md'] = repository / 'docs/sequence-splitting.md'
     paths.update({name: ROOT / name for name in
              ('LICENSE', 'models/ntv3/MODEL-LICENSE.md',
@@ -180,6 +213,8 @@ def conda_archive(dist):
               'config/research_index.json', 'config/runtime.json',
               'docs/usage.md', 'docs/output_policy.md', 'docs/run_events_v1.md',
               'docs/MODEL_CARD.en.md', 'docs/MODEL_CARD.zh-CN.md')})
+    for name in ('config/output_contract.json', 'config/output_contract.v2.json', 'config/output_contract.v3.json', 'config/result_review.json'):
+        paths[name] = ROOT / name
     for name in ('config/contract.json', 'config/thresholds.tsv'):
         if (ROOT / name).is_file():
             paths[name] = ROOT / name
@@ -194,7 +229,7 @@ def conda_archive(dist):
         tool = repository / 'distribution' / name
         paths[f'share/incfinder-launcher/tools/{name}'] = tool
     prefix = f'incfinder-{VERSION}'
-    with tempfile.TemporaryDirectory() as readme_dir, (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw:
+    with tempfile.TemporaryDirectory() as readme_dir:
         if release.get('homepage_tag', release['tag']) != release['tag']:
             # Keep the bundle's root links on its own tag while the site serves an earlier release.
             sys.path.insert(0, str(repository / 'distribution'))
@@ -206,7 +241,9 @@ def conda_archive(dist):
                 path = Path(readme_dir) / filename
                 path.write_bytes(render_home(language).encode('utf-8'))
                 paths[filename] = path
-        with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
+        check_bundle_links(paths)
+        with (dist / (prefix + '-conda-linux-64.tar.gz')).open('wb') as raw, \
+                gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode='w') as archive:
                 for name, path in sorted(paths.items()):
                     info = tarfile.TarInfo(prefix + '/' + name)

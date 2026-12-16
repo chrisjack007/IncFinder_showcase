@@ -120,6 +120,9 @@ def verify_package(model_dir=None):
                 'config/assets.json',
                 'config/runtime.json',
                 'config/output_contract.json',
+                'config/output_contract.v2.json',
+                'config/output_contract.v3.json',
+                'config/result_review.json',
                 'config/thresholds.tsv',
                 'config/model_lineage.json',
                 'config/model_delivery.json',
@@ -223,7 +226,6 @@ def doctor(model_dir=None):
         executable=sys.executable,
         model_loaded=False,
         gpu_probed=False,
-        scientific_equivalence='NOT_ESTABLISHED',
         deployment='VERSION_REPEATABILITY_CHECK',
     )
     try:

@@ -7,8 +7,9 @@ from . import __version__
 from .api import IncFinderError, _dry_run, _predict
 from .comparison import CPU_PROFILES
 from .common import ROOT, doctor, read_json, resolve_path, verify_assets, verify_package
-from .run_record import RunRecord
-from .prediction_inputs import MODEL_NAME, prediction_request
+from .output_metadata import WORKBOOK
+from .run_record import RunRecord, output_path
+from .prediction_inputs import MODEL_NAME, SKIPPED, prediction_request
 
 
 def prediction_arguments(parser, legacy=False):
@@ -25,11 +26,19 @@ def prediction_arguments(parser, legacy=False):
         help=(
             'New output directory'
             if legacy
-            else 'New output directory; default: $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'
+            else 'Result directory. Omit to create a new $INCFINDER_HOME/output/run-<id> (home: ~/IncFinder)'
         ),
     )
     parser.add_argument('--model-dir', help='Model directory containing ntv3/ and rf/')
     if not legacy:
+        results = parser.add_mutually_exclusive_group()
+        results.add_argument('--forceoutput', action='store_true',
+                             help='Replace a verified standalone run for identical input bytes. Requires --output. Never replaces batch results.')
+        results.add_argument(
+            '--if-exists',
+            choices=('reuse', 'rerun'),
+            help='Verified matching output only: reuse, or rerun beside it. Otherwise prompt in a terminal or stop in a non-interactive job.',
+        )
         parser.add_argument(
             '--model', choices=[MODEL_NAME], help='Frozen NTv3 encoder and two-stage RF model'
         )
@@ -48,8 +57,15 @@ def prediction_arguments(parser, legacy=False):
         choices=['direct', 'weighted'],
         help='direct: one record per prediction (default); weighted: split long records and aggregate over the full length',
     )
-    parser.add_argument('--batch-size', type=int, help='Sequence records per encoder batch')
-    parser.add_argument('--threads', type=int, help='Encoder CPU threads')
+    if not legacy:
+        parser.add_argument('--stage1-threshold', action='append', metavar='P',
+                            help='Override the Stage1 gate in (0,1]. Unspecified values inherit ct.')
+        parser.add_argument('--stage2-threshold', action='append', metavar='LABEL=P|P',
+                            help='Repeat LABEL=P or supply one uniform threshold in (0,1].')
+        parser.add_argument('--threshold-file', metavar='JSON',
+                            help='UTF-8 NT_V3 thresholds. File, manual values and explicit preset are mutually exclusive.')
+    parser.add_argument('--batch-size', type=int, help='Records per encoder batch (positive, default 1)')
+    parser.add_argument('--threads', type=int, help='Encoder CPU threads (positive, default 4)')
     parser.add_argument(
         '--jobs', type=int, help='Parallel workers for each random forest prediction (default 1)'
     )
@@ -67,7 +83,7 @@ def prediction_arguments(parser, legacy=False):
     parser.add_argument(
         '--features-dir', help='Directory containing features.npy and identity-bound features.json'
     )
-    parser.add_argument('--max-length', type=int, help='Maximum accepted sequence length in bases')
+    parser.add_argument('--max-length', type=int, help='Maximum direct length in bases (default 10000)')
     parser.add_argument(
         '--allow-out-of-domain',
         action='store_true',
@@ -79,15 +95,22 @@ def prediction_arguments(parser, legacy=False):
     )
 
 
-def build_parser(*, legacy=False):
+class HelpParser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        kwargs.update(add_help=False, allow_abbrev=False)
+        super().__init__(*args, **kwargs)
+        self.add_argument('-h', '--h', '--help', action='help', help='Show help and exit')
+
+
+def build_parser(*, legacy=False, internal=False):
     """Build the parser shared by the CLI and its generated command reference."""
-    parser = argparse.ArgumentParser(
+    parser = HelpParser(
         prog='run.py' if legacy else 'incfinder',
         description='NT-v3 650M + two-stage RF Inc typing; CUDA encoding by default; offline inference.',
         epilog=(
             'Legacy relative paths resolve from the software root.'
             if legacy
-            else 'Prediction shorthand: incfinder --input INPUT --output OUTPUT; relative paths resolve from the current directory.'
+            else 'Use incfinder predict --input FILE. Relative paths resolve from the current directory.'
         ),
     )
     parser.add_argument('--version', action='version', version=f'incfinder {__version__}')
@@ -97,8 +120,36 @@ def build_parser(*, legacy=False):
         'predict',
         argument_default=argparse.SUPPRESS,
         help='Predict Inc labels from FASTA/FASTQ/gzip files',
+        description='Write sequence_results.csv and optional inc_predictions.xlsx. '
+        'Find scoring rows in scoring/ and run evidence in details/. '
+        'Default stdout is a brief terminal summary or JSON when captured.',
     )
     prediction_arguments(commands['predict'], legacy)
+    style = commands['predict'].add_mutually_exclusive_group()
+    style.add_argument(
+        '--json',
+        dest='display',
+        action='store_const',
+        const='json',
+        help='Write one JSON object to stdout. Send diagnostics to stderr.',
+    )
+    style.add_argument(
+        '--summary',
+        dest='display',
+        action='store_const',
+        const='summary',
+        help='Write a human-readable summary even when redirected.',
+    )
+    if not (legacy or internal):
+        commands['version'] = subs.add_parser('version', help='Show the software version')
+        form = commands['version'].add_mutually_exclusive_group()
+        form.add_argument('--details', action='store_true', help='Show build, paths and format')
+        form.add_argument('--json', action='store_true', help='Print this identity as JSON')
+        commands['help'] = subs.add_parser('help', help='Show general help or help for one command')
+        commands['help'].add_argument('topic', nargs='?', choices=list(commands))
+        _reader_help(parser)
+        return parser, commands
+
     qc = commands['input-qc'] = subs.add_parser(
         'input-qc', help='Audit lengths and exact duplicates without loading models'
     )
@@ -187,11 +238,45 @@ def build_parser(*, legacy=False):
     report.add_argument('directory', help='Completed prediction or sealed archive directory')
     report.add_argument('--output', required=True, help='New derived report directory')
     report.add_argument('--manifest-sha256', help='Expected digest from a trusted manifest receipt')
+    report.add_argument('--source-version', choices=('v1', 'v2', 'v3', 'v4'))
+    review = commands['results'] = subs.add_parser(
+        'results', help='Inspect, verify or recompute saved results without model inference'
+    )
+    actions = review.add_subparsers(dest='operation', required=True)
+    reference_help = 'JSON mapping of external artifact IDs from results inspect to local paths'
+
+    def identity_option(command):
+        command.add_argument(
+            '--identity',
+            action='store_true',
+            help='Include current software, result origin and verification in JSON',
+        )
+
+    identity_option(report)
+    identity_option(lineage)
+    for name in ('inspect', 'verify', 'recompute'):
+        result_parser = actions.add_parser(name, allow_abbrev=False)
+        identity_option(result_parser)
+        result_parser.add_argument('directory')
+        result_parser.add_argument('--source-version', choices=('v1', 'v2', 'v3', 'v4'))
+        result_parser.add_argument('--manifest-sha256', help='Expected trusted manifest SHA-256')
+        if name != 'inspect':
+            result_parser.add_argument(
+                '--input-file', help='Relocated original input, checked by digest'
+            )
+            result_parser.add_argument('--reference-map', help=reference_help)
+        if name == 'recompute':
+            result_parser.add_argument('--output', help='New directory for recompute.json')
+            _restricted_argument(result_parser)
     recompute = commands['weighted-recompute'] = subs.add_parser(
         'weighted-recompute', help='Recompute a weighted Run from its sealed fragment probabilities'
     )
     recompute.add_argument('directory', help='Completed weighted prediction Run directory')
     recompute.add_argument('--output', help='New directory for recompute.json')
+    recompute.add_argument('--input-file', help='Relocated original input, checked by digest')
+    recompute.add_argument('--reference-map', help=reference_help)
+    identity_option(recompute)
+    _restricted_argument(recompute)
     recompute.add_argument(
         '--manifest-sha256', help='Expected digest from a trusted manifest receipt'
     )
@@ -291,18 +376,111 @@ def build_parser(*, legacy=False):
                 '--model-dir', help='Verify the referenced frozen models against a local directory'
             )
     commands['version'] = subs.add_parser('version', help='Show the software version')
+    form = commands['version'].add_mutually_exclusive_group()
+    form.add_argument('--details', action='store_true', help='Show build, paths and format')
+    form.add_argument('--json', action='store_true', help='Print this identity as JSON')
     commands['help'] = subs.add_parser('help', help='Show general help or help for one command')
     commands['help'].add_argument('topic', nargs='?', choices=list(commands))
+    if not legacy:
+        _reader_help(parser)
     return parser, commands
 
 
-def main(argv=None, *, legacy=False):
+def _reader_help(parser):
+    """Make nested help useful without reaching the network or starting a Run."""
+
+    def visit(node, purpose):
+        children = [a for a in node._actions if isinstance(a, argparse._SubParsersAction)]
+        if not node.description:
+            node.description = purpose
+        for group in children:
+            titles = {a.dest: a.help for a in group._choices_actions}
+            for name, child in group.choices.items():
+                visit(child, titles.get(name) or f'{purpose} ({name})')
+        example = {
+            'incfinder': 'version --details',
+            'incfinder version': '--json',
+            'incfinder results': 'inspect --help',
+            'incfinder results inspect': 'RUN --identity',
+            'incfinder predict': '--input FILE --dry-run',
+            'incfinder lineage': 'RUN --row 0 --identity',
+            'incfinder report': 'RUN --output NEW --identity',
+        }.get(node.prog, '--help')
+        note = (
+            f'Example: {node.prog} {example}. Help writes text to stdout only. '
+            'See cli.md for choices and defaults, and the operating guide for files, '
+            'exit codes and examples.'
+        )
+        node.epilog = ' '.join(filter(None, (node.epilog, note)))
+
+    visit(parser, 'IncFinder')
+
+
+def prediction_summary(summary, source, folder=None):
+    """Render the selected run exactly once, including on verified reuse."""
+    from datetime import datetime
+    from pathlib import Path
+
+    if summary.get('status') == SKIPPED:
+        return f'Skipped {source} ({summary.get("record_count", "all")} records). No run or output.'
+    directory = Path(folder or summary.get('output_directory') or '.')
+    if directory.is_absolute() and directory.is_relative_to(Path.cwd()):
+        directory = directory.relative_to(Path.cwd())
+    if summary.get('index'):
+        counts = summary['counts']
+        files = summary.get('result_files', {})
+        totals = ''
+        if files:
+            totals = (f"Result files: {files['before']} -> {files['after']} "
+                      f"({files['batch_files']} batch files)\n")
+        return (
+            f'Batch {summary["batch_id"]}  {summary["status"]}\n'
+            f'{counts["PASS"]} passed, {counts["SKIPPED"]} skipped, {counts["FAIL"]} failed\n'
+            f'{totals}Index: {directory / summary["index"]}'
+        )
+    if summary.get('execution_status') != 'PASS' or not summary.get('run_id'):
+        return json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False)
+    total = summary['input']['record_count']
+    counts = summary.get('weighted', {}).get('counts', {})
+    incomplete = counts.get('incomplete', summary.get('prediction', {}).get('failed_count', 0))
+    skipped = counts.get('skipped_below_minimum', 0)
+    completed = counts.get('predicted_records', total - skipped - incomplete)
+    lines = [
+        f'IncFinder {summary.get("version", __version__)}',
+        f'Run: {summary["run_id"]}',
+        f'Status: {summary["execution_status"]}    Mode: {summary["length_mode"]}',
+        f'Input: {source}',
+        f'Records: {total}    Completed: {completed}    Incomplete: {incomplete}    Skipped: {skipped}',
+    ]
+    if counts:
+        lines.append(f'Duplicates: {counts["duplicates"]} (included in total)')
+    if summary.get('reused'):
+        lines.append('Reused verified results. No new prediction.')
+    elif summary.get('started_utc') and summary.get('completed_utc'):
+        start = datetime.fromisoformat(summary['started_utc'].replace('Z', '+00:00'))
+        end = datetime.fromisoformat(summary['completed_utc'].replace('Z', '+00:00'))
+        minutes, seconds = divmod(round((end - start).total_seconds()), 60)
+        lines.append(f'Elapsed: {minutes} min {seconds} sec')
+    if 'result_files' in summary:
+        files = summary['result_files']
+        lines.append(f'Result files: {files["before"]} -> {files["after"]}')
+    for name in ('sequence_results.csv', WORKBOOK):
+        if name in summary.get('outputs', {}):
+            lines.append(str(directory / name))
+    return '\n'.join(lines)
+
+
+def main(argv=None, *, legacy=False, internal=False):
     argv = list(sys.argv[1:] if argv is None else argv)
-    parser, commands = build_parser(legacy=legacy)
+    parser, commands = build_parser(legacy=legacy, internal=internal)
     if not argv:
         parser.print_help()
         return 0
-    if not legacy and argv[0].startswith('-') and argv[0] not in ('--help', '-h', '--version'):
+    if (
+        (internal or legacy)
+        and argv[0].startswith('-')
+        and argv[0] not in ('--help', '--h', '-h', '--version')
+    ):
         argv.insert(0, 'predict')
     entry_point = 'legacy_cli' if legacy else 'cli'
     try:
@@ -334,10 +512,16 @@ def main(argv=None, *, legacy=False):
     if args.command == 'help':
         (commands[args.topic] if args.topic else parser).print_help()
         return 0
-    if args.command == 'version':
-        print(f'incfinder {__version__}')
-        return 0
     try:
+        if args.command == 'version':
+            if args.details or args.json:
+                from .identity import current, describe
+
+                info = current()
+                print(json.dumps(info, ensure_ascii=False) if args.json else describe(info))
+            else:
+                print(f'incfinder {__version__}')
+            return 0
         if args.command == 'example':
             from .reference_example import run_example
 
@@ -388,28 +572,23 @@ def main(argv=None, *, legacy=False):
                 )
             print(json.dumps(result, ensure_ascii=True, indent=2))
             return 0
-        if args.command == 'weighted-recompute':
-            from .weighted_aggregate import recompute
-
-            report = recompute(
-                args.directory,
-                args.output,
-                verify=True,
-                expected_manifest_sha256=args.manifest_sha256,
-            )
-            print(json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False))
-            return 0 if report['status'] == 'PASS' else 2
+        if args.command in ('results', 'weighted-recompute'):
+            review = _review_results(args, ROOT if legacy else None)
+            _with_identity(args, review, ROOT if legacy else None)
+            print(json.dumps(review, ensure_ascii=False, indent=2, allow_nan=False))
+            return 0 if review.get('status', 'PASS') == 'PASS' else 2
         if args.command == 'report':
             from .artifact_manifest import artifact_path
             from .report import rebuild_report
-            from .run_record import output_path
 
             base = ROOT if legacy else None
             result = rebuild_report(
                 artifact_path(args.directory, base),
                 output_path(args.output, base),
                 expected_manifest_sha256=args.manifest_sha256,
+                source_version=args.source_version,
             )
+            _with_identity(args, result, base)
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
             return 0
         if args.command in ('export-share', 'retention'):
@@ -418,6 +597,7 @@ def main(argv=None, *, legacy=False):
             return 0
         if args.command == 'lineage':
             result = _lineage(args, ROOT if legacy else None)
+            _with_identity(args, result, ROOT if legacy else None)
             print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
             return 0
         if args.command in ('reproduce', 'compare', 'archive'):
@@ -431,26 +611,64 @@ def main(argv=None, *, legacy=False):
             )
         options = vars(args).copy()
         options.pop('command')
+        display = options.pop('display', None)
         base = ROOT if legacy else None
         dry_run = options.pop('dry_run', False)
+
+        from .thresholds import resolve
+        from pathlib import Path
+
+        resolve(options)
+        force = options.pop('forceoutput', False)
+        batch = Path(options['input']).expanduser().is_dir()
+        replacement = None
+        if force:
+            if batch or not options.get('output') or dry_run:
+                raise ValueError('--forceoutput needs one input file and explicit --output, without --dry-run')
+            from .replacement import inspect_target
+            replacement = inspect_target(options)
 
         def run_one(arguments):
             if dry_run:
                 return _dry_run(**arguments, path_base=base)
-            return _predict(
+            result = _predict(
                 **arguments,
                 path_base=base,
                 entry_point=entry_point,
+                run_scope='batch' if batch else 'standalone',
+                replacement=replacement,
                 progress=lambda text: print(text, file=sys.stderr, flush=True),
             )
+            return result
 
         if legacy:
             summary, code = run_one(options), 0
         else:
-            summary, code = prediction_request(options, run_one, dry_run=dry_run)
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
-        if summary.get('output_directory'):
-            print(f'Output: {summary["output_directory"]}', file=sys.stderr, flush=True)
+            from .result_choice import remember_selection
+
+            summary, code = prediction_request(options, run_one, dry_run=dry_run, interactive=True,
+                                               replacing=force)
+            if not dry_run and batch and summary.get('index') and summary.get('output_directory'):
+                from .prediction_inputs import batch_files
+                summary = dict(summary, result_files=batch_files(summary))
+            if not dry_run and not code and summary.get('output_directory'):
+                if not batch and summary.get('execution_status') == 'PASS':
+                    from .replacement import count_files
+                    after = count_files(Path(summary['output_directory']))
+                    before = after if summary.get('reused') else (replacement or {}).get('count', 0)
+                    summary = dict(summary, result_files={'before': before, 'after': after})
+                remember_selection(options.get('output'), summary)
+        human = display == 'summary' or (display is None and not legacy and sys.stdout.isatty())
+        if human and not dry_run:
+            print(
+                prediction_summary(
+                    summary,
+                    options['input'],
+                    summary.get('output_directory') or options.get('output'),
+                )
+            )
+        else:
+            print(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False))
         return code
     except KeyboardInterrupt as exc:
         run_id = getattr(exc, 'run_id', None)
@@ -468,6 +686,49 @@ def main(argv=None, *, legacy=False):
     except (IncFinderError, ValueError, OSError, RuntimeError, KeyError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 2
+
+
+def _restricted_argument(parser):
+    parser.add_argument(
+        '--restricted',
+        action='store_true',
+        help='Explicit internal-only recomputation when the original input is unavailable. '
+        'External provenance remains unverified.',
+    )
+
+
+def _with_identity(args, result, base):
+    if args.identity:
+        from .artifact_manifest import artifact_path
+        from .identity import provenance
+
+        result.update(provenance(artifact_path(args.directory, base), result, args.manifest_sha256))
+
+
+def _review_results(args, base):
+    from .artifact_manifest import artifact_path
+    from .result_review import inspect_results, recompute_results, verify_results
+
+    directory = artifact_path(args.directory, base)
+    options = {
+        'source_version': getattr(args, 'source_version', None),
+        'expected_manifest_sha256': args.manifest_sha256,
+    }
+    operation = getattr(args, 'operation', 'recompute')
+    if operation == 'inspect':
+        return inspect_results(directory, **options)
+    options['reference_paths'] = _reference_map(args.reference_map, base)
+    if args.input_file:
+        options['input_file'] = artifact_path(args.input_file, base)
+    if operation == 'verify':
+        return verify_results(directory, **options)
+    return recompute_results(
+        directory,
+        artifact_path(args.output, base) if args.output else None,
+        restricted=args.restricted,
+        weighted_only=args.command == 'weighted-recompute',
+        **options,
+    )
 
 
 def _lineage(args, base):
